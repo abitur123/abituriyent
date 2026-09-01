@@ -18,6 +18,9 @@ const { cleanEnv, firstBadChar, describeBad } = require('./env-clean');
 const URL_BASE = cleanEnv(process.env.SUPABASE_URL).replace(/[/]+$/, '');
 const KEY = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
 const BUCKET = cleanEnv(process.env.SUPABASE_BUCKET) || 'abtr-uploads';
+/* Cədvəllər ayrıca schema-dadır — PostgREST-ə açıq şəkildə bildiririk ki,
+   'Exposed schemas' siyahısındakı sıralamadan asılı olmayaq. */
+const SCHEMA = cleanEnv(process.env.SUPABASE_SCHEMA) || 'abtr';
 
 const BAD_KEY = firstBadChar(KEY);
 
@@ -42,7 +45,9 @@ function headers(extra) {
   return Object.assign({
     apikey: KEY,
     Authorization: 'Bearer ' + KEY,
-    'Content-Type': 'application/json'
+    'Content-Type': 'application/json',
+    'Accept-Profile': SCHEMA,   /* GET/HEAD üçün schema */
+    'Content-Profile': SCHEMA   /* POST/PATCH/DELETE üçün schema */
   }, extra || {});
 }
 
@@ -230,7 +235,7 @@ async function statFiles() {
 }
 
 module.exports = {
-  configured, publicUrl, BUCKET, keyProblem, keyFormat, cleanEnv, keyProblem, keyFormat, cleanEnv,
+  configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
   loadAccounts, upsertAccount,
   getSession, putSession, dropSession, pruneSessions,

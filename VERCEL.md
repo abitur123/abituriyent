@@ -99,6 +99,13 @@ ABTR_ADMIN_PASSWORD         = <ən azı 12 simvol, güclü>
 PAYMENT_PROVIDER            = none
 ```
 
+**Email təsdiqi üçün** ([resend.com](https://resend.com) → API Keys):
+
+
+
+> Domen təsdiqlənməyibsə Resend yalnız **öz hesabınızın e-poçtuna** göndərir.
+> Ona görə Resend-ə sınaqda istifadə edəcəyiniz e-poçtla qeydiyyatdan keçin.
+
 İstəyə bağlı (AI funksiyaları üçün):
 
 ```

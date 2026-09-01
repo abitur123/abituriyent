@@ -86,8 +86,14 @@ function publicAccount(acc) {
   };
 }
 
+function normalizeEmail(v) {
+  return String(v == null ? '' : v).trim().replace(/^<+|>+$/g, '').trim().toLowerCase();
+}
+
 function register(input) {
-  const email = String(input.email || '').trim().toLowerCase();
+  /* Email tez-tez yer tutucu ilə birlikdə kopyalanır: <ad@domen.az>.
+     Bucaqlı mötərizələri və artıq boşluqları təmizləyirik. */
+  const email = normalizeEmail(input.email);
   const password = String(input.password || '');
   const role = ['student', 'teacher', 'admin'].includes(input.role) ? input.role : 'student';
 
@@ -115,7 +121,7 @@ function register(input) {
 }
 
 function login(email, password) {
-  const acc = store.accountByEmail(email);
+  const acc = store.accountByEmail(normalizeEmail(email));
   if (!acc) return { ok: false, err: 'no_such_user' };
   if (acc.status === 'blocked') return { ok: false, err: 'blocked' };
   if (!verifyPassword(password, acc.salt, acc.hash)) return { ok: false, err: 'bad_password' };
@@ -132,7 +138,7 @@ function setPassword(acc, password) {
 }
 
 module.exports = {
-  SESSION_TTL, COOKIE,
+  SESSION_TTL, COOKIE, normalizeEmail,
   hashPassword, verifyPassword, newToken, newId,
   parseCookies, sessionCookie, clearCookie,
   currentUser, publicAccount, register, login, setPassword

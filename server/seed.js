@@ -110,6 +110,8 @@ function ensure() {
         email: config.ADMIN_EMAIL, password: pw, role: 'admin', name: 'Administrator'
       });
       if (r.ok) {
+        r.account.emailVerified = true;
+        store.putAccount(r.account);
         created = true;
         console.log('  Admin hesabı yaradıldı: ' + config.ADMIN_EMAIL);
         if (generated) {
@@ -127,7 +129,12 @@ function ensure() {
     for (const d of DEMO) {
       if (store.accountByEmail(d.email)) continue;
       const r = auth.register(Object.assign({}, d, { password: DEMO_PASSWORD }));
-      if (r.ok) created = true;
+      if (r.ok) {
+        /* Seed hesabları özümüz yaradırıq — e-poçt təsdiqi tələb olunmur */
+        r.account.emailVerified = true;
+        store.putAccount(r.account);
+        created = true;
+      }
     }
     /* Xəzər → Məcid bağlantısı */
     const map = store.readJSON('abtr_stuTeacher', {}, null, false) || {};

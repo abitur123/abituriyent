@@ -44,11 +44,23 @@ create table if not exists abtr.abtr_accounts (
   status       text        not null default 'active',
   salt         text        not null,
   hash         text        not null,
-  created_at   timestamptz not null default now()
+  created_at   timestamptz not null default now(),
+  -- e-poçt təsdiqi (token AÇIQ saxlanılmır, yalnız sha256 hash-i)
+  email_verified boolean     not null default false,
+  verify_hash    text,
+  verify_exp     bigint,
+  verified_at    timestamptz
 );
 
 create index if not exists abtr_accounts_role_idx on abtr.abtr_accounts (role);
 create index if not exists abtr_accounts_tcode_idx on abtr.abtr_accounts (teacher_code);
+create index if not exists abtr_accounts_vhash_idx on abtr.abtr_accounts (verify_hash);
+
+-- Mövcud bazaya sütunları əlavə et (təkrar işə salınsa zərərsizdir)
+alter table abtr.abtr_accounts add column if not exists email_verified boolean not null default false;
+alter table abtr.abtr_accounts add column if not exists verify_hash text;
+alter table abtr.abtr_accounts add column if not exists verify_exp bigint;
+alter table abtr.abtr_accounts add column if not exists verified_at timestamptz;
 
 -- ---------------- sessiyalar ----------------
 create table if not exists abtr.abtr_sessions (

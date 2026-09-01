@@ -28,6 +28,9 @@ const ai = require('./ai');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
 const payments = require('./payments');
+const verify = require('./verify');
+const verifyPage = require('./verify-page');
+const mailer = require('./mailer');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = config.PORT;
@@ -180,7 +183,6 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const r = auth.register(b);
     if (!r.ok) return json(res, 400, r);
-    const li = auth.login(b.email, b.password);
     /* müəllim kodu ilə qeydiyyat → tələbə-müəllim bağlantısı + komissiya */
     if (r.account.role === 'student' && r.account.teacherCode) {
       const tCode = r.account.teacherCode;
@@ -191,8 +193,22 @@ async function api(req, res, url) {
     }
     seed.syncUsersKey();
     broadcast('users', { at: Date.now() });
-    return json(res, 200, { ok: true, user: auth.publicAccount(r.account), token: li.token },
-      { 'Set-Cookie': auth.sessionCookie(li.token) });
+
+    /* Təsdiq məktubu — hesab təsdiqlənənə qədər giriş yoxdur */
+    const mail = await verify.issue(r.account, req);
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+
+    const out = {
+      ok: true,
+      user: auth.publicAccount(r.account),
+      needsVerification: true,
+      mailed: mail.ok,
+      mailError: mail.ok ? null : mail.err
+    };
+    /* Yalnız İNKİŞAFDA və email provayderi yoxdursa linki qaytarırıq —
+       production-da və ya real provayderlə HEÇ VAXT görünmür. */
+    if (!config.PROD && !mailer.configured()) out.devVerifyUrl = mail.url;
+    return json(res, 200, out);
   }
 
   if (p === '/api/auth/login' && method === 'POST') {
@@ -210,6 +226,31 @@ async function api(req, res, url) {
     rl.loginOk(req, b.email);      /* uğurlu giriş sayğacı sıfırlayır */
     return json(res, 200, { ok: true, user: auth.publicAccount(r.account), token: r.token },
       { 'Set-Cookie': auth.sessionCookie(r.token) });
+  }
+
+  if (p === '/api/auth/verify' && method === 'GET') {
+    const r = verify.consume(url.searchParams.get('token'));
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    const stateKey = r.ok ? (r.already ? 'already' : 'ok') : (r.err === 'expired' ? 'expired' : 'invalid');
+    const email = r.account ? r.account.email : '';
+    if (r.ok && !r.already) { seed.syncUsersKey(); broadcast('users', { at: Date.now() }); }
+    return send(res, r.ok ? 200 : 400, verifyPage.render(stateKey, email),
+      Object.assign({ 'Content-Type': 'text/html; charset=utf-8' }, securityHeaders(true)));
+  }
+
+  /* Təsdiq məktubunu yenidən göndər */
+  if (p === '/api/auth/resend' && method === 'POST') {
+    const b = await readBody(req);
+    const lim = rl.hit('verify:' + rl.ipOf(req), config.RL_VERIFY_MAX, config.RL_VERIFY_WINDOW_MS, 0);
+    if (!lim.ok) return json(res, 429, { ok: false, err: 'too_many', retryAfter: lim.retryAfter });
+
+    const acc = store.accountByEmail(auth.normalizeEmail(b.email));
+    /* Hesabın mövcudluğunu ifşa etmirik — cavab həmişə eynidir */
+    if (acc && !verify.isVerified(acc)) {
+      await verify.issue(acc, req);
+      if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    }
+    return json(res, 200, { ok: true });
   }
 
   if (p === '/api/auth/logout' && method === 'POST') {
@@ -658,6 +699,7 @@ async function api(req, res, url) {
       users: Object.keys(store.accounts()).length,
       clients: clients.size,
       ai: ai.configured(),
+      mail: mailer.providerName(),
       uploads: uploads.stats(),
       env: config.PROD ? 'production' : 'development',
       storage: store.isRemote() ? 'supabase' : 'file',

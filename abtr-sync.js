@@ -243,6 +243,7 @@
     }
 
     var ERRS = {
+      email_not_verified: 'E-poçtunuz hələ təsdiqlənməyib. Poçtunuzu yoxlayın.',
       no_such_user: 'Bu e-poçt ilə istifadəçi tapılmadı.',
       bad_password: 'Şifrə yanlışdır.',
       blocked: 'Hesab bloklanıb.',
@@ -250,6 +251,29 @@
       weak_password: 'Şifrə ən azı 6 simvol olmalıdır.',
       invalid_email: 'E-poçt ünvanı düzgün deyil.'
     };
+
+    /* «Təsdiq məktubunu yenidən göndər» — mesajın altında, eyni dizayn dilində */
+    function offerResend(a, email) {
+      var id = 'abtr-resend';
+      var old = document.getElementById(id);
+      if (old) old.remove();
+      var b = document.createElement('button');
+      b.id = id;
+      b.type = 'button';
+      b.textContent = 'Təsdiq məktubunu yenidən göndər';
+      b.style.cssText = 'display:block; width:100%; margin-top:8px; padding:11px 14px; border-radius:10px;'
+        + ' border:1px solid var(--lp-b2, rgba(255,255,255,.17)); background:transparent;'
+        + ' color:#22d3ee; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;';
+      b.onclick = function () {
+        b.disabled = true;
+        b.textContent = 'Göndərilir…';
+        post('/auth/resend', { email: email })
+          .then(function () { b.textContent = 'Göndərildi — poçtunuzu yoxlayın'; })
+          ['catch'](function () { b.disabled = false; b.textContent = 'Alınmadı, yenidən cəhd edin'; });
+      };
+      var msg = document.getElementById('abtr-auth-msg');
+      (msg || a).parentElement.insertBefore(b, (msg || a).nextSibling);
+    }
 
     document.addEventListener('click', function (ev) {
       var a = findAuthAnchor(ev.target);
@@ -272,6 +296,24 @@
 
       var done = function (r) {
         busy = false;
+
+        /* Qeydiyyat: hesab yaranıb, amma təsdiq gözlənilir — panelə keçmirik */
+        if (r && r.ok && r.needsVerification) {
+          if (r.mailed) {
+            notify(a, 'Təsdiq məktubu göndərildi: ' + email + '. Poçtunuzu yoxlayın (spam qovluğuna da baxın).', true);
+          } else {
+            notify(a, 'Hesab yaradıldı, lakin təsdiq məktubu göndərilə bilmədi. Administratora müraciət edin.', false);
+          }
+          return;
+        }
+
+        /* Giriş: e-poçt təsdiqlənməyib — yenidən göndərmə təklif et */
+        if (r && !r.ok && r.err === 'email_not_verified') {
+          notify(a, ERRS.email_not_verified, false);
+          offerResend(a, email);
+          return;
+        }
+
         if (r && r.ok) {
           /* panellər cari istifadəçini abt-reg-dən oxuyur */
           try {

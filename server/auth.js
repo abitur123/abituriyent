@@ -82,6 +82,7 @@ function publicAccount(acc) {
     phone: acc.phone || '', group: acc.group || '', gender: acc.gender || '',
     subject: acc.subject || '', school: acc.school || '', grade: acc.grade || '',
     teacherCode: acc.teacherCode || '', status: acc.status || 'active',
+    emailVerified: acc.emailVerified === true,
     createdAt: acc.createdAt
   };
 }
@@ -114,6 +115,8 @@ function register(input) {
     subject: input.subject || '', school: input.school || '', grade: input.grade || '',
     teacherCode: String(input.teacherCode || '').trim().toUpperCase(),
     status: 'active',
+    emailVerified: false,
+    verifyHash: null, verifyExp: null, verifiedAt: null,
     createdAt: new Date().toISOString()
   };
   store.putAccount(acc);
@@ -125,6 +128,10 @@ function login(email, password) {
   if (!acc) return { ok: false, err: 'no_such_user' };
   if (acc.status === 'blocked') return { ok: false, err: 'blocked' };
   if (!verifyPassword(password, acc.salt, acc.hash)) return { ok: false, err: 'bad_password' };
+  /* Parol düzgündür, amma e-poçt təsdiqlənməyib */
+  if (!require('./verify').isVerified(acc)) {
+    return { ok: false, err: 'email_not_verified', email: acc.email };
+  }
   const token = newToken();
   store.putSession(token, acc.id, SESSION_TTL);
   return { ok: true, token, account: acc };

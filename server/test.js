@@ -214,6 +214,51 @@ async function main() {
     r = await call('POST', '/api/auth/register', { email: 'zeif@test.az', password: '123' });
     ok('zəif parol rədd edilir', !r.body.ok && r.body.err === 'weak_password', r.body);
 
+    /* ================= E-POÇT TƏSDİQİ ================= */
+    cookie = '';
+    const vEmail = 'tesdiq-sinaq@test.az';
+    r = await call('POST', '/api/auth/register',
+      { email: vEmail, password: 'Sinaq123456', role: 'student', name: 'Tesdiq Sinaq' });
+    ok('qeydiyyat təsdiq tələb edir', r.body.ok && r.body.needsVerification === true, r.body);
+    ok('qeydiyyatda avtomatik giriş YOXDUR', !r.body.token, r.body.token);
+    const vUrl = r.body.devVerifyUrl;
+    ok('inkişafda təsdiq linki verilir', typeof vUrl === 'string' && vUrl.includes('/api/auth/verify?token='), vUrl);
+
+    r = await call('POST', '/api/auth/login', { email: vEmail, password: 'Sinaq123456' });
+    ok('təsdiqsiz giriş bloklanır', r.status === 401 && r.body.err === 'email_not_verified', r.body);
+
+    /* səhv token */
+    let vres = await fetch(BASE + '/api/auth/verify?token=uydurma-token');
+    ok('yanlış token rədd edilir', vres.status === 400, vres.status);
+    let vhtml = await vres.text();
+    ok('xəta səhifəsi dizaynla gəlir', vhtml.includes('Poppins') && vhtml.includes('etibarsız'), vhtml.slice(0, 120));
+
+    /* düzgün token */
+    vres = await fetch(vUrl);
+    ok('təsdiq linki işləyir', vres.status === 200, vres.status);
+    vhtml = await vres.text();
+    ok('uğur səhifəsi göstərilir', vhtml.includes('aktivləşdi'), vhtml.slice(0, 120));
+
+    r = await call('POST', '/api/auth/login', { email: vEmail, password: 'Sinaq123456' });
+    ok('təsdiqdən sonra giriş işləyir', r.body.ok && r.body.user.emailVerified === true, r.body);
+
+    /* təkrar istifadə */
+    vres = await fetch(vUrl);
+    vhtml = await vres.text();
+    ok('token təkrar işlədilə bilmir', vhtml.includes('artıq aktivdir') || vhtml.includes('etibarsız'), vhtml.slice(0, 120));
+
+    /* resend hesabın varlığını ifşa etmir */
+    const rsA = await call('POST', '/api/auth/resend', { email: vEmail }, false);
+    const rsB = await call('POST', '/api/auth/resend', { email: 'yoxdur@test.az' }, false);
+    ok('resend hesabın varlığını ifşa etmir',
+      rsA.status === rsB.status && JSON.stringify(rsA.body) === JSON.stringify(rsB.body),
+      { a: rsA.body, b: rsB.body });
+
+    /* admin təsdiq tələb etmir */
+    cookie = '';
+    r = await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    ok('admin təsdiqsiz girə bilir (seed)', r.body.ok && r.body.user.role === 'admin', r.body);
+
     /* ================= ÖDƏNİŞ (yigim.az hazırlığı) ================= */
     cookie = '';
     await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });

@@ -123,7 +123,7 @@ async function saveState(changes) {
 
 /* ---------------- hesablar ---------------- */
 
-const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at';
+const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at';
 
 function rowToAccount(r) {
   if (!r) return null;
@@ -133,7 +133,11 @@ function rowToAccount(r) {
     phone: r.phone || '', group: r.grp || '', gender: r.gender || 'm',
     subject: r.subject || '', school: r.school || '', grade: r.grade || '',
     teacherCode: r.teacher_code || '', status: r.status || 'active',
-    salt: r.salt, hash: r.hash, createdAt: r.created_at
+    salt: r.salt, hash: r.hash, createdAt: r.created_at,
+    emailVerified: r.email_verified === true,
+    verifyHash: r.verify_hash || null,
+    verifyExp: r.verify_exp == null ? null : Number(r.verify_exp),
+    verifiedAt: r.verified_at || null
   };
 }
 
@@ -145,7 +149,11 @@ function accountToRow(a) {
     subject: a.subject || '', school: a.school || '', grade: a.grade || '',
     teacher_code: a.teacherCode || '', status: a.status || 'active',
     salt: a.salt, hash: a.hash,
-    created_at: a.createdAt || new Date().toISOString()
+    created_at: a.createdAt || new Date().toISOString(),
+    email_verified: a.emailVerified === true,
+    verify_hash: a.verifyHash || null,
+    verify_exp: a.verifyExp == null ? null : Number(a.verifyExp),
+    verified_at: a.verifiedAt || null
   };
 }
 

@@ -62,6 +62,19 @@ const config = {
      'yigim'  — yigim.az (müqavilədən sonra) */
   PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || (PROD ? 'none' : 'manual'),
 
+  /* ---- Email (təsdiq məktubları) ---- */
+  MAIL_PROVIDER: process.env.MAIL_PROVIDER || (process.env.RESEND_API_KEY ? 'resend' : 'none'),
+  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+  MAIL_FROM: process.env.MAIL_FROM || 'Abituriyent <onboarding@resend.dev>',
+  /* Təsdiq linkinin əsas ünvanı — Vercel özü VERCEL_URL verir */
+  PUBLIC_URL: (process.env.PUBLIC_URL
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : '')
+    || (process.env.VERCEL_URL ? 'https://' + process.env.VERCEL_URL : '')).replace(/[/]+$/, ''),
+  VERIFY_TTL_MS: Number(process.env.VERIFY_TTL_MS || 24 * 60 * 60 * 1000),
+  /* Təsdiq məktubunun təkrar göndərilmə limiti */
+  RL_VERIFY_MAX: Number(process.env.RL_VERIFY_MAX || 5),
+  RL_VERIFY_WINDOW_MS: Number(process.env.RL_VERIFY_WINDOW_MS || 60 * 60 * 1000),
+
   /* Baza */
   BACKUP_KEEP: Number(process.env.BACKUP_KEEP || 10),
   BACKUP_EVERY_MS: Number(process.env.BACKUP_EVERY_MS || 30 * 60 * 1000)

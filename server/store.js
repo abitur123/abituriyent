@@ -237,7 +237,7 @@ function accountById(id) {
 function putAccount(acc) {
   const d = get();
   d.accounts[String(acc.email).trim().toLowerCase()] = acc;
-  if (REMOTE) { sb.upsertAccount(acc).catch((e) => console.error('[store] hesab yazısı:', e.message)); }
+  if (REMOTE) track(sb.upsertAccount(acc));
   else markDirty();
   return acc;
 }
@@ -248,7 +248,7 @@ function sessions() { return get().sessions; }
 function putSession(token, uid, ttlMs) {
   const exp = Date.now() + ttlMs;
   get().sessions[token] = { uid, exp };
-  if (REMOTE) return sb.putSession(token, uid, exp);
+  if (REMOTE) return track(sb.putSession(token, uid, exp));
   markDirty();
 }
 function getSession(token) {
@@ -260,7 +260,7 @@ function getSession(token) {
 }
 function dropSession(token) {
   if (token) delete get().sessions[token];
-  if (REMOTE) return sb.dropSession(token).catch(() => {});
+  if (REMOTE) return track(sb.dropSession(token));
   markDirty();
 }
 function pruneSessions() {
@@ -284,16 +284,27 @@ const sb = require('./db-supabase');
 const REMOTE = sb.configured();
 
 let remoteUid = null;                 /* cari sorğunun istifadəçisi */
-const changed = new Map();            /* "scope key" → value|null */
+/* Serverless-də "fire-and-forget" yazılar itir: funksiya cavab verən kimi
+   dondurulur. Ona görə hesab/sessiya yazılarını izləyirik və sorğunun
+   sonunda pushChanges() onları gözləyir. */
+const pendingWrites = [];
+function track(p) {
+  if (p && typeof p.then === 'function') {
+    pendingWrites.push(p.catch((e) => console.error('[store] yazı xətası:', e.message)));
+  }
+  return p;
+}
+const changed = new Map();            /* "scope key" → value|null */
 
 function markChanged(scope, key, value) {
-  changed.set(scope + ' ' + key, value);
+  changed.set(scope + ' ' + key, value);
 }
 
 /* Sorğunun əvvəlində çağırılır */
 async function hydrate(token) {
   if (!REMOTE) return get();
   changed.clear();
+  pendingWrites.length = 0;
 
   /* 1) sessiya → uid (auth.currentUser() bundan sonra SİNXRON işləyir) */
   let sess = null;
@@ -319,7 +330,7 @@ async function pushChanges() {
   if (!REMOTE || !changed.size) return 0;
   const list = [];
   for (const [k, v] of changed) {
-    const i = k.indexOf(' ');
+    const i = k.indexOf(' ');
     list.push({ scope: k.slice(0, i), key: k.slice(i + 1), value: v });
   }
   changed.clear();

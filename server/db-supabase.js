@@ -13,11 +13,30 @@
    service_role açarı RLS-i bypass edir və HEÇ VAXT brauzerə getmir.
    ========================================================================= */
 
-const URL_BASE = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const BUCKET = process.env.SUPABASE_BUCKET || 'abtr-uploads';
+const { cleanEnv, firstBadChar, describeBad } = require('./env-clean');
+
+const URL_BASE = cleanEnv(process.env.SUPABASE_URL).replace(/[/]+$/, '');
+const KEY = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY);
+const BUCKET = cleanEnv(process.env.SUPABASE_BUCKET) || 'abtr-uploads';
+
+const BAD_KEY = firstBadChar(KEY);
+
+/* Açar problemini aydın dildə qaytar (dəyərin özü HEÇ VAXT qaytarılmır) */
+function keyProblem() {
+  if (!KEY) return 'SUPABASE_SERVICE_ROLE_KEY verilməyib';
+  if (BAD_KEY) return describeBad('SUPABASE_SERVICE_ROLE_KEY', BAD_KEY);
+  if (!URL_BASE) return 'SUPABASE_URL verilməyib';
+  return null;
+}
 
 function configured() { return !!(URL_BASE && KEY); }
+function keyFormat() {
+  if (!KEY) return 'yoxdur';
+  if (KEY.startsWith('eyJ')) return 'jwt';
+  if (KEY.startsWith('sb_secret_')) return 'sb_secret';
+  if (KEY.startsWith('sb_publishable_')) return 'sb_publishable';
+  return 'namelum';
+}
 
 function headers(extra) {
   return Object.assign({
@@ -28,6 +47,8 @@ function headers(extra) {
 }
 
 async function rest(path, opts) {
+  const kp = keyProblem();
+  if (kp) throw new Error(kp);
   const r = await fetch(URL_BASE + '/rest/v1' + path, opts);
   if (!r.ok) {
     const t = await r.text().catch(() => '');
@@ -209,7 +230,7 @@ async function statFiles() {
 }
 
 module.exports = {
-  configured, publicUrl, BUCKET,
+  configured, publicUrl, BUCKET, keyProblem, keyFormat, cleanEnv, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
   loadAccounts, upsertAccount,
   getSession, putSession, dropSession, pruneSessions,

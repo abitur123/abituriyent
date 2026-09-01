@@ -614,7 +614,9 @@ async function api(req, res, url) {
         SUPABASE_URL_host: host,
         SUPABASE_URL_hasTrailingSlash: /\/$/.test(sbUrl),
         SUPABASE_KEY_set: !!sbKey,
-        SUPABASE_KEY_role: keyRole,          /* 'service_role' olmalıdır */
+        SUPABASE_KEY_role: keyRole,          /* JWT açarlar üçün 'service_role' olmalıdır */
+        SUPABASE_KEY_format: store.sb.keyFormat(),
+        SUPABASE_KEY_problem: store.sb.keyProblem(),
         SUPABASE_KEY_projectRef: keyRef,     /* URL-dəki ref ilə eyni olmalıdır */
         urlRefMatchesKey: !!(host && keyRef && host.startsWith(keyRef + '.')),
         NODE_ENV: process.env.NODE_ENV || null,

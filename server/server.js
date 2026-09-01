@@ -597,6 +597,12 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/diag') {
+    /* diag yalnız admin üçün — konfiqurasiya detalları ictimai olmasın.
+       (Baza əlçatmaz olanda admin girişi də mümkün olmur, ona görə
+        hydrate xətası varsa istisna edilir — problemi görmək lazımdır.) */
+    if (!req.__dbError && (!me || me.role !== 'admin')) {
+      return json(res, 403, { ok: false, err: 'forbidden' });
+    }
     const sbUrl = process.env.SUPABASE_URL || '';
     const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
     let keyRole = null, keyRef = null;

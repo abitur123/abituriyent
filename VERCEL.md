@@ -16,7 +16,19 @@ Vaxt: ~20 dəqiqə. Hər ikisinin pulsuz planı bəs edir.
 2. Layihə hazır olanda sol menyudan **SQL Editor** → **New query**
 3. Bu repodakı [`supabase/schema.sql`](supabase/schema.sql) faylının **bütün
    məzmununu** kopyalayıb yapışdırın → **Run**
-4. Yaşıl `Success` görünməlidir. Bu, 3 cədvəl + storage bucket yaradır.
+4. Yaşıl `Success` görünməlidir. Bu, `abtr` schema-sında 3 cədvəl + storage bucket yaradır.
+
+### Data API (VACİB)
+
+5. **Data API → Overview** → «Enable Data API» **açın** → Save
+6. **Data API → Settings → Exposed schemas** →
+   - `abtr` **əlavə edin**
+   - `public` **çıxarın** ⚠
+   - Save
+
+> Niyə `public` çıxarılmalıdır: `public` açıq olsa, orada RLS-siz cədvəl varsa
+> hamısı ictimai olur. Bizim cədvəllər `abtr`-dədir və RLS ilə qorunur.
+> Backend hər sorğuda `Accept-Profile: abtr` göndərir, ona görə sıralama önəmli deyil.
 
 ### Açarları götürün
 
@@ -176,7 +188,18 @@ dəyişənləri Vercel-də qoyulmayıb, sayt fayl rejiminə düşüb. `/api/heal
 `"storage":"file"` görsəniz səbəb budur.
 
 **`açar service_role-dur` yoxlaması ✗** → `anon` açarını götürmüsünüz.
-RLS aktivdir, `anon` heç nə oxuya bilməz.
+RLS aktivdir, `anon` heç nə oxuya bilməz. (Yeni format `sb_secret_...` da işləyir.)
+
+**`PGRST002 — Could not query the database for the schema cache`** → Data API
+söndürülüb. Yuxarıdakı «Data API» bölməsinə baxın.
+
+**`PGRST106 — Invalid schema: abtr`** → Exposed schemas siyahısında `abtr` yoxdur.
+
+**`PGRST205 — Could not find the table public.abtr_...`** → `public` hələ də açıqdır
+və defolt schema kimi işləyir; `public`-i siyahıdan çıxarın.
+
+**Açarda yararsız simvol xətası** → açarı əl ilə seçib kopyalamısınız və etiket/boşluq
+düşüb. Supabase-dəki kopyalama düyməsindən istifadə edin.
 
 **Şəkil yüklənmir** → Supabase → Storage → `abtr-uploads` bucket-i **public**
 olmalıdır.

@@ -1,0 +1,218 @@
+'use strict';
+/* =========================================================================
+   Supabase saxlama backend-i — PostgREST üzərindən, npm asılılığı YOXDUR
+   -------------------------------------------------------------------------
+   Vercel serverless-dir: fayl sistemi müvəqqətidir, ona görə data Postgres-də
+   saxlanılır. store.js bu modulu backend kimi istifadə edir.
+
+   İş prinsipi (mövcud SİNXRON kodu qorumaq üçün):
+     sorğunun əvvəlində  → hydrate()  : bütün state yaddaşa çəkilir
+     sorğu boyunca       → sinxron oxu/yazı (billing.js və s. dəyişmir)
+     sorğunun sonunda    → flush()    : YALNIZ dəyişən açarlar geri yazılır
+
+   service_role açarı RLS-i bypass edir və HEÇ VAXT brauzerə getmir.
+   ========================================================================= */
+
+const URL_BASE = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const BUCKET = process.env.SUPABASE_BUCKET || 'abtr-uploads';
+
+function configured() { return !!(URL_BASE && KEY); }
+
+function headers(extra) {
+  return Object.assign({
+    apikey: KEY,
+    Authorization: 'Bearer ' + KEY,
+    'Content-Type': 'application/json'
+  }, extra || {});
+}
+
+async function rest(path, opts) {
+  const r = await fetch(URL_BASE + '/rest/v1' + path, opts);
+  if (!r.ok) {
+    const t = await r.text().catch(() => '');
+    throw new Error('supabase ' + r.status + ' ' + path + ' — ' + t.slice(0, 300));
+  }
+  if (r.status === 204) return null;
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+/* Səhifələnmiş tam oxu (PostgREST defolt 1000 sətir qaytarır) */
+async function selectAll(path) {
+  const out = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const rows = await rest(path + (path.includes('?') ? '&' : '?') + 'limit=' + PAGE + '&offset=' + from, {
+      method: 'GET', headers: headers()
+    });
+    if (!rows || !rows.length) break;
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out;
+}
+
+/* ---------------- state ---------------- */
+
+/* Qlobal + (varsa) bir istifadəçinin açarlarını çək */
+async function loadState(uid) {
+  const scopes = uid ? "in.(global,\"" + uid + "\")" : 'eq.global';
+  const rows = await selectAll('/abtr_state?select=scope,key,value&scope=' + scopes);
+  const global = {}; const user = {};
+  for (const r of rows) {
+    if (r.scope === 'global') global[r.key] = r.value;
+    else user[r.key] = r.value;
+  }
+  return { global, user };
+}
+
+/* Yalnız dəyişən açarları yaz (upsert) və silinənləri sil */
+async function saveState(changes) {
+  const upserts = [];
+  const deletes = [];
+  for (const c of changes) {
+    if (c.value === null || c.value === undefined) deletes.push(c);
+    else upserts.push({ scope: c.scope, key: c.key, value: String(c.value), updated_at: new Date().toISOString() });
+  }
+
+  if (upserts.length) {
+    /* 200-lük paketlərlə — çox böyük gövdə göndərməmək üçün */
+    for (let i = 0; i < upserts.length; i += 200) {
+      await rest('/abtr_state?on_conflict=scope,key', {
+        method: 'POST',
+        headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify(upserts.slice(i, i + 200))
+      });
+    }
+  }
+
+  for (const d of deletes) {
+    await rest('/abtr_state?scope=eq.' + encodeURIComponent(d.scope) + '&key=eq.' + encodeURIComponent(d.key), {
+      method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
+    });
+  }
+  return upserts.length + deletes.length;
+}
+
+/* ---------------- hesablar ---------------- */
+
+const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at';
+
+function rowToAccount(r) {
+  if (!r) return null;
+  return {
+    id: r.id, email: r.email, role: r.role, name: r.name || '',
+    firstName: r.first_name || '', lastName: r.last_name || '',
+    phone: r.phone || '', group: r.grp || '', gender: r.gender || 'm',
+    subject: r.subject || '', school: r.school || '', grade: r.grade || '',
+    teacherCode: r.teacher_code || '', status: r.status || 'active',
+    salt: r.salt, hash: r.hash, createdAt: r.created_at
+  };
+}
+
+function accountToRow(a) {
+  return {
+    id: a.id, email: String(a.email).toLowerCase(), role: a.role,
+    name: a.name || '', first_name: a.firstName || '', last_name: a.lastName || '',
+    phone: a.phone || '', grp: a.group || '', gender: a.gender || 'm',
+    subject: a.subject || '', school: a.school || '', grade: a.grade || '',
+    teacher_code: a.teacherCode || '', status: a.status || 'active',
+    salt: a.salt, hash: a.hash,
+    created_at: a.createdAt || new Date().toISOString()
+  };
+}
+
+async function loadAccounts() {
+  const rows = await selectAll('/abtr_accounts?select=' + ACC_COLS);
+  const map = {};
+  for (const r of rows) map[String(r.email).toLowerCase()] = rowToAccount(r);
+  return map;
+}
+
+async function upsertAccount(acc) {
+  await rest('/abtr_accounts?on_conflict=id', {
+    method: 'POST',
+    headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([accountToRow(acc)])
+  });
+}
+
+/* ---------------- sessiyalar ---------------- */
+
+async function getSession(token) {
+  const rows = await rest('/abtr_sessions?select=token,uid,exp&token=eq.' + encodeURIComponent(token), {
+    method: 'GET', headers: headers()
+  });
+  const s = rows && rows[0];
+  if (!s) return null;
+  if (Number(s.exp) < Date.now()) { dropSession(token).catch(() => {}); return null; }
+  return { uid: s.uid, exp: Number(s.exp) };
+}
+
+async function putSession(token, uid, exp) {
+  await rest('/abtr_sessions?on_conflict=token', {
+    method: 'POST',
+    headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify([{ token, uid, exp }])
+  });
+}
+
+async function dropSession(token) {
+  await rest('/abtr_sessions?token=eq.' + encodeURIComponent(token), {
+    method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
+  });
+}
+
+async function pruneSessions() {
+  await rest('/abtr_sessions?exp=lt.' + Date.now(), {
+    method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
+  });
+}
+
+/* ---------------- Storage (şəkil/audio) ---------------- */
+
+async function uploadFile(name, buffer, mime) {
+  const r = await fetch(URL_BASE + '/storage/v1/object/' + BUCKET + '/' + encodeURIComponent(name), {
+    method: 'POST',
+    headers: {
+      apikey: KEY,
+      Authorization: 'Bearer ' + KEY,
+      'Content-Type': mime,
+      'x-upsert': 'true'          /* eyni hash → təkrar yazma zərərsizdir */
+    },
+    body: buffer
+  });
+  if (!r.ok && r.status !== 409) {
+    const t = await r.text().catch(() => '');
+    throw new Error('storage ' + r.status + ' — ' + t.slice(0, 200));
+  }
+  return publicUrl(name);
+}
+
+function publicUrl(name) {
+  return URL_BASE + '/storage/v1/object/public/' + BUCKET + '/' + encodeURIComponent(name);
+}
+
+async function statFiles() {
+  try {
+    const r = await fetch(URL_BASE + '/storage/v1/object/list/' + BUCKET, {
+      method: 'POST', headers: headers(),
+      body: JSON.stringify({ limit: 1000, prefix: '' })
+    });
+    if (!r.ok) return { count: 0, bytes: 0 };
+    const list = await r.json();
+    let bytes = 0;
+    for (const f of list) bytes += (f.metadata && f.metadata.size) || 0;
+    return { count: list.length, bytes };
+  } catch (e) { return { count: 0, bytes: 0 }; }
+}
+
+module.exports = {
+  configured, publicUrl, BUCKET,
+  loadState, saveState,
+  loadAccounts, upsertAccount,
+  getSession, putSession, dropSession, pruneSessions,
+  uploadFile, statFiles,
+  _rest: rest
+};

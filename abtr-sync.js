@@ -1,0 +1,421 @@
+/* =========================================================================
+   abtr-sync.js — biznes əməliyyatlarını serverə yönləndirir
+   -------------------------------------------------------------------------
+   data-layer.js-DƏN SONRA yüklənir. Panellərin çağırdığı funksiyaların
+   İMZASI VƏ SİNXRON QAYTARMA DAVRANIŞI eyni qalır — UI dəyişmir.
+
+   Model: optimistik lokal yazı (dərhal, bugünkü kimi) + serverə sorğu.
+   Server avtoritetdir: qiyməti plandan götürür, komissiyanı yenidən hesablayır,
+   nəticəni geri göndərir → cache yenilənir → 'abtr:sync' hadisəsi.
+
+   Beləliklə:
+     • istifadəçi qiyməti saxtalaşdıra bilmir (AUDIT-003)
+     • entitlement serverdə yoxlanılır (AUDIT-008)
+     • imtahan balı serverdə hesablanır (AUDIT-004)
+   Server yoxdursa — heç nə sarılmır, tətbiq bugünkü kimi işləyir.
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  var B = window.AbtrBackend;
+  if (!B || B.mode !== 'remote' || !B.post) return;   /* lokal rejim — toxunma */
+
+  var post = B.post;
+  var refresh = B.refresh || function () { return Promise.resolve(); };
+
+  function idem(kind) {
+    return kind + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  /* Server cavabı gələndə cache-i yenilə və UI-a xəbər ver.
+     Panellər 'abtr:sync'-ə qulaq asmasa belə, növbəti render cache-dən oxuyur. */
+  function reconcile(keys) {
+    return refresh(keys || []);
+  }
+
+  /* ---------------- ödəniş provayderi ---------------- */
+  var PAY = { provider: 'none', enabled: false };
+  fetch('/api/pay/config', { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (r) { if (r && r.ok) { PAY.provider = r.provider; PAY.enabled = r.enabled; } })
+    ['catch'](function () {});
+  window.AbtrPay = PAY;
+
+  /* Ödəniş səhifəsinə yönləndir (provayder tələb edirsə) */
+  function runPayment(kind, args) {
+    return post('/pay/start', Object.assign({ kind: kind, returnUrl: location.href }, args))
+      .then(function (r) {
+        if (!r || !r.ok) return r;
+        /* Provayder ödəniş səhifəsi verdi → istifadəçini ora göndər */
+        if (r.payUrl) { location.href = r.payUrl; return r; }
+        /* manual rejim — server artıq təsdiqləyib */
+        reconcile(['abtr_subs', 'abtr_payTx', 'abtr_commTx']);
+        return r;
+      });
+  }
+  PAY.start = runPayment;
+
+  /* ---------------- AbtrSub ---------------- */
+  var S = window.AbtrSub;
+  if (S) {
+    var _subscribe = S.subscribe.bind(S);
+    S.subscribe = function (email, planCode, meta) {
+      /* Ödəniş provayderi aktivdirsə: abunəliyi AÇMIRIQ — əvvəl ödəniş.
+         Abunəlik yalnız provayder təsdiqindən sonra serverdə açılır. */
+      if (PAY.enabled && PAY.provider !== 'manual') {
+        runPayment('subscription', { planCode: planCode })['catch'](function () {});
+        /* UI-a «gözlə» cavabı — mövcud kod ok:false-u səssizcə keçir */
+        return { ok: false, pending: true, err: 'payment_redirect' };
+      }
+      var local = _subscribe(email, planCode, meta);      /* dərhal — UI gözləmir */
+      post('/pay/start', { kind: 'subscription', planCode: planCode })
+        .then(function (r) {
+          if (r && r.ok) reconcile(['abtr_subs', 'abtr_payTx', 'abtr_commTx']);
+          else reconcile(['abtr_subs', 'abtr_payTx']);     /* server rədd etdi → həqiqəti geri qaytar */
+        })['catch'](function () {});
+      return local;
+    };
+
+    var _cancel = S.cancel.bind(S);
+    S.cancel = function (email) {
+      var local = _cancel(email);
+      post('/sub/cancel', {}).then(function () { reconcile(['abtr_subs']); })['catch'](function () {});
+      return local;
+    };
+
+    var _resume = S.resume.bind(S);
+    S.resume = function (email) {
+      var local = _resume(email);
+      post('/sub/resume', {}).then(function () { reconcile(['abtr_subs']); })['catch'](function () {});
+      return local;
+    };
+
+    if (S.scheduleDowngrade) {
+      var _down = S.scheduleDowngrade.bind(S);
+      S.scheduleDowngrade = function (email, planCode) {
+        var local = _down(email, planCode);
+        post('/sub/downgrade', { planCode: planCode }).then(function () { reconcile(['abtr_subs']); })['catch'](function () {});
+        return local;
+      };
+    }
+
+    var _refund = S.refund.bind(S);
+    S.refund = function (paymentId, reason, adminId, partialAmount) {
+      var local = _refund(paymentId, reason, adminId, partialAmount);
+      post('/sub/refund', { paymentId: paymentId, reason: reason, partialAmount: partialAmount })
+        .then(function () { reconcile(['abtr_payTx', 'abtr_commTx', 'abtr_subs']); })['catch'](function () {});
+      return local;
+    };
+
+    /* birdəfəlik paket alışı — qiyməti server təsdiqləyir */
+    var _pay = S.pay.bind(S);
+    S.pay = function (email, tx) {
+      if (tx && tx.type === 'exam' && tx.pkgId != null && Number(tx.amount) > 0) {
+        if (PAY.enabled && PAY.provider !== 'manual') {
+          /* Real provayder: paket ödəniş təsdiqindən sonra açılır */
+          runPayment('exam', { pkgId: tx.pkgId })['catch'](function () {});
+          return { ok: false, pending: true, err: 'payment_redirect' };
+        }
+        var local0 = _pay(email, tx);
+        post('/pay/start', { kind: 'exam', pkgId: tx.pkgId })
+          .then(function () { reconcile(['abtr_payTx', 'abtr_commTx']); })['catch'](function () {});
+        return local0;
+      }
+      return _pay(email, tx);
+    };
+  }
+
+  /* ---------------- AbtrEarn ---------------- */
+  var E = window.AbtrEarn;
+  if (E) {
+    var _req = E.requestPayout.bind(E);
+    E.requestPayout = function (teacherEmail, amount) {
+      var local = _req(teacherEmail, amount);
+      if (local && local.ok) {
+        post('/earn/payout', { amount: amount })
+          .then(function () { reconcile(['abtr_commTx', 'abtr_payouts']); })['catch'](function () {});
+      }
+      return local;
+    };
+
+    var _set = E.setPayout.bind(E);
+    E.setPayout = function (id, status, adminId) {
+      var local = _set(id, status, adminId);
+      post('/earn/payout/set', { id: id, status: status })
+        .then(function () { reconcile(['abtr_commTx', 'abtr_payouts']); })['catch'](function () {});
+      return local;
+    };
+  }
+
+  /* ---------------- imtahan: server tərəfi qiymətləndirmə ----------------
+     Panel nəticəni lokal hesablayıb abtr_results-a yazır. Server 'abtr_results'
+     açarına client yazısını qəbul etmir (server_only), ona görə nəticəni
+     buradan submit edirik — server yenidən hesablayır və özü yazır. */
+  window.AbtrExam = {
+    /* İmtahan sualları — düzgün cavablar client-ə göndərilmir */
+    fetch: function (spec) {
+      return post('/exam/questions', { spec: spec });
+    },
+    /* Cavabları serverdə qiymətləndir */
+    submit: function (payload) {
+      return post('/exam/submit', payload).then(function (r) {
+        if (r && r.ok) reconcile(['abtr_results']);
+        return r;
+      });
+    }
+  };
+
+  /* Panel nəticəni abtr_results-a yazanda tutub serverə göndəririk.
+     Panel `all.push(rec)` edir — yeni yazı massivin SONUNDADIR.
+     UI dəyişmir: lokal cache dərhal yenilənir, nəticə ekranı gecikmir.
+     Server balı verifyRecord() ilə yenidən hesablayır və özü saxlayır. */
+  (function hookResults() {
+    var DB = window.AbtrDB;
+    if (!DB) return;
+    var sent = Object.create(null);
+
+    var _setItem = DB.setItem.bind(DB);
+    DB.setItem = function (k, v) {
+      _setItem(k, v);                       /* cache + offline mirror, əvvəlki kimi */
+      if (k !== 'abtr_results') return;
+      try {
+        var arr = JSON.parse(v);
+        if (!Array.isArray(arr) || !arr.length) return;
+        var rec = arr[arr.length - 1];      /* ən yeni yazı sondadır */
+        if (!rec || !rec.date) return;
+        var sig = String(rec.user || '') + '|' + rec.date;
+        if (sent[sig]) return;
+        sent[sig] = true;
+        window.AbtrExam.submit({ record: rec })['catch'](function () { delete sent[sig]; });
+      } catch (e) {}
+    };
+  })();
+
+  /* =======================================================================
+     Landing: real autentifikasiya (AUDIT-001)
+     -----------------------------------------------------------------------
+     Mövcud «Daxil ol / Qeydiyyat» düyməsi <a href="Student.dc.html…">-dir.
+     Markup-a TOXUNMURUQ — klik hadisəsini bubble fazasında tuturuq:
+       1) DC-nin öz onClick-i (saveReg) əvvəl işləyir və abt-reg yazır
+       2) biz email + şifrəni DOM-dan oxuyub serverə göndəririk
+       3) uğurlu olsa href-ə keçirik, olmasa mövcud sahənin altında xəbər veririk
+     ======================================================================= */
+  (function landingAuth() {
+    function findAuthAnchor(el) {
+      while (el && el !== document) {
+        if (el.tagName === 'A') {
+          var h = el.getAttribute('href') || '';
+          if (/^(Student|Teacher)\.dc\.html/.test(h)) return el;
+          return null;
+        }
+        el = el.parentNode;
+      }
+      return null;
+    }
+
+    function fieldsFor(a) {
+      var box = a.parentElement;
+      for (var i = 0; i < 4 && box; i++) {
+        var em = box.querySelector('input[type="email"]');
+        var pw = box.querySelector('input[type="password"]');
+        if (em && pw) return { email: em, pass: pw, box: box };
+        box = box.parentElement;
+      }
+      return null;
+    }
+
+    var busy = false;
+
+    function notify(a, msg, good) {
+      var id = 'abtr-auth-msg';
+      var el = document.getElementById(id);
+      if (!el) {
+        el = document.createElement('div');
+        el.id = id;
+        /* mövcud dizayn dili: eyni radius, eyni font, forma daxilində */
+        el.style.cssText = 'margin-top:10px; padding:10px 13px; border-radius:10px; font-family:inherit;'
+          + ' font-size:13px; font-weight:600; text-align:center; line-height:1.4;';
+        a.parentElement.insertBefore(el, a.nextSibling);
+      }
+      el.style.background = good ? 'rgba(34,197,94,.14)' : 'rgba(239,68,68,.14)';
+      el.style.color = good ? '#22c55e' : '#f87171';
+      el.textContent = msg;
+    }
+
+    var ERRS = {
+      no_such_user: 'Bu e-poçt ilə istifadəçi tapılmadı.',
+      bad_password: 'Şifrə yanlışdır.',
+      blocked: 'Hesab bloklanıb.',
+      email_taken: 'Bu e-poçt artıq qeydiyyatdadır — «Daxil ol» bölməsinə keçin.',
+      weak_password: 'Şifrə ən azı 6 simvol olmalıdır.',
+      invalid_email: 'E-poçt ünvanı düzgün deyil.'
+    };
+
+    document.addEventListener('click', function (ev) {
+      var a = findAuthAnchor(ev.target);
+      if (!a) return;
+      var f = fieldsFor(a);
+      if (!f) return;                        /* gözlənilməz struktur — orijinal davranış */
+
+      ev.preventDefault();
+      if (busy) return;
+      busy = true;
+
+      var href = a.getAttribute('href');
+      var email = (f.email.value || '').trim();
+      var pass = f.pass.value || '';
+
+      /* saveReg() bu klikdə artıq işləyib — qeydiyyat rejimindəsə abt-reg təzədir */
+      var reg = null;
+      try { reg = JSON.parse(window.AbtrDB.getItem('abt-reg') || 'null'); } catch (e) {}
+      var isRegister = !!(reg && reg.date && (Date.now() - new Date(reg.date).getTime()) < 4000);
+
+      var done = function (r) {
+        busy = false;
+        if (r && r.ok) {
+          /* panellər cari istifadəçini abt-reg-dən oxuyur */
+          try {
+            window.AbtrDB.setItem('abt-reg', JSON.stringify({
+              role: r.user.role, name: r.user.name, email: r.user.email,
+              firstName: r.user.firstName, lastName: r.user.lastName,
+              phone: r.user.phone, group: r.user.group, gender: r.user.gender,
+              subject: r.user.subject, school: r.user.school, grade: r.user.grade,
+              teacherCode: r.user.teacherCode, date: new Date().toISOString()
+            }));
+          } catch (e) {}
+          notify(a, 'Uğurlu — panel açılır…', true);
+          /* abt-reg serverə çatmadan naviqasiya etmə */
+          var go = function () { location.href = href; };
+          (B.flush ? B.flush() : Promise.resolve()).then(go, go);
+        } else {
+          notify(a, (r && ERRS[r.err]) || 'Əməliyyat alınmadı, yenidən cəhd edin.', false);
+        }
+      };
+
+      if (isRegister) {
+        B.register({
+          email: email, password: pass, role: reg.role,
+          name: reg.name, phone: reg.phone, group: reg.group, gender: reg.gender,
+          subject: reg.subject, school: reg.school, grade: reg.grade,
+          teacherCode: reg.teacherCode || ''
+        }).then(done)['catch'](function () { done(null); });
+      } else {
+        B.login(email, pass).then(done)['catch'](function () { done(null); });
+      }
+    }, false);
+  })();
+
+  /* =======================================================================
+     İmtahan cavab açarı (9-cu bənd)
+     -----------------------------------------------------------------------
+     Sual bankı tələbəyə CAVABSIZ gəlir. İmtahan başlayanda serverdə sessiya
+     açılır; düzgün cavablar YALNIZ təhvil anında verilir.
+     keySync() sinxrondur, çünki submitExam sinxron işləyir — bu, imtahan
+     başına yalnız BİR sorğudur (boot ilə eyni yanaşma).
+     ======================================================================= */
+  window.AbtrExamKey = {
+    /* Server ilə EYNİ qayda: subj|type|qAz */
+    fp: function (q) {
+      if (!q) return '';
+      return [q.subj || '', q.type || 'closed', String(q.qAz || q.q || '').trim()].join('|');
+    },
+    begin: function (liveQ) {
+      var self = this;
+      var ids = (liveQ || []).map(function (q) { return self.fp(q); });
+      return post('/exam/begin', { ids: ids })
+        .then(function (r) { return (r && r.ok) ? r.sessionId : null; })
+        ['catch'](function () { return null; });
+    },
+    /* Təhvil anında sinxron açar — cavab gəlməsə null (panel öz məntiqi ilə davam edir) */
+    keySync: function (sessionId, liveQ) {
+      if (!sessionId) return null;
+      try {
+        var qs = liveQ || [];
+        var self = this; var ids = qs.map(function(q){ return self.fp(q); });
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/exam/key', false);
+        xhr.withCredentials = true;
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.send(JSON.stringify({ sessionId: sessionId, ids: ids }));
+        if (xhr.status < 200 || xhr.status >= 300) return null;
+        var r = JSON.parse(xhr.responseText);
+        return (r && r.ok) ? r.key : null;
+      } catch (e) { return null; }
+    }
+  };
+
+  /* =======================================================================
+     AI (6-cı bənd) — window.claude shim
+     -----------------------------------------------------------------------
+     Panellər `window.claude.complete(...)` çağırır. Bu funksiya Design
+     Component host-una məxsusdur və adi domendə YOXDUR — ona görə bütün AI
+     funksiyaları səssizcə hazır cavablara düşürdü.
+     Burada onu server proxy-sinə yönləndiririk. API açarı serverdə qalır.
+     Panel kodu dəyişmir — eyni imza, eyni Promise<string> cavabı.
+     ======================================================================= */
+  (function aiShim() {
+    if (window.claude && typeof window.claude.complete === 'function') return;  /* host verib */
+
+    var status = { configured: false, allowed: false, checked: false };
+    fetch('/api/ai/status', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { status.configured = !!(r && r.configured); status.allowed = !!(r && r.allowed); status.checked = true; })
+      ['catch'](function () { status.checked = true; });
+
+    window.claude = window.claude || {};
+    window.claude.complete = function (request) {
+      return post('/ai/complete', { request: request }).then(function (r) {
+        if (r && r.ok) return r.text;
+        /* Panellərin öz fallback məntiqi işə düşsün deyə rədd edirik */
+        var e = new Error(r && r.err ? r.err : 'ai_failed');
+        e.code = r && r.err;
+        throw e;
+      });
+    };
+    window.claude.status = function () { return status; };
+    window.AbtrAI = { status: function () { return status; } };
+  })();
+
+  /* =======================================================================
+     Şəkil/audio yükləmə (8-ci bənd)
+     -----------------------------------------------------------------------
+     Əvvəl: base64 data-URL birbaşa state blobuna → db.json şişirdi.
+     İndi:  yazıdan əvvəl data-URL-lər serverə yüklənir, yerinə URL qoyulur.
+     Frontend dəyişmir — <img src> hər ikisini qəbul edir.
+     ======================================================================= */
+  (function uploadHook() {
+    var DB = window.AbtrDB;
+    if (!DB || !B.setLocal) return;
+    var MEDIA_KEYS = { abtr_admin: 1, abtr_teacher: 1 };
+    var RE = /"data:(image|audio)\/[^;"]+;base64,[^"]+"/g;
+
+    var _set = DB.setItem.bind(DB);
+    DB.setItem = function (k, v) {
+      if (!MEDIA_KEYS[k] || typeof v !== 'string' || v.indexOf('data:') < 0) return _set(k, v);
+
+      var found = v.match(RE);
+      if (!found || !found.length) return _set(k, v);
+
+      /* 1) UI dərhal işləsin: lokal cache-ə xam variantı yaz (serverə YOX) */
+      B.setLocal(k, v);
+
+      /* 2) fonda yüklə və təmizlənmiş variantı serverə göndər */
+      var urls = found.map(function (s) { return s.slice(1, -1); });
+      var uniq = urls.filter(function (u, i) { return urls.indexOf(u) === i; });
+
+      post('/upload', { files: uniq }).then(function (r) {
+        if (!r || !r.ok) return;
+        var map = {};
+        r.files.forEach(function (f, i) { if (f && f.ok) map[uniq[i]] = f.url; });
+        if (!Object.keys(map).length) return;
+        var cleaned = v;
+        Object.keys(map).forEach(function (d) { cleaned = cleaned.split(d).join(map[d]); });
+        _set(k, cleaned);          /* indi serverə kiçik, URL-li variant gedir */
+      })['catch'](function () { /* yükləmə alınmadı — data-URL lokal qalır */ });
+    };
+  })();
+
+  /* ---------------- offline göstəricisi ---------------- */
+  window.addEventListener('online', function () { B.online = true; refresh([]); });
+  window.addEventListener('offline', function () { B.online = false; });
+})();

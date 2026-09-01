@@ -1,0 +1,392 @@
+'use strict';
+/* =========================================================================
+   Uçdan-uca test:  npm test
+   Serveri ayrıca portda qaldırır, real HTTP sorğuları ilə axınları yoxlayır.
+   ========================================================================= */
+
+const { spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+
+const PORT = 5199;
+const BASE = 'http://127.0.0.1:' + PORT;
+/* Test İZOLYASİYA edilmiş data qovluğunda işləyir — əsas baza toxunulmur,
+   eyni zamanda işləyən server ilə lock münaqişəsi olmur. */
+const DATA = path.join(__dirname, 'data', '_test');
+const TEST_DB = path.join(DATA, 'db.json');
+
+let pass = 0, fail = 0;
+const results = [];
+
+function ok(name, cond, extra) {
+  if (cond) { pass++; results.push('  ✓ ' + name); }
+  else { fail++; results.push('  ✗ ' + name + (extra ? '  → ' + JSON.stringify(extra) : '')); }
+}
+
+let cookie = '';
+async function call(method, url, body, useCookie = true) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (useCookie && cookie) headers.Cookie = cookie;
+  const r = await fetch(BASE + url, {
+    method, headers, body: body ? JSON.stringify(body) : undefined
+  });
+  const sc = r.headers.get('set-cookie');
+  if (sc && useCookie) cookie = sc.split(';')[0];
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  return { status: r.status, body: j };
+}
+
+function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function main() {
+  /* təmiz başlanğıc */
+  try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {}
+  try { fs.mkdirSync(DATA, { recursive: true }); } catch (e) {}
+
+  const srv = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
+    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', ABTR_DATA_DIR: DATA, NODE_ENV: 'development', SEED_DEMO: '1' }),
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  srv.stderr.on('data', (d) => process.stderr.write('[server] ' + d));
+
+  /* server qalxana qədər gözlə */
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(BASE + '/api/health'); if (r.ok) break; } catch (e) {}
+    await sleep(100);
+  }
+
+  try {
+    /* ---- 1. sağlamlıq + seed ---- */
+    let r = await call('GET', '/api/health');
+    ok('server qalxdı', r.status === 200 && r.body.ok, r.body);
+    ok('demo hesablar seed olundu (3)', r.body && r.body.users === 3, r.body);
+
+    /* ---- 2. auth ---- */
+    r = await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'wrong-password' });
+    ok('səhv parol 401 qaytarır', r.status === 401, r.body);
+
+    r = await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+    ok('tələbə girişi uğurlu', r.status === 200 && r.body.ok && r.body.user.role === 'student', r.body);
+
+    r = await call('GET', '/api/auth/me');
+    ok('sessiya cookie ilə tanınır', r.body && r.body.user && r.body.user.email === 'abituriyent@abituriyent.az', r.body);
+
+    /* ---- 3. state oxu/yazı ---- */
+    r = await call('GET', '/api/state');
+    ok('state snapshot gəlir', r.body.ok && r.body.state && typeof r.body.state.abtr_subPlans === 'string', Object.keys(r.body.state || {}));
+
+    r = await call('POST', '/api/state', { patch: { abtr_examDone: JSON.stringify({ p1: true }) } });
+    ok('per-user açar yazılır', r.body.ok && r.body.applied.includes('abtr_examDone'), r.body);
+
+    r = await call('GET', '/api/state');
+    ok('yazılan açar geri oxunur', JSON.parse(r.body.state.abtr_examDone).p1 === true, r.body.state.abtr_examDone);
+
+    /* ---- 4. authorization ---- */
+    r = await call('POST', '/api/state', { patch: { abtr_admin: '{"hacked":true}' } });
+    ok('tələbə admin açarına yaza bilmir', r.body.rejected.some((x) => x.key === 'abtr_admin'), r.body);
+
+    r = await call('POST', '/api/state', { patch: { abtr_payTx: '[{"amount":99999}]' } });
+    ok('client ödəniş cədvəlinə yaza bilmir', r.body.rejected.some((x) => x.why === 'server_only'), r.body);
+
+    r = await call('GET', '/api/admin/users');
+    ok('tələbə admin endpoint-inə 403 alır', r.status === 403, r.body);
+
+    /* ---- 5. abunəlik: qiymət serverdən ---- */
+    r = await call('POST', '/api/sub/subscribe', { planCode: 'student_gold', price: 1 });
+    ok('abunəlik yaradıldı', r.body.ok, r.body);
+    ok('qiymət client-dən DEYİL, plandan (25)', r.body.ok && r.body.sub.priceAtStart === 25, r.body.sub);
+    ok('priceAtStart snapshot-u var (AUDIT-007)', r.body.ok && r.body.sub.priceAtStart != null);
+    const payId = r.body.payment && r.body.payment.id;
+
+    /* idempotency */
+    const idk = 'idem-test-1';
+    const a1 = await call('POST', '/api/sub/subscribe', { planCode: 'student_silver', idemKey: idk });
+    const a2 = await call('POST', '/api/sub/subscribe', { planCode: 'student_silver', idemKey: idk });
+    ok('eyni idemKey dublikat ödəniş yaratmır',
+      a1.body.payment && a2.body.payment && a1.body.payment.id === a2.body.payment.id,
+      { a: a1.body.payment && a1.body.payment.id, b: a2.body.payment && a2.body.payment.id });
+
+    /* ---- 6. komissiya ---- */
+    const savedStudent = cookie;
+    cookie = '';
+    r = await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+    ok('müəllim girişi', r.body.ok && r.body.user.role === 'teacher', r.body);
+
+    r = await call('GET', '/api/earn/summary');
+    ok('müəllim komissiya aldı', r.body.ok && r.body.commissions.length > 0, r.body && r.body.balance);
+    ok('komissiya faizi Starter 10% (1 tələbə)', r.body.ok && r.body.rate.pct === 10, r.body.rate);
+    const gold = r.body.commissions.find((c) => c.gross === 25);
+    ok('25 ₼ × 10% = 2.5', gold && gold.amount === 2.5, gold);
+    ok('komissiya pending statusundadır', gold && gold.status === 'pending', gold && gold.status);
+
+    r = await call('POST', '/api/earn/payout', {});
+    ok('balans minimumdan aşağı → payout rədd', !r.body.ok && r.body.err === 'min', r.body);
+
+    /* ---- 7. refund → komissiya reversal (AUDIT-006) ---- */
+    cookie = '';
+    r = await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    ok('admin girişi', r.body.ok && r.body.user.role === 'admin', r.body);
+
+    r = await call('GET', '/api/admin/users');
+    ok('admin istifadəçiləri görür', r.status === 200 && r.body.users.length === 3, r.body && r.body.users && r.body.users.length);
+
+    r = await call('POST', '/api/sub/refund', { paymentId: payId, reason: 'test' });
+    ok('refund işlədi', r.body.ok, r.body);
+    ok('refund komissiyanı geri döndərdi (AUDIT-006)', r.body.ok && r.body.reversed.length > 0, r.body.reversed);
+
+    r = await call('GET', '/api/earn/summary?teacher=muellim@abituriyent.az');
+    const rev = r.body.commissions.find((c) => c.status === 'reversed');
+    ok('ledger-də reversed yazı var', !!rev, r.body.commissions.map((c) => c.status));
+
+    /* ---- 8. imtahan balı serverdə (AUDIT-004) ---- */
+    cookie = savedStudent;
+    /* tc: az qapalı 20 düz + 10 yazılı düz; math tam; eng tam → 300 */
+    const perfect = {
+      stage: 'blok', group: 'I',
+      tc: { az: { c: 20, k: 0, w: 10, y: 0 }, math: { c: 13, k: 5, w: 7, y: 0 }, eng: { c: 22, k: 0, w: 7, y: 0 } },
+      subjects: {}, dim: 999, dimMax: 300, total: 90, correct: 90, wrong: 0, answered: 90,
+      date: new Date().toISOString()
+    };
+    /* Panelin (Student.dc.html) nbBlok/SCORING_BLOK məntiqinin müstəqil surəti —
+       server ilə eyni nəticəni verməlidir (reqressiya qoruması). */
+    const r1 = (x) => Math.round(x * 10) / 10;
+    const PANEL_BLOK = {
+      az:   { max: 100, nb: (c, k, w) => (100 / 50) * (2 * w + c) },
+      math: { max: 100, nb: (c, k, w) => (100 / 25) * (2 * w + k + c) },
+      eng:  { max: 100, nb: (c, k, w) => (100 / 37) * (2 * w + c) }
+    };
+    const panelNbBlok = (s, c, k, w) => {
+      const cfg = PANEL_BLOK[s]; if (!cfg) return 0;
+      return r1(Math.min(cfg.max, Math.max(0, cfg.nb(c, k, w))));
+    };
+    const panelDim = r1(['az', 'math', 'eng'].reduce((acc, id) => {
+      const t = perfect.tc[id]; return acc + panelNbBlok(id, t.c, t.k, t.w);
+    }, 0));
+
+    r = await call('POST', '/api/exam/submit', { record: perfect });
+    ok('imtahan nəticəsi qəbul edildi', r.body.ok, r.body);
+    ok('server balı = panel balı (parite, ' + panelDim + ')',
+      r.body.ok && r.body.result.dim === panelDim,
+      r.body.result && { server: r.body.result.dim, panel: panelDim });
+    ok('saxta bal (999) serverdə düzəldildi (AUDIT-004)',
+      r.body.ok && r.body.result.dim !== 999, r.body.result && r.body.result.dim);
+    ok('saxtakarlıq qeydə alındı', r.body.ok && r.body.result.clientDim === 999, r.body.result && r.body.result.clientDim);
+
+    /* stage2 çəki testi: Qrup I → math1.5 + phys1.5 + chem1 */
+    const dim = require('./dim-scoring-check');
+    const nb = dim.nbStage2(22, 0, 5, 3);
+    const expect = Math.round((nb * 1.5 + nb * 1.5 + nb * 1) * 10) / 10;
+    const main = {
+      stage: 'main', group: 'I',
+      tc: { math: { c: 22, k: 5, w: 3, y: 0 }, phys: { c: 22, k: 5, w: 3, y: 0 }, chem: { c: 22, k: 5, w: 3, y: 0 } },
+      dim: 0, total: 90, correct: 90, wrong: 0, answered: 90,
+      date: new Date(Date.now() + 1000).toISOString()
+    };
+    r = await call('POST', '/api/exam/submit', { record: main });
+    ok('II mərhələ çəkiləri düzgün (Qrup I)', r.body.ok && Math.abs(r.body.result.dim - expect) < 0.05,
+      { got: r.body.result && r.body.result.dim, expect });
+
+    r = await call('GET', '/api/state');
+    const rows = JSON.parse(r.body.state.abtr_results || '[]');
+    ok('nəticələr serverdə saxlanıldı', rows.length === 2, rows.length);
+    ok('nəticə server tərəfindən imzalanıb', rows.every((x) => x.scoredBy === 'server'));
+    ok('nəticədəki user sessiyadan gəlir', rows.every((x) => x.user === 'abituriyent@abituriyent.az'));
+
+    /* ---- 9. giriş olmadan ---- */
+    cookie = '';
+    r = await call('POST', '/api/sub/subscribe', { planCode: 'student_gold' }, false);
+    ok('giriş olmadan abunəlik 401', r.status === 401, r.body);
+
+    r = await call('GET', '/api/state', null, false);
+    ok('qonaq yalnız qlobal state görür', r.body.ok && r.body.user === null && !r.body.state.abtr_examDone, r.body.user);
+
+    /* ---- 10. yeni qeydiyyat + müəllim bağlantısı ---- */
+    r = await call('POST', '/api/auth/register', {
+      email: 'yeni@test.az', password: 'test1234', role: 'student',
+      name: 'Yeni Tələbə', group: 'II', teacherCode: 'MCB-2481'
+    });
+    ok('yeni qeydiyyat işləyir', r.body.ok && r.body.user.email === 'yeni@test.az', r.body);
+
+    r = await call('POST', '/api/auth/register', { email: 'yeni@test.az', password: 'test1234' });
+    ok('təkrar email rədd edilir', !r.body.ok && r.body.err === 'email_taken', r.body);
+
+    r = await call('POST', '/api/auth/register', { email: 'zeif@test.az', password: '123' });
+    ok('zəif parol rədd edilir', !r.body.ok && r.body.err === 'weak_password', r.body);
+
+    /* ================= ÖDƏNİŞ (yigim.az hazırlığı) ================= */
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+
+    r = await call('GET', '/api/pay/config');
+    ok('ödəniş konfiqi oxunur', r.body.ok && typeof r.body.provider === 'string', r.body);
+
+    /* qiymət client-dən qəbul edilmir */
+    r = await call('POST', '/api/pay/start', { kind: 'subscription', planCode: 'student_gold', amount: 1, price: 1 });
+    ok('ödəniş sifarişi yaradıldı', r.body.ok, r.body);
+    ok('məbləğ client-dən DEYİL, plandan (25)', r.body.ok && r.body.amount === 25, r.body);
+    const ord = r.body.orderId;
+    ok('sifariş nömrəsi verildi', /^ABTR-/.test(ord || ''), ord);
+
+    r = await call('GET', '/api/pay/status?orderId=' + ord);
+    ok('manual rejimdə sifariş paid oldu', r.body.ok && r.body.status === 'paid', r.body);
+
+    /* təkrar callback dublikat abunəlik/ödəniş yaratmır (idempotency) */
+    const paysBefore = JSON.parse((await call('GET', '/api/state')).body.state.abtr_payTx || '[]').length;
+    r = await call('POST', '/api/pay/callback/manual', { orderId: ord, amount: 25, status: 'paid' });
+    const paysAfter = JSON.parse((await call('GET', '/api/state')).body.state.abtr_payTx || '[]').length;
+    ok('təkrar callback dublikat ödəniş yaratmır', paysBefore === paysAfter, { paysBefore, paysAfter });
+
+    /* naməlum sifariş */
+    r = await call('POST', '/api/pay/callback/manual', { orderId: 'ABTR-YOXDUR', amount: 25, status: 'paid' });
+    ok('naməlum sifariş rədd edilir', !r.body.ok, r.body);
+
+    /* aktiv olmayan provayderin callback-i */
+    r = await call('POST', '/api/pay/callback/yigim', { order_id: ord, amount: 2500, status: 'paid' });
+    ok('aktiv olmayan provayder callback-i rədd edilir', !r.body.ok && r.body.err === 'provider_not_active', r.body);
+
+    /* başqasının sifarişini görmək olmur */
+    const stuC = cookie;
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+    r = await call('GET', '/api/pay/status?orderId=' + ord);
+    ok('başqasının sifarişi görünmür', !r.body.ok && r.body.err === 'forbidden', r.body);
+    cookie = stuC;
+
+    /* pulsuz paket ödəniş tələb etmir */
+    r = await call('POST', '/api/pay/start', { kind: 'exam', pkgId: 'yoxdur' });
+    ok('mövcud olmayan paket rədd edilir', !r.body.ok && r.body.err === 'pkg_not_found', r.body);
+
+    /* yigim adapteri imzasız callback-i qəbul etmir (konfiqurasiya olmadan) */
+    const yigim = require('./payments/yigim');
+    ok('yigim konfiqurasiya olmadan imzanı rədd edir', yigim.verifyCallback({ order_id: 'x' }, {}, '') === false);
+    ok('yigim konfiqurasiyasız createPayment rədd edir',
+      (await yigim.createPayment({ orderId: 'x', amount: 1 }, {})).err === 'yigim_not_configured');
+
+    /* ================= YENİ: production sərtləşdirmə ================= */
+
+
+
+    /* ---- 12. İmtahan cavabları tələbəyə getmir (9-cu bənd) ---- */
+    /* admin bankı doldursun */
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    const bank = [
+      { subj: 'math', type: 'closed', qAz: 'TEST SUAL 1', opts: ['a', 'b', 'c', 'd', 'e'], correct: 3, topic: 'Cəbr' },
+      { subj: 'math', type: 'coded', qAz: 'TEST SUAL 2', ans: '42', topic: 'Cəbr' }
+    ];
+    r = await call('POST', '/api/state', { patch: { abtr_admin: JSON.stringify({ adminQList: bank }) } });
+    ok('admin sual bankını yazdı', r.body.ok && r.body.applied.includes('abtr_admin'), r.body);
+
+    r = await call('GET', '/api/state');
+    const adminSees = JSON.parse(r.body.state.abtr_admin).adminQList;
+    ok('admin cavabları GÖRÜR', adminSees[0].correct === 3 && adminSees[1].ans === '42', adminSees);
+
+    const adminCookie = cookie;
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+    r = await call('GET', '/api/state');
+    const stuSees = JSON.parse(r.body.state.abtr_admin).adminQList;
+    ok('tələbə cavabları GÖRMÜR (9-cu bənd)',
+      stuSees[0].correct === undefined && stuSees[1].ans === undefined, stuSees);
+    ok('tələbə sual mətnini görür (imtahan işləyir)',
+      stuSees[0].qAz === 'TEST SUAL 1' && Array.isArray(stuSees[0].opts), stuSees[0]);
+    ok('daxili sessiya açarları client-ə getmir', !r.body.state.exam_sessions, Object.keys(r.body.state).filter(k => k.startsWith('exam_')));
+
+    /* ---- 13. Cavab açarı yalnız təhvildə ---- */
+    const ids = bank.map((q) => [q.subj, q.type, q.qAz].join('|'));
+    r = await call('POST', '/api/exam/begin', { ids });
+    const sid = r.body.sessionId;
+    ok('imtahan sessiyası açıldı', r.body.ok && !!sid && r.body.count === 2, r.body);
+
+    r = await call('POST', '/api/exam/key', { sessionId: sid, ids });
+    ok('təhvildə açar verilir', r.body.ok && r.body.key[ids[0]].correct === 3, r.body);
+
+    r = await call('POST', '/api/exam/key', { sessionId: 'es_uydurma', ids });
+    ok('uydurma sessiya ilə açar verilmir', !r.body.ok && r.body.err === 'no_session', r.body);
+
+    /* başqa istifadəçinin sessiyası */
+    const stuCookie = cookie;
+    cookie = adminCookie;
+    r = await call('POST', '/api/exam/key', { sessionId: sid, ids });
+    ok('başqasının sessiyasından açar alınmır', !r.body.ok && r.body.err === 'forbidden', r.body);
+    cookie = stuCookie;
+
+    /* ---- 14. AI proxy (6-cı bənd) ---- */
+    r = await call('GET', '/api/ai/status');
+    ok('AI status endpoint-i var', r.body.ok && typeof r.body.configured === 'boolean', r.body);
+    r = await call('POST', '/api/ai/complete', { request: 'salam' });
+    ok('AI açarsız 503 qaytarır (sızma yoxdur)', r.status === 503 && r.body.err === 'ai_not_configured', r.body);
+
+    /* ---- 15. Yükləmə (8-ci bənd) ---- */
+    r = await call('POST', '/api/upload', { files: ['data:image/png;base64,AAAA'] });
+    ok('tələbə yükləyə bilmir (403)', r.status === 403, r.body);
+
+    cookie = adminCookie;
+    /* həqiqi 1x1 PNG */
+    const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+    r = await call('POST', '/api/upload', { files: [PNG] });
+    /* Fayl rejimində URL nisbi (/uploads/…), Supabase rejimində Storage-ın tam ünvanı */
+    ok('admin şəkil yükləyir', r.body.ok && r.body.files[0].ok && /[a-f0-9]{32}[.]png$/.test(r.body.files[0].url || ''), r.body.files);
+    const upUrl = r.body.files[0].url;
+
+    const rawGet = await fetch(/^https?:/.test(upUrl) ? upUrl : BASE + upUrl);
+    ok('yüklənmiş fayl xidmət olunur', rawGet.status === 200 && rawGet.headers.get('content-type') === 'image/png',
+      { status: rawGet.status, ct: rawGet.headers.get('content-type') });
+
+    r = await call('POST', '/api/upload', { files: ['data:image/png;base64,QUJD'] });
+    ok('saxta PNG rədd edilir (magic byte)', r.body.files[0].ok === false && r.body.files[0].err === 'content_mismatch', r.body.files);
+
+    r = await call('POST', '/api/upload', { files: ['data:text/html;base64,PHNjcmlwdD4='] });
+    ok('HTML yüklənməsi rədd edilir', r.body.files[0].ok === false && r.body.files[0].err === 'unsupported_type', r.body.files);
+
+    /* path traversal */
+    const trav = await fetch(BASE + '/uploads/..%2F..%2Fdata%2Fdb.json');
+    ok('uploads path traversal bağlıdır', trav.status === 404, trav.status);
+
+    /* ---- 16. Təhlükəsizlik başlıqları (2-ci bənd) ---- */
+    const hres = await fetch(BASE + '/Student.dc.html');
+    ok('X-Content-Type-Options qoyulub', hres.headers.get('x-content-type-options') === 'nosniff');
+    ok('X-Frame-Options qoyulub', hres.headers.get('x-frame-options') === 'SAMEORIGIN');
+    ok('Referrer-Policy qoyulub', !!hres.headers.get('referrer-policy'));
+
+    /* ---- 17. server/ qovluğu ictimai deyil ---- */
+    const leak = await fetch(BASE + '/server/data/db.json');
+    ok('baza faylı xaricdən oxunmur', leak.status === 403 || leak.status === 404, leak.status);
+
+    /* ---- 18. Vendor faylları yerlidir (7-ci bənd) ---- */
+    const vend = await fetch(BASE + '/vendor/react.production.min.js');
+    ok('React yerli xidmət olunur', vend.status === 200, vend.status);
+    const font = await fetch(BASE + '/vendor/fonts/poppins.css');
+    const fontCss = await font.text();
+    ok('Poppins yerlidir və xarici URL yoxdur', font.status === 200 && !/https:\/\//.test(fontCss), font.status);
+
+    /* ---- 19. Rate limit / brute force (3-cü bənd) — ƏN SONDA icra olunur ki,
+           real demo hesabları kilidlənməsin. Hədəf: ayrıca test email-i. ---- */
+    cookie = '';
+    let blocked = false, attempts = 0;
+    for (let i = 0; i < 14; i++) {
+      const rr = await call('POST', '/api/auth/login',
+        { email: 'brute-force-hedef@test.az', password: 'yanlis-' + i }, false);
+      attempts++;
+      if (rr.status === 429) { blocked = true; break; }
+    }
+    ok('brute-force bloklanır (429)', blocked, { attempts });
+
+  } catch (e) {
+    fail++;
+    results.push('  ✗ GÖZLƏNİLMƏZ XƏTA: ' + e.message + '\n' + e.stack);
+  } finally {
+    srv.kill();
+    await sleep(200);
+    try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {}
+  }
+
+  console.log('\n  TEST NƏTİCƏLƏRİ\n  ' + '─'.repeat(50));
+  results.forEach((l) => console.log(l));
+  console.log('  ' + '─'.repeat(50));
+  console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz\n');
+  process.exit(fail ? 1 : 0);
+}
+
+main();

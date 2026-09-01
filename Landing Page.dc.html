@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <script src="./abtr-backend.js"></script>
+  <script src="./data-layer.js"></script>
+  <script src="./abtr-sync.js"></script>
+  <link rel="stylesheet" href="./vendor/fonts/poppins.css">
+  <style>
+    * { box-sizing: border-box; }
+    [data-lp-theme="dark"] {
+      --lp-bg: linear-gradient(135deg,#020617 0%,#172554 55%,#3b0764 100%);
+      --lp-ink: #fff; --lp-muted: #93c5fd;
+      --lp-s1: rgba(255,255,255,.05); --lp-s2: rgba(255,255,255,.12); --lp-s3: rgba(255,255,255,.2);
+      --lp-b1: rgba(255,255,255,.1); --lp-b2: rgba(255,255,255,.15);
+      --lp-hdr: rgba(0,0,0,.2); --lp-card: rgba(0,0,0,.4);
+      --lp-soft: #bfdbfe; --lp-soft2: #dbeafe; --lp-acc: #67e8f9; --lp-acc2: #a5f3fc;
+      --lp-gold: #fde047; --lp-orb: .14; --lp-sym: .28; --lp-shadow: 0 20px 50px -30px rgba(0,0,0,.8);
+    }
+    [data-lp-theme="light"] {
+      --lp-bg: linear-gradient(135deg,#f1f5f9 0%,#e0e7ff 55%,#fae8ff 100%);
+      --lp-ink: #0f172a; --lp-muted: #475569;
+      --lp-s1: rgba(255,255,255,.78); --lp-s2: #fff; --lp-s3: rgba(15,23,42,.12);
+      --lp-b1: rgba(15,23,42,.09); --lp-b2: rgba(15,23,42,.14);
+      --lp-hdr: rgba(255,255,255,.72); --lp-card: rgba(255,255,255,.88);
+      --lp-soft: #475569; --lp-soft2: #334155; --lp-acc: #0e7490; --lp-acc2: #0369a1;
+      --lp-gold: #a16207; --lp-orb: .18; --lp-sym: .1; --lp-shadow: 0 18px 40px -26px rgba(15,23,42,.35);
+    }
+    body { margin: 0; font-family: 'Poppins', sans-serif; background: #020617; }
+    [data-lp-theme="light"] { background: #f1f5f9; }
+    ::selection { background: rgba(34,211,238,.3); }
+    @keyframes floatSym {
+      0%   { transform: translate(0,0) rotate(0deg); }
+      25%  { transform: translate(28px,-40px) rotate(8deg); }
+      50%  { transform: translate(-20px,-70px) rotate(-6deg); }
+      75%  { transform: translate(18px,-35px) rotate(5deg); }
+      100% { transform: translate(0,0) rotate(0deg); }
+    }
+    @keyframes orbPulse { 0%,100% { opacity:.5; transform:scale(1); } 50% { opacity:.85; transform:scale(1.12); } }
+    @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    .lb-fade { animation: floaty 6s ease-in-out infinite; }
+    svg { display: block; }
+    [data-lp-theme="light"] h1, [data-lp-theme="light"] h2 { filter: saturate(1.45) brightness(.72); }
+  </style>
+  <link rel="stylesheet" href="./abtr-view.css">
+</helmet>
+
+<div data-lp-theme="{{ theme }}" style="min-height:100vh; position:relative; overflow:hidden; color:var(--lp-ink);">
+
+  <!-- Icon sprite -->
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <symbol id="ic-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+      <symbol id="ic-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .962 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.962 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+      <symbol id="ic-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+      <symbol id="ic-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+      <symbol id="ic-grad" viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+      <symbol id="ic-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+      <symbol id="ic-flask-conical" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
+      <symbol id="ic-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></symbol>
+      <symbol id="ic-calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol>
+      <symbol id="ic-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+      <symbol id="ic-book-marked" viewBox="0 0 24 24"><path d="M10 2v8l3-3 3 3V2"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol>
+      <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+      <symbol id="ic-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+      <symbol id="ic-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+      <symbol id="ic-dna" viewBox="0 0 24 24"><path d="m10 16 1.5 1.5"/><path d="m14 8-1.5-1.5"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="m16.5 10.5 1 1"/><path d="m17 6-2.891-2.891"/><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="m20 9 .891.891"/><path d="M3.109 14.109 4 15"/><path d="m6.5 12.5 1 1"/><path d="m7 18 2.891 2.891"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/></symbol>
+      <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+      <symbol id="ic-file-question" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9.5 12.5a2 2 0 1 1 3 1.7c-.6.4-1 .9-1 1.6"/><path d="M11.5 18h.01"/></symbol>
+      <symbol id="ic-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+      <symbol id="ic-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+      <symbol id="ic-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+      <symbol id="ic-medal" viewBox="0 0 24 24"><path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.5 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/></symbol>
+      <symbol id="ic-bar-chart-3" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+      <symbol id="ic-brain" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></symbol>
+      <symbol id="ic-trending-up" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+      <symbol id="ic-check-circle-2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Animated background -->
+  <div style="position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;">
+    <div style="position:absolute; inset:0; background:var(--lp-bg);"></div>
+    <div style="position:absolute; top:22%; left:20%; width:26rem; height:26rem; background:rgba(59,130,246,.14); border-radius:9999px; filter:blur(120px); animation:orbPulse 7s ease-in-out infinite;"></div>
+    <div style="position:absolute; bottom:28%; right:22%; width:22rem; height:22rem; background:rgba(168,85,247,.14); border-radius:9999px; filter:blur(110px); animation:orbPulse 8s ease-in-out infinite 1s;"></div>
+    <div style="position:absolute; top:45%; right:32%; width:20rem; height:20rem; background:rgba(236,72,153,.12); border-radius:9999px; filter:blur(100px); animation:orbPulse 9s ease-in-out infinite 2s;"></div>
+
+    <sc-for list="{{ symbols }}" as="sym" hint-placeholder-count="10">
+      <div style="{{ sym.style }}">{{ sym.char }}</div>
+    </sc-for>
+  </div>
+
+  <!-- Header -->
+  <header style="position:relative; z-index:50; width:100%; border-bottom:1px solid var(--lp-b1); backdrop-filter:blur(16px); background:var(--lp-hdr);">
+    <div style="max-width:1200px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; justify-content:space-between;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg>
+        </div>
+        <span style="font-size:20px; font-weight:800; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent;">Abituriyent</span>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a href="https://t.me/abituriyent" target="_blank" rel="noopener noreferrer" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); color:#22d3ee; transition:background .2s;" style-hover="background:var(--lp-s2);" aria-label="Telegram">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          </a>
+          <a href="https://facebook.com/abituriyent" target="_blank" rel="noopener noreferrer" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); color:#60a5fa; transition:background .2s;" style-hover="background:var(--lp-s2);" aria-label="Facebook">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0022 12z"/></svg>
+          </a>
+          <a href="https://youtube.com/@abituriyent" target="_blank" rel="noopener noreferrer" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); color:#f87171; transition:background .2s;" style-hover="background:var(--lp-s2);" aria-label="YouTube">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 00-2.11-2.12C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.39.53A3 3 0 00.5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 002.11 2.12c1.89.53 9.39.53 9.39.53s7.5 0 9.39-.53a3 3 0 002.11-2.12C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.24 3.6z"/></svg>
+          </a>
+          <a href="https://instagram.com/abituriyent" target="_blank" rel="noopener noreferrer" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); color:#f472b6; transition:background .2s;" style-hover="background:var(--lp-s2);" aria-label="Instagram">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 01-1.38-.9 3.7 3.7 0 01-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zm0 3.68A6.16 6.16 0 1018.16 12 6.16 6.16 0 0012 5.84zm0 10.16A4 4 0 1116 12a4 4 0 01-4 4zm6.41-10.4a1.44 1.44 0 11-1.44-1.44 1.44 1.44 0 011.44 1.44z"/></svg>
+          </a>
+          <a href="https://tiktok.com/@abituriyent" target="_blank" rel="noopener noreferrer" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); color:var(--lp-ink); transition:background .2s;" style-hover="background:var(--lp-s2);" aria-label="TikTok">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 5.82a4.28 4.28 0 01-1.06-2.82h-3.2v13.05a2.35 2.35 0 11-2.35-2.35c.2 0 .4.03.59.08v-3.28a5.63 5.63 0 00-.59-.03 5.62 5.62 0 105.62 5.62V9.4a7.5 7.5 0 004.38 1.4V7.5a4.28 4.28 0 01-3.39-1.68z"/></svg>
+          </a>
+        </div>
+        <div style="height:24px; width:1px; background:var(--lp-b1);"></div>
+        <button onClick="{{ toggleTheme }}" style="width:36px; height:36px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:11px; cursor:pointer; background:var(--lp-s1); border:1px solid var(--lp-b1); color:var(--lp-ink); transition:background .2s;" style-hover="background:var(--lp-s2);" aria-label="Tema">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ themeIcon }}"/></svg>
+        </button>
+        <div style="display:flex; align-items:center; gap:4px; padding:3px; border-radius:9999px; background:var(--lp-s1); border:1px solid var(--lp-b1);">
+          <button onClick="{{ setAz }}" style="{{ azBtnStyle }}">AZ</button>
+          <button onClick="{{ setRu }}" style="{{ ruBtnStyle }}">RU</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div style="position:relative; z-index:10;">
+
+    <!-- Hero -->
+    <div style="max-width:1200px; margin:0 auto; padding:36px 24px 96px; text-align:center;">
+      <div style="max-width:1024px; margin:0 auto;">
+        <div style="display:inline-flex; align-items:center; gap:8px; padding:8px 16px; background:linear-gradient(90deg,rgba(6,182,212,.1),rgba(168,85,247,.1)); backdrop-filter:blur(4px); border:1px solid rgba(6,182,212,.2); border-radius:9999px; margin-bottom:22px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-sparkles"/></svg>
+          <span style="font-size:14px; color:var(--lp-acc); font-weight:500;">{{ tr.badge }}</span>
+        </div>
+
+        <h1 style="font-size:clamp(34px,5.5vw,60px); font-weight:900; margin:0 0 16px; line-height:1.1; background:linear-gradient(90deg,#22d3ee,#60a5fa,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.heroTitle }}</h1>
+
+        <p style="font-size:clamp(18px,2.4vw,24px); color:var(--lp-soft); margin:0 auto 36px; max-width:768px; line-height:1.6;">{{ tr.heroSub }}</p>
+
+        <!-- Auth card + side showcases -->
+        <div style="display:flex; justify-content:center; align-items:center; gap:34px; flex-wrap:wrap; margin-bottom:48px;">
+
+          <div style="flex:1 1 250px; max-width:310px; min-width:240px; display:flex; flex-direction:column; gap:18px; text-align:left;">
+            <div class="lb-fade" style="border-radius:18px; padding:20px; background:var(--lp-s1); backdrop-filter:blur(14px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow); transform:rotate(-2deg);">
+              <div style="display:flex; align-items:center; gap:9px; margin-bottom:14px;"><span style="width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#22d3ee,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-target"/></svg></span><span style="font-size:13px; font-weight:800; color:var(--lp-ink);">{{ tr.sideScoreTitle }}</span><span style="margin-left:auto; font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:9999px; color:#fff; background:linear-gradient(90deg,#22c55e,#16a34a);">+24</span></div>
+              <div style="display:flex; align-items:flex-end; gap:6px; height:64px;">
+                <sc-for list="{{ sideBars }}" as="b" hint-placeholder-count="7"><div style="{{ b.style }}"></div></sc-for>
+              </div>
+              <div style="display:flex; justify-content:space-between; margin-top:9px; font-size:10.5px; color:var(--lp-soft);"><span>{{ tr.sideScoreFrom }}</span><span style="font-weight:800; color:var(--lp-acc);">642 → 666</span></div>
+            </div>
+            <div class="lb-fade" style="animation-delay:1.2s; border-radius:18px; padding:18px 20px; background:var(--lp-s1); backdrop-filter:blur(14px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow); transform:rotate(1.5deg);">
+              <div style="display:flex; align-items:center; gap:11px;">
+                <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:linear-gradient(135deg,#a855f7,#ec4899); display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-sparkles"/></svg></span>
+                <div style="min-width:0;"><div style="font-size:13px; font-weight:800; color:var(--lp-ink);">{{ tr.sideAiTitle }}</div><div style="font-size:11px; line-height:1.45; color:var(--lp-soft); margin-top:2px;">{{ tr.sideAiDesc }}</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div data-auth-card="1" style="width:100%; max-width:420px; background:var(--lp-s1); backdrop-filter:blur(16px); border:1px solid var(--lp-b1); border-radius:16px; padding:28px; text-align:left; box-shadow:0 20px 50px var(--lp-card);">
+            <div style="display:flex; gap:4px; padding:4px; background:var(--lp-s1); border-radius:12px; margin-bottom:22px;">
+              <button onClick="{{ setLogin }}" style="{{ loginTabStyle }}">{{ tr.login }}</button>
+              <button onClick="{{ setRegister }}" style="{{ registerTabStyle }}">{{ tr.register }}</button>
+            </div>
+            <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:8px;">{{ tr.roleLabel }}</label>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:18px;">
+              <button onClick="{{ pickStudent }}" style="{{ studentRoleStyle }}">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-grad"/></svg>
+                <span style="font-size:13.5px; font-weight:700;">{{ tr.roleStudent }}</span>
+              </button>
+              <button onClick="{{ pickTeacher }}" style="{{ teacherRoleStyle }}">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-users"/></svg>
+                <span style="font-size:13.5px; font-weight:700;">{{ tr.roleTeacher }}</span>
+              </button>
+            </div>
+            <sc-if value="{{ isRegister }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-bottom:14px;">
+                <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.fullName }}</label>
+                <input type="text" value="{{ regName }}" onInput="{{ setRegName }}" placeholder="{{ tr.fullNamePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+              </div>
+              <div style="margin-bottom:14px;">
+                <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.genderLabel }}</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px;">
+                  <sc-for list="{{ regGenderOpts }}" as="g" hint-placeholder-count="2"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button></sc-for>
+                </div>
+              </div>
+              <div style="margin-bottom:14px;">
+                <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.phone }}</label>
+                <input type="tel" value="{{ regPhone }}" onInput="{{ setRegPhone }}" placeholder="+994 __ ___ __ __" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+              </div>
+              <sc-if value="{{ regTeacher }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-bottom:14px;">
+                  <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.subjectLabel }}</label>
+                  <button onClick="{{ toggleSubjDd }}" style="width:100%; box-sizing:border-box; display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:{{ regSubjColor }}; font-family:inherit; font-size:15px; cursor:pointer; text-align:left;">
+                    <span style="flex:1;">{{ regSubjLabel }}</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="{{ subjDdChev }}"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                  <sc-if value="{{ subjDdOpen }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex; flex-wrap:wrap; gap:7px; padding:12px; margin-top:8px; border-radius:12px; background:var(--lp-s1); border:1px solid var(--lp-b2);">
+                      <sc-for list="{{ regSubjOpts }}" as="o" hint-placeholder-count="10"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.name }}</button></sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+                <div style="margin-bottom:14px;">
+                  <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.schoolLabel }}</label>
+                  <input type="text" value="{{ regSchool }}" onInput="{{ setRegSchool }}" placeholder="{{ tr.schoolPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#a855f7;">
+                </div>
+              </sc-if>
+              <sc-if value="{{ regStudent }}" hint-placeholder-val="{{ true }}">
+                <div style="margin-bottom:14px;">
+                  <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.groupLabel }}</label>
+                  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin-bottom:14px;">
+                    <sc-for list="{{ regGroupOpts }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.name }}</button></sc-for>
+                  </div>
+                  <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.gradeLabel }}</label>
+                  <input type="text" value="{{ regGrade }}" onInput="{{ setRegGrade }}" placeholder="{{ tr.gradePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+                </div>
+              </sc-if>
+            </sc-if>
+            <div style="margin-bottom:14px;">
+              <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.email }}</label>
+              <input type="email" value="{{ regEmailVal }}" onInput="{{ setRegEmail }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+            </div>
+            <div style="margin-bottom:14px;">
+              <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.password }}</label>
+              <input type="password" value="Abituriyent2026" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; padding:10px 12px; margin-bottom:16px; border-radius:10px; background:rgba(6,182,212,.08); border:1px solid rgba(6,182,212,.2); font-size:12px; color:var(--lp-acc2);">
+              <span style="font-weight:700;">Demo:</span>
+              <span>{{ demoEmail }}</span><span style="opacity:.5;">/</span><span style="font-weight:700;">Abituriyent2026</span>
+            </div>
+            <a href="Admin.dc.html" style="display:flex; align-items:center; gap:8px; padding:10px 12px; margin:-6px 0 16px; border-radius:10px; background:rgba(168,85,247,.08); border:1px solid rgba(168,85,247,.22); font-size:12px; color:var(--lp-muted); text-decoration:none;" style-hover="border-color:rgba(168,85,247,.5);">
+              <span style="font-weight:700; color:#c084fc;">Admin:</span>
+              <span>admin@abituriyent.az</span><span style="opacity:.5;">/</span><span style="font-weight:700;">Abituriyent2026</span>
+              <span style="margin-left:auto; font-weight:800; color:#c084fc;">Admin panelə gir →</span>
+            </a>
+            <a href="{{ authHref }}" onClick="{{ saveReg }}" style="display:flex; align-items:center; justify-content:center; gap:9px; width:100%; box-sizing:border-box; text-decoration:none; padding:13px; border:0; border-radius:10px; font-family:inherit; font-size:16px; font-weight:700; color:var(--lp-ink); cursor:pointer; background:{{ authBtnBg }}; box-shadow:0 10px 30px rgba(59,130,246,.4);">{{ authBtn }}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></a>
+            <p style="font-size:11.5px; color:var(--lp-muted); opacity:.7; text-align:center; line-height:1.5; margin:12px 0 0;">{{ authFoot }}</p>
+          </div>
+
+          <div style="flex:1 1 250px; max-width:310px; min-width:240px; display:flex; flex-direction:column; gap:18px; text-align:left;">
+            <div class="lb-fade" style="animation-delay:.6s; border-radius:18px; padding:20px; background:var(--lp-s1); backdrop-filter:blur(14px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow); transform:rotate(2deg);">
+              <div style="display:flex; align-items:center; gap:9px; margin-bottom:13px;"><span style="width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#facc15,#fb923c); display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-trophy"/></svg></span><span style="font-size:13px; font-weight:800; color:var(--lp-ink);">{{ tr.sideLbTitle }}</span></div>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <sc-for list="{{ sideLb }}" as="r" hint-placeholder-count="3">
+                  <div style="display:flex; align-items:center; gap:9px; padding:7px 10px; border-radius:10px; background:{{ r.bg }};">
+                    <span style="font-size:11px; font-weight:900; width:15px; color:{{ r.rankColor }};">{{ r.rank }}</span>
+                    <span style="width:22px; height:22px; flex-shrink:0; border-radius:9999px; background:{{ r.grad }}; display:flex; align-items:center; justify-content:center; color:#fff; font-size:9px; font-weight:800;">{{ r.init }}</span>
+                    <span style="flex:1; font-size:11.5px; font-weight:700; color:var(--lp-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.name }}</span>
+                    <span style="font-size:11px; font-weight:900; color:var(--lp-acc);">{{ r.score }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div class="lb-fade" style="animation-delay:1.8s; border-radius:18px; padding:18px 20px; background:var(--lp-s1); backdrop-filter:blur(14px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow); transform:rotate(-1.5deg);">
+              <div style="display:flex; align-items:center; gap:11px;">
+                <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:linear-gradient(135deg,#4ade80,#16a34a); display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-check-circle-2"/></svg></span>
+                <div style="min-width:0;"><div style="font-size:13px; font-weight:800; color:var(--lp-ink);">{{ tr.sideExamTitle }}</div><div style="font-size:11px; line-height:1.45; color:var(--lp-soft); margin-top:2px;">{{ tr.sideExamDesc }}</div></div>
+                <span style="margin-left:auto; font-size:15px; font-weight:900; color:var(--lp-acc); flex-shrink:0;">575</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:16px;">
+          <button onClick="{{ scrollToGroups }}" style="display:inline-flex; align-items:center; gap:8px; padding:18px 32px; font-size:18px; font-weight:700; color:var(--lp-ink); border:0; border-radius:12px; cursor:pointer; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); box-shadow:0 20px 50px rgba(59,130,246,.5);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg>
+            {{ tr.startNow }}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-zap"/></svg>
+          </button>
+          <button onClick="{{ scrollToGroups }}" style="display:inline-flex; align-items:center; gap:8px; padding:18px 32px; font-size:18px; font-weight:600; color:var(--lp-acc); border:1px solid rgba(6,182,212,.3); border-radius:12px; cursor:pointer; background:var(--lp-s1); backdrop-filter:blur(4px);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--lp-acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-users"/></svg>
+            {{ tr.demoTest }}
+          </button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; max-width:900px; margin:56px auto 0;">
+          <sc-for list="{{ stats }}" as="st" hint-placeholder-count="4">
+            <div style="padding:20px 16px; border-radius:16px; background:var(--lp-s1); border:1px solid var(--lp-b1); backdrop-filter:blur(10px); box-shadow:var(--lp-shadow);">
+              <div style="font-size:30px; font-weight:900; line-height:1; background:{{ st.grad }}; -webkit-background-clip:text; background-clip:text; color:transparent;">{{ st.value }}</div>
+              <div style="font-size:12.5px; font-weight:600; color:var(--lp-soft); margin-top:7px;">{{ st.label }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <!-- Video Tutorial -->
+    <div style="max-width:1200px; margin:0 auto; padding:0 24px 128px;">
+      <div style="text-align:center; margin-bottom:40px;">
+        <h2 style="font-size:clamp(30px,4.5vw,48px); font-weight:900; margin:0 0 12px; background:linear-gradient(90deg,#22d3ee,#c084fc,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.videoTitle }}</h2>
+        <p style="font-size:18px; color:var(--lp-soft); margin:0;">{{ tr.videoSub }}</p>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:center; gap:26px; flex-wrap:wrap;">
+
+        <div style="flex:1 1 220px; max-width:270px; min-width:210px; display:flex; flex-direction:column; gap:13px; text-align:left;">
+          <sc-for list="{{ videoChaptersL }}" as="c" hint-placeholder-count="3">
+            <div style="display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:15px; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow); transition:transform .2s, border-color .2s; cursor:pointer;" style-hover="transform:translateX(5px); border-color:rgba(34,211,238,.45);">
+              <span style="width:34px; height:34px; flex-shrink:0; border-radius:10px; background:{{ c.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ c.icon }}"/></svg></span>
+              <div style="flex:1; min-width:0;"><div style="font-size:12.5px; font-weight:700; color:var(--lp-ink);">{{ c.title }}</div></div>
+              <span style="font-size:10.5px; font-weight:800; font-family:monospace; color:var(--lp-acc); background:var(--lp-s2); padding:3px 8px; border-radius:7px;">{{ c.time }}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="flex:2 1 460px; max-width:760px; aspect-ratio:16/9; border-radius:20px; background:var(--lp-s1); backdrop-filter:blur(16px); border:1px solid var(--lp-b1); display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; box-shadow:0 30px 60px var(--lp-card);">
+          <div style="position:absolute; inset:0; background:linear-gradient(135deg,rgba(6,182,212,.08),rgba(168,85,247,.08));"></div>
+          <div style="position:absolute; top:16px; left:16px; display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:9999px; background:var(--lp-s2); border:1px solid var(--lp-b1); backdrop-filter:blur(8px);"><span style="width:7px; height:7px; border-radius:9999px; background:#ef4444; animation:orbPulse 1.6s ease-in-out infinite;"></span><span style="font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--lp-soft2);">{{ tr.videoBadge }}</span></div>
+          <div style="position:absolute; bottom:16px; right:16px; font-size:11.5px; font-weight:800; font-family:monospace; color:var(--lp-ink); background:var(--lp-s2); border:1px solid var(--lp-b1); padding:4px 10px; border-radius:8px;">2:47</div>
+          <div style="position:absolute; bottom:0; left:0; right:0; height:4px; background:var(--lp-s3);"><div style="width:34%; height:100%; background:linear-gradient(90deg,#06b6d4,#a855f7);"></div></div>
+          <button style="position:relative; width:88px; height:88px; border-radius:9999px; border:0; cursor:pointer; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center; box-shadow:0 0 60px rgba(34,211,238,.6); transition:transform .2s;" style-hover="transform:scale(1.08);" class="lb-fade">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round" style="margin-left:4px;"><use href="#ic-play"/></svg>
+          </button>
+        </div>
+
+        <div style="flex:1 1 220px; max-width:270px; min-width:210px; display:flex; flex-direction:column; gap:13px; text-align:left;">
+          <sc-for list="{{ videoChaptersR }}" as="c" hint-placeholder-count="3">
+            <div style="display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:15px; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow); transition:transform .2s, border-color .2s; cursor:pointer;" style-hover="transform:translateX(-5px); border-color:rgba(168,85,247,.45);">
+              <span style="width:34px; height:34px; flex-shrink:0; border-radius:10px; background:{{ c.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ c.icon }}"/></svg></span>
+              <div style="flex:1; min-width:0;"><div style="font-size:12.5px; font-weight:700; color:var(--lp-ink);">{{ c.title }}</div></div>
+              <span style="font-size:10.5px; font-weight:800; font-family:monospace; color:var(--lp-acc); background:var(--lp-s2); padding:3px 8px; border-radius:7px;">{{ c.time }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <!-- Group Selection -->
+    <div id="groups" style="max-width:1280px; margin:0 auto; padding:0 24px 80px;">
+      <div style="text-align:center; margin-bottom:64px;">
+        <h2 style="font-size:clamp(30px,4.5vw,48px); font-weight:900; margin:0 0 16px; background:linear-gradient(90deg,#22d3ee,#c084fc,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.groupsTitle }}</h2>
+        <p style="font-size:18px; color:var(--lp-soft); max-width:640px; margin:0 auto;">{{ tr.groupsSub }}</p>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px; max-width:1280px; margin:0 auto;">
+        <sc-for list="{{ examGroups }}" as="group" hint-placeholder-count="4">
+          <div style="height:100%; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); border-radius:16px; overflow:hidden; padding:24px; box-shadow:var(--lp-shadow); transition:transform .3s, box-shadow .3s;" style-hover="transform:translateY(-6px); box-shadow:0 24px 50px var(--lp-card);">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
+              <span style="font-size:24px; font-weight:900; background:{{ group.grad }}; -webkit-background-clip:text; background-clip:text; color:transparent;">{{ group.name }}</span>
+              <span style="font-size:14px; font-weight:700; color:var(--lp-ink); padding:3px 12px; border-radius:9999px; background:{{ group.grad }};">{{ group.count }}</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <sc-for list="{{ group.subjects }}" as="subj" hint-placeholder-count="5">
+                <div style="display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; background:var(--lp-s1); transition:background .2s, transform .2s;" style-hover="background:var(--lp-b1); transform:translateX(5px);">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ subj.iconHref }}"/></svg>
+                  <span style="font-size:14px; color:var(--lp-soft2);">{{ subj.name }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <!-- Single Subjects -->
+    <div style="max-width:1200px; margin:0 auto; padding:0 24px 80px;">
+      <div style="text-align:center; margin-bottom:48px;">
+        <h2 style="font-size:clamp(30px,4.5vw,48px); font-weight:900; margin:0 0 16px; background:linear-gradient(90deg,#fb923c,#f472b6,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.singleTitle }}</h2>
+        <p style="font-size:18px; color:var(--lp-soft); max-width:640px; margin:0 auto;">{{ tr.singleSub }}</p>
+      </div>
+      <div style="max-width:1000px; margin:0 auto; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); border-radius:16px; padding:32px; box-shadow:var(--lp-shadow);">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:18px; margin-bottom:32px;">
+          <sc-for list="{{ singleSubjects }}" as="s" hint-placeholder-count="10">
+            <div style="display:flex; flex-direction:column; align-items:center; gap:8px; transition:transform .2s;" style-hover="transform:scale(1.08);">
+              <div style="width:64px; height:64px; border-radius:18px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 25px var(--lp-card);">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ s.iconHref }}"/></svg>
+              </div>
+              <span style="font-size:12px; text-align:center; color:var(--lp-soft);">{{ s.name }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px; text-align:center;">
+          <div style="padding:18px; border-radius:12px; background:var(--lp-s1);">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;"><use href="#ic-clock"/></svg>
+            <div style="font-weight:700; margin-bottom:4px;">{{ tr.durVal }}</div>
+            <div style="font-size:14px; color:var(--lp-soft);">{{ tr.durLabel }}</div>
+          </div>
+          <div style="padding:18px; border-radius:12px; background:var(--lp-s1);">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;"><use href="#ic-target"/></svg>
+            <div style="font-weight:700; margin-bottom:4px;">{{ tr.instantVal }}</div>
+            <div style="font-size:14px; color:var(--lp-soft);">{{ tr.instantLabel }}</div>
+          </div>
+          <div style="padding:18px; border-radius:12px; background:var(--lp-s1);">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;"><use href="#ic-book-open"/></svg>
+            <div style="font-weight:700; margin-bottom:4px;">{{ tr.practiceVal }}</div>
+            <div style="font-size:14px; color:var(--lp-soft);">{{ tr.practiceLabel }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div style="max-width:1200px; margin:0 auto; padding:0 24px 80px;">
+      <div style="text-align:center; margin-bottom:48px;">
+        <div style="display:inline-block; margin-bottom:16px;" class="lb-fade">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-trophy"/></svg>
+        </div>
+        <h2 style="font-size:clamp(30px,4.5vw,48px); font-weight:900; margin:0 0 16px; background:linear-gradient(90deg,#facc15,#fb923c,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.lbTitle }}</h2>
+        <p style="font-size:18px; color:var(--lp-soft); max-width:640px; margin:0 auto 8px;">{{ tr.lbSub }}</p>
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#facc15" stroke="#facc15" stroke-width="2" stroke-linejoin="round"><use href="#ic-star"/></svg>
+          <span style="color:var(--lp-gold); font-weight:600;">{{ tr.lbPrize }}</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#facc15" stroke="#facc15" stroke-width="2" stroke-linejoin="round"><use href="#ic-star"/></svg>
+        </div>
+      </div>
+      <div style="display:flex; align-items:flex-start; justify-content:center; gap:26px; flex-wrap:wrap;">
+
+        <div style="flex:1 1 230px; max-width:280px; min-width:220px; display:flex; flex-direction:column; gap:14px; text-align:left; position:sticky; top:20px;">
+          <div style="border-radius:18px; padding:22px; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow);">
+            <div style="display:flex; align-items:center; gap:9px; margin-bottom:15px;"><span style="width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,#facc15,#fb923c); display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-trophy"/></svg></span><span style="font-size:14px; font-weight:800; color:var(--lp-ink);">{{ tr.lbPrizesTitle }}</span></div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <sc-for list="{{ lbPrizes }}" as="p" hint-placeholder-count="3">
+                <div style="display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px; background:var(--lp-s2); border:1px solid var(--lp-b1);">
+                  <span style="width:26px; height:26px; flex-shrink:0; border-radius:9999px; background:{{ p.grad }}; display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:900;">{{ p.place }}</span>
+                  <span style="font-size:12.5px; font-weight:700; color:var(--lp-soft2);">{{ p.prize }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="border-radius:18px; padding:20px 22px; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow);">
+            <div style="font-size:12px; font-weight:700; color:var(--lp-soft); margin-bottom:9px;">{{ tr.lbResetLabel }}</div>
+            <div style="display:flex; align-items:baseline; gap:7px;"><span style="font-size:30px; font-weight:900; background:linear-gradient(90deg,#facc15,#fb923c); -webkit-background-clip:text; background-clip:text; color:transparent;">4</span><span style="font-size:13px; font-weight:700; color:var(--lp-soft2);">{{ tr.lbResetUnit }}</span></div>
+            <div style="height:6px; border-radius:9999px; background:var(--lp-s3); margin-top:11px; overflow:hidden;"><div style="width:87%; height:100%; background:linear-gradient(90deg,#facc15,#fb923c);"></div></div>
+          </div>
+        </div>
+
+        <div style="flex:2 1 440px; max-width:700px; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); border-radius:16px; padding:24px; box-shadow:var(--lp-shadow);">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <sc-for list="{{ leaderboard }}" as="st" hint-placeholder-count="10">
+            <div style="display:flex; align-items:center; gap:16px; padding:14px 16px; border-radius:12px; background:{{ st.rowBg }}; border:{{ st.rowBorder }};">
+              <div style="display:flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:9999px; background:var(--lp-b1); font-weight:700; font-size:18px; flex-shrink:0;">
+                <sc-if value="{{ st.isTop }}" hint-placeholder-val="{{ false }}">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="{{ st.medalStyle }}"><use href="#ic-medal"/></svg>
+                </sc-if>
+                <sc-if value="{{ st.notTop }}" hint-placeholder-val="{{ true }}">
+                  <span>{{ st.rank }}</span>
+                </sc-if>
+              </div>
+              <div style="flex:1; font-weight:600;">{{ st.name }}</div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:17px; font-weight:700; color:var(--lp-ink); padding:4px 14px; border-radius:9999px; background:linear-gradient(90deg,#06b6d4,#3b82f6);">{{ st.score }}</span>
+                <sc-if value="{{ st.isTop }}" hint-placeholder-val="{{ false }}">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#facc15" stroke="#facc15" stroke-width="2" stroke-linejoin="round"><use href="#ic-star"/></svg>
+                </sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        </div>
+
+        <div style="flex:1 1 230px; max-width:280px; min-width:220px; display:flex; flex-direction:column; gap:14px; text-align:left; position:sticky; top:20px;">
+          <div style="border-radius:18px; padding:22px; background:linear-gradient(150deg,rgba(6,182,212,.12),rgba(168,85,247,.12)); backdrop-filter:blur(12px); border:1px solid rgba(139,92,246,.3); box-shadow:var(--lp-shadow);">
+            <div style="display:flex; align-items:center; gap:9px; margin-bottom:13px;"><span style="width:32px; height:32px; border-radius:10px; background:linear-gradient(135deg,#22d3ee,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-target"/></svg></span><span style="font-size:14px; font-weight:800; color:var(--lp-ink);">{{ tr.lbYouTitle }}</span></div>
+            <div style="display:flex; align-items:center; gap:13px; margin-bottom:13px;">
+              <span style="width:44px; height:44px; border-radius:9999px; background:linear-gradient(135deg,#22d3ee,#a855f7); display:flex; align-items:center; justify-content:center; color:#fff; font-size:15px; font-weight:900;">?</span>
+              <div><div style="font-size:22px; font-weight:900; color:var(--lp-ink); line-height:1;">—</div><div style="font-size:11.5px; color:var(--lp-soft); margin-top:3px;">{{ tr.lbYouHint }}</div></div>
+            </div>
+            <button onClick="{{ scrollToGroups }}" style="width:100%; padding:11px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; color:#fff; background:linear-gradient(90deg,#06b6d4,#a855f7);">{{ tr.lbYouCta }}</button>
+          </div>
+          <div style="border-radius:18px; padding:20px 22px; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); box-shadow:var(--lp-shadow);">
+            <div style="display:flex; flex-direction:column; gap:11px;">
+              <sc-for list="{{ lbFacts }}" as="f" hint-placeholder-count="3">
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span style="width:8px; height:8px; flex-shrink:0; border-radius:9999px; background:{{ f.dot }};"></span>
+                  <span style="flex:1; font-size:12px; color:var(--lp-soft);">{{ f.label }}</span>
+                  <span style="font-size:13.5px; font-weight:900; color:var(--lp-ink);">{{ f.value }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- For teachers -->
+    <div style="max-width:1200px; margin:0 auto; padding:0 24px 80px;">
+      <div style="border-radius:24px; padding:44px 40px; background:var(--lp-s1); border:1px solid var(--lp-b1); backdrop-filter:blur(14px); box-shadow:var(--lp-shadow); position:relative; overflow:hidden;">
+        <div style="position:absolute; top:-90px; right:-60px; width:20rem; height:20rem; border-radius:9999px; background:rgba(168,85,247,.16); filter:blur(90px); pointer-events:none;"></div>
+        <div style="position:relative; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:40px; align-items:center;">
+          <div>
+            <span style="display:inline-flex; align-items:center; gap:7px; padding:7px 15px; border-radius:9999px; font-size:12.5px; font-weight:700; color:#fff; background:linear-gradient(90deg,#a855f7,#ec4899);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-users"/></svg>
+              {{ tr.teachBadge }}
+            </span>
+            <h2 style="font-size:clamp(28px,3.6vw,40px); font-weight:900; margin:16px 0 12px; background:linear-gradient(90deg,#a855f7,#ec4899,#f97316); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.teachTitle }}</h2>
+            <p style="font-size:17px; line-height:1.6; color:var(--lp-soft); margin:0 0 22px;">{{ tr.teachSub }}</p>
+            <button onClick="{{ registerAsTeacher }}" style="display:inline-flex; align-items:center; gap:9px; padding:15px 28px; font-size:16px; font-weight:700; color:#fff; border:0; border-radius:12px; cursor:pointer; background:linear-gradient(90deg,#a855f7,#ec4899); box-shadow:0 18px 44px -18px rgba(168,85,247,.75);">
+              {{ tr.teachCta }}
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <sc-for list="{{ teacherPerks }}" as="p" hint-placeholder-count="4">
+              <div style="display:flex; align-items:flex-start; gap:13px; padding:15px 17px; border-radius:14px; background:var(--lp-s2); border:1px solid var(--lp-b1);">
+                <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:{{ p.grad }}; display:flex; align-items:center; justify-content:center;">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ p.icon }}"/></svg>
+                </span>
+                <div style="min-width:0;">
+                  <div style="font-size:14.5px; font-weight:700; color:var(--lp-ink);">{{ p.title }}</div>
+                  <div style="font-size:12.5px; line-height:1.5; color:var(--lp-soft); margin-top:3px;">{{ p.desc }}</div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- About / Features -->
+    <div style="max-width:1200px; margin:0 auto; padding:0 24px 80px;">
+      <div style="text-align:center; margin-bottom:64px;">
+        <h2 style="font-size:clamp(30px,4.5vw,48px); font-weight:900; margin:0 0 16px; background:linear-gradient(90deg,#4ade80,#22d3ee,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.whyTitle }}</h2>
+        <p style="font-size:18px; color:var(--lp-soft); max-width:640px; margin:0 auto;">{{ tr.whySub }}</p>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px; max-width:1200px; margin:0 auto;">
+        <sc-for list="{{ features }}" as="f" hint-placeholder-count="4">
+          <div style="height:100%; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); border-radius:16px; padding:24px; box-shadow:var(--lp-shadow); transition:transform .3s;" style-hover="transform:translateY(-4px);">
+            <div style="width:56px; height:56px; border-radius:18px; background:{{ f.grad }}; display:flex; align-items:center; justify-content:center; margin-bottom:16px;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ f.iconHref }}"/></svg>
+            </div>
+            <h3 style="font-size:20px; font-weight:700; margin:0 0 8px;">{{ f.title }}</h3>
+            <p style="color:var(--lp-soft); margin:0;">{{ f.desc }}</p>
+            <div style="margin-top:16px; display:flex; align-items:center; gap:8px; color:var(--lp-acc); font-weight:600;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-check-circle-2"/></svg>
+              {{ tr.available }}
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="border-top:1px solid var(--lp-b1); background:var(--lp-hdr); backdrop-filter:blur(4px);">
+      <div style="max-width:1200px; margin:0 auto; padding:48px 24px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:32px; margin-bottom:32px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+              <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg>
+              </div>
+              <span style="font-size:20px; font-weight:800; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent;">Abituriyent</span>
+            </div>
+            <p style="font-size:14px; color:var(--lp-soft); margin:0;">{{ tr.footerTag }}</p>
+          </div>
+          <div>
+            <h3 style="font-weight:700; margin:0 0 16px;">{{ tr.footerLang }}</h3>
+            <div style="display:flex; gap:8px;">
+              <button onClick="{{ setAz }}" style="{{ footerAzStyle }}">AZ</button>
+              <button onClick="{{ setRu }}" style="{{ footerRuStyle }}">RU</button>
+            </div>
+          </div>
+          <div>
+            <h3 style="font-weight:700; margin:0 0 16px;">{{ tr.footerSocial }}</h3>
+            <div style="display:flex; gap:12px;">
+              <a href="https://t.me/abituriyent" target="_blank" rel="noopener noreferrer" style="width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-s3); color:#22d3ee;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+              </a>
+              <a href="https://instagram.com/abituriyent" target="_blank" rel="noopener noreferrer" style="width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-s3); color:#f472b6;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 01-1.38-.9 3.7 3.7 0 01-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16zm0 3.68A6.16 6.16 0 1018.16 12 6.16 6.16 0 0012 5.84zm0 10.16A4 4 0 1116 12a4 4 0 01-4 4zm6.41-10.4a1.44 1.44 0 11-1.44-1.44 1.44 1.44 0 011.44 1.44z"/></svg>
+              </a>
+              <a href="https://youtube.com/@abituriyent" target="_blank" rel="noopener noreferrer" style="width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-s3); color:#f87171;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 00-2.11-2.12C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.39.53A3 3 0 00.5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 002.11 2.12c1.89.53 9.39.53 9.39.53s7.5 0 9.39-.53a3 3 0 002.11-2.12C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.24 3.6z"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--lp-b1); padding-top:32px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; color:var(--lp-soft);">
+            <p style="font-size:14px; margin:0;">© 2025 Abituriyent. {{ tr.rights }}.</p>
+            <div style="display:flex; align-items:center; gap:24px; font-size:14px;">
+              <a href="#" style="color:var(--lp-soft); text-decoration:none;" style-hover="color:var(--lp-acc);">{{ tr.terms }}</a>
+              <a href="#" style="color:var(--lp-soft); text-decoration:none;" style-hover="color:var(--lp-acc);">{{ tr.privacy }}</a>
+              <a href="#" style="color:var(--lp-soft); text-decoration:none;" style-hover="color:var(--lp-acc);">{{ tr.contact }}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { lang: 'az', authTab: 'login' };
+
+  T = {
+    az: {
+      badge: 'İmtahan hazırlığının gələcəyinə xoş gəlmisiniz',
+      heroTitle: 'Analitik sınaq, dəqiq nəticə',
+      heroSub: 'Abituriyentlər və müəllimlər üçün AI əsaslı sınaq imtahanı platforması.',
+      login: 'Daxil ol', register: 'Qeydiyyat',
+      roleLabel: 'Kim kimi davam edirsən?', roleStudent: 'Abituriyent', roleTeacher: 'Müəllim',
+      genderLabel: 'Cinsiyyət', phone: 'Telefon', subjectLabel: 'Tədris etdiyin fənn', subjectPh: 'məs. Riyaziyyat',
+      schoolLabel: 'Məktəb / hazırlıq mərkəzi', schoolPh: 'məs. Bakı, 158 nömrəli məktəb',
+      groupLabel: 'İmtahan qrupun', gradeLabel: 'Sinif', gradePh: 'məs. 11-A',
+      lbPrizesTitle: 'Ayın mükafatları', lbResetLabel: 'Yeni yarışa qalan vaxt', lbResetUnit: 'gün',
+      lbYouTitle: 'Sənin yerin', lbYouHint: 'Sınaq verib cədvələ qoşul', lbYouCta: 'Yarışa başla',
+      lbP1: 'Premium abunə — 3 ay', lbP2: 'Premium abunə — 1 ay', lbP3: 'Nailiyyət nişanı + sertifikat',
+      lbF1: 'Bu ay iştirakçı', lbF2: 'Verilən sınaq', lbF3: 'Orta bal',
+      videoBadge: 'TƏQDİMAT',
+      vc1: 'Platformaya giriş', vc2: 'Sınaq imtahanı vermək', vc3: 'Nəticə və AI təhlil',
+      vc4: 'Liderlik cədvəli', vc5: 'Fərdi tapşırıqlar', vc6: 'Müəllim paneli',
+      sideScoreTitle: 'Bal artımı', sideScoreFrom: 'Son 7 sınaq',
+      sideAiTitle: 'AI səhv təhlili', sideAiDesc: 'Hər sınaqdan sonra zəif mövzular və fərdi tapşırıqlar',
+      sideLbTitle: 'Liderlik cədvəli', sideExamTitle: 'Blok imtahanı', sideExamDesc: 'DİM formatında, avtomatik bal hesablanması',
+      stStudents: 'Aktiv abituriyent', stTeachers: 'Qeydiyyatlı müəllim', stExams: 'Verilmiş sınaq', stAvg: 'Orta bal artımı',
+      teachBadge: 'Müəllimlər üçün', teachTitle: 'Öz sinifini onlayn idarə et',
+      teachSub: 'Sual bankı, sınaq paketləri, ev tapşırıqları və hər tələbənin fənn üzrə analitikası — hamısı bir paneldə. Tələbələr sənin kodunla qoşulur.',
+      teachCta: 'Müəllim kimi qeydiyyat',
+      tp1Title: 'Sual bankı və AI', tp1Desc: 'Əl ilə yaz və ya şəkil yüklə — süni intellekt sualı və variantları özü qursun.',
+      tp2Title: 'Sınaq və ev tapşırığı', tp2Desc: 'Vaxt limiti, bal sistemi, avtomatik yoxlama və dərhal nəticə.',
+      tp3Title: 'Tələbə analitikası', tp3Desc: 'Kim hansı mövzuda zəifdir — mövzu üzrə səhv xəritəsi və irəliləyiş qrafiki.',
+      tp4Title: 'Təlim materialları', tp4Desc: 'Video, PDF və mətn materiallarını yüklə, tələbələrinə paylaş.',
+      faqTitle: 'Tez-tez verilən suallar', faqSub: 'Ən çox soruşulanları bir yerə topladıq',
+      faq1Q: 'Platformadan istifadə pulludur?', faq1A: 'Abituriyentlər üçün əsas sınaqlar və analitika pulsuzdur. Genişlənmiş analitika və limitsiz sınaq aylıq abunə ilə açılır. Müəllim paneli ayrıca abunə ilə işləyir.',
+      faq2Q: 'Müəllim kodu nədir və necə işləyir?', faq2A: 'Hər müəllimin unikal kodu olur (məs. ABT-7X4K9). Tələbə qeydiyyatdan sonra profilində hər fənn üzrə öz müəlliminin kodunu daxil edir və müəlliminin tələbə siyahısına düşür — müəllim onun bütün nəticələrini görür.',
+      faq3Q: 'Sınaqlar real imtahan formatına uyğundur?', faq3A: 'Bəli. Blok və buraxılış imtahanı formatı, fənn bölgüsü, vaxt limiti və bal hesablanması DİM formatı əsasında qurulub.',
+      faq4Q: 'Nəticələri necə təhlil edirəm?', faq4A: 'Hər sınaqdan sonra fənn və mövzu üzrə düz/səhv bölgüsü, vaxt istifadəsi və AI izahlı səhv təhlili açılır. Ardınca sənə uyğun tapşırıqlar təklif olunur.',
+      faq5Q: 'Mobil telefonda işləyir?', faq5A: 'Bəli — platforma telefon, planşet və kompüterdə tam işləkdir, ayrıca proqram yükləmək lazım deyil.',
+      footStudent: 'Daxil olduqdan sonra sınaqlar, analitika və liderlik cədvəli açılır.',
+      footTeacher: 'Müəllim panelində tələbələrini, imtahanlarını və materiallarını idarə edəcəksən.',
+      fullName: 'Ad, Soyad', fullNamePh: 'Adınızı daxil edin', email: 'E-poçt', password: 'Şifrə',
+      startNow: 'İndi Başla', demoTest: 'Demo Test',
+      videoTitle: 'Necə İşləyir?', videoSub: 'Qısa videoda platformanın imkanları ilə tanış olun',
+      groupsTitle: 'İmtahan Qrupları', groupsSub: 'Universitetə qəbul üçün 4 ixtisaslaşdırılmış imtahan qrupu arasından seçim edin',
+      singleTitle: 'Tək Fənn Testləri', singleSub: 'Məşq rejimi ilə fərdi fənləri öyrənin və dərhal rəy alın',
+      durVal: '60 dəqiqə', durLabel: 'Test müddəti',
+      instantVal: 'Dərhal cavab', instantLabel: 'Nəticələr dərhal göstərilir',
+      practiceVal: 'Məşq rejimi', practiceLabel: 'Hədəfsiz məşq edin',
+      lbTitle: 'Aylıq Liderlik Cədvəli', lbSub: 'Ayın ən yaxşı tələbələri ilə yarışın və mükafatlar qazanın!',
+      lbPrize: 'Qaliblər hədiyyələr və nailiyyət nişanları alır!',
+      whyTitle: 'Niyə Abituriyent?', whySub: 'Universitetə qəbul hazırlığınızı növbəti səviyyəyə çıxarın',
+      available: 'Əlçatan',
+      ctaTitle: 'Başlamağa Hazırsınız?', ctaSub: 'Minlərlə tələbə artıq ağıllı hazırlaşır və arzularındakı universitetə qəbul olunur.',
+      ctaBtn: 'İndi Məşqə Başla',
+      footerTag: 'Universitetə qəbul hazırlığı platforması', footerLang: 'Dil', footerSocial: 'Sosial',
+      rights: 'Bütün hüquqlar qorunur', terms: 'Şərtlər', privacy: 'Məxfilik', contact: 'Əlaqə'
+    },
+    ru: {
+      badge: 'Добро пожаловать в будущее подготовки к экзаменам',
+      heroTitle: 'Аналитическое тестирование, точный результат',
+      heroSub: 'Платформа пробных экзаменов на основе ИИ для абитуриентов и преподавателей.',
+      login: 'Вход', register: 'Регистрация',
+      roleLabel: 'Как вы продолжите?', roleStudent: 'Абитуриент', roleTeacher: 'Преподаватель',
+      genderLabel: 'Пол', phone: 'Телефон', subjectLabel: 'Преподаваемый предмет', subjectPh: 'напр. Математика',
+      schoolLabel: 'Школа / центр подготовки', schoolPh: 'напр. Баку, школа №158',
+      groupLabel: 'Экзаменационная группа', gradeLabel: 'Класс', gradePh: 'напр. 11-А',
+      lbPrizesTitle: 'Награды месяца', lbResetLabel: 'До нового сезона', lbResetUnit: 'дня',
+      lbYouTitle: 'Твоё место', lbYouHint: 'Пройди тест и попади в таблицу', lbYouCta: 'Начать соревнование',
+      lbP1: 'Премиум-подписка — 3 мес.', lbP2: 'Премиум-подписка — 1 мес.', lbP3: 'Значок достижения + сертификат',
+      lbF1: 'Участников в этом месяце', lbF2: 'Пройдено тестов', lbF3: 'Средний балл',
+      videoBadge: 'ПРЕЗЕНТАЦИЯ',
+      vc1: 'Знакомство с платформой', vc2: 'Прохождение теста', vc3: 'Результат и AI-разбор',
+      vc4: 'Лидерборд', vc5: 'Личные задания', vc6: 'Панель преподавателя',
+      sideScoreTitle: 'Рост балла', sideScoreFrom: 'Последние 7 тестов',
+      sideAiTitle: 'AI-разбор ошибок', sideAiDesc: 'После каждого теста — слабые темы и личные задания',
+      sideLbTitle: 'Лидерборд', sideExamTitle: 'Блочный экзамен', sideExamDesc: 'Формат ГЭЦ, автоматический подсчёт баллов',
+      stStudents: 'Активных абитуриентов', stTeachers: 'Преподавателей', stExams: 'Пройдено тестов', stAvg: 'Рост среднего балла',
+      teachBadge: 'Для преподавателей', teachTitle: 'Управляйте своим классом онлайн',
+      teachSub: 'Банк вопросов, пакеты тестов, домашние задания и аналитика по каждому студенту — в одной панели. Студенты присоединяются по вашему коду.',
+      teachCta: 'Регистрация преподавателя',
+      tp1Title: 'Банк вопросов и AI', tp1Desc: 'Пишите вручную или загрузите изображение — ИИ сам составит вопрос и варианты.',
+      tp2Title: 'Тесты и домашние задания', tp2Desc: 'Лимит времени, баллы, автопроверка и мгновенный результат.',
+      tp3Title: 'Аналитика студентов', tp3Desc: 'Кто в какой теме слабее — карта ошибок по темам и график прогресса.',
+      tp4Title: 'Учебные материалы', tp4Desc: 'Загружайте видео, PDF и тексты и делитесь со студентами.',
+      faqTitle: 'Частые вопросы', faqSub: 'Собрали самое важное в одном месте',
+      faq1Q: 'Платформа платная?', faq1A: 'Основные тесты и аналитика для абитуриентов бесплатны. Расширенная аналитика и неограниченные тесты — по месячной подписке. Панель преподавателя — отдельная подписка.',
+      faq2Q: 'Что такое код преподавателя?', faq2A: 'У каждого преподавателя есть уникальный код (напр. ABT-7X4K9). Студент вводит его в своём профиле и попадает в список преподавателя, который видит все его результаты.',
+      faq3Q: 'Тесты соответствуют реальному экзамену?', faq3A: 'Да. Формат блочного и выпускного экзамена, распределение предметов, лимит времени и расчёт баллов построены по формату ГЭЦ.',
+      faq4Q: 'Как анализировать результаты?', faq4A: 'После каждого теста доступен разбор по предметам и темам, использование времени и анализ ошибок с объяснением от ИИ, а затем персональные задания.',
+      faq5Q: 'Работает на телефоне?', faq5A: 'Да — платформа полностью работает на телефоне, планшете и компьютере, отдельное приложение не нужно.',
+      footStudent: 'После входа откроются тесты, аналитика и лидерборд.',
+      footTeacher: 'В панели преподавателя вы управляете студентами, экзаменами и материалами.',
+      fullName: 'Имя, Фамилия', fullNamePh: 'Введите ваше имя', email: 'Эл. почта', password: 'Пароль',
+      startNow: 'Начать сейчас', demoTest: 'Демо тест',
+      videoTitle: 'Как это работает?', videoSub: 'Познакомьтесь с возможностями платформы в коротком видео',
+      groupsTitle: 'Экзаменационные группы', groupsSub: 'Выберите из 4 специализированных экзаменационных групп для поступления',
+      singleTitle: 'Тесты по одному предмету', singleSub: 'Практикуйте отдельные предметы с мгновенной обратной связью',
+      durVal: '60 минут', durLabel: 'Продолжительность теста',
+      instantVal: 'Мгновенный ответ', instantLabel: 'Результаты сразу',
+      practiceVal: 'Режим практики', practiceLabel: 'Практика без давления',
+      lbTitle: 'Ежемесячная таблица лидеров', lbSub: 'Соревнуйтесь с лучшими студентами месяца и получайте награды!',
+      lbPrize: 'Победители получают подарки и значки!',
+      whyTitle: 'Почему Абитуриент?', whySub: 'Выведите свою подготовку к поступлению на новый уровень',
+      available: 'Доступно',
+      ctaTitle: 'Готовы начать?', ctaSub: 'Тысячи студентов уже готовятся умнее и поступают в университеты своей мечты.',
+      ctaBtn: 'Начать практику сейчас',
+      footerTag: 'Платформа подготовки к вступительным экзаменам', footerLang: 'Язык', footerSocial: 'Социальные сети',
+      rights: 'Все права защищены', terms: 'Условия', privacy: 'Конфиденциальность', contact: 'Контакт'
+    }
+  };
+
+  GROUPS = [
+    { id:'I', az:'Qrup I', ru:'Группа I', grad:'linear-gradient(90deg,#3b82f6,#06b6d4)', subs:[
+      {icon:'flask-conical', az:'Kimya', ru:'Химия'},{icon:'atom', az:'Fizika', ru:'Физика'},
+      {icon:'calculator', az:'Riyaziyyat', ru:'Математика'},{icon:'languages', az:'İngilis dili', ru:'Английский'},
+      {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'} ] },
+    { id:'II', az:'Qrup II', ru:'Группа II', grad:'linear-gradient(90deg,#22c55e,#10b981)', subs:[
+      {icon:'calculator', az:'Riyaziyyat', ru:'Математика'},{icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'},
+      {icon:'languages', az:'İngilis dili', ru:'Английский'},{icon:'globe', az:'Coğrafiya', ru:'География'},
+      {icon:'history', az:'Tarix', ru:'История'} ] },
+    { id:'III', az:'Qrup III', ru:'Группа III', grad:'linear-gradient(90deg,#a855f7,#ec4899)', subs:[
+      {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'},{icon:'languages', az:'Xarici dillər', ru:'Иностранные языки'},
+      {icon:'calculator', az:'Riyaziyyat', ru:'Математика'},{icon:'book-open', az:'Ədəbiyyat', ru:'Литература'},
+      {icon:'history', az:'Tarix', ru:'История'} ] },
+    { id:'IV', az:'Qrup IV', ru:'Группа IV', grad:'linear-gradient(90deg,#f97316,#facc15)', subs:[
+      {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'},{icon:'calculator', az:'Riyaziyyat', ru:'Математика'},
+      {icon:'languages', az:'Xarici dil', ru:'Иностранный язык'},{icon:'dna', az:'Biologiya', ru:'Биология'},
+      {icon:'atom', az:'Fizika', ru:'Физика'},{icon:'flask-conical', az:'Kimya', ru:'Химия'} ] }
+  ];
+
+  SINGLE = [
+    {icon:'calculator', az:'Riyaziyyat', ru:'Математика', grad:'linear-gradient(135deg,#3b82f6,#06b6d4)'},
+    {icon:'atom', az:'Fizika', ru:'Физика', grad:'linear-gradient(135deg,#a855f7,#ec4899)'},
+    {icon:'flask-conical', az:'Kimya', ru:'Химия', grad:'linear-gradient(135deg,#22c55e,#10b981)'},
+    {icon:'dna', az:'Biologiya', ru:'Биология', grad:'linear-gradient(135deg,#06b6d4,#3b82f6)'},
+    {icon:'globe', az:'Coğrafiya', ru:'География', grad:'linear-gradient(135deg,#14b8a6,#06b6d4)'},
+    {icon:'history', az:'Tarix', ru:'История', grad:'linear-gradient(135deg,#f97316,#ef4444)'},
+    {icon:'book-marked', az:'Azərbaycan dili', ru:'Азерб. язык', grad:'linear-gradient(135deg,#ef4444,#ec4899)'},
+    {icon:'book-open', az:'Ədəbiyyat', ru:'Литература', grad:'linear-gradient(135deg,#6366f1,#a855f7)'},
+    {icon:'languages', az:'İngilis dili', ru:'Английский', grad:'linear-gradient(135deg,#eab308,#f97316)'},
+    {icon:'languages', az:'Xarici dil', ru:'Иностр. язык', grad:'linear-gradient(135deg,#ec4899,#f43f5e)'}
+  ];
+
+  LB = [
+    {rank:1, name:'Aysel Məmmədova', score:98},{rank:2, name:'Elvin Həsənov', score:96},
+    {rank:3, name:'Nigar Əliyeva', score:94},{rank:4, name:'Rəşad İbrahimov', score:92},
+    {rank:5, name:'Leyla Quliyeva', score:90},{rank:6, name:'Tural Əhmədov', score:89},
+    {rank:7, name:'Səbinə Mustafayeva', score:88},{rank:8, name:'Kamran Rzayev', score:87},
+    {rank:9, name:'Günel Həsənova', score:86},{rank:10, name:'Əli Məmmədov', score:85}
+  ];
+
+  FEATURES = [
+    {icon:'bar-chart-3', az:'Real vaxt analitikası', ru:'Аналитика в реальном времени', dAz:'Ətraflı qrafiklər və məlumatlarla performansınızı izləyin', dRu:'Отслеживайте свою успеваемость с помощью подробных графиков', grad:'linear-gradient(135deg,#3b82f6,#06b6d4)'},
+    {icon:'target', az:'Səhv cavabların təhlili', ru:'Анализ неправильных ответов', dAz:'Səhvlərinizi anlayın və onlardan öyrənin', dRu:'Понимайте свои ошибки и учитесь на них', grad:'linear-gradient(135deg,#a855f7,#ec4899)'},
+    {icon:'brain', az:'Ağıllı tövsiyələr', ru:'Умные рекомендации', dAz:'Performansınıza əsaslanan fərdi mövzu tövsiyələri alın', dRu:'Получайте персонализированные рекомендации по темам', grad:'linear-gradient(135deg,#22c55e,#10b981)'},
+    {icon:'trending-up', az:'Tərəqqi izləmə', ru:'Отслеживание прогресса', dAz:'Ətraflı hesabatlarla inkişafınızı izləyin', dRu:'Отслеживайте свой прогресс с помощью подробных отчетов', grad:'linear-gradient(135deg,#f97316,#facc15)'}
+  ];
+
+  SYMBOLS = [
+    {char:'∫', color:'#22d3ee', top:'12%', left:'8%', dur:20, delay:0},
+    {char:'π', color:'#f472b6', top:'20%', left:'26%', dur:25, delay:2},
+    {char:'∑', color:'#4ade80', top:'14%', left:'44%', dur:22, delay:4},
+    {char:'∞', color:'#c084fc', top:'30%', left:'62%', dur:24, delay:1},
+    {char:'√', color:'#facc15', top:'10%', left:'80%', dur:21, delay:3},
+    {char:'∆', color:'#fb923c', top:'42%', left:'16%', dur:23, delay:5},
+    {char:'θ', color:'#60a5fa', top:'54%', left:'52%', dur:26, delay:2.5},
+    {char:'λ', color:'#34d399', top:'38%', left:'36%', dur:19, delay:4.5},
+    {char:'Ω', color:'#fb7185', top:'48%', left:'72%', dur:27, delay:1.5},
+    {char:'α', color:'#818cf8', top:'26%', left:'14%', dur:20, delay:3.5}
+  ];
+
+  setLang = (l) => this.setState({ lang: l });
+  toggleFaq = (i) => () => this.setState(s => ({ faqOpen: (s.faqOpen === i ? null : i) }));
+  registerAsTeacher = () => {
+    this.setState({ authTab: 'register', authRole: 'teacher' });
+    try { const el = document.querySelector('[data-auth-card]'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' }); } catch(e) {}
+  };
+  STATS = [
+    { key:'stStudents', value:'12 400+', grad:'linear-gradient(90deg,#22d3ee,#3b82f6)' },
+    { key:'stTeachers', value:'340+',    grad:'linear-gradient(90deg,#a855f7,#ec4899)' },
+    { key:'stExams',    value:'86 000+', grad:'linear-gradient(90deg,#4ade80,#22d3ee)' },
+    { key:'stAvg',      value:'+118',    grad:'linear-gradient(90deg,#facc15,#fb923c)' }
+  ];
+  TPERKS = [
+    { key:'tp1', icon:'#ic-file-question', grad:'linear-gradient(135deg,#06b6d4,#3b82f6)' },
+    { key:'tp2', icon:'#ic-target',        grad:'linear-gradient(135deg,#a855f7,#ec4899)' },
+    { key:'tp3', icon:'#ic-users',         grad:'linear-gradient(135deg,#4ade80,#16a34a)' },
+    { key:'tp4', icon:'#ic-book-open',     grad:'linear-gradient(135deg,#f59e0b,#ea580c)' }
+  ];
+  toggleTheme = () => this.setState(s => {
+    const t = (s.theme === 'light') ? 'dark' : 'light';
+    try { (window.AbtrDB||localStorage).setItem('abt-landing-theme', t); } catch(e) {}
+    return { theme: t };
+  });
+  componentDidMount() {
+    let t = null; try { t = (window.AbtrDB||localStorage).getItem('abt-landing-theme'); } catch(e) {}
+    if (t === 'light' || t === 'dark') this.setState({ theme: t });
+  }
+
+  renderVals() {
+    const lang = this.state.lang;
+    const tr = this.T[lang];
+    const nm = (o) => lang === 'az' ? o.az : o.ru;
+
+    const pill = (active) => 'padding:5px 14px; border:0; border-radius:9999px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; ' +
+      (active ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff;' : 'background:transparent; color:var(--lp-muted);');
+    const footBtn = (active) => 'padding:6px 16px; border-radius:8px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; color:var(--lp-ink); ' +
+      (active ? 'background:rgba(6,182,212,.2); border:1px solid #06b6d4;' : 'background:var(--lp-s1); border:1px solid var(--lp-s3);');
+    const tab = (active) => 'flex:1; padding:10px; border:0; border-radius:9px; font-family:inherit; font-size:15px; font-weight:600; cursor:pointer; transition:all .2s; ' +
+      (active ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff;' : 'background:transparent; color:var(--lp-muted);');
+
+    const symbols = this.SYMBOLS.map(s => ({
+      char: s.char,
+      style: `position:absolute; top:${s.top}; left:${s.left}; font-size:clamp(2rem,4vw,3.2rem); font-weight:700; opacity:var(--lp-sym); color:${s.color}; text-shadow:0 0 20px ${s.color}cc, 0 0 40px ${s.color}66; animation:floatSym ${s.dur}s ease-in-out infinite ${s.delay}s; user-select:none;`
+    }));
+
+    const examGroups = this.GROUPS.map(g => ({
+      name: nm(g), count: g.subs.length, grad: g.grad,
+      subjects: g.subs.map(s => ({ iconHref: '#ic-' + s.icon, name: nm(s) }))
+    }));
+
+    const singleSubjects = this.SINGLE.map(s => ({ iconHref: '#ic-' + s.icon, name: nm(s), grad: s.grad }));
+
+    const leaderboard = this.LB.slice(0, 5).map(s => {
+      const top = s.rank <= 3;
+      const mc = s.rank === 1 ? '#facc15' : s.rank === 2 ? '#d1d5db' : '#fb923c';
+      return {
+        rank: s.rank, name: s.name, score: s.score,
+        isTop: top, notTop: !top,
+        medalStyle: 'color:' + mc + '; stroke:' + mc + ';',
+        rowBg: top ? 'linear-gradient(90deg,rgba(234,179,8,.2),rgba(249,115,22,.2))' : 'var(--lp-s1)',
+        rowBorder: top ? '1px solid rgba(234,179,8,.3)' : '1px solid transparent'
+      };
+    });
+
+    const features = this.FEATURES.map(f => ({
+      iconHref: '#ic-' + f.icon, grad: f.grad,
+      title: lang === 'az' ? f.az : f.ru,
+      desc: lang === 'az' ? f.dAz : f.dRu
+    }));
+
+    const isRegister = this.state.authTab === 'register';
+    const isTeacher = this.state.authRole === 'teacher';
+    const roleBtn = (on, grad) => 'display:flex; align-items:center; justify-content:center; gap:8px; padding:13px 10px; border-radius:12px; cursor:pointer; font-family:inherit; transition:all .18s; '
+      + (on ? 'background:'+grad+'; border:1px solid transparent; color:#fff; box-shadow:0 10px 26px -10px rgba(59,130,246,.6);'
+            : 'background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-muted);');
+
+    const theme = this.state.theme || 'dark';
+    return {
+      theme, themeIcon: theme === 'light' ? '#ic-moon' : '#ic-sun',
+      stats: this.STATS.map(x => ({ value:x.value, grad:x.grad, label:tr[x.key] })),
+      sideBars: [34,46,40,58,52,72,88].map((h,i) => ({ style:'flex:1; border-radius:5px 5px 2px 2px; height:'+h+'%; background:'+(i===6?'linear-gradient(180deg,#22d3ee,#3b82f6)':'var(--lp-s3)')+';' })),
+      lbPrizes: [
+        { place:'1', prize:tr.lbP1, grad:'linear-gradient(135deg,#facc15,#fb923c)' },
+        { place:'2', prize:tr.lbP2, grad:'linear-gradient(135deg,#94a3b8,#64748b)' },
+        { place:'3', prize:tr.lbP3, grad:'linear-gradient(135deg,#fb923c,#ea580c)' }
+      ],
+      lbFacts: [
+        { label:tr.lbF1, value:'2 840', dot:'#22d3ee' },
+        { label:tr.lbF2, value:'11 300', dot:'#a855f7' },
+        { label:tr.lbF3, value:'472', dot:'#fb923c' }
+      ],
+      videoChaptersL: [
+        { title:tr.vc1, time:'0:00', icon:'#ic-rocket',        grad:'linear-gradient(135deg,#06b6d4,#3b82f6)' },
+        { title:tr.vc2, time:'0:38', icon:'#ic-file-question', grad:'linear-gradient(135deg,#a855f7,#ec4899)' },
+        { title:tr.vc3, time:'1:12', icon:'#ic-target',        grad:'linear-gradient(135deg,#4ade80,#16a34a)' }
+      ],
+      videoChaptersR: [
+        { title:tr.vc4, time:'1:46', icon:'#ic-trophy',   grad:'linear-gradient(135deg,#facc15,#fb923c)' },
+        { title:tr.vc5, time:'2:10', icon:'#ic-sparkles', grad:'linear-gradient(135deg,#ec4899,#f97316)' },
+        { title:tr.vc6, time:'2:31', icon:'#ic-users',    grad:'linear-gradient(135deg,#22d3ee,#a855f7)' }
+      ],
+      sideLb: [
+        { rank:'1', name:'Aysel M.', score:'98', init:'AM', grad:'linear-gradient(135deg,#facc15,#fb923c)', rankColor:'var(--lp-gold)', bg:'var(--lp-s2)' },
+        { rank:'2', name:'Elvin H.', score:'96', init:'EH', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)', rankColor:'var(--lp-soft)', bg:'transparent' },
+        { rank:'3', name:'Nigar Ə.', score:'94', init:'NƏ', grad:'linear-gradient(135deg,#a855f7,#ec4899)', rankColor:'var(--lp-soft)', bg:'transparent' }
+      ],
+      teacherPerks: this.TPERKS.map(x => ({ icon:x.icon, grad:x.grad, title:tr[x.key+'Title'], desc:tr[x.key+'Desc'] })),
+      registerAsTeacher: this.registerAsTeacher,
+
+      toggleTheme: this.toggleTheme,
+      isTeacher,
+      studentRoleStyle: roleBtn(!isTeacher, 'linear-gradient(135deg,#06b6d4,#3b82f6)'),
+      teacherRoleStyle: roleBtn(isTeacher, 'linear-gradient(135deg,#a855f7,#ec4899)'),
+      pickStudent: () => this.setState({ authRole: 'student' }),
+      pickTeacher: () => this.setState({ authRole: 'teacher' }),
+      regTeacher: isRegister && isTeacher,
+      regName: this.state.regName || '', setRegName: (e) => this.setState({ regName: e.target.value }),
+      regPhone: this.state.regPhone || '', setRegPhone: (e) => this.setState({ regPhone: e.target.value }),
+      regGrade: this.state.regGrade || '', setRegGrade: (e) => this.setState({ regGrade: e.target.value }),
+      regSchool: this.state.regSchool || '', setRegSchool: (e) => this.setState({ regSchool: e.target.value }),
+      regTCode: this.state.regTCode || '', setRegTCode: (e) => this.setState({ regTCode: e.target.value.toUpperCase() }),
+      regEmailVal: (this.state.regEmail!==undefined ? this.state.regEmail : (isTeacher ? 'muellim@abituriyent.az' : 'abituriyent@abituriyent.az')),
+      setRegEmail: (e) => this.setState({ regEmail: e.target.value }),
+      saveReg: () => { if (this.state.authTab !== 'register') return;
+        const _nm = String(this.state.regName || '').trim();
+        const _sp = _nm.split(/\s+/);
+        const _email = (this.state.regEmail!==undefined ? this.state.regEmail : (isTeacher ? 'muellim@abituriyent.az' : 'abituriyent@abituriyent.az'));
+        const rec = { role: isTeacher ? 'teacher' : 'student',
+          name: _nm, firstName: _sp[0]||'', lastName: _sp.slice(1).join(' ')||'',
+          email: _email, phone: this.state.regPhone || '', grade: this.state.regGrade || '',
+          group: this.state.regGroup || '', gender: this.state.regGender || 'm',
+          subject: this.state.regSubj || '', school: this.state.regSchool || '',
+          teacherCode: '',
+          date: new Date().toISOString() };
+        try { (window.AbtrDB||localStorage).setItem('abt-reg', JSON.stringify(rec)); } catch(e) {}
+        try { const S = (window.AbtrDB||localStorage);
+          let list = []; try { list = JSON.parse(S.getItem('abtr_regs')||'[]'); } catch(e2){}
+          if (!Array.isArray(list)) list = [];
+          list = list.filter(x => String((x||{}).email||'').toLowerCase() !== String(_email).toLowerCase());
+          list.push(rec);
+          S.setItem('abtr_regs', JSON.stringify(list.slice(-200)));
+        } catch(e) {} },
+      regGenderOpts: [{v:'m',az:'Kişi',ru:'Мужской'},{v:'f',az:'Qadın',ru:'Женский'}].map(o => { const on = (this.state.regGender||'m') === o.v;
+        return { label:(lang==='az'?o.az:o.ru), pick:() => this.setState({ regGender:o.v }),
+          style:'padding:11px 10px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; border:1px solid '+(on?'transparent':'var(--lp-b2)')+'; '+(on?(o.v==='m'?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:linear-gradient(90deg,#a855f7,#ec4899); color:#fff;'):'background:var(--lp-s1); color:var(--lp-soft2);') }; }),
+      regGroupOpts: ['I','II','III','IV'].map(n => { const on = this.state.regGroup === n; return { name:(lang==='az'?'Qrup ':'Группа ')+n, pick:() => this.setState({ regGroup:n }),
+        style:'padding:10px 4px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; border:1px solid '+(on?'transparent':'var(--lp-b2)')+'; '+(on?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--lp-s1); color:var(--lp-soft2);') }; }),
+      subjDdOpen: !!this.state.subjDdOpen,
+      toggleSubjDd: () => this.setState(s => ({ subjDdOpen: !s.subjDdOpen })),
+      subjDdChev: 'transition:transform .2s; transform:rotate(' + (this.state.subjDdOpen ? '180deg' : '0deg') + ');',
+      regSubjLabel: this.state.regSubj || (lang === 'az' ? 'Fənn seç...' : 'Выберите предмет...'),
+      regSubjColor: this.state.regSubj ? 'var(--lp-ink)' : 'var(--lp-muted)',
+      regSubjOpts: (lang === 'az'
+        ? ['Riyaziyyat','Fizika','Kimya','Biologiya','Coğrafiya','Tarix','Azərbaycan dili','Ədəbiyyat','İngilis dili','Rus dili']
+        : ['Математика','Физика','Химия','Биология','География','История','Азербайджанский язык','Литература','Английский язык','Русский язык']
+      ).map(n => { const on = this.state.regSubj === n; return { name:n, pick:() => this.setState({ regSubj:n, subjDdOpen:false }),
+        style:'padding:8px 13px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; border:1px solid '+(on?'transparent':'var(--lp-b2)')+'; '+(on?'background:linear-gradient(90deg,#a855f7,#ec4899); color:#fff;':'background:var(--lp-s1); color:var(--lp-soft2);') }; }),
+      regStudent: isRegister && !isTeacher,
+      demoEmail: isTeacher ? 'muellim@abituriyent.az' : 'abituriyent@abituriyent.az',
+      authHref: isTeacher ? 'Teacher.dc.html' : 'Student.dc.html?role=student',
+      authBtnBg: isTeacher ? 'linear-gradient(90deg,#a855f7,#ec4899,#f97316)' : 'linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7)',
+      authFoot: isTeacher ? tr.footTeacher : tr.footStudent,
+      tr, symbols, examGroups, singleSubjects, leaderboard, features,
+      isRegister,
+      authBtn: isRegister ? tr.register : tr.login,
+      setAz: () => this.setLang('az'),
+      setRu: () => this.setLang('ru'),
+      setLogin: () => this.setState({ authTab: 'login' }),
+      setRegister: () => this.setState({ authTab: 'register' }),
+      loginTabStyle: tab(!isRegister),
+      registerTabStyle: tab(isRegister),
+      azBtnStyle: pill(lang === 'az'),
+      ruBtnStyle: pill(lang === 'ru'),
+      footerAzStyle: footBtn(lang === 'az'),
+      footerRuStyle: footBtn(lang === 'ru'),
+      scrollToGroups: () => { const el = document.getElementById('groups'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 20, behavior: 'smooth' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

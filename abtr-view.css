@@ -1,0 +1,28 @@
+/* =========================================================================
+   abtr-view.css — səhifə miqyası
+   -------------------------------------------------------------------------
+   Dizayn fluid-dir və ~1460px-dən dar pəncərədə kartlar sıxılır
+   (əsas konteyner max-width:1200px + sidebar 258px).
+   80% miqyas layout sahəsini 1.25 dəfə genişləndirir:
+     1280px pəncərə → 1600px layout
+     1440px pəncərə → 1800px layout
+   Beləliklə kartlar və şriftlər əsas dizayndakı nisbətlərdə görünür.
+
+   Miqyası dəyişmək üçün YALNIZ aşağıdakı --abtr-zoom dəyərini redaktə edin.
+   Bu fayl dizaynın özünə toxunmur — heç bir rəng, şrift, ölçü və ya
+   boşluq dəyişmir, sadəcə bütün səhifə bərabər şəkildə miqyaslanır.
+   ========================================================================= */
+
+:root { --abtr-zoom: 0.8; }
+
+/* Yalnız masaüstü/geniş ekranlarda — planşet və telefonda miqyas
+   tətbiq olunmur, çünki orada sıxılma problemi yoxdur və 80%
+   mətnləri oxunmaz dərəcədə kiçildərdi. */
+@media (min-width: 900px) {
+  body { zoom: var(--abtr-zoom); }
+}
+
+/* Çap zamanı miqyas tətbiq olunmasın (hesabat/nəticə çapı) */
+@media print {
+  body { zoom: 1; }
+}

@@ -1,0 +1,167 @@
+'use strict';
+/* =========================================================================
+   Seed — ilk işə salmada baza məzmunu
+   -------------------------------------------------------------------------
+   • abunə planları (data-layer.js DEFAULT_PLANS ilə eyni)
+   • komissiya pillələri və parametrləri
+   • demo hesablar: admin + Məcid Bağırov (müəllim) + Xəzər Bağırlı (tələbə)
+   Parol: ABTR_DEMO_PASSWORD env dəyişəni, yoxdursa 'Abituriyent2026'
+   Production-da SEED_DEMO=0 ilə söndürülür.
+   ========================================================================= */
+
+const crypto = require('crypto');
+const store = require('./store');
+const auth = require('./auth');
+const { config } = require('./config');
+
+const DEMO_PASSWORD = config.DEMO_PASSWORD;
+const SEED_DEMO = config.SEED_DEMO;
+
+const DEFAULT_PLANS = [
+  { code: 'student_silver', name: 'Student Silver', role: 'student', tier: 'silver', price: 12, currency: 'AZN', interval: 'monthly', active: true, sort: 1, trialDays: 0,
+    desc: 'AI-sız aylıq paket — abunəliyə daxil sınaqlara pulsuz giriş',
+    features: ['exam_access', 'standard_analytics', 'leaderboard', 'materials'] },
+  { code: 'student_gold', name: 'Student Gold', role: 'student', tier: 'gold', price: 25, currency: 'AZN', interval: 'monthly', active: true, sort: 2, trialDays: 0,
+    desc: 'AI daxil premium paket — analiz, tövsiyə, study plan',
+    features: ['exam_access', 'standard_analytics', 'leaderboard', 'materials', 'ai_analysis', 'ai_recommendations', 'ai_study_plan', 'ai_chat'] },
+  { code: 'teacher_silver', name: 'Teacher Silver', role: 'teacher', tier: 'silver', price: 20, currency: 'AZN', interval: 'monthly', active: true, sort: 3, trialDays: 0,
+    desc: 'AI-sız müəllim paketi — sual bankı, imtahan yaratma, analitika',
+    features: ['question_bank', 'exam_builder', 'student_management', 'group_management', 'teacher_analytics', 'reports', 'payments_tracking'] },
+  { code: 'teacher_gold', name: 'Teacher Gold', role: 'teacher', tier: 'gold', price: 39, currency: 'AZN', interval: 'monthly', active: true, sort: 4, trialDays: 0,
+    desc: 'Silver + bütün AI müəllim funksiyaları',
+    features: ['question_bank', 'exam_builder', 'student_management', 'group_management', 'teacher_analytics', 'reports', 'payments_tracking', 'ai_question_generator', 'ai_teacher_analytics', 'ai_result_comments', 'ai_class_analysis'] }
+];
+
+const DEF_TIERS = [
+  { id: 'starter', name: 'Starter', min: 1, max: 9, pct: 10, active: true, sort: 1 },
+  { id: 'growth', name: 'Growth', min: 10, max: 24, pct: 12, active: true, sort: 2 },
+  { id: 'pro', name: 'Pro', min: 25, max: 49, pct: 15, active: true, sort: 3 },
+  { id: 'partner', name: 'Partner', min: 50, max: 99, pct: 20, active: true, sort: 4 },
+  { id: 'elite', name: 'Elite', min: 100, max: null, pct: 25, active: true, sort: 5 }
+];
+
+const DEF_SET = { holdDays: 14, minPayout: 20, eligible: { subscription: true, exam: true } };
+
+const DEMO = [
+  { email: 'admin@abituriyent.az', role: 'admin', name: 'Sistem Admini' },
+  { email: 'muellim@abituriyent.az', role: 'teacher', name: 'Məcid Bağırov',
+    subject: 'Kimya', teacherCode: 'MCB-2481', phone: '+994 55 214 08 76', gender: 'm' },
+  { email: 'abituriyent@abituriyent.az', role: 'student', name: 'Xəzər Bağırlı',
+    group: 'I', phone: '+994 50 111 22 33', gender: 'm', teacherCode: 'MCB-2481' }
+];
+
+function setIfEmpty(key, value) {
+  const cur = store.readKey(null, key, false);
+  if (cur === null || cur === undefined || cur === '' || cur === 'null') {
+    store.writeJSON(key, value, null, false);
+    return true;
+  }
+  return false;
+}
+
+/* abtr_users açarını hesablardan törət — admin paneli oradan oxuyur */
+function syncUsersKey() {
+  const list = Object.values(store.accounts()).map((a) => ({
+    id: a.id, email: a.email, role: a.role,
+    first: a.firstName || (a.name || '').split(' ')[0] || '',
+    last: a.lastName || (a.name || '').split(' ').slice(1).join(' ') || '',
+    firstName: a.firstName || '', lastName: a.lastName || '',
+    name: a.name || '', phone: a.phone || '', group: a.group || '',
+    subject: a.subject || '', status: a.status || 'active',
+    createdAt: a.createdAt
+  }));
+  store.writeJSON('abtr_users', list, null, false);
+  return list;
+}
+
+function ensure() {
+  let created = false;
+
+  /* planlar: mövcud olanlar qorunur, çatışmayanlar əlavə olunur */
+  const curPlans = store.readJSON('abtr_subPlans', null, null, false);
+  if (!curPlans || !curPlans.length) {
+    store.writeJSON('abtr_subPlans', DEFAULT_PLANS, null, false);
+  } else {
+    const codes = curPlans.map((x) => x.code);
+    const add = DEFAULT_PLANS.filter((x) => codes.indexOf(x.code) < 0);
+    if (add.length) store.writeJSON('abtr_subPlans', curPlans.concat(add), null, false);
+  }
+
+  setIfEmpty('abtr_commTiers', DEF_TIERS);
+  setIfEmpty('abtr_commSettings', DEF_SET);
+  setIfEmpty('abtr_stuTeacher', {});
+  setIfEmpty('abtr_results', []);
+  setIfEmpty('abtr_payTx', []);
+  setIfEmpty('abtr_commTx', []);
+  setIfEmpty('abtr_payouts', []);
+  setIfEmpty('abtr_subs', {});
+  setIfEmpty('abtr_moderation', {});
+  setIfEmpty('abtr_qReports', []);
+  setIfEmpty('abtr_subAudit', []);
+
+  /* Production: demo hesab YOX — yalnız bir admin, parolu env-dən.
+     Parol verilməyibsə təsadüfi yaradılır və BİR DƏFƏ konsola yazılır. */
+  if (!SEED_DEMO) {
+    if (!store.accountByEmail(config.ADMIN_EMAIL)) {
+      let pw = config.ADMIN_PASSWORD;
+      let generated = false;
+      if (!pw) { pw = crypto.randomBytes(15).toString('base64url'); generated = true; }
+      const r = auth.register({
+        email: config.ADMIN_EMAIL, password: pw, role: 'admin', name: 'Administrator'
+      });
+      if (r.ok) {
+        created = true;
+        console.log('  Admin hesabı yaradıldı: ' + config.ADMIN_EMAIL);
+        if (generated) {
+          console.log('  ⚠ TƏSADÜFİ PAROL (indi saxlayın, bir daha göstərilməyəcək):');
+          console.log('    ' + pw);
+        }
+      }
+    }
+    syncUsersKey();
+    store.flushNow();
+    return created;
+  }
+
+  if (SEED_DEMO) {
+    for (const d of DEMO) {
+      if (store.accountByEmail(d.email)) continue;
+      const r = auth.register(Object.assign({}, d, { password: DEMO_PASSWORD }));
+      if (r.ok) created = true;
+    }
+    /* Xəzər → Məcid bağlantısı */
+    const map = store.readJSON('abtr_stuTeacher', {}, null, false) || {};
+    if (!map['abituriyent@abituriyent.az']) {
+      map['abituriyent@abituriyent.az'] = 'muellim@abituriyent.az';
+      store.writeJSON('abtr_stuTeacher', map, null, false);
+    }
+    /* müəllim profili (panellər abtr_teacher-dən oxuyur) */
+    setIfEmpty('abtr_teacher', { subject: 'Kimya', code: 'MCB-2481', name: 'Məcid Bağırov', email: 'muellim@abituriyent.az' });
+  }
+
+  syncUsersKey();
+  store.flushNow();
+
+  if (created) {
+    console.log('  Demo hesablar yaradıldı (parol: ' + DEMO_PASSWORD + ')');
+    DEMO.forEach((d) => console.log('    ' + d.role.padEnd(8) + ' ' + d.email));
+    console.log('  Dəyişmək üçün: ABTR_DEMO_PASSWORD=... , söndürmək üçün SEED_DEMO=0');
+  }
+  return created;
+}
+
+/* Serverless: hər sorğuda çağırılır, amma yalnız BİR DƏFƏ real iş görür.
+   Plan/tier/admin yoxdursa yaradır, varsa dərhal qayıdır. */
+let _seeded = false;
+async function ensureAsync() {
+  if (_seeded) return false;
+  const plans = store.readJSON('abtr_subPlans', null, null, false);
+  const hasAdmin = Object.values(store.accounts()).some((a) => a.role === 'admin');
+  if (plans && plans.length && hasAdmin) { _seeded = true; return false; }
+  const created = ensure();
+  if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+  _seeded = true;
+  return created;
+}
+
+module.exports = { ensure, ensureAsync, syncUsersKey, DEFAULT_PLANS, DEF_TIERS, DEF_SET };

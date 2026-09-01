@@ -1,0 +1,704 @@
+'use strict';
+/* =========================================================================
+   Abituriyent — backend (sıfır asılılıq, Node >= 18)
+   -------------------------------------------------------------------------
+     • statik fayl serveri (.dc.html panelləri)
+     • GET  /api/state           → istifadəçinin tam state snapshot-u
+     • POST /api/state           → batch yazı (debounce ilə client-dən)
+     • SSE  /api/events          → canlı sinxronizasiya
+     • /api/auth/*               → register / login / logout / me
+     • /api/sub/*, /api/earn/*   → server-authoritative billing
+     • /api/exam/*               → server tərəfi DİM qiymətləndirmə
+   ========================================================================= */
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const store = require('./store');
+const auth = require('./auth');
+const keys = require('./keys');
+const billing = require('./billing');
+const scoring = require('./scoring');
+const seed = require('./seed');
+const { config, assertProductionSafe } = require('./config');
+const rl = require('./ratelimit');
+const ai = require('./ai');
+const uploads = require('./uploads');
+const examkey = require('./examkey');
+const payments = require('./payments');
+
+const ROOT = path.resolve(__dirname, '..');
+const PORT = config.PORT;
+const HOST = config.HOST;
+
+/* Production-da təhlükəli konfiqurasiya ilə start etmə */
+const cfgErrs = assertProductionSafe();
+if (cfgErrs.length) {
+  console.error('\n  PRODUCTION KONFİQURASİYA XƏTASI\n  ' + '─'.repeat(50));
+  cfgErrs.forEach((e) => console.error('  ✗ ' + e));
+  console.error('  ' + '─'.repeat(50));
+  console.error('  Düzəltmədən server başlamayacaq.\n');
+  process.exit(1);
+}
+
+/* Supabase rejimində (Vercel) state hər sorğuda hydrate() ilə yüklənir —
+   burada fayl bazasını açmaq və ya lock almaq OLMAZ. */
+if (!store.isRemote()) {
+  store.load();
+  seed.ensure();
+  /* Dövri yedək (10-cu bənd) */
+  setInterval(() => store.backup(), config.BACKUP_EVERY_MS).unref();
+  /* Ödənilməmiş sifarişləri bağla */
+  setInterval(() => payments.expireStale(), 5 * 60 * 1000).unref();
+}
+
+/* ---------------- SSE abunəçiləri ---------------- */
+const clients = new Set();
+function broadcast(event, data, exceptId) {
+  const payload = 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
+  for (const c of clients) {
+    if (exceptId && c.id === exceptId) continue;
+    try { c.res.write(payload); } catch (e) { clients.delete(c); }
+  }
+}
+
+/* ---------------- köməkçilər ---------------- */
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif', '.svg': 'image/svg+xml', '.webp': 'image/webp',
+  '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8'
+};
+
+function send(res, code, body, headers) {
+  const h = Object.assign({ 'Cache-Control': 'no-store' }, headers || {});
+  res.writeHead(code, h);
+  res.end(body);
+}
+function json(res, code, obj, headers) {
+  send(res, code, JSON.stringify(obj), Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, headers || {}));
+}
+
+function readBody(req, limit = config.BODY_MAX_BYTES) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(new Error('payload_too_large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if (!raw) return resolve({});
+      try { resolve(JSON.parse(raw)); } catch (e) { reject(new Error('bad_json')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+/* Xam gövdə — provayder imzası ORİJİNAL bayt ardıcıllığı üzərində hesablanır,
+   JSON.parse/stringify dövrü imzanı pozardı. */
+function readRaw(req, limit = 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { reject(new Error('payload_too_large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+/* Təhlükəsizlik başlıqları — hər cavabda */
+function securityHeaders(isHtml) {
+  const h = {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Permissions-Policy': 'geolocation=(), microphone=(), camera=()'
+  };
+  if (config.HTTPS) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  if (isHtml) h['Cross-Origin-Opener-Policy'] = 'same-origin';
+  return h;
+}
+
+/* ---------------- yüklənmiş fayllar ---------------- */
+function serveUpload(req, res, urlPath) {
+  const f = uploads.resolve(urlPath.replace(/^\/uploads\//, ''));
+  if (!f) return send(res, 404, 'Not found');
+  const st = fs.statSync(f.path);
+  res.writeHead(200, Object.assign({
+    'Content-Type': f.mime,
+    'Content-Length': st.size,
+    /* məzmun hash-lidir → əbədi keşlənə bilər */
+    'Cache-Control': 'public, max-age=31536000, immutable'
+  }, securityHeaders(false)));
+  fs.createReadStream(f.path).pipe(res);
+}
+
+/* ---------------- statik ---------------- */
+function serveStatic(req, res, urlPath) {
+  let rel = decodeURIComponent(urlPath);
+  if (rel === '/' || rel === '') rel = '/Landing Page.dc.html';
+  const full = path.join(ROOT, rel);
+  /* path traversal qoruması */
+  if (!full.startsWith(ROOT)) return send(res, 403, 'Forbidden');
+  /* server qovluğu və baza faylı ictimai deyil */
+  const norm = full.toLowerCase();
+  if (norm.includes(path.join(ROOT, 'server').toLowerCase())) return send(res, 403, 'Forbidden');
+
+  fs.stat(full, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'Not found');
+    const ext = path.extname(full).toLowerCase();
+    const type = MIME[ext] || 'application/octet-stream';
+    /* vendor və font faylları dəyişmir → uzun keş; HTML həmişə təzə */
+    const isVendor = rel.startsWith('/vendor/');
+    const cache = isVendor ? 'public, max-age=604800' : 'no-cache';
+    res.writeHead(200, Object.assign(
+      { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': cache },
+      securityHeaders(ext === '.html')
+    ));
+    fs.createReadStream(full).pipe(res);
+  });
+}
+
+/* ---------------- API ---------------- */
+async function api(req, res, url) {
+  const p = url.pathname;
+  const me = auth.currentUser(req);
+  const method = req.method;
+
+  /* ---- auth ---- */
+  if (p === '/api/auth/register' && method === 'POST') {
+    const b = await readBody(req);
+    const r = auth.register(b);
+    if (!r.ok) return json(res, 400, r);
+    const li = auth.login(b.email, b.password);
+    /* müəllim kodu ilə qeydiyyat → tələbə-müəllim bağlantısı + komissiya */
+    if (r.account.role === 'student' && r.account.teacherCode) {
+      const tCode = r.account.teacherCode;
+      const acc = Object.values(store.accounts()).find(
+        (a) => a.role === 'teacher' && String(a.teacherCode || '').toUpperCase() === tCode
+      );
+      if (acc) billing.linkStudent(r.account.email, acc.email);
+    }
+    seed.syncUsersKey();
+    broadcast('users', { at: Date.now() });
+    return json(res, 200, { ok: true, user: auth.publicAccount(r.account), token: li.token },
+      { 'Set-Cookie': auth.sessionCookie(li.token) });
+  }
+
+  if (p === '/api/auth/login' && method === 'POST') {
+    const b = await readBody(req);
+    /* Brute-force qorunması: IP və email üzrə ayrı-ayrı (3-cü bənd) */
+    const byIp = rl.loginIp(req);
+    if (!byIp.ok) return json(res, 429, { ok: false, err: 'too_many_attempts', retryAfter: byIp.retryAfter },
+      { 'Retry-After': String(byIp.retryAfter) });
+    const byEmail = rl.loginEmail(b.email);
+    if (!byEmail.ok) return json(res, 429, { ok: false, err: 'too_many_attempts', retryAfter: byEmail.retryAfter },
+      { 'Retry-After': String(byEmail.retryAfter) });
+
+    const r = auth.login(b.email, b.password);
+    if (!r.ok) return json(res, 401, r);
+    rl.loginOk(req, b.email);      /* uğurlu giriş sayğacı sıfırlayır */
+    return json(res, 200, { ok: true, user: auth.publicAccount(r.account), token: r.token },
+      { 'Set-Cookie': auth.sessionCookie(r.token) });
+  }
+
+  if (p === '/api/auth/logout' && method === 'POST') {
+    if (me) store.dropSession(me.token);
+    return json(res, 200, { ok: true }, { 'Set-Cookie': auth.clearCookie() });
+  }
+
+  if (p === '/api/auth/me') {
+    if (!me) return json(res, 200, { ok: true, user: null });
+    return json(res, 200, { ok: true, user: auth.publicAccount(me.account) });
+  }
+
+  if (p === '/api/auth/password' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    if (!auth.verifyPassword(b.current || '', me.account.salt, me.account.hash)) {
+      return json(res, 400, { ok: false, err: 'bad_password' });
+    }
+    if (String(b.next || '').length < 6) return json(res, 400, { ok: false, err: 'weak_password' });
+    auth.setPassword(me.account, b.next);
+    return json(res, 200, { ok: true });
+  }
+
+  /* ---- state ---- */
+  if (p === '/api/state' && method === 'GET') {
+    let snap = store.snapshotFor(me ? me.id : null);
+    /* Daxili sessiya açarları client-ə getmir */
+    delete snap[examkey.SESS_KEY];
+    Object.keys(snap).forEach((k) => { if (k.startsWith('exam_session_')) delete snap[k]; });
+    /* Tələbə və qonaq sual bankını CAVABSIZ görür (9-cu bənd) */
+    if (!me || me.role === 'student') snap = examkey.sanitizeStateForStudent(snap);
+    return json(res, 200, {
+      ok: true,
+      user: me ? auth.publicAccount(me.account) : null,
+      state: snap,
+      serverTime: new Date().toISOString()
+    });
+  }
+
+  if (p === '/api/state' && method === 'POST') {
+    const b = await readBody(req);
+    const patch = b && b.patch ? b.patch : {};
+    const role = me ? me.role : 'guest';
+    const applied = []; const rejected = [];
+    for (const k of Object.keys(patch)) {
+      if (keys.isServerOnly(k)) { rejected.push({ key: k, why: 'server_only' }); continue; }
+      if (!keys.canWrite(k, role)) { rejected.push({ key: k, why: 'forbidden' }); continue; }
+      const perUser = keys.isPerUser(k);
+      if (perUser && !me) { rejected.push({ key: k, why: 'auth_required' }); continue; }
+      store.writeKey(me ? me.id : null, k, patch[k], perUser);
+      applied.push(k);
+    }
+    if (applied.length) broadcast('state', { keys: applied, by: me ? me.id : null }, b.clientId);
+    return json(res, 200, { ok: true, applied, rejected });
+  }
+
+  /* ---- SSE ---- */
+  if (p === '/api/events') {
+    /* Serverless funksiyalarda uzunömürlü bağlantı saxlamaq olmur.
+       204 qaytarırıq → client SSE-ni söndürüb dövri yeniləməyə keçir. */
+    if (store.isRemote()) return send(res, 204, '');
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no'
+    });
+    res.write('retry: 3000\n\n');
+    const c = { id: url.searchParams.get('clientId') || crypto.randomUUID(), res };
+    clients.add(c);
+    const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 25000);
+    req.on('close', () => { clearInterval(ping); clients.delete(c); });
+    return;
+  }
+
+  /* ---- billing ---- */
+  if (p === '/api/sub/plans') {
+    return json(res, 200, { ok: true, plans: billing.plans(url.searchParams.get('role') || null) });
+  }
+
+  if (p === '/api/sub/subscribe' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    /* qiymət client-dən QƏBUL EDİLMİR — plandan götürülür */
+    const r = billing.subscribe(me.email, b.planCode, b.idemKey);
+    if (!r.ok) return json(res, 400, r);
+    broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
+    return json(res, 200, r);
+  }
+
+  if (p === '/api/sub/buy' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    const r = billing.buyPackage(me.email, b.pkgId, b.idemKey);
+    if (!r.ok) return json(res, 400, r);
+    broadcast('state', { keys: ['abtr_payTx', 'abtr_commTx'] });
+    return json(res, 200, r);
+  }
+
+  if (p === '/api/sub/cancel' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const r = billing.cancel(me.email);
+    broadcast('state', { keys: ['abtr_subs'] });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  if (p === '/api/sub/resume' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const r = billing.resume(me.email);
+    broadcast('state', { keys: ['abtr_subs'] });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  if (p === '/api/sub/downgrade' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    const r = billing.scheduleDowngrade(me.email, b.planCode);
+    broadcast('state', { keys: ['abtr_subs'] });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  if (p === '/api/sub/refund' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = billing.refund(b.paymentId, b.reason, me.email, b.partialAmount);
+    broadcast('state', { keys: ['abtr_payTx', 'abtr_commTx', 'abtr_subs'] });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  if (p === '/api/sub/access' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    const admin = store.readJSON('abtr_admin', {}, null, false) || {};
+    const pkg = (admin.admPkgs || []).find((x) => String(x.id) === String(b.pkgId)) || null;
+    return json(res, 200, { ok: true, access: billing.examAccess(me.email, pkg, b.purchasedIds || []) });
+  }
+
+  if (p === '/api/sub/feature' && method === 'GET') {
+    if (!me) return json(res, 200, { ok: true, allowed: false });
+    return json(res, 200, { ok: true, allowed: billing.hasFeature(me.email, url.searchParams.get('f')) });
+  }
+
+  /* ---- earnings ---- */
+  if (p === '/api/earn/summary') {
+    if (!me || (me.role !== 'teacher' && me.role !== 'admin')) return json(res, 403, { ok: false, err: 'forbidden' });
+    const t = url.searchParams.get('teacher') || me.email;
+    if (me.role !== 'admin' && t !== me.email) return json(res, 403, { ok: false, err: 'forbidden' });
+    return json(res, 200, {
+      ok: true, rate: billing.currentRate(t), balance: billing.balance(t),
+      students: billing.activePayingStudents(t), commissions: billing.commissions(t)
+    });
+  }
+
+  if (p === '/api/earn/payout' && method === 'POST') {
+    if (!me || me.role !== 'teacher') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = billing.requestPayout(me.email, b.amount);
+    broadcast('state', { keys: ['abtr_commTx', 'abtr_payouts'] });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  if (p === '/api/earn/payout/set' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = billing.setPayout(b.id, b.status, me.email);
+    broadcast('state', { keys: ['abtr_commTx', 'abtr_payouts'] });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  /* ---- imtahan (server-side scoring, AUDIT-004) ---- */
+  if (p === '/api/exam/questions' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    const admin = store.readJSON('abtr_admin', {}, null, false) || {};
+    const bank = admin.adminQList || [];
+    const spec = Array.isArray(b.spec) ? b.spec : [];
+    let out = [];
+    spec.forEach((s) => {
+      ['closed', 'coded', 'written'].forEach((type) => {
+        const n = s[type] || 0;
+        if (!n) return;
+        const pool = bank.filter((q) => q.subj === s.subj && (q.type || 'closed') === type);
+        out = out.concat(pool.slice(0, Math.min(n, pool.length)));
+      });
+    });
+    const sid = crypto.randomUUID();
+    /* düzgün cavablar serverdə saxlanılır, client-ə GETMİR */
+    store.writeJSON('exam_session_' + sid, { uid: me.id, at: Date.now(), questions: out }, null, false);
+    return json(res, 200, { ok: true, sessionId: sid, questions: scoring.stripAnswers(out) });
+  }
+
+  /* İki rejim:
+     A) sessionId  → tam server qiymətləndirməsi (düzgün cavablar client-ə getməyib)
+     B) record     → panelin mövcud axını: bal SERVERDƏ yenidən hesablanır  */
+  if (p === '/api/exam/submit' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    const rows = store.readJSON('abtr_results', [], null, false) || [];
+    let rec;
+
+    if (b.sessionId) {
+      const sess = store.readJSON('exam_session_' + b.sessionId, null, null, false);
+      if (!sess || sess.uid !== me.id) return json(res, 400, { ok: false, err: 'bad_session' });
+      const r = scoring.scoreAttempt({
+        questions: sess.questions, answers: b.answers || {},
+        stage: b.stage === 'blok' ? 'stage1' : 'stage2', groupId: b.groupId || null
+      });
+      rec = {
+        user: me.email, name: me.account.name || '', sid: me.id, role: me.role,
+        group: me.account.group || '', stage: b.stage || 'main',
+        pkg: b.pkg || '', pkgId: b.pkgId || null, secs: Number(b.secs) || 0,
+        subjects: r.subjects, dim: r.dim, dimMax: r.dimMax,
+        total: r.total, correct: r.correct, wrong: r.wrong, answered: r.answered,
+        topicMiss: r.detail.filter((d) => !d.correct && d.topic).map((d) => ({ topic: d.topic, subj: d.subj })),
+        date: new Date().toISOString(), scoredBy: 'server'
+      };
+      store.writeKey(null, 'exam_session_' + b.sessionId, null, false);
+    } else if (b.record && typeof b.record === 'object') {
+      const src = b.record;
+      const v = scoring.verifyRecord(src);
+      /* istifadəçi kimliyi client-dən DEYİL, sessiyadan */
+      rec = Object.assign({}, src, {
+        user: me.email, sid: me.id, role: me.role,
+        dim: v.dim, dimMax: v.dimMax,
+        date: src.date || new Date().toISOString(),
+        scoredBy: 'server'
+      });
+      delete rec.__synced;
+      if (v.tampered) {
+        rec.clientDim = v.claimed;
+        billing.audit('system', me.email, 'exam_score_corrected', { dim: v.claimed }, { dim: v.dim });
+      }
+    } else {
+      return json(res, 400, { ok: false, err: 'no_payload' });
+    }
+
+    /* dublikat qoruması: eyni istifadəçi + eyni tarix */
+    if (!rows.some((r) => r.user === rec.user && r.date === rec.date)) rows.push(rec);
+    store.writeJSON('abtr_results', rows.slice(-2000), null, false);
+    broadcast('state', { keys: ['abtr_results'] });
+    return json(res, 200, { ok: true, result: rec });
+  }
+
+  /* ---- admin ---- */
+  if (p === '/api/admin/users') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const list = Object.values(store.accounts()).map(auth.publicAccount);
+    return json(res, 200, { ok: true, users: list });
+  }
+
+  if (p === '/api/admin/stats') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    return json(res, 200, { ok: true, stats: billing.stats() });
+  }
+
+  /* ================= ÖDƏNİŞ =================
+     Vəziyyət maşını: created → pending → paid|failed|expired
+     Abunəlik YALNIZ provayder təsdiqindən sonra açılır. */
+
+  if (p === '/api/pay/start' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    /* Qiymət client-dən QƏBUL EDİLMİR — plandan/paketdən götürülür */
+    const r = await payments.startPayment({
+      user: me, kind: b.kind, planCode: b.planCode, pkgId: b.pkgId, returnUrl: b.returnUrl
+    });
+    if (!r.ok) return json(res, 400, r);
+
+    /* manual rejim (yalnız inkişaf): dərhal təsdiqlə */
+    if (r.autoConfirmed) {
+      payments.confirmPayment(r.orderId, { status: 'paid', amount: r.amount, providerRef: 'manual' });
+      broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
+      const st = payments.orderStatus(me, r.orderId);
+      return json(res, 200, Object.assign({}, r, { status: st.status }));
+    }
+    return json(res, 200, r);
+  }
+
+  if (p === '/api/pay/status') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const r = payments.orderStatus(me, url.searchParams.get('orderId'));
+    return json(res, r.ok ? 200 : 404, r);
+  }
+
+  if (p === '/api/pay/config') {
+    return json(res, 200, {
+      ok: true,
+      provider: payments.providerName(),
+      enabled: payments.providerName() !== 'none'
+    });
+  }
+
+  /* Provayder callback / webhook — imza yoxlanmadan HEÇ NƏ edilmir */
+  if (p.startsWith('/api/pay/callback/') && (method === 'POST' || method === 'GET')) {
+    const name = p.slice('/api/pay/callback/'.length);
+    const prov = payments.providers[name];
+    if (!prov) return json(res, 404, { ok: false, err: 'unknown_provider' });
+    if (name !== payments.providerName()) return json(res, 400, { ok: false, err: 'provider_not_active' });
+
+    let body, raw = '';
+    if (method === 'POST') {
+      raw = await readRaw(req);
+      try { body = raw ? JSON.parse(raw) : {}; }
+      catch (e) { body = Object.fromEntries(new URLSearchParams(raw)); }
+    } else {
+      body = Object.fromEntries(url.searchParams);
+    }
+
+    req.__clientIp = rl.ipOf(req);
+    if (!prov.verifyCallback(body, req, raw)) {
+      console.warn('[pay] callback imzası SƏHV —', name, rl.ipOf(req));
+      return json(res, 403, { ok: false, err: 'bad_signature' });
+    }
+
+    const parsed = prov.parseCallback(body, req);
+    if (!parsed || !parsed.orderId) return json(res, 400, { ok: false, err: 'bad_payload' });
+
+    const r = payments.confirmPayment(parsed.orderId, parsed);
+    if (r.ok) broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
+    /* Provayderlər adətən 200 gözləyir, əks halda təkrar göndərirlər */
+    return json(res, r.ok ? 200 : 400, { ok: r.ok, err: r.err });
+  }
+
+  if (p === '/api/pay/orders') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const isAdmin = me.role === 'admin';
+    return json(res, 200, {
+      ok: true,
+      orders: payments.listOrders(isAdmin ? {} : { user: me.email })
+    });
+  }
+
+  /* ---- imtahan sessiyası + cavab açarı (9-cu bənd) ---- */
+  if (p === '/api/exam/begin' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    return json(res, 200, examkey.begin(me.id, b.ids || b.fps, b.meta));
+  }
+
+  if (p === '/api/exam/key' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    const r = examkey.releaseKey(me.id, b.sessionId, b.ids);
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
+  /* ---- AI proxy (6-cı bənd) — açar serverdə qalır ---- */
+  if (p === '/api/ai/complete' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (!ai.configured()) return json(res, 503, { ok: false, err: 'ai_not_configured' });
+    if (!ai.canUseAI(me)) return json(res, 403, { ok: false, err: 'ai_not_in_plan' });
+    const lim = rl.ai(req, me.id);
+    if (!lim.ok) return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter },
+      { 'Retry-After': String(lim.retryAfter) });
+    const b = await readBody(req);
+    const r = await ai.complete(b && b.request !== undefined ? b.request : b);
+    return json(res, r.ok ? 200 : 502, r);
+  }
+
+  if (p === '/api/ai/status') {
+    return json(res, 200, {
+      ok: true, configured: ai.configured(), allowed: ai.canUseAI(me)
+    });
+  }
+
+  /* ---- Yükləmə (8-ci bənd) — şəkil bazaya deyil, diskə ---- */
+  if (p === '/api/upload' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (me.role !== 'teacher' && me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const lim = rl.upload(req, me.id);
+    if (!lim.ok) return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter });
+    const b = await readBody(req);
+    const list = Array.isArray(b.files) ? b.files : (b.dataUrl ? [b.dataUrl] : []);
+    if (!list.length) return json(res, 400, { ok: false, err: 'no_files' });
+    if (list.length > 20) return json(res, 400, { ok: false, err: 'too_many' });
+    const out = list.map((d) => uploads.saveDataUrl(d));
+    /* Supabase Storage asinxrondur — cavabdan əvvəl bitməsini gözlə */
+    for (const f of out) {
+      if (f && f.pending) {
+        try { await f.pending; } catch (e) { f.ok = false; f.err = 'storage_failed'; }
+        delete f.pending;
+      }
+    }
+    return json(res, 200, { ok: true, files: out });
+  }
+
+  if (p === '/api/health') {
+    return json(res, 200, {
+      ok: true,
+      users: Object.keys(store.accounts()).length,
+      clients: clients.size,
+      ai: ai.configured(),
+      uploads: uploads.stats(),
+      env: config.PROD ? 'production' : 'development',
+      storage: store.isRemote() ? 'supabase' : 'file'
+    });
+  }
+
+  return json(res, 404, { ok: false, err: 'not_found' });
+}
+
+/* =========================================================================
+   Sorğu emalı — həm adi Node serveri, həm də Vercel serverless üçün
+   -------------------------------------------------------------------------
+   Supabase rejimində (Vercel) hər sorğuda:
+     hydrate(token) → state yaddaşa çəkilir (sinxron kod işləyə bilsin)
+     ...emal...
+     pushChanges()  → yalnız dəyişən açarlar Postgres-ə yazılır
+   ========================================================================= */
+async function handler(req, res) {
+  const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+
+  if (store.isRemote()) {
+    /* Serverless: sessiya + state hər sorğuda yenidən yüklənir */
+    const cookies = auth.parseCookies(req);
+    let token = cookies[auth.COOKIE];
+    if (!token) {
+      const a = req.headers.authorization || '';
+      if (a.startsWith('Bearer ')) token = a.slice(7).trim();
+    }
+    try { await store.hydrate(token); }
+    catch (e) {
+      console.error('[store] hydrate:', e.message);
+      return json(res, 503, { ok: false, err: 'db_unavailable' });
+    }
+    try { await seed.ensureAsync(); } catch (e) { console.error('[seed]', e.message); }
+  }
+
+  const done = async () => {
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+  };
+
+  /* Cavab bitəndə dəyişiklikləri yaz */
+  res.on('finish', () => { done(); });
+
+  return route(req, res, url);
+}
+
+function route(req, res, url) {
+
+  if (url.pathname.startsWith('/uploads/')) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+    return serveUpload(req, res, url.pathname);
+  }
+
+  if (url.pathname.startsWith('/api/')) {
+    /* Ümumi API rate limiti — SSE istisna (uzunömürlü bağlantıdır) */
+    if (url.pathname !== '/api/events') {
+      const lim = rl.api(req);
+      if (!lim.ok) {
+        return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter },
+          { 'Retry-After': String(lim.retryAfter) });
+      }
+    }
+    api(req, res, url).catch((e) => {
+      const msg = e && e.message === 'payload_too_large' ? 'payload_too_large' : 'server_error';
+      if (msg === 'server_error') console.error('[api]', e);
+      json(res, msg === 'payload_too_large' ? 413 : 500, { ok: false, err: msg });
+    });
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
+  serveStatic(req, res, url.pathname);
+}
+
+/* Vercel serverless funksiyası bu handler-i çağırır */
+module.exports = { handler, route };
+
+/* Birbaşa işə salınıbsa (npm start) adi HTTP serveri qaldır */
+if (require.main === module) {
+const server = http.createServer((req, res) => {
+  handler(req, res).catch((e) => {
+    console.error('[handler]', e);
+    try { json(res, 500, { ok: false, err: 'server_error' }); } catch (e2) {}
+  });
+});
+
+server.listen(PORT, HOST, () => {
+  store.pruneSessions();
+  console.log('');
+  console.log('  Abituriyent backend işləyir  [' + (config.PROD?'production':'development') + ']');
+  console.log('  ───────────────────────────────────────────');
+  console.log('  Landing : http://' + HOST + ':' + PORT + '/Landing%20Page.dc.html');
+  console.log('  Student : http://' + HOST + ':' + PORT + '/Student.dc.html');
+  console.log('  Teacher : http://' + HOST + ':' + PORT + '/Teacher.dc.html');
+  console.log('  Admin   : http://' + HOST + ':' + PORT + '/Admin.dc.html');
+  console.log('  Baza    : ' + (store.isRemote() ? 'Supabase (' + (process.env.SUPABASE_URL||'') + ')' : store.DB_FILE));
+  console.log('');
+});
+
+setInterval(() => store.pruneSessions(), 60 * 60 * 1000).unref();
+}

@@ -1,0 +1,139 @@
+'use strict';
+/* =========================================================================
+   Auth — scrypt parol hash-i + server sessiyaları (httpOnly cookie)
+   AUDIT-001 həlli: rol artıq URL parametrindən deyil, sessiyadan gəlir.
+   ========================================================================= */
+
+const crypto = require('crypto');
+const store = require('./store');
+const { config } = require('./config');
+
+const SESSION_TTL = 1000 * 60 * 60 * 24 * config.SESSION_TTL_DAYS;
+/* HTTPS-də __Host- prefiksi: cookie yalnız bu host-a, yalnız Secure, Path=/ */
+const COOKIE = config.HTTPS ? '__Host-abtr_sid' : 'abtr_sid';
+
+function hashPassword(password, salt) {
+  const s = salt || crypto.randomBytes(16).toString('hex');
+  const h = crypto.scryptSync(String(password), s, 64).toString('hex');
+  return { salt: s, hash: h };
+}
+
+function verifyPassword(password, salt, hash) {
+  try {
+    const h = crypto.scryptSync(String(password), salt, 64);
+    const known = Buffer.from(hash, 'hex');
+    return h.length === known.length && crypto.timingSafeEqual(h, known);
+  } catch (e) { return false; }
+}
+
+function newToken() { return crypto.randomBytes(32).toString('hex'); }
+function newId() { return 'u_' + crypto.randomBytes(9).toString('hex'); }
+
+function parseCookies(req) {
+  const out = {};
+  const raw = req.headers.cookie;
+  if (!raw) return out;
+  for (const part of raw.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+function sessionCookie(token, maxAgeMs) {
+  const parts = [
+    COOKIE + '=' + token,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=' + Math.floor((maxAgeMs || SESSION_TTL) / 1000)
+  ];
+  /* HTTPS-də cookie şəbəkədə açıq getməsin */
+  if (config.HTTPS) parts.push('Secure');
+  return parts.join('; ');
+}
+
+function clearCookie() {
+  return COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (config.HTTPS ? '; Secure' : '');
+}
+
+/* Sorğudan cari istifadəçi (yoxdursa null) */
+function currentUser(req) {
+  const cookies = parseCookies(req);
+  let token = cookies[COOKIE];
+  if (!token) {
+    const a = req.headers.authorization || '';
+    if (a.startsWith('Bearer ')) token = a.slice(7).trim();
+  }
+  if (!token) return null;
+  const sess = store.getSession(token);
+  if (!sess) return null;
+  const acc = store.accountById(sess.uid);
+  if (!acc) return null;
+  return { token, id: acc.id, email: acc.email, role: acc.role, name: acc.name || '', account: acc };
+}
+
+function publicAccount(acc) {
+  if (!acc) return null;
+  return {
+    id: acc.id, email: acc.email, role: acc.role, name: acc.name || '',
+    firstName: acc.firstName || '', lastName: acc.lastName || '',
+    phone: acc.phone || '', group: acc.group || '', gender: acc.gender || '',
+    subject: acc.subject || '', school: acc.school || '', grade: acc.grade || '',
+    teacherCode: acc.teacherCode || '', status: acc.status || 'active',
+    createdAt: acc.createdAt
+  };
+}
+
+function register(input) {
+  const email = String(input.email || '').trim().toLowerCase();
+  const password = String(input.password || '');
+  const role = ['student', 'teacher', 'admin'].includes(input.role) ? input.role : 'student';
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, err: 'invalid_email' };
+  if (password.length < 6) return { ok: false, err: 'weak_password' };
+  if (store.accountByEmail(email)) return { ok: false, err: 'email_taken' };
+
+  const { salt, hash } = hashPassword(password);
+  const name = String(input.name || '').trim();
+  const sp = name.split(/\s+/).filter(Boolean);
+
+  const acc = {
+    id: newId(), email, role, salt, hash,
+    name,
+    firstName: input.firstName || sp[0] || '',
+    lastName: input.lastName || sp.slice(1).join(' ') || '',
+    phone: input.phone || '', group: input.group || '', gender: input.gender || 'm',
+    subject: input.subject || '', school: input.school || '', grade: input.grade || '',
+    teacherCode: String(input.teacherCode || '').trim().toUpperCase(),
+    status: 'active',
+    createdAt: new Date().toISOString()
+  };
+  store.putAccount(acc);
+  return { ok: true, account: acc };
+}
+
+function login(email, password) {
+  const acc = store.accountByEmail(email);
+  if (!acc) return { ok: false, err: 'no_such_user' };
+  if (acc.status === 'blocked') return { ok: false, err: 'blocked' };
+  if (!verifyPassword(password, acc.salt, acc.hash)) return { ok: false, err: 'bad_password' };
+  const token = newToken();
+  store.putSession(token, acc.id, SESSION_TTL);
+  return { ok: true, token, account: acc };
+}
+
+function setPassword(acc, password) {
+  const { salt, hash } = hashPassword(password);
+  acc.salt = salt; acc.hash = hash;
+  store.putAccount(acc);
+  return true;
+}
+
+module.exports = {
+  SESSION_TTL, COOKIE,
+  hashPassword, verifyPassword, newToken, newId,
+  parseCookies, sessionCookie, clearCookie,
+  currentUser, publicAccount, register, login, setPassword
+};

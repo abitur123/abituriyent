@@ -1,0 +1,36 @@
+Node
+node_modules/
+dist/
+build/
+.vite/
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# logs
+*.log
+npm-debug.log*
+
+# backend data (lokal baza)
+server/data/
+server/data/backups/
+server/data/uploads/
+server/data/db.lock
+server/data/_test/
+
+# vercel
+.vercel
+
+# dev artefaktları (deploy üçün lazım deyil)
+uploads/
+screenshots/
+.image-slots.state.json
+.thumbnail

@@ -1,0 +1,263 @@
+/* =========================================================================
+   abtr-backend.js — AbtrDB üçün write-through cache adapteri
+   -------------------------------------------------------------------------
+   data-layer.js-DƏN ƏVVƏL yüklənir. UI-da SIFIR dəyişiklik tələb edir:
+
+     • boot-da /api/state bir sinxron sorğu ilə çəkilir → yaddaş Map-ına
+     • getItem()  Map-dan SİNXRON oxuyur (mövcud müqavilə qorunur)
+     • setItem()  Map + localStorage mirror + debounce ilə serverə POST
+     • SSE ilə serverdən dəyişiklik gələndə Map yenilənir + 'abtr:sync' hadisəsi
+     • server əlçatan deyilsə (file:// və ya offline) → təmiz localStorage
+       rejiminə keçir; tətbiq bugünkü kimi işləməyə davam edir
+
+   window.AbtrBackend ilə vəziyyət oxunur: { mode, online, user }
+   ========================================================================= */
+(function () {
+  'use strict';
+
+  var CAN_HTTP = typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+  var API = '/api';
+  var FLUSH_MS = 400;
+  var clientId = (function () {
+    try {
+      var k = 'abtr_clientId', v = localStorage.getItem(k);
+      if (!v) { v = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem(k, v); }
+      return v;
+    } catch (e) { return 'c' + Math.random().toString(36).slice(2, 10); }
+  })();
+
+  /* ---------- lokal fallback ---------- */
+  var Local = {
+    getItem: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    setItem: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    removeItem: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  var state = {
+    mode: 'local',      /* 'local' | 'remote' */
+    online: false,
+    user: null,
+    serverTime: null
+  };
+  window.AbtrBackend = state;
+
+  if (!CAN_HTTP) {
+    /* file:// ilə açılıb — bugünkü davranış, heç nə dəyişmir */
+    window.AbtrBackend.reason = 'file_protocol';
+    return;
+  }
+
+  /* ---------- boot: sinxron hidrasiya ----------
+     Panellər getItem()-i sinxron çağırır, ona görə ilk state
+     render-dən ƏVVƏL yaddaşda olmalıdır. Bu, tək boot sorğusudur. */
+  var cache = Object.create(null);
+  var loaded = false;
+
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', API + '/state', false);  /* sinxron — yalnız boot-da */
+    xhr.withCredentials = true;
+    xhr.send(null);
+    if (xhr.status >= 200 && xhr.status < 300) {
+      var res = JSON.parse(xhr.responseText);
+      if (res && res.ok) {
+        var st = res.state || {};
+        for (var k in st) if (Object.prototype.hasOwnProperty.call(st, k)) cache[k] = st[k];
+        state.user = res.user || null;
+        state.serverTime = res.serverTime || null;
+        state.mode = 'remote';
+        state.online = true;
+        loaded = true;
+      }
+    }
+  } catch (e) {
+    /* server işləmir — lokal rejim */
+  }
+
+  if (!loaded) {
+    window.AbtrBackend.reason = 'server_unreachable';
+    return;    /* AbtrDB təyin edilmir → data-layer.js LocalAdapter-i qurur */
+  }
+
+  window.__ABTR_REMOTE = true;
+
+  /* ---------- yazı növbəsi ---------- */
+  var pending = Object.create(null);
+  var pendingCount = 0;
+  var timer = null;
+
+  function flush() {
+    timer = null;
+    if (!pendingCount) return Promise.resolve();
+    var patch = pending;
+    pending = Object.create(null);
+    pendingCount = 0;
+    try {
+      return fetch(API + '/state', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ patch: patch, clientId: clientId }),
+        keepalive: true
+      }).then(function (r) { return r.json(); }).then(function (r) {
+        state.online = true;
+        if (r && r.rejected && r.rejected.length) {
+          /* server rədd edən açarları geri oxu — client saxta dəyər saxlamasın */
+          r.rejected.forEach(function (x) {
+            if (x.why === 'server_only') refreshKeys([x.key]);
+          });
+        }
+      })['catch'](function () { state.online = false; });
+    } catch (e) { state.online = false; return Promise.resolve(); }
+  }
+
+  /* Növbəni dərhal boşalt və nəticəni gözlə (naviqasiyadan əvvəl lazımdır) */
+  state.flush = function () {
+    if (timer) { clearTimeout(timer); timer = null; }
+    return Promise.resolve(flush());
+  };
+
+  function queue(key, value) {
+    if (!(key in pending)) pendingCount++;
+    pending[key] = value;
+    if (!timer) timer = setTimeout(flush, FLUSH_MS);
+  }
+
+  /* səhifə bağlananda növbəni boşalt */
+  window.addEventListener('pagehide', function () { if (pendingCount) flush(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && pendingCount) flush();
+  });
+
+  /* ---------- adapter ---------- */
+  var Remote = {
+    getItem: function (k) {
+      var v = cache[k];
+      return (v === undefined) ? null : v;
+    },
+    setItem: function (k, v) {
+      var s = String(v);
+      if (cache[k] === s) return;
+      cache[k] = s;
+      Local.setItem(k, s);          /* offline mirror */
+      queue(k, s);
+    },
+    removeItem: function (k) {
+      if (!(k in cache)) return;
+      delete cache[k];
+      Local.removeItem(k);
+      queue(k, null);
+    }
+  };
+
+  window.AbtrDB = Remote;
+
+  /* Yalnız lokal cache-ə yaz, serverə GÖNDƏRMƏ.
+     Şəkil yükləməsi üçün: böyük base64 blob serverə getməsin,
+     əvəzinə təmizlənmiş (URL-li) variant göndərilsin. */
+  state.setLocal = function (k, v) {
+    var s = String(v);
+    cache[k] = s;
+    Local.setItem(k, s);
+  };
+  state.getLocal = function (k) { var v = cache[k]; return v === undefined ? null : v; };
+
+  /* ---------- serverdən yeniləmə ---------- */
+  function refreshKeys(list) {
+    return fetch(API + '/state', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok) return;
+        var st = res.state || {};
+        var changed = [];
+        var want = list && list.length ? list : Object.keys(st);
+        want.forEach(function (k) {
+          var nv = Object.prototype.hasOwnProperty.call(st, k) ? st[k] : undefined;
+          if (cache[k] !== nv) {
+            if (nv === undefined) delete cache[k]; else cache[k] = nv;
+            changed.push(k);
+          }
+        });
+        state.user = res.user || null;
+        if (changed.length) {
+          try { window.dispatchEvent(new CustomEvent('abtr:sync', { detail: { keys: changed } })); } catch (e) {}
+        }
+        return changed;
+      })['catch'](function () {});
+  }
+  state.refresh = refreshKeys;
+
+  /* ---------- Dövri yeniləmə (SSE mövcud deyilsə) ----------
+     Serverless hostinqdə (Vercel) uzunömürlü SSE bağlantısı saxlamaq olmur —
+     server 204 qaytarır və biz sakit dövri yeniləməyə keçirik. */
+  var pollTimer = null;
+  function startPolling() {
+    if (pollTimer) return;
+    state.transport = 'polling';
+    pollTimer = setInterval(function () {
+      if (document.visibilityState === 'hidden') return;   /* fonda sorğu göndərmə */
+      refreshKeys([]);
+    }, 15000);
+    /* Səhifəyə qayıdanda dərhal yenilə */
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') refreshKeys([]);
+    });
+  }
+
+  /* ---------- SSE: canlı sinxronizasiya (polling-i əvəz edir) ---------- */
+  (function connectSSE() {
+    if (typeof EventSource === 'undefined') return startPolling();
+
+    /* Server SSE-ni dəstəkləyirmi? (204 → serverless) */
+    fetch(API + '/events?probe=1', { credentials: 'same-origin' })
+      .then(function (r) {
+        if (r.status === 204) { startPolling(); return; }
+        openStream();
+      })['catch'](function () { startPolling(); });
+
+    function openStream() {
+    var es;
+    try { es = new EventSource(API + '/events?clientId=' + encodeURIComponent(clientId)); }
+    catch (e) { return startPolling(); }
+    state.transport = 'sse';
+
+    es.addEventListener('state', function (ev) {
+      var d = {};
+      try { d = JSON.parse(ev.data || '{}'); } catch (e) {}
+      if (d.by && d.by === (state.user && state.user.id) && d.keys) {
+        /* öz yazımız geri gəldi — yenə də oxu, server normalize etmiş ola bilər */
+      }
+      refreshKeys(d.keys || []);
+    });
+    es.addEventListener('users', function () { refreshKeys(['abtr_users']); });
+    es.onopen = function () { state.online = true; };
+    es.onerror = function () { state.online = false; /* EventSource özü yenidən qoşulur */ };
+    state.es = es;
+    }
+  })();
+
+  /* ---------- auth köməkçiləri (UI-dan istifadə üçün) ---------- */
+  function post(url, body) {
+    return fetch(API + url, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) { return r.json(); });
+  }
+  state.post = post;
+  state.login = function (email, password) {
+    return post('/auth/login', { email: email, password: password }).then(function (r) {
+      if (r.ok) { state.user = r.user; return refreshKeys([]).then(function () { return r; }); }
+      return r;
+    });
+  };
+  state.register = function (data) {
+    return post('/auth/register', data).then(function (r) {
+      if (r.ok) { state.user = r.user; return refreshKeys([]).then(function () { return r; }); }
+      return r;
+    });
+  };
+  state.logout = function () {
+    return post('/auth/logout', {}).then(function (r) { state.user = null; return r; });
+  };
+})();

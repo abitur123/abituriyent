@@ -1,0 +1,19 @@
+{
+  "name": "abituriyent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Abituriyent — onlayn universitet qəbul sınaq-imtahan platforması (frontend + backend)",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js",
+    "reset": "node server/reset.js",
+    "test": "node server/test.js",
+    "check": "node server/check-supabase.js",
+    "dev:supabase": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {}
+}

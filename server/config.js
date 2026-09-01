@@ -1,0 +1,95 @@
+'use strict';
+/* =========================================================================
+   Konfiqurasiya — mühit dəyişənlərindən
+   -------------------------------------------------------------------------
+   Production-da (NODE_ENV=production) təhlükəsizlik defolt olaraq SIXDIR:
+     • demo hesablar seed olunmur
+     • admin parolu mütləq env-dən verilməlidir
+     • cookie Secure olur (HTTPS tələb edir)
+   ========================================================================= */
+
+const PROD = process.env.NODE_ENV === 'production';
+
+function bool(v, dflt) {
+  if (v === undefined || v === '') return dflt;
+  return v === '1' || String(v).toLowerCase() === 'true';
+}
+
+const config = {
+  PROD,
+  PORT: Number(process.env.PORT || 5173),
+  /* Production-da bütün interfeyslərə bağlan (reverse proxy arxasında) */
+  HOST: process.env.HOST || (PROD ? '0.0.0.0' : '127.0.0.1'),
+
+  /* Sayt HTTPS ilə xidmət olunur? Cookie Secure bayrağını idarə edir.
+     Reverse proxy arxasındasınızsa TRUST_PROXY=1 verin. */
+  HTTPS: bool(process.env.HTTPS, PROD),
+  TRUST_PROXY: bool(process.env.TRUST_PROXY, PROD),
+
+  /* Demo hesablar — production-da defolt SÖNDÜRÜLÜB */
+  SEED_DEMO: bool(process.env.SEED_DEMO, !PROD),
+  DEMO_PASSWORD: process.env.ABTR_DEMO_PASSWORD || 'Abituriyent2026',
+  /* Production-da admin parolu mütləq env-dən */
+  ADMIN_EMAIL: process.env.ABTR_ADMIN_EMAIL || 'admin@abituriyent.az',
+  ADMIN_PASSWORD: process.env.ABTR_ADMIN_PASSWORD || '',
+
+  /* Sessiya */
+  SESSION_TTL_DAYS: Number(process.env.SESSION_TTL_DAYS || 30),
+
+  /* Rate limit (brute-force qorunması) */
+  RL_LOGIN_MAX: Number(process.env.RL_LOGIN_MAX || 8),          /* pəncərədə cəhd sayı */
+  RL_LOGIN_WINDOW_MS: Number(process.env.RL_LOGIN_WINDOW_MS || 15 * 60 * 1000),
+  RL_LOGIN_LOCK_MS: Number(process.env.RL_LOGIN_LOCK_MS || 15 * 60 * 1000),
+  RL_API_MAX: Number(process.env.RL_API_MAX || 600),            /* dəqiqədə ümumi sorğu */
+  RL_API_WINDOW_MS: Number(process.env.RL_API_WINDOW_MS || 60 * 1000),
+  RL_UPLOAD_MAX: Number(process.env.RL_UPLOAD_MAX || 60),
+  RL_UPLOAD_WINDOW_MS: Number(process.env.RL_UPLOAD_WINDOW_MS || 60 * 1000),
+
+  /* Yükləmələr */
+  UPLOAD_MAX_BYTES: Number(process.env.UPLOAD_MAX_BYTES || 8 * 1024 * 1024),
+  BODY_MAX_BYTES: Number(process.env.BODY_MAX_BYTES || 12 * 1024 * 1024),
+
+  /* AI proxy — açar YALNIZ serverdə qalır */
+  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
+  AI_MODEL: process.env.AI_MODEL || 'claude-sonnet-4-5',
+  AI_MAX_TOKENS: Number(process.env.AI_MAX_TOKENS || 4000),
+  RL_AI_MAX: Number(process.env.RL_AI_MAX || 30),
+  RL_AI_WINDOW_MS: Number(process.env.RL_AI_WINDOW_MS || 60 * 1000),
+
+  /* Ödəniş provayderi: none | manual | yigim
+     'none'   — pullu axınlar bağlıdır (production defoltu)
+     'manual' — dərhal təsdiq, YALNIZ inkişaf üçün
+     'yigim'  — yigim.az (müqavilədən sonra) */
+  PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER || (PROD ? 'none' : 'manual'),
+
+  /* Baza */
+  BACKUP_KEEP: Number(process.env.BACKUP_KEEP || 10),
+  BACKUP_EVERY_MS: Number(process.env.BACKUP_EVERY_MS || 30 * 60 * 1000)
+};
+
+/* Production-da təhlükəli konfiqurasiyanı dayandır */
+function assertProductionSafe() {
+  const errs = [];
+  if (!config.PROD) return errs;
+
+  if (config.SEED_DEMO) {
+    errs.push('SEED_DEMO production-da açıqdır — demo hesablar yaradılacaq. SEED_DEMO=0 verin.');
+  }
+  if (!config.ADMIN_PASSWORD || config.ADMIN_PASSWORD.length < 12) {
+    errs.push('ABTR_ADMIN_PASSWORD verilməyib və ya 12 simvoldan qısadır.');
+  }
+  if (config.PAYMENT_PROVIDER === 'manual') {
+    errs.push("PAYMENT_PROVIDER=manual production-da qadağandır — ödəniş dərhal 'uğurlu' sayılır, real pul hərəkəti yoxdur. 'none' və ya 'yigim' seçin.");
+  }
+  if (config.PAYMENT_PROVIDER === 'yigim') {
+    if (!process.env.YIGIM_MERCHANT_ID || !process.env.YIGIM_SECRET_KEY || !process.env.YIGIM_API_BASE) {
+      errs.push('PAYMENT_PROVIDER=yigim, lakin YIGIM_MERCHANT_ID / YIGIM_SECRET_KEY / YIGIM_API_BASE verilməyib.');
+    }
+  }
+  if (!config.HTTPS) {
+    errs.push('HTTPS=0 — sessiya cookie-si Secure olmayacaq. HTTPS arxasında işlədin.');
+  }
+  return errs;
+}
+
+module.exports = { config, assertProductionSafe };

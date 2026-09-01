@@ -259,6 +259,30 @@ async function main() {
     r = await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
     ok('admin təsdiqsiz girə bilir (seed)', r.body.ok && r.body.user.role === 'admin', r.body);
 
+    /* ---- admin əl ilə təsdiq ---- */
+    cookie = '';
+    await call('POST', '/api/auth/register',
+      { email: 'elle-tesdiq@test.az', password: 'Sinaq123456', role: 'student', name: 'Elle Tesdiq' });
+    r = await call('POST', '/api/auth/login', { email: 'elle-tesdiq@test.az', password: 'Sinaq123456' });
+    ok('yeni hesab təsdiqsizdir', !r.body.ok && r.body.err === 'email_not_verified', r.body);
+
+    const stuC2 = cookie;
+    cookie = '';
+    r = await call('POST', '/api/admin/verify-user', { email: 'elle-tesdiq@test.az' }, false);
+    ok('təsdiqsiz şəxs başqasını təsdiqləyə bilmir', r.status === 403, r.status);
+
+    await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    r = await call('GET', '/api/admin/pending');
+    ok('admin gözləyən hesabları görür',
+      r.body.ok && r.body.pending.some((x) => x.email === 'elle-tesdiq@test.az'), r.body.pending);
+
+    r = await call('POST', '/api/admin/verify-user', { email: 'elle-tesdiq@test.az' });
+    ok('admin əl ilə təsdiqləyir', r.body.ok && r.body.user.emailVerified === true, r.body);
+
+    cookie = '';
+    r = await call('POST', '/api/auth/login', { email: 'elle-tesdiq@test.az', password: 'Sinaq123456' });
+    ok('əl ilə təsdiqdən sonra giriş işləyir', r.body.ok === true, r.body);
+
     /* ================= ÖDƏNİŞ (yigim.az hazırlığı) ================= */
     cookie = '';
     await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });

@@ -302,7 +302,7 @@
           if (r.mailed) {
             notify(a, 'Təsdiq məktubu göndərildi: ' + email + '. Poçtunuzu yoxlayın (spam qovluğuna da baxın).', true);
           } else {
-            notify(a, 'Hesab yaradıldı, lakin təsdiq məktubu göndərilə bilmədi. Administratora müraciət edin.', false);
+            notify(a, 'Hesab yaradıldı, lakin təsdiq məktubu göndərilə bilmədi. Bir azdan giriş səhifəsindən yeni link istəyə bilərsiniz.', false);
           }
           return;
         }

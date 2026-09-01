@@ -501,6 +501,35 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, users: list });
   }
 
+  /* Admin: istifadəçini əl ilə təsdiqlə (dəstək halları / email çatmayanda) */
+  if (p === '/api/admin/verify-user' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const acc = store.accountByEmail(auth.normalizeEmail(b.email));
+    if (!acc) return json(res, 404, { ok: false, err: 'not_found' });
+
+    acc.emailVerified = true;
+    acc.verifiedAt = new Date().toISOString();
+    acc.verifyHash = null;
+    acc.verifyExp = null;
+    store.putAccount(acc);
+    seed.syncUsersKey();
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+
+    billing.audit(me.email, acc.email, 'manual_email_verify', null, { by: me.email });
+    broadcast('users', { at: Date.now() });
+    return json(res, 200, { ok: true, user: auth.publicAccount(acc) });
+  }
+
+  /* Admin: təsdiqlənməmiş hesabların siyahısı */
+  if (p === '/api/admin/pending') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const list = Object.values(store.accounts())
+      .filter((a) => a.role !== 'admin' && a.emailVerified !== true)
+      .map((a) => ({ email: a.email, role: a.role, name: a.name, createdAt: a.createdAt }));
+    return json(res, 200, { ok: true, pending: list });
+  }
+
   if (p === '/api/admin/stats') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     return json(res, 200, { ok: true, stats: billing.stats() });

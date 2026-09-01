@@ -596,6 +596,54 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, files: out });
   }
 
+  if (p === '/api/diag') {
+    const sbUrl = process.env.SUPABASE_URL || '';
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+    let keyRole = null, keyRef = null;
+    try {
+      const pl = JSON.parse(Buffer.from(sbKey.split('.')[1], 'base64').toString('utf8'));
+      keyRole = pl.role || null; keyRef = pl.ref || null;
+    } catch (e) {}
+    let host = null;
+    try { host = new URL(sbUrl).host; } catch (e) {}
+
+    const out = {
+      ok: true,
+      env: {
+        SUPABASE_URL_set: !!sbUrl,
+        SUPABASE_URL_host: host,
+        SUPABASE_URL_hasTrailingSlash: /\/$/.test(sbUrl),
+        SUPABASE_KEY_set: !!sbKey,
+        SUPABASE_KEY_role: keyRole,          /* 'service_role' olmalıdır */
+        SUPABASE_KEY_projectRef: keyRef,     /* URL-dəki ref ilə eyni olmalıdır */
+        urlRefMatchesKey: !!(host && keyRef && host.startsWith(keyRef + '.')),
+        NODE_ENV: process.env.NODE_ENV || null,
+        SEED_DEMO: process.env.SEED_DEMO || null,
+        HTTPS: process.env.HTTPS || null,
+        ADMIN_EMAIL_set: !!process.env.ABTR_ADMIN_EMAIL,
+        ADMIN_PASSWORD_set: !!process.env.ABTR_ADMIN_PASSWORD,
+        ADMIN_PASSWORD_len: (process.env.ABTR_ADMIN_PASSWORD || '').length
+      },
+      storeIsRemote: store.isRemote(),
+      hydrateError: req.__dbError || null,
+      probe: null
+    };
+
+    /* Canlı sınaq sorğusu — xam xəta mətnini göstər (açar YOX) */
+    if (sbUrl && sbKey) {
+      try {
+        const r = await fetch(sbUrl.replace(/\/$/, '') + '/rest/v1/abtr_state?select=scope&limit=1', {
+          headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey }
+        });
+        const body = await r.text();
+        out.probe = { status: r.status, ok: r.ok, body: body.slice(0, 400) };
+      } catch (e) {
+        out.probe = { error: e.message };
+      }
+    }
+    return json(res, 200, out);
+  }
+
   if (p === '/api/health') {
     return json(res, 200, {
       ok: true,
@@ -604,7 +652,8 @@ async function api(req, res, url) {
       ai: ai.configured(),
       uploads: uploads.stats(),
       env: config.PROD ? 'production' : 'development',
-      storage: store.isRemote() ? 'supabase' : 'file'
+      storage: store.isRemote() ? 'supabase' : 'file',
+      dbError: req.__dbError || null
     });
   }
 
@@ -633,7 +682,12 @@ async function handler(req, res) {
     try { await store.hydrate(token); }
     catch (e) {
       console.error('[store] hydrate:', e.message);
-      return json(res, 503, { ok: false, err: 'db_unavailable' });
+      /* Diaqnostika endpoint-ləri baza olmadan da cavab verməlidir */
+      if (url.pathname === '/api/health' || url.pathname === '/api/diag') {
+        req.__dbError = e.message;
+      } else {
+        return json(res, 503, { ok: false, err: 'db_unavailable' });
+      }
     }
     try { await seed.ensureAsync(); } catch (e) { console.error('[seed]', e.message); }
   }

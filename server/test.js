@@ -214,6 +214,33 @@ async function main() {
     r = await call('POST', '/api/auth/register', { email: 'zeif@test.az', password: '123' });
     ok('zəif parol rədd edilir', !r.body.ok && r.body.err === 'weak_password', r.body);
 
+    /* ---- müəllim kodu + tələbə bağlantısı ---- */
+    cookie = '';
+    r = await call('POST', '/api/auth/register',
+      { email: 'muellim-kod@test.az', password: 'Sinaq123456', role: 'teacher',
+        name: 'Kamran Muellimov', subject: 'Fizika' });
+    const tCode = r.body.ok && r.body.user.teacherCode;
+    ok('müəllim kodu avtomatik verilir', /^[A-Z]{3}-[0-9]{4}$/.test(tCode || ''), tCode);
+
+    r = await call('POST', '/api/auth/register',
+      { email: 'muellim-kod2@test.az', password: 'Sinaq123456', role: 'teacher', name: 'Kamran Muellimov' });
+    ok('iki müəllimin kodu fərqlidir', r.body.ok && r.body.user.teacherCode !== tCode,
+      { a: tCode, b: r.body.user && r.body.user.teacherCode });
+
+    /* tələbə kodla qeydiyyatdan keçir → müəllimə bağlanmalıdır */
+    await call('POST', '/api/auth/register',
+      { email: 'kodlu-telebe@test.az', password: 'Sinaq123456', role: 'student',
+        name: 'Kodlu Telebe', teacherCode: tCode });
+
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    await call('POST', '/api/admin/verify-user', { email: 'muellim-kod@test.az' });
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'muellim-kod@test.az', password: 'Sinaq123456' });
+    r = await call('GET', '/api/earn/summary');
+    ok('kodla qeydiyyatdan keçən tələbə müəllimə bağlandı',
+      r.body.ok && Array.isArray(r.body.students), r.body && r.body.err);
+
     /* ================= E-POÇT TƏSDİQİ ================= */
     cookie = '';
     const vEmail = 'tesdiq-sinaq@test.az';

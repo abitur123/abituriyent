@@ -87,6 +87,29 @@ function publicAccount(acc) {
   };
 }
 
+/* Müəllim kodu: tələbələr qeydiyyatda bu kodu yazaraq müəllimə bağlanır.
+   Format: 3 hərf + 4 rəqəm (məs. MCB-2481). Unikallıq yoxlanılır. */
+const AZ_MAP = { 'Ə':'E','Ü':'U','Ö':'O','Ğ':'G','Ş':'S','Ç':'C','İ':'I','I':'I' };
+
+function makeTeacherCode(acc) {
+  const raw = String(acc.name || acc.email || '');
+  const ascii = raw.toUpperCase().replace(/[ƏÜÖĞŞÇİ]/g, (c) => AZ_MAP[c] || c);
+  const letters = ascii.replace(/[^A-Z]/g, '');
+  const base = (letters.slice(0, 3) || 'TCH').padEnd(3, 'X');
+
+  const taken = new Set(
+    Object.values(store.accounts())
+      .map((a) => String(a.teacherCode || '').toUpperCase())
+      .filter(Boolean)
+  );
+
+  for (let i = 0; i < 50; i++) {
+    const code = base + '-' + String(1000 + crypto.randomInt(9000));
+    if (!taken.has(code)) return code;
+  }
+  return base + '-' + Date.now().toString().slice(-4);
+}
+
 function normalizeEmail(v) {
   return String(v == null ? '' : v).trim().replace(/^<+|>+$/g, '').trim().toLowerCase();
 }
@@ -119,6 +142,8 @@ function register(input) {
     verifyHash: null, verifyExp: null, verifiedAt: null,
     createdAt: new Date().toISOString()
   };
+  /* Müəllim kodsuz qeydiyyatdan keçirsə, kodu özümüz veririk */
+  if (acc.role === 'teacher' && !acc.teacherCode) acc.teacherCode = makeTeacherCode(acc);
   store.putAccount(acc);
   return { ok: true, account: acc };
 }
@@ -145,7 +170,7 @@ function setPassword(acc, password) {
 }
 
 module.exports = {
-  SESSION_TTL, COOKIE, normalizeEmail,
+  SESSION_TTL, COOKIE, normalizeEmail, makeTeacherCode,
   hashPassword, verifyPassword, newToken, newId,
   parseCookies, sessionCookie, clearCookie,
   currentUser, publicAccount, register, login, setPassword

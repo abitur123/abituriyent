@@ -729,6 +729,21 @@ async function api(req, res, url) {
       clients: clients.size,
       ai: ai.configured(),
       mail: mailer.providerName(),
+      admin: (function () {
+        const pw = config.ADMIN_PASSWORD;
+        let status = 'ok';
+        if (!pw) status = 'verilmeyib';
+        else if (pw.length < 12) status = 'qisadir_12_simvol_lazim';
+        const acc = store.accountByEmail(config.ADMIN_EMAIL);
+        return {
+          email: config.ADMIN_EMAIL,
+          accountExists: !!acc,
+          resetFlag: config.ADMIN_PASSWORD_RESET,
+          adminPasswordStatus: status,
+          /* env parolu bazadakı hash ilə uyğundurmu (dəyər ifşa olunmur) */
+          envMatchesAccount: !!(acc && pw && auth.verifyPassword(pw, acc.salt, acc.hash))
+        };
+      })(),
       uploads: uploads.stats(),
       env: config.PROD ? 'production' : 'development',
       storage: store.isRemote() ? 'supabase' : 'file',

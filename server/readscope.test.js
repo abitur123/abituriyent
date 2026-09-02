@@ -93,6 +93,41 @@ ok('müəllim tələbə xəritəsini görür', !!t.abtr_stuTeacher);
 ok('müəllim komissiya ledgerini görmür (server endpoint-i var)', t.abtr_commTx === undefined);
 ok('müəllim yalnız öz ödənişlərini görür', JSON.parse(t.abtr_payTx).length === 1);
 
+/* --- müəllim İZOLYASİYASI: başqa müəllimin tələbələri görünməməlidir --- */
+const MULTI = {
+  abtr_stuTeacher: JSON.stringify({ 's1@x.az': 't1@x.az', 's2@x.az': 't2@x.az' }),
+  abtr_users: JSON.stringify([
+    { email: 't1@x.az', name: 'Muellim1', role: 'teacher' },
+    { email: 's1@x.az', name: 'Menim telebem', role: 'student' },
+    { email: 's2@x.az', name: 'Basqasinin telebesi', role: 'student' },
+    { email: 't2@x.az', name: 'Basqa muellim', role: 'teacher' }
+  ]),
+  abtr_results: JSON.stringify([
+    { user: 's1@x.az', name: 'Menim telebem', dim: 500 },
+    { user: 's2@x.az', name: 'Basqasinin telebesi', dim: 600 }
+  ])
+};
+const t1 = rs.scopeSnapshot(MULTI, { role: 'teacher', email: 't1@x.az' });
+
+const t1map = JSON.parse(t1.abtr_stuTeacher);
+ok('müəllim yalnız ÖZ tələbə bağlantısını görür',
+  Object.keys(t1map).length === 1 && t1map['s1@x.az'] === 't1@x.az', t1map);
+
+const t1users = JSON.parse(t1.abtr_users).map((u) => u.name);
+ok('müəllim başqasının tələbəsini görmür', !t1users.includes('Basqasinin telebesi'), t1users);
+ok('müəllim başqa müəllimi görmür', !t1users.includes('Basqa muellim'), t1users);
+ok('müəllim özünü və öz tələbəsini görür',
+  t1users.includes('Muellim1') && t1users.includes('Menim telebem'), t1users);
+
+const t1res = JSON.parse(t1.abtr_results).map((r) => r.name);
+ok('müəllim yalnız öz tələbəsinin nəticəsini görür',
+  t1res.length === 1 && t1res[0] === 'Menim telebem', t1res);
+
+/* tələbə üçün liderlik cədvəli qorunur (hamının balı görünməlidir) */
+const st2 = rs.scopeSnapshot(MULTI, { role: 'student', email: 's1@x.az' });
+ok('tələbə üçün liderlik cədvəli işləyir (hamının balı)',
+  JSON.parse(st2.abtr_results).length === 2, JSON.parse(st2.abtr_results).length);
+
 /* ---------------- admin ---------------- */
 const a = rs.scopeSnapshot(SNAP, admin);
 ok('admin hər şeyi görür', Object.keys(a).length === Object.keys(SNAP).length, Object.keys(a).length);

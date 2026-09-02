@@ -91,6 +91,52 @@ function ownReports(raw, email) {
   return JSON.stringify(all.filter((r) => low(r && r.by) === low(email)));
 }
 
+/* ---------------- müəllim üçün öz tələbələri ---------------- */
+
+/* abtr_stuTeacher: { tələbəEmail: müəllimEmail } */
+function studentsOf(snapRaw, teacherEmail) {
+  const map = parse(snapRaw, {});
+  const t = low(teacherEmail);
+  const set = new Set();
+  if (map && typeof map === 'object') {
+    Object.keys(map).forEach((s) => { if (low(map[s]) === t) set.add(low(s)); });
+  }
+  return set;
+}
+
+/* Müəllim yalnız ÖZ tələbələrinin bağlantısını görür */
+function ownStuTeacher(raw, teacherEmail) {
+  const map = parse(raw, {});
+  const t = low(teacherEmail);
+  const out = {};
+  if (map && typeof map === 'object') {
+    Object.keys(map).forEach((s) => { if (low(map[s]) === t) out[s] = map[s]; });
+  }
+  return JSON.stringify(out);
+}
+
+/* Müəllim: özü + öz tələbələri. Başqa müəllim və onun tələbələri görünmür. */
+function teacherUsers(raw, teacherEmail, mine) {
+  const all = parse(raw, []);
+  if (!Array.isArray(all)) return raw;
+  const me = low(teacherEmail);
+  return JSON.stringify(all.filter((u) => {
+    const e = low(u && u.email);
+    return e === me || mine.has(e);
+  }));
+}
+
+/* Müəllim: yalnız öz tələbələrinin (və özünün) nəticələri */
+function teacherResults(raw, teacherEmail, mine) {
+  const all = parse(raw, []);
+  if (!Array.isArray(all)) return raw;
+  const me = low(teacherEmail);
+  return JSON.stringify(all.filter((r) => {
+    const e = low(r && r.user);
+    return e === me || mine.has(e);
+  }));
+}
+
 /* =========================================================================
    Əsas funksiya: snapshot-u istifadəçiyə görə süz
    ========================================================================= */
@@ -98,6 +144,9 @@ function scopeSnapshot(snap, user) {
   const role = user ? user.role : null;
   const email = user ? user.email : '';
   const out = {};
+
+  /* Müəllim üçün öz tələbə siyahısı — bir dəfə hesablanır */
+  const mine = role === 'teacher' ? studentsOf(snap.abtr_stuTeacher, email) : null;
 
   for (const key of Object.keys(snap)) {
     /* qonaq: yalnız ictimai açarlar */
@@ -114,9 +163,19 @@ function scopeSnapshot(snap, user) {
     switch (key) {
       case 'abtr_payTx':  out[key] = ownPayments(snap[key], email); break;
       case 'abtr_subs':   out[key] = ownSubs(snap[key], email); break;
-      case 'abtr_users':  out[key] = publicUsers(snap[key], email); break;
-      case 'abtr_results': out[key] = publicResults(snap[key], email); break;
       case 'abtr_qReports': out[key] = ownReports(snap[key], email); break;
+
+      /* Müəllim yalnız öz tələbələrini görür; tələbə üçün liderlik
+         cədvəli lazım olduğuna görə siyahı qalır, şəxsi məlumat silinir. */
+      case 'abtr_stuTeacher':
+        out[key] = ownStuTeacher(snap[key], email); break;
+      case 'abtr_users':
+        out[key] = mine ? teacherUsers(snap[key], email, mine)
+                        : publicUsers(snap[key], email); break;
+      case 'abtr_results':
+        out[key] = mine ? teacherResults(snap[key], email, mine)
+                        : publicResults(snap[key], email); break;
+
       default: out[key] = snap[key];
     }
   }
@@ -125,5 +184,6 @@ function scopeSnapshot(snap, user) {
 
 module.exports = {
   scopeSnapshot, GUEST_KEYS, ADMIN_ONLY, STAFF_ONLY,
-  ownPayments, ownSubs, publicUsers, publicResults, ownReports
+  ownPayments, ownSubs, publicUsers, publicResults, ownReports,
+  studentsOf, ownStuTeacher, teacherUsers, teacherResults
 };

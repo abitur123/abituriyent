@@ -58,7 +58,7 @@ const config = {
 
   /* AI proxy — açar YALNIZ serverdə qalır */
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
-  AI_MODEL: process.env.AI_MODEL || 'claude-sonnet-4-5',
+  AI_MODEL: process.env.AI_MODEL || 'claude-sonnet-5',
   AI_MAX_TOKENS: Number(process.env.AI_MAX_TOKENS || 4000),
   RL_AI_MAX: Number(process.env.RL_AI_MAX || 30),
   RL_AI_WINDOW_MS: Number(process.env.RL_AI_WINDOW_MS || 60 * 1000),

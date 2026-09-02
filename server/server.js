@@ -692,6 +692,12 @@ async function api(req, res, url) {
         SUPABASE_KEY_set: !!sbKey,
         SUPABASE_KEY_role: keyRole,          /* JWT açarlar üçün 'service_role' olmalıdır */
         SUPABASE_KEY_format: store.sb.keyFormat(),
+        /* Xam və təmizlənmiş açarın müqayisəsi — sirr ifşa olunmur,
+           yalnız uzunluq və format prefiksi (sb_secret_ / eyJ) göstərilir */
+        keyRawLen: sbKey.length,
+        keyCleanLen: require('./env-clean').cleanEnv(sbKey).length,
+        keyRawPrefix: sbKey.slice(0, 10),
+        keyCleanPrefix: require('./env-clean').cleanEnv(sbKey).slice(0, 10),
         SUPABASE_KEY_problem: store.sb.keyProblem(),
         SUPABASE_KEY_projectRef: keyRef,     /* URL-dəki ref ilə eyni olmalıdır */
         urlRefMatchesKey: !!(host && keyRef && host.startsWith(keyRef + '.')),

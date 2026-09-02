@@ -11,9 +11,15 @@
 function cleanEnv(v) {
   return String(v == null ? '' : v)
     .replace(/[\r\n\t]/g, '')          /* sətir sonları */
-    .replace(/^[\s"']+/, '')           /* baş boşluq və dırnaqlar */
-    .replace(/[\s"']+$/, '')           /* son boşluq və dırnaqlar */
+    .replace(/^[s"']+/, '')           /* baş boşluq və dırnaqlar */
+    .replace(/[s"']+$/, '')           /* son boşluq və dırnaqlar */
     .trim();
+}
+
+/* Email üçün ayrıca: bucaqlı mötərizələr də silinir.
+   Yalnız burada — çünki MAIL_FROM kimi dəyərlərdə <...> qanunidir. */
+function cleanEmailEnv(v) {
+  return cleanEnv(v).replace(/^<+/, '').replace(/>+$/, '').trim().toLowerCase();
 }
 
 /* HTTP başlığında istifadə oluna bilməyən ilk simvolu tap */
@@ -34,4 +40,4 @@ function describeBad(name, bad) {
     'Supabase-də açarın yanındakı kopyalama düyməsindən istifadə edin.';
 }
 
-module.exports = { cleanEnv, firstBadChar, describeBad };
+module.exports = { cleanEnv, cleanEmailEnv, firstBadChar, describeBad };

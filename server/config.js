@@ -8,7 +8,7 @@
      • cookie Secure olur (HTTPS tələb edir)
    ========================================================================= */
 
-const { cleanEnv } = require('./env-clean');
+const { cleanEnv, cleanEmailEnv } = require('./env-clean');
 
 const PROD = process.env.NODE_ENV === 'production';
 
@@ -32,7 +32,7 @@ const config = {
   SEED_DEMO: bool(process.env.SEED_DEMO, !PROD),
   DEMO_PASSWORD: process.env.ABTR_DEMO_PASSWORD || 'Abituriyent2026',
   /* Production-da admin parolu mütləq env-dən */
-  ADMIN_EMAIL: cleanEnv(process.env.ABTR_ADMIN_EMAIL) || 'admin@abituriyent.az',
+  ADMIN_EMAIL: cleanEmailEnv(process.env.ABTR_ADMIN_EMAIL) || 'admin@abituriyent.az',
   /* Parol yapışdırılanda dırnaq/boşluq düşə bilir — təmizləyirik */
   ADMIN_PASSWORD: cleanEnv(process.env.ABTR_ADMIN_PASSWORD),
   /* ABTR_ADMIN_PASSWORD_RESET=1 → mövcud admin hesabının parolu

@@ -151,7 +151,13 @@ async function complete(input) {
     });
     const j = await r.json().catch(() => null);
     if (!r.ok) {
-      const msg = (j && j.error && j.error.message) || ('http_' + r.status);
+      /* Provayderlərin xəta formatı fərqlidir: OpenAI {error:{message}},
+         NVIDIA {title,detail}, bəziləri düz mətn. Hamısını jurnala salırıq
+         ki, diaqnoz təxminə qalmasın. Client-ə yalnız ümumi kod gedir. */
+      let msg = (j && j.error && (j.error.message || j.error))
+        || (j && (j.detail || j.title || j.message))
+        || (j ? JSON.stringify(j).slice(0, 300) : ('http_' + r.status));
+      if (typeof msg !== 'string') msg = JSON.stringify(msg).slice(0, 300);
       /* Açar və digər həssas detallar client-ə getmir */
       console.error('[ai] API xətası (' + pr + '):', r.status, msg);
       return { ok: false, err: r.status === 429 ? 'rate_limited' : 'upstream_error' };

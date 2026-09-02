@@ -228,6 +228,9 @@
                   </div>
                   <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.gradeLabel }}</label>
                   <input type="text" value="{{ regGrade }}" onInput="{{ setRegGrade }}" onChange="{{ setRegGrade }}" placeholder="{{ tr.gradePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+                  <label style="display:block; font-size:13px; color:var(--lp-muted); margin:14px 0 6px;">{{ tr.tcodeLabel }}</label>
+                  <input type="text" value="{{ regTCode }}" onInput="{{ setRegTCode }}" onChange="{{ setRegTCode }}" placeholder="{{ tr.tcodePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none; letter-spacing:.06em; text-transform:uppercase;" style-focus="border-color:#22d3ee;">
+                  <p style="font-size:11.5px; color:var(--lp-muted); opacity:.7; line-height:1.5; margin:6px 0 0;">{{ tr.tcodeHint }}</p>
                 </div>
               </sc-if>
             </sc-if>
@@ -598,6 +601,7 @@ class Component extends DCLogic {
       genderLabel: 'Cinsiyyət', phone: 'Telefon', subjectLabel: 'Tədris etdiyin fənn', subjectPh: 'məs. Riyaziyyat',
       schoolLabel: 'Məktəb / hazırlıq mərkəzi', schoolPh: 'məs. Bakı, 158 nömrəli məktəb',
       groupLabel: 'İmtahan qrupun', gradeLabel: 'Sinif', gradePh: 'məs. 11-A',
+      tcodeLabel: 'Müəllim kodu', tcodePh: 'məs. MCB-2481', tcodeHint: 'Müəllimin varsa kodunu yaz — istəyə bağlıdır',
       lbPrizesTitle: 'Ayın mükafatları', lbResetLabel: 'Yeni yarışa qalan vaxt', lbResetUnit: 'gün',
       lbYouTitle: 'Sənin yerin', lbYouHint: 'Sınaq verib cədvələ qoşul', lbYouCta: 'Yarışa başla',
       lbP1: 'Premium abunə — 3 ay', lbP2: 'Premium abunə — 1 ay', lbP3: 'Nailiyyət nişanı + sertifikat',
@@ -651,6 +655,7 @@ class Component extends DCLogic {
       genderLabel: 'Пол', phone: 'Телефон', subjectLabel: 'Преподаваемый предмет', subjectPh: 'напр. Математика',
       schoolLabel: 'Школа / центр подготовки', schoolPh: 'напр. Баку, школа №158',
       groupLabel: 'Экзаменационная группа', gradeLabel: 'Класс', gradePh: 'напр. 11-А',
+      tcodeLabel: 'Код преподавателя', tcodePh: 'напр. MCB-2481', tcodeHint: 'Если у вас есть преподаватель, введите его код — необязательно',
       lbPrizesTitle: 'Награды месяца', lbResetLabel: 'До нового сезона', lbResetUnit: 'дня',
       lbYouTitle: 'Твоё место', lbYouHint: 'Пройди тест и попади в таблицу', lbYouCta: 'Начать соревнование',
       lbP1: 'Премиум-подписка — 3 мес.', lbP2: 'Премиум-подписка — 1 мес.', lbP3: 'Значок достижения + сертификат',

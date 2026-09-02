@@ -83,7 +83,40 @@ function verifyTemplate(name, url) {
   };
 }
 
+function resetTemplate(name, url) {
+  const hello = name ? (name + ', salam!') : 'Salam!';
+  return {
+    subject: 'Abituriyent — parolunuzu bərpa edin',
+    html: layout({
+      title: 'Parolu bərpa edin',
+      intro: hello + ' Hesabınız üçün parol bərpası tələb olundu. '
+        + 'Yeni parol təyin etmək üçün aşağıdakı düyməyə basın.',
+      buttonText: 'Yeni parol təyin et',
+      buttonUrl: url,
+      rawLink: url,
+      footer: 'Bu link <b>1 saat</b> etibarlıdır və bir dəfə işlənir. '
+        + 'Əgər bunu siz tələb etməmisinizsə, məktubu nəzərə almayın — '
+        + 'parolunuz dəyişməyəcək.'
+    }),
+    text: hello + '\n\nParolu bərpa etmək üçün bu linki açın:\n' + url
+      + '\n\nLink 1 saat etibarlıdır. Siz tələb etməmisinizsə, məktubu nəzərə almayın.'
+  };
+}
+
 /* ---------------- göndərmə ---------------- */
+async function sendReset(account, url) {
+  const t = resetTemplate(account.firstName || account.name, url);
+  try {
+    const r = await provider().send({ to: account.email, subject: t.subject, html: t.html, text: t.text });
+    if (!r.ok) console.error('[mail] bərpa göndərilmədi:', r.err, '→', account.email);
+    else console.log('[mail] bərpa linki göndərildi →', account.email);
+    return r;
+  } catch (e) {
+    console.error('[mail] xəta:', e.message);
+    return { ok: false, err: 'send_failed' };
+  }
+}
+
 async function sendVerification(account, url) {
   const t = verifyTemplate(account.firstName || account.name, url);
   const p = provider();
@@ -100,5 +133,5 @@ async function sendVerification(account, url) {
 
 module.exports = {
   providers, provider, providerName, configured,
-  sendVerification, verifyTemplate, layout, BRAND
+  sendVerification, sendReset, verifyTemplate, resetTemplate, layout, BRAND
 };

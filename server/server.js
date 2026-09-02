@@ -31,6 +31,8 @@ const readscope = require('./readscope');
 const payments = require('./payments');
 const verify = require('./verify');
 const verifyPage = require('./verify-page');
+const pwreset = require('./pwreset');
+const resetPage = require('./reset-page');
 const mailer = require('./mailer');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -254,6 +256,61 @@ async function api(req, res, url) {
       if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
     }
     return json(res, 200, { ok: true });
+  }
+
+  /* ---- parol bərpası ---- */
+
+  /* «Şifrəmi unutdum» — hesabın mövcudluğunu ifşa etmir */
+  if (p === '/api/auth/forgot' && method === 'POST') {
+    const b = await readBody(req);
+    const lim = rl.hit('forgot:' + rl.ipOf(req), config.RL_VERIFY_MAX, config.RL_VERIFY_WINDOW_MS, 0);
+    if (!lim.ok) return json(res, 429, { ok: false, err: 'too_many', retryAfter: lim.retryAfter });
+
+    const acc = store.accountByEmail(auth.normalizeEmail(b.email));
+    if (acc) {
+      await pwreset.sendReset(acc, req);
+      if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    }
+    return json(res, 200, { ok: true });
+  }
+
+  /* Bərpa səhifəsi */
+  if (p === '/api/auth/reset' && method === 'GET') {
+    const f = pwreset.find(url.searchParams.get('token'));
+    const html = f.ok
+      ? resetPage.renderForm(url.searchParams.get('token'), f.account.email, pwreset.MIN_LEN)
+      : resetPage.renderError(f.err);
+    return send(res, f.ok ? 200 : 400, html,
+      Object.assign({ 'Content-Type': 'text/html; charset=utf-8' }, securityHeaders(true)));
+  }
+
+  /* Yeni parolu təyin et */
+  if (p === '/api/auth/reset' && method === 'POST') {
+    const b = await readBody(req);
+    const r = pwreset.consume(b.token, b.password);
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    if (!r.ok) return json(res, 400, { ok: false, err: r.err, min: r.min });
+    billing.audit('system', r.account.email, 'password_reset', null,
+      { sessionsClosed: r.sessionsClosed });
+    return json(res, 200, { ok: true });
+  }
+
+  /* Admin: istənilən istifadəçi üçün bərpa linki yarat.
+     Email provayderi hər ünvana çata bilmədiyi üçün lazımdır — admin linki
+     əl ilə çatdırır. */
+  if (p === '/api/admin/reset-link' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const acc = store.accountByEmail(auth.normalizeEmail(b.email));
+    if (!acc) return json(res, 404, { ok: false, err: 'not_found' });
+
+    const { url: link } = pwreset.issue(acc, req);
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    billing.audit(me.email, acc.email, 'admin_reset_link', null, { by: me.email });
+    return json(res, 200, {
+      ok: true, email: acc.email, url: link,
+      expiresInMinutes: Math.round(pwreset.TTL_MS / 60000)
+    });
   }
 
   if (p === '/api/auth/logout' && method === 'POST') {

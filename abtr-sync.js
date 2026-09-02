@@ -252,27 +252,46 @@
       invalid_email: 'E-poçt ünvanı düzgün deyil.'
     };
 
-    /* «Təsdiq məktubunu yenidən göndər» — mesajın altında, eyni dizayn dilində */
-    function offerResend(a, email) {
-      var id = 'abtr-resend';
+    /* Mesajın altında ikinci dərəcəli düymə — eyni dizayn dilində */
+    function secondaryButton(a, id, label, onClick) {
       var old = document.getElementById(id);
       if (old) old.remove();
       var b = document.createElement('button');
       b.id = id;
       b.type = 'button';
-      b.textContent = 'Təsdiq məktubunu yenidən göndər';
+      b.textContent = label;
       b.style.cssText = 'display:block; width:100%; margin-top:8px; padding:11px 14px; border-radius:10px;'
         + ' border:1px solid var(--lp-b2, rgba(255,255,255,.17)); background:transparent;'
         + ' color:#22d3ee; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;';
-      b.onclick = function () {
+      b.onclick = function () { onClick(b); };
+      var msg = document.getElementById('abtr-auth-msg');
+      (msg || a).parentElement.insertBefore(b, (msg || a).nextSibling);
+      return b;
+    }
+
+    /* «Təsdiq məktubunu yenidən göndər» */
+    function offerResend(a, email) {
+      secondaryButton(a, 'abtr-resend', 'Təsdiq məktubunu yenidən göndər', function (b) {
         b.disabled = true;
         b.textContent = 'Göndərilir…';
         post('/auth/resend', { email: email })
           .then(function () { b.textContent = 'Göndərildi — poçtunuzu yoxlayın'; })
           ['catch'](function () { b.disabled = false; b.textContent = 'Alınmadı, yenidən cəhd edin'; });
-      };
-      var msg = document.getElementById('abtr-auth-msg');
-      (msg || a).parentElement.insertBefore(b, (msg || a).nextSibling);
+      });
+    }
+
+    /* «Şifrəni unutmusunuz?» — bərpa linki e-poçta gedir */
+    function offerForgot(a, email) {
+      secondaryButton(a, 'abtr-forgot', 'Şifrəni unutmusunuz? Bərpa linki göndər', function (b) {
+        b.disabled = true;
+        b.textContent = 'Göndərilir…';
+        post('/auth/forgot', { email: email })
+          .then(function () {
+            b.textContent = 'Göndərildi — poçtunuzu yoxlayın';
+          })['catch'](function () {
+            b.disabled = false; b.textContent = 'Alınmadı, yenidən cəhd edin';
+          });
+      });
     }
 
     document.addEventListener('click', function (ev) {
@@ -311,6 +330,13 @@
         if (r && !r.ok && r.err === 'email_not_verified') {
           notify(a, ERRS.email_not_verified, false);
           offerResend(a, email);
+          return;
+        }
+
+        /* Parol səhvdirsə bərpa təklif et */
+        if (r && !r.ok && r.err === 'bad_password') {
+          notify(a, ERRS.bad_password, false);
+          offerForgot(a, email);
           return;
         }
 

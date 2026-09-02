@@ -362,6 +362,69 @@ async function main() {
     r = await call('POST', '/api/auth/login', { email: 'elle-tesdiq@test.az', password: 'Sinaq123456' });
     ok('əl ilə təsdiqdən sonra giriş işləyir', r.body.ok === true, r.body);
 
+    /* ================= PAROL BƏRPASI ================= */
+    cookie = '';
+    const pwEmail = 'berpa-sinaq@test.az';
+    await call('POST', '/api/auth/register',
+      { email: pwEmail, password: 'KohneParol123', role: 'student', name: 'Berpa Sinaq' });
+
+    /* admin təsdiqləsin ki, giriş sınaya bilək */
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    await call('POST', '/api/admin/verify-user', { email: pwEmail });
+
+    /* köhnə parolla giriş işləyir */
+    const adminC = cookie;
+    cookie = '';
+    r = await call('POST', '/api/auth/login', { email: pwEmail, password: 'KohneParol123' });
+    ok('bərpadan əvvəl köhnə parol işləyir', r.body.ok === true, r.body);
+
+    /* «şifrəmi unutdum» hesabın varlığını ifşa etmir */
+    const f1 = await call('POST', '/api/auth/forgot', { email: pwEmail }, false);
+    const f2 = await call('POST', '/api/auth/forgot', { email: 'yoxdur-hec@test.az' }, false);
+    ok('forgot hesabın varlığını ifşa etmir',
+      f1.status === f2.status && JSON.stringify(f1.body) === JSON.stringify(f2.body), { a: f1.body, b: f2.body });
+
+    /* admin bərpa linki yaradır */
+    cookie = adminC;
+    r = await call('POST', '/api/admin/reset-link', { email: pwEmail });
+    ok('admin bərpa linki yaradır',
+      r.body.ok && String(r.body.url || '').indexOf('/api/auth/reset?token=') > 0, r.body);
+    const rUrl = r.body.url;
+    const rToken = decodeURIComponent(String(rUrl).split('token=')[1]);
+
+    cookie = '';
+    r = await call('POST', '/api/admin/reset-link', { email: pwEmail }, false);
+    ok('admin olmayan bərpa linki yarada bilmir', r.status === 403, r.status);
+
+    /* səhifə açılır */
+    let pr = await fetch(rUrl);
+    ok('bərpa səhifəsi açılır', pr.status === 200, pr.status);
+    let ph = await pr.text();
+    ok('səhifədə parol formu var', ph.includes('Yeni parol') && ph.includes('Poppins'), ph.slice(0, 100));
+
+    /* zəif parol rədd */
+    r = await call('POST', '/api/auth/reset', { token: rToken, password: '123' }, false);
+    ok('zəif yeni parol rədd edilir', !r.body.ok && r.body.err === 'weak_password', r.body);
+
+    /* düzgün dəyişmə */
+    r = await call('POST', '/api/auth/reset', { token: rToken, password: 'TezeParol456' }, false);
+    ok('parol dəyişdirildi', r.body.ok === true, r.body);
+
+    cookie = '';
+    r = await call('POST', '/api/auth/login', { email: pwEmail, password: 'TezeParol456' });
+    ok('yeni parolla giriş işləyir', r.body.ok === true, r.body);
+
+    r = await call('POST', '/api/auth/login', { email: pwEmail, password: 'KohneParol123' }, false);
+    ok('köhnə parol artıq işləmir', r.status === 401, r.status);
+
+    /* token birdəfəlikdir */
+    r = await call('POST', '/api/auth/reset', { token: rToken, password: 'UcuncuParol789' }, false);
+    ok('token təkrar işlədilə bilmir', !r.body.ok, r.body);
+
+    pr = await fetch(BASE + '/api/auth/reset?token=uydurma');
+    ok('uydurma token səhifəsi 400 verir', pr.status === 400, pr.status);
+
     /* ================= ÖDƏNİŞ (yigim.az hazırlığı) ================= */
     cookie = '';
     await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });

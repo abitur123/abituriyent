@@ -49,7 +49,10 @@ create table if not exists abtr.abtr_accounts (
   email_verified boolean     not null default false,
   verify_hash    text,
   verify_exp     bigint,
-  verified_at    timestamptz
+  verified_at    timestamptz,
+  -- parol bərpası (token hash-lənmiş, 1 saat, birdəfəlik)
+  reset_hash     text,
+  reset_exp      bigint
 );
 
 create index if not exists abtr_accounts_role_idx on abtr.abtr_accounts (role);
@@ -61,6 +64,9 @@ alter table abtr.abtr_accounts add column if not exists email_verified boolean n
 alter table abtr.abtr_accounts add column if not exists verify_hash text;
 alter table abtr.abtr_accounts add column if not exists verify_exp bigint;
 alter table abtr.abtr_accounts add column if not exists verified_at timestamptz;
+alter table abtr.abtr_accounts add column if not exists reset_hash text;
+alter table abtr.abtr_accounts add column if not exists reset_exp bigint;
+create index if not exists abtr_accounts_rhash_idx on abtr.abtr_accounts (reset_hash);
 
 -- ---------------- sessiyalar ----------------
 create table if not exists abtr.abtr_sessions (

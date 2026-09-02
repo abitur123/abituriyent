@@ -123,7 +123,7 @@ async function saveState(changes) {
 
 /* ---------------- hesablar ---------------- */
 
-const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at';
+const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at,reset_hash,reset_exp';
 
 function rowToAccount(r) {
   if (!r) return null;
@@ -137,7 +137,9 @@ function rowToAccount(r) {
     emailVerified: r.email_verified === true,
     verifyHash: r.verify_hash || null,
     verifyExp: r.verify_exp == null ? null : Number(r.verify_exp),
-    verifiedAt: r.verified_at || null
+    verifiedAt: r.verified_at || null,
+    resetHash: r.reset_hash || null,
+    resetExp: r.reset_exp == null ? null : Number(r.reset_exp)
   };
 }
 
@@ -153,7 +155,9 @@ function accountToRow(a) {
     email_verified: a.emailVerified === true,
     verify_hash: a.verifyHash || null,
     verify_exp: a.verifyExp == null ? null : Number(a.verifyExp),
-    verified_at: a.verifiedAt || null
+    verified_at: a.verifiedAt || null,
+    reset_hash: a.resetHash || null,
+    reset_exp: a.resetExp == null ? null : Number(a.resetExp)
   };
 }
 

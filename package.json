@@ -8,7 +8,7 @@
     "start": "node server/server.js",
     "dev": "node server/server.js",
     "reset": "node server/reset.js",
-    "test": "node server/test.js",
+    "test": "node server/env-clean.test.js && node server/test.js",
     "check": "node server/check-supabase.js",
     "dev:supabase": "node server/server.js"
   },

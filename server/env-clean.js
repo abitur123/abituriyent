@@ -6,13 +6,24 @@
    boşluq, hətta etiketdən qalan ox (→). HTTP başlığına yalnız ASCII
    qoyula bilər — belə hallarda fetch() anlaşılmaz "ByteString" xətası atır.
    Burada təmizləyib, problemi AYDIN dildə bildiririk.
+
+   ⚠ DİQQƏT — aşağıdakı simvol sinifi DƏQİQ olmalıdır.
+   Bir dəfə \s (boşluq) əvəzinə s (hərf) yazılmışdı və Supabase açarının
+   baştakı "s" silinirdi (sb_secret_… → b_secret_…) — canlı bazanın
+   bağlantısı qırıldı. Dəyişiklikdən sonra mütləq işə salın:
+       node server/env-clean.test.js
    ========================================================================= */
+
+/* Kənarlardan silinən: boşluq növləri və dırnaqlar. HƏRF SİLİNMİR. */
+const EDGE_CHARS = ['\\s', '"', "'"].join('');
+const LEAD_RE = new RegExp('^[' + EDGE_CHARS + ']+');
+const TRAIL_RE = new RegExp('[' + EDGE_CHARS + ']+$');
 
 function cleanEnv(v) {
   return String(v == null ? '' : v)
-    .replace(/[\r\n\t]/g, '')          /* sətir sonları */
-    .replace(/^[s"']+/, '')           /* baş boşluq və dırnaqlar */
-    .replace(/[s"']+$/, '')           /* son boşluq və dırnaqlar */
+    .replace(/[\r\n\t]/g, '')   /* sətir sonları — hər yerdən */
+    .replace(LEAD_RE, '')       /* baş: boşluq və dırnaqlar */
+    .replace(TRAIL_RE, '')      /* son: boşluq və dırnaqlar */
     .trim();
 }
 

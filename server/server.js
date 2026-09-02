@@ -585,6 +585,30 @@ async function api(req, res, url) {
   }
 
   /* Admin: təsdiqlənməmiş hesabların siyahısı */
+  /* Admin: abunəliyi əl ilə ver / ləğv et.
+     abtr_subs SERVER_ONLY-dir, ona görə panel onu birbaşa yaza bilmir:
+     client optimistik yazır, sonrakı reconcile serverdən həqiqəti çəkir və
+     abunəlik yox olur. Ödəniş provayderi qoşulana qədər abunəlik vermənin
+     yeganə düzgün yolu budur. */
+  if (p === '/api/admin/set-sub' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const email = auth.normalizeEmail(b.email);
+    if (!store.accountByEmail(email)) return json(res, 404, { ok: false, err: 'not_found' });
+
+    const cancelling = b.action === 'cancel';
+    const r = cancelling
+      ? billing.cancel(email)
+      : billing.subscribe(email, String(b.planCode || ''), 'admin_' + Date.now().toString(36));
+    if (!r || !r.ok) return json(res, 400, r || { ok: false, err: 'failed' });
+
+    billing.audit(me.email, email, cancelling ? 'admin_sub_cancel' : 'admin_sub_grant',
+      null, { by: me.email, planCode: b.planCode || null });
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
+    return json(res, 200, { ok: true, sub: r.sub || null });
+  }
+
   if (p === '/api/admin/pending') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     const list = Object.values(store.accounts())

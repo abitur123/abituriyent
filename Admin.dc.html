@@ -4257,6 +4257,21 @@
 
 
         <sc-if value="{{ showAdmSubs }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:22px 24px; margin-bottom:20px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
+            <h3 style="font-size:17px; font-weight:800; margin:0 0 3px;">Abunəliyi əl ilə ver</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 15px;">Ödəniş provayderi qoşulana qədər abunəlik yalnız buradan verilir</p>
+            <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:center;">
+              <input value="{{ admGrantEmail }}" onInput="{{ setAdmGrantEmail }}" onChange="{{ setAdmGrantEmail }}" placeholder="istifadəçinin e-poçtu" style="flex:1; min-width:230px; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;" style-focus="border-color:#facc15;">
+              <button onClick="{{ admGrantCancel }}" style="padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Ləğv et</button>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:11px;">
+              <sc-for list="{{ admGrantPlans }}" as="pl" hint-placeholder-count="4"><button onClick="{{ pl.pick }}" style="{{ pl.style }}">{{ pl.label }}</button></sc-for>
+            </div>
+            <sc-if value="{{ admGrantHasMsg }}" hint-placeholder-val="{{ false }}">
+              <div style="{{ admGrantMsgStyle }}">{{ admGrantMsg }}</div>
+            </sc-if>
+          </div>
+
           <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:13px; margin-bottom:20px;">
             <sc-for list="{{ admSubKpis }}" as="c" hint-placeholder-count="6">
               <div style="position:relative; overflow:hidden; border-radius:16px; padding:18px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); transition:transform .18s, border-color .18s;" style-hover="transform:translateY(-3px); border-color:rgba(59,130,246,.4);">
@@ -6832,6 +6847,55 @@ class Component extends DCLogic {
   componentDidUpdate() { this.applyTheme(); this.drawWorld(); this.saveAdmin(); this._admVerSync();
     if (this.state.screen === 'leaderboard') { if (!this._confettiOn) this.startConfetti(); }
     else if (this._confettiOn) this.stopConfetti();
+  }
+  /* ---------------- Abunəliyi əl ilə vermə (admin) ----------------
+     Ödəniş provayderi qoşulmayıb: tələbə «al» deyəndə server /pay/start-ı
+     payments_disabled ilə rədd edir və optimistik lokal abunəlik geri alınır.
+     Admin bu karta e-poçt yazıb planı birbaşa verə bilər. ---------------- */
+  _admGrantDo(planCode, action) {
+    const A = window.AbtrAdmin;
+    const email = String(this.state.admGrantEmail || '').trim().toLowerCase();
+    if (!email) { this.setState({ admGrantMsg:'E-poçt ünvanı yazın.', admGrantOk:false }); return; }
+    if (!A) { this.setState({ admGrantMsg:'Server əlçatan deyil.', admGrantOk:false }); return; }
+    this.setState({ admGrantMsg:'Göndərilir…', admGrantOk:true });
+    A.setSub(email, planCode, action).then((r) => {
+      const errs = { not_found:'Belə istifadəçi yoxdur.', plan_inactive:'Plan aktiv deyil.',
+        no_active_sub:'Bu istifadəçidə aktiv abunəlik yoxdur.', forbidden:'İcazə yoxdur.',
+        network:'Şəbəkə xətası.' };
+      this.setState({
+        admGrantOk: r.ok,
+        admGrantMsg: r.ok
+          ? (email + (action === 'cancel' ? ' — abunəlik ləğv edildi' : ' — abunəlik verildi ✓'))
+          : (errs[r.err] || 'Alınmadı.')
+      });
+      const B = window.AbtrBackend;
+      if (r.ok && B && B.refresh) B.refresh(['abtr_subs','abtr_payTx','abtr_commTx']);
+    });
+  }
+  _admGrantVals(at) {
+    const msg = (at === 'subs') ? (this.state.admGrantMsg || '') : '';
+    let plans = [];
+    if (at === 'subs') {
+      try { plans = (window.AbtrSub && window.AbtrSub.plans ? window.AbtrSub.plans() : []) || []; }
+      catch (e) { plans = []; }
+    }
+    return {
+      admGrantEmail: this.state.admGrantEmail || '',
+      setAdmGrantEmail: (e) => this.setState({ admGrantEmail: e.target.value }),
+      admGrantPlans: plans.filter((pl) => pl && pl.active !== false).map((pl) => ({
+        label: (pl.name || pl.code) + ' · ' + (pl.price != null ? pl.price : '?') + ' ' + (pl.currency || 'AZN'),
+        pick: () => this._admGrantDo(pl.code, 'grant'),
+        style: 'padding:9px 15px; border-radius:10px; border:0; cursor:pointer; font-family:inherit;' +
+          ' font-size:12.5px; font-weight:800; color:#fff; white-space:nowrap; background:' +
+          (String(pl.tier) === 'gold'
+            ? 'linear-gradient(90deg,#f59e0b,#eab308)'
+            : 'linear-gradient(90deg,#64748b,#475569)') + ';'
+      })),
+      admGrantCancel: () => this._admGrantDo(null, 'cancel'),
+      admGrantHasMsg: !!msg, admGrantMsg: msg,
+      admGrantMsgStyle: 'margin-top:13px; padding:11px 14px; border-radius:10px; font-size:12.5px; font-weight:700; ' +
+        (this.state.admGrantOk ? 'background:rgba(34,197,94,.14); color:#22c55e;' : 'background:rgba(239,68,68,.14); color:#f87171;')
+    };
   }
   /* ---------------- E-poçt təsdiqi (admin menyusu) ----------------
      Serverdə hazır olan /api/admin/pending və /api/admin/verify-user
@@ -12232,7 +12296,7 @@ class Component extends DCLogic {
       showAdminQuestions: at==='questions', showAdminPending: at==='pending',
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
-      showAdmSubs: at==='subs', showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',
+      showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',
       ...(() => {
         if (at!=='leaderboard') return { admLbRows:[], admLbTabs:[], admLbPodium:[], admLbStats:[], admLbHighlights:[], admLbEmpty:true, admLbTitle:'', admLbTopName:'—', admLbCount:'', admLbQuery:'', setAdmLbQuery:()=>{} };
         let res=[]; try { res=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r=>r.role==='student'); } catch(e){}

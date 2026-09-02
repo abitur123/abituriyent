@@ -457,6 +457,11 @@
         .then(function (r) { return (r && r.ok) ? r.pending : null; })
         ['catch'](function () { return null; });
     },
+    setSub: function (email, planCode, action) {
+      return post('/admin/set-sub', { email: email, planCode: planCode, action: action || 'grant' })
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
     verify: function (email) {
       return post('/admin/verify-user', { email: email })
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })

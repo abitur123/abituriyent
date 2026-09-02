@@ -57,7 +57,13 @@ const config = {
   BODY_MAX_BYTES: Number(process.env.BODY_MAX_BYTES || 12 * 1024 * 1024),
 
   /* AI proxy — açar YALNIZ serverdə qalır */
-  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || '',
+  ANTHROPIC_API_KEY: cleanEnv(process.env.ANTHROPIC_API_KEY),
+  /* İkinci provayder: OpenAI-uyğun API (Kimi/Moonshot, DeepSeek, Groq, OpenAI…).
+     AI_PROVIDER boş buraxılsa avtomatik seçilir: ANTHROPIC_API_KEY varsa
+     'anthropic', yoxsa AI_API_KEY + AI_BASE_URL varsa 'openai'. */
+  AI_PROVIDER: String(cleanEnv(process.env.AI_PROVIDER) || '').toLowerCase(),
+  AI_BASE_URL: cleanEnv(process.env.AI_BASE_URL).replace(/\/+$/, ''),
+  AI_API_KEY: cleanEnv(process.env.AI_API_KEY),
   AI_MODEL: process.env.AI_MODEL || 'claude-sonnet-5',
   AI_MAX_TOKENS: Number(process.env.AI_MAX_TOKENS || 4000),
   RL_AI_MAX: Number(process.env.RL_AI_MAX || 30),

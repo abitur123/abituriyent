@@ -16,6 +16,49 @@ const billing = require('./billing');
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2023-06-01';
 
+/* Hansı provayder işləyir: açıq təyinat > avtomatik seçim */
+function provider() {
+  const p = config.AI_PROVIDER;
+  if (p === 'anthropic' || p === 'openai') return p;
+  if (config.ANTHROPIC_API_KEY) return 'anthropic';
+  if (config.AI_API_KEY && config.AI_BASE_URL) return 'openai';
+  return '';
+}
+
+function apiKey() {
+  return provider() === 'anthropic'
+    ? config.ANTHROPIC_API_KEY
+    : (config.AI_API_KEY || config.ANTHROPIC_API_KEY);
+}
+
+/* Konfiqurasiya tam olmalıdır: açar + (openai üçün) base URL */
+function isConfigured() {
+  const pr = provider();
+  if (!pr || !apiKey()) return false;
+  if (pr === 'openai' && !config.AI_BASE_URL) return false;
+  return true;
+}
+
+/* Daxili (Anthropic) formatı OpenAI-uyğun formata çevir */
+function toOpenAI(body) {
+  const msgs = body.messages.map((m) => {
+    if (typeof m.content === 'string') return { role: m.role, content: m.content };
+    const parts = m.content.map((c) => (c.type === 'text'
+      ? { type: 'text', text: c.text }
+      : { type: 'image_url', image_url: { url: 'data:' + c.source.media_type + ';base64,' + c.source.data } }));
+    return { role: m.role, content: parts };
+  });
+  if (body.system) msgs.unshift({ role: 'system', content: body.system });
+  return { model: body.model, max_tokens: body.max_tokens, messages: msgs };
+}
+
+function textOfOpenAI(j) {
+  const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if (typeof c === 'string') return c.trim();
+  if (Array.isArray(c)) return c.filter((x) => x && x.type === 'text').map((x) => x.text).join('').trim();
+  return '';
+}
+
 /* Hansı rol üçün hansı feature tələb olunur */
 function aiFeatureFor(role) {
   return role === 'teacher' ? 'ai_question_generator' : 'ai_analysis';
@@ -83,33 +126,37 @@ function textOf(apiResponse) {
 }
 
 async function complete(input) {
-  if (!config.ANTHROPIC_API_KEY) {
+  if (!isConfigured()) {
     return { ok: false, err: 'ai_not_configured' };
   }
+  const pr = provider();
   const body = normalize(input);
   if (!body.messages.length) return { ok: false, err: 'empty_prompt' };
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 90000);
   try {
-    const r = await fetch(API_URL, {
+    const url = pr === 'openai'
+      ? config.AI_BASE_URL + '/chat/completions'
+      : API_URL;
+    const headers = pr === 'openai'
+      ? { 'content-type': 'application/json', authorization: 'Bearer ' + apiKey() }
+      : { 'content-type': 'application/json', 'x-api-key': apiKey(), 'anthropic-version': API_VERSION };
+
+    const r = await fetch(url, {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': config.ANTHROPIC_API_KEY,
-        'anthropic-version': API_VERSION
-      },
-      body: JSON.stringify(body),
+      headers: headers,
+      body: JSON.stringify(pr === 'openai' ? toOpenAI(body) : body),
       signal: ctrl.signal
     });
     const j = await r.json().catch(() => null);
     if (!r.ok) {
       const msg = (j && j.error && j.error.message) || ('http_' + r.status);
       /* Açar və digər həssas detallar client-ə getmir */
-      console.error('[ai] API xətası:', r.status, msg);
+      console.error('[ai] API xətası (' + pr + '):', r.status, msg);
       return { ok: false, err: r.status === 429 ? 'rate_limited' : 'upstream_error' };
     }
-    return { ok: true, text: textOf(j), usage: j && j.usage };
+    return { ok: true, text: pr === 'openai' ? textOfOpenAI(j) : textOf(j), usage: j && j.usage };
   } catch (e) {
     if (e.name === 'AbortError') return { ok: false, err: 'timeout' };
     console.error('[ai] xəta:', e.message);
@@ -119,4 +166,5 @@ async function complete(input) {
   }
 }
 
-module.exports = { complete, canUseAI, aiFeatureFor, normalize, textOf, configured: () => !!config.ANTHROPIC_API_KEY };
+module.exports = { complete, canUseAI, aiFeatureFor, normalize, textOf, textOfOpenAI, toOpenAI,
+  provider, configured: isConfigured };

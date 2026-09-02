@@ -591,6 +591,33 @@ async function main() {
       ok('nəzarətli inputların hamısında onChange var', bad.length === 0, bad.join(' | '));
     }
 
+    /* ---- 18c. AI provayder seçimi (Anthropic / OpenAI-uyğun) ---- */
+    {
+      const pick = (env) => {
+        const saved = {};
+        const keys = ['AI_PROVIDER','AI_BASE_URL','AI_API_KEY','ANTHROPIC_API_KEY'];
+        keys.forEach((k) => { saved[k] = process.env[k]; delete process.env[k]; });
+        Object.keys(env).forEach((k) => { process.env[k] = env[k]; });
+        delete require.cache[require.resolve('./config')];
+        delete require.cache[require.resolve('./ai')];
+        const m = require('./ai');
+        const out = { provider: m.provider(), configured: m.configured() };
+        keys.forEach((k) => { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; });
+        delete require.cache[require.resolve('./config')];
+        delete require.cache[require.resolve('./ai')];
+        return out;
+      };
+      const a = pick({ ANTHROPIC_API_KEY: 'sk-ant-x' });
+      const o = pick({ AI_API_KEY: 'k', AI_BASE_URL: 'https://api.moonshot.ai/v1' });
+      const bad = pick({ AI_API_KEY: 'k' });          /* base URL yoxdur */
+      const none = pick({});
+      ok('AI provayder seçimi düzgündür',
+        a.provider === 'anthropic' && a.configured === true &&
+        o.provider === 'openai' && o.configured === true &&
+        bad.configured === false && none.configured === false,
+        { a, o, bad, none });
+    }
+
     /* ---- 19. Rate limit / brute force (3-cü bənd) — ƏN SONDA icra olunur ki,
            real demo hesabları kilidlənməsin. Hədəf: ayrıca test email-i. ---- */
     cookie = '';

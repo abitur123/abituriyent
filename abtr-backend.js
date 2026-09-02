@@ -74,6 +74,34 @@
     /* server işləmir — lokal rejim */
   }
 
+  /* =======================================================================
+     Giriş qoruyucusu
+     -----------------------------------------------------------------------
+     Panel faylları statik xidmət olunur, yəni URL-i bilən hər kəs onları
+     aça bilir. Data serverdə qorunur (qonaq boş state alır), lakin panelin
+     özünün açılması yanlış təəssürat yaradır.
+
+     Ona görə: giriş etməyibsə və ya rolu uyğun deyilsə → Landing-ə.
+     Yalnız server rejimində işləyir — offline/fayl rejimində toxunmur.
+     ======================================================================= */
+  (function accessGuard() {
+    if (!loaded) return;                       /* server yoxdur — qoruma yox */
+    var path = decodeURIComponent(location.pathname);
+    if (/Landing/i.test(path)) return;         /* giriş səhifəsi açıqdır */
+
+    var need = null;
+    if (/Admin\.dc\.html$/i.test(path)) need = ['admin'];
+    else if (/Teacher\.dc\.html$/i.test(path)) need = ['teacher', 'admin'];
+    else if (/Student\.dc\.html$/i.test(path)) need = ['student', 'teacher', 'admin'];
+    if (!need) return;                         /* tanınmayan səhifə — toxunma */
+
+    var role = state.user && state.user.role;
+    if (role && need.indexOf(role) >= 0) return;
+
+    var why = role ? 'rol' : 'giris';
+    location.replace('/Landing%20Page.dc.html?need=' + why);
+  })();
+
   if (!loaded) {
     window.AbtrBackend.reason = 'server_unreachable';
     return;    /* AbtrDB təyin edilmir → data-layer.js LocalAdapter-i qurur */

@@ -326,8 +326,17 @@
             }));
           } catch (e) {}
           notify(a, 'Uğurlu — panel açılır…', true);
+          /* Panel rola görə seçilir: admin Admin panelinə, müəllim Müəllim
+             panelinə düşür. Əvvəl həmişə düymənin href-i işlədilirdi və
+             admin tələbə panelində açılırdı. */
+          var byRole = {
+            admin: 'Admin.dc.html',
+            teacher: 'Teacher.dc.html',
+            student: 'Student.dc.html?role=student'
+          };
+          var dest = byRole[r.user.role] || href;
           /* abt-reg serverə çatmadan naviqasiya etmə */
-          var go = function () { location.href = href; };
+          var go = function () { location.href = dest; };
           (B.flush ? B.flush() : Promise.resolve()).then(go, go);
         } else {
           notify(a, (r && ERRS[r.err]) || 'Əməliyyat alınmadı, yenidən cəhd edin.', false);
@@ -345,6 +354,26 @@
         B.login(email, pass).then(done)['catch'](function () { done(null); });
       }
     }, false);
+
+    /* Qoruyucu istifadəçini bura yönləndiribsə səbəbini göstər */
+    (function showRedirectReason() {
+      var m = /[?&]need=(giris|rol)/.exec(location.search);
+      if (!m) return;
+      var texts = {
+        giris: 'Bu səhifə üçün giriş tələb olunur.',
+        rol: 'Bu bölməyə girişiniz yoxdur — hesabınızın rolu uyğun deyil.'
+      };
+      var show = function () {
+        var a = [].slice.call(document.querySelectorAll('a')).filter(function (x) {
+          return /^(Student|Teacher|Admin)\.dc\.html/.test(x.getAttribute('href') || '');
+        })[0];
+        if (!a) return setTimeout(show, 400);   /* panel hələ render olunmayıb */
+        notify(a, texts[m[1]], false);
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', show);
+      } else { show(); }
+    })();
   })();
 
   /* =======================================================================

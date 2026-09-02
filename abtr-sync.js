@@ -17,6 +17,11 @@
 (function () {
   'use strict';
 
+  /* Versiya damğası — brauzerin köhnə (keşlənmiş) fayl işlətdiyini
+     yoxlamaq üçün. Konsolda:  ABTR_BUILD
+     Hər deploy-da bu sətir yenilənir. */
+  window.ABTR_BUILD = '2026-09-02-b';
+
   var B = window.AbtrBackend;
   if (!B || B.mode !== 'remote' || !B.post) return;   /* lokal rejim — toxunma */
 

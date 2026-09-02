@@ -6808,7 +6808,7 @@ class Component extends DCLogic {
       return missing.length ? { facultyTeam: cur.concat(missing) } : {};
     });
   }
-  ADMIN_KEYS = ['admPkgs','adminQList','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo'];
+  ADMIN_KEYS = ['admPkgs','adminQList','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo','admExpenses','admIncomes','admSet','admPromos','admExamOff','admFreeCamp'];
   USER_PERSIST_KEYS = ["pf","theme","lang","qTargetPkg","shellDraft","pkgDraft","admStuOv","admSet","admPromos","admPlanOv","admExpenses","admIncomes","admIncCats","admCamp","admAcc"];
   _saveUserState = () => { try {
     const out = {};

@@ -4456,6 +4456,43 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showAdmVerify }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
+              <div>
+                <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">E-poçt təsdiqi</h3>
+                <p style="font-size:12.5px; color:var(--muted); margin:0;">Təsdiq məktubu çatmayanda istifadəçini buradan əl ilə təsdiqləyin</p>
+              </div>
+              <button onClick="{{ admVerRefresh }}" style="padding:8px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; white-space:nowrap;">Yenilə</button>
+            </div>
+            <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:center;">
+              <input value="{{ admVerEmail }}" onInput="{{ setAdmVerEmail }}" onChange="{{ setAdmVerEmail }}" placeholder="e-poçt ünvanını yazın" style="flex:1; min-width:220px; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;" style-focus="border-color:#22c55e;">
+              <button onClick="{{ admVerManual }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Təsdiqlə</button>
+            </div>
+            <sc-if value="{{ admVerHasMsg }}" hint-placeholder-val="{{ false }}">
+              <div style="{{ admVerMsgStyle }}">{{ admVerMsg }}</div>
+            </sc-if>
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:20px 0 10px;">Təsdiq gözləyənlər · {{ admVerCount }}</div>
+            <sc-if value="{{ admVerNoServer }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:30px 20px; text-align:center; border-radius:14px; border:1px dashed var(--border); color:var(--muted); font-size:13px;">Server əlçatan deyil — bu bölmə yalnız serverli rejimdə işləyir.</div>
+            </sc-if>
+            <sc-if value="{{ admVerEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:30px 20px; text-align:center; border-radius:14px; border:1px dashed var(--border); color:var(--muted); font-size:13px;">Təsdiq gözləyən istifadəçi yoxdur.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:9px;">
+              <sc-for list="{{ admVerRows }}" as="u" hint-placeholder-count="3">
+                <div style="display:flex; align-items:center; gap:13px; padding:14px 16px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); flex-wrap:wrap;">
+                  <span style="{{ u.roleStyle }}">{{ u.roleLabel }}</span>
+                  <div style="flex:1; min-width:180px;">
+                    <div style="font-size:13px; font-weight:700; color:var(--ink);">{{ u.name }}</div>
+                    <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">{{ u.email }} · {{ u.when }}</div>
+                  </div>
+                  <button onClick="{{ u.verify }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Təsdiqlə</button>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
         <sc-if value="{{ showAdmQReports }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;">
             <sc-for list="{{ admQRepKpis }}" as="k" hint-placeholder-count="4">
@@ -6792,9 +6829,68 @@ class Component extends DCLogic {
     window.addEventListener('resize', this._drawBg);
     this.drawWorld();
   }
-  componentDidUpdate() { this.applyTheme(); this.drawWorld(); this.saveAdmin();
+  componentDidUpdate() { this.applyTheme(); this.drawWorld(); this.saveAdmin(); this._admVerSync();
     if (this.state.screen === 'leaderboard') { if (!this._confettiOn) this.startConfetti(); }
     else if (this._confettiOn) this.stopConfetti();
+  }
+  /* ---------------- E-poçt təsdiqi (admin menyusu) ----------------
+     Serverdə hazır olan /api/admin/pending və /api/admin/verify-user
+     marşrutlarını panelə bağlayır. ---------------- */
+  _admVerSync() {
+    if (this.state.screen !== 'admin' || this.state.adminTab !== 'verify') return;
+    if (this.state.admVerLoaded || this.state.admVerLoading) return;
+    this._admVerLoad();
+  }
+  _admVerLoad() {
+    const A = window.AbtrAdmin;
+    if (!A) { this.setState({ admVerLoaded:true, admVerList:[], admVerNoServer:true }); return; }
+    this.setState({ admVerLoading:true });
+    A.pending().then((list) => this.setState({
+      admVerLoading:false, admVerLoaded:true,
+      admVerNoServer: list === null, admVerList: list || []
+    }));
+  }
+  _admVerDo(email) {
+    const A = window.AbtrAdmin;
+    if (!email) { this.setState({ admVerMsg:'E-poçt ünvanı yazın.', admVerOk:false }); return; }
+    if (!A) { this.setState({ admVerMsg:'Server əlçatan deyil.', admVerOk:false }); return; }
+    this.setState({ admVerMsg:'Göndərilir…', admVerOk:true });
+    A.verify(email).then((r) => {
+      const errs = { not_found:'Belə istifadəçi yoxdur.', forbidden:'İcazə yoxdur.', network:'Şəbəkə xətası.' };
+      this.setState({
+        admVerOk: r.ok,
+        admVerMsg: r.ok ? (email + ' — təsdiqləndi ✓') : (errs[r.err] || 'Alınmadı.'),
+        admVerEmail: r.ok ? '' : this.state.admVerEmail,
+        admVerLoaded: false   /* siyahı yenidən yüklənsin */
+      });
+    });
+  }
+  _admVerVals(at) {
+    if (at !== 'verify') return { showAdmVerify:false, admVerRows:[], admVerEmpty:false,
+      admVerHasMsg:false, admVerMsg:'', admVerEmail:'', admVerCount:'0', admVerNoServer:false };
+    const list = this.state.admVerList || [];
+    const rows = list.map((u) => ({
+      name: u.name || '—', email: u.email || '',
+      roleLabel: u.role === 'teacher' ? 'Müəllim' : 'Tələbə',
+      roleStyle: 'font-size:11px; font-weight:800; padding:3px 10px; border-radius:9999px; white-space:nowrap; color:#fff; background:' +
+        (u.role === 'teacher' ? 'linear-gradient(90deg,#a855f7,#8b5cf6)' : 'linear-gradient(90deg,#3b82f6,#06b6d4)') + ';',
+      when: u.createdAt ? new Date(u.createdAt).toLocaleDateString('az-AZ') : '—',
+      verify: () => this._admVerDo(u.email)
+    }));
+    const noSrv = this.state.admVerNoServer === true;
+    const msg = this.state.admVerMsg || '';
+    return {
+      showAdmVerify: true, admVerRows: rows,
+      admVerEmpty: rows.length === 0 && !noSrv && this.state.admVerLoaded === true,
+      admVerCount: String(rows.length), admVerNoServer: noSrv,
+      admVerHasMsg: !!msg, admVerMsg: msg,
+      admVerMsgStyle: 'margin-top:14px; padding:11px 14px; border-radius:10px; font-size:12.5px; font-weight:700; ' +
+        (this.state.admVerOk ? 'background:rgba(34,197,94,.14); color:#22c55e;' : 'background:rgba(239,68,68,.14); color:#f87171;'),
+      admVerEmail: this.state.admVerEmail || '',
+      setAdmVerEmail: (e) => this.setState({ admVerEmail: e.target.value }),
+      admVerManual: () => this._admVerDo(String(this.state.admVerEmail || '').trim().toLowerCase()),
+      admVerRefresh: () => this.setState({ admVerLoaded:false, admVerMsg:'' })
+    };
   }
   _facultyDefaults = [
     {id:'f1', initials:'MB', name:'Məcid Bağırov', roleAz:'Kimya müəllimi', roleRu:'Учитель химии', deptAz:'Kimya', deptRu:'Химия', grad:'linear-gradient(135deg,#22c55e,#10b981)'}
@@ -9642,6 +9738,7 @@ class Component extends DCLogic {
       {id:'dash', label:'Dashboard', icon:'#i-home', color:'#22d3ee'},
       {id:'students', label:'Tələbələr', icon:'#i-grad', color:'#3b82f6'},
       {id:'teachers', label:'Müəllimlər', icon:'#i-user', color:'#a855f7'},
+      {id:'verify', label:'E-poçt təsdiqi', icon:'#i-mail', color:'#22c55e'},
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
@@ -12191,7 +12288,7 @@ class Component extends DCLogic {
           admLbTopName:(rowsAll[0]?rowsAll[0].name:'—'), admLbCount:_fRows.length+' / '+rows.length,
           admLbQuery:(this.state.admLbQuery||''), setAdmLbQuery:(e)=>this.setState({admLbQuery:e.target.value}),
           admLbTitle:(scope==='global'?'Platforma üzrə Top 5':scope+' Qrup — Top 5') };
-      })(), showAdmNotifs: at==='notifs', showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
+      })(), showAdmNotifs: at==='notifs', showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', ...this._admVerVals(at), showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
       admDashStats, admActivity, admPayments, admNewUsers, admStudents, admTeachers, admPendingTeachers,
       admPeriods, admQuickActions, admHeroKpis, admMiniStats, admRevBars, admDonut, admGroupSplit, admGroupCount, admGroupSubtitle, admRevSubtitle, admRevLineD, admRevAreaD, admRevDots, admRevLineLabels, admRevGrowth, admAcqPeriods, admAcqTotals, admAcqSegs,
       admFunnel, admSubjAcc, admTopTeachers, admHealth, admToday, admHeroLine,

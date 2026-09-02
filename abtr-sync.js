@@ -446,6 +446,24 @@
     }
   };
 
+  /* ---------------- admin: e-poçt təsdiqi ----------------
+     Server marşrutları onsuz da var idi (/api/admin/pending və
+     /api/admin/verify-user) — panelin onlara çıxışı yox idi. */
+  window.AbtrAdmin = {
+    /* Təsdiq gözləyənlər. Xəta olarsa null — panel bunu 'server yoxdur' kimi göstərir. */
+    pending: function () {
+      return fetch('/api/admin/pending', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (r) { return (r && r.ok) ? r.pending : null; })
+        ['catch'](function () { return null; });
+    },
+    verify: function (email) {
+      return post('/admin/verify-user', { email: email })
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    }
+  };
+
   /* =======================================================================
      AI (6-cı bənd) — window.claude shim
      -----------------------------------------------------------------------

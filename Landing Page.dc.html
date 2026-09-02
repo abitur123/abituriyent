@@ -190,7 +190,7 @@
             <sc-if value="{{ isRegister }}" hint-placeholder-val="{{ false }}">
               <div style="margin-bottom:14px;">
                 <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.fullName }}</label>
-                <input type="text" value="{{ regName }}" onInput="{{ setRegName }}" placeholder="{{ tr.fullNamePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+                <input type="text" value="{{ regName }}" onInput="{{ setRegName }}" onChange="{{ setRegName }}" placeholder="{{ tr.fullNamePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
               </div>
               <div style="margin-bottom:14px;">
                 <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.genderLabel }}</label>
@@ -200,7 +200,7 @@
               </div>
               <div style="margin-bottom:14px;">
                 <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.phone }}</label>
-                <input type="tel" value="{{ regPhone }}" onInput="{{ setRegPhone }}" placeholder="+994 __ ___ __ __" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+                <input type="tel" value="{{ regPhone }}" onInput="{{ setRegPhone }}" onChange="{{ setRegPhone }}" placeholder="+994 __ ___ __ __" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
               </div>
               <sc-if value="{{ regTeacher }}" hint-placeholder-val="{{ false }}">
                 <div style="margin-bottom:14px;">
@@ -217,7 +217,7 @@
                 </div>
                 <div style="margin-bottom:14px;">
                   <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.schoolLabel }}</label>
-                  <input type="text" value="{{ regSchool }}" onInput="{{ setRegSchool }}" placeholder="{{ tr.schoolPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#a855f7;">
+                  <input type="text" value="{{ regSchool }}" onInput="{{ setRegSchool }}" onChange="{{ setRegSchool }}" placeholder="{{ tr.schoolPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#a855f7;">
                 </div>
               </sc-if>
               <sc-if value="{{ regStudent }}" hint-placeholder-val="{{ true }}">
@@ -227,17 +227,17 @@
                     <sc-for list="{{ regGroupOpts }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.name }}</button></sc-for>
                   </div>
                   <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.gradeLabel }}</label>
-                  <input type="text" value="{{ regGrade }}" onInput="{{ setRegGrade }}" placeholder="{{ tr.gradePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+                  <input type="text" value="{{ regGrade }}" onInput="{{ setRegGrade }}" onChange="{{ setRegGrade }}" placeholder="{{ tr.gradePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
                 </div>
               </sc-if>
             </sc-if>
             <div style="margin-bottom:14px;">
               <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.email }}</label>
-              <input type="email" value="{{ regEmailVal }}" onInput="{{ setRegEmail }}" placeholder="{{ tr.emailPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+              <input type="email" value="{{ regEmailVal }}" onInput="{{ setRegEmail }}" onChange="{{ setRegEmail }}" placeholder="{{ tr.emailPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
             </div>
             <div style="margin-bottom:14px;">
               <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.password }}</label>
-              <input type="password" value="{{ regPassVal }}" onInput="{{ setRegPass }}" placeholder="{{ tr.passwordPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+              <input type="password" value="{{ regPassVal }}" onInput="{{ setRegPass }}" onChange="{{ setRegPass }}" placeholder="{{ tr.passwordPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
             </div>
             <a href="{{ authHref }}" onClick="{{ saveReg }}" style="display:flex; align-items:center; justify-content:center; gap:9px; width:100%; box-sizing:border-box; text-decoration:none; padding:13px; border:0; border-radius:10px; font-family:inherit; font-size:16px; font-weight:700; color:var(--lp-ink); cursor:pointer; background:{{ authBtnBg }}; box-shadow:0 10px 30px rgba(59,130,246,.4);">{{ authBtn }}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></a>
             <p style="font-size:11.5px; color:var(--lp-muted); opacity:.7; text-align:center; line-height:1.5; margin:12px 0 0;">{{ authFoot }}</p>

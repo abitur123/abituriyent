@@ -329,7 +329,7 @@
               <sc-for list="{{ stQuickChips }}" as="q" hint-placeholder-count="3"><button onClick="{{ q.send }}" style="padding:6px 12px; border-radius:9999px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:600; transition:all .15s;" style-hover="border-color:#06b6d4; color:#06b6d4;">{{ q.txt }}</button></sc-for>
             </div>
             <div style="display:flex; gap:10px;">
-              <input value="{{ stChatMsg }}" onInput="{{ setStChatMsg }}" placeholder="{{ tr.stChatPlaceholder }}" style="flex:1; padding:13px 16px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:14px;">
+              <input value="{{ stChatMsg }}" onInput="{{ setStChatMsg }}" onChange="{{ setStChatMsg }}" placeholder="{{ tr.stChatPlaceholder }}" style="flex:1; padding:13px 16px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:14px;">
               <button onClick="{{ sendStChat }}" style="width:48px; flex-shrink:0; border-radius:14px; border:0; background:linear-gradient(120deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(6,182,212,.4);"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></button>
             </div>
           </div>
@@ -1297,7 +1297,7 @@
               </div>
             </sc-if>
             <sc-if value="{{ isCodedQ }}" hint-placeholder-val="{{ false }}">
-              <input value="{{ curTextAnswer }}" onInput="{{ answerText }}" placeholder="{{ codedPlaceholder }}" style="width:100%; box-sizing:border-box; padding:18px 20px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:18px; font-weight:600;">
+              <input value="{{ curTextAnswer }}" onInput="{{ answerText }}" onChange="{{ answerText }}" placeholder="{{ codedPlaceholder }}" style="width:100%; box-sizing:border-box; padding:18px 20px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:18px; font-weight:600;">
             </sc-if>
             <sc-if value="{{ isWrittenQ }}" hint-placeholder-val="{{ false }}">
               <textarea value="{{ curTextAnswer }}" onInput="{{ answerText }}" placeholder="{{ writtenPlaceholder }}" style="width:100%; box-sizing:border-box; min-height:120px; resize:vertical; padding:16px 18px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:16px; line-height:1.5;"></textarea>
@@ -1673,7 +1673,7 @@
               <button onClick="{{ goExamSetup }}" style="display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:600;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-play"></use></svg>{{ tr.takeExam }}</button>
             </div>
             <div style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:18px; padding:16px 20px; margin-bottom:18px; border-radius:14px; background:var(--surface); border:1px solid var(--border);">
-              <div><div style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:7px;">{{ tr.filterDateRange }}</div><div style="display:flex; align-items:center; gap:8px;"><input type="date" value="{{ resFrom }}" onInput="{{ setResFrom }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"><span style="color:var(--muted);">–</span><input type="date" value="{{ resTo }}" onInput="{{ setResTo }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"></div></div>
+              <div><div style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:7px;">{{ tr.filterDateRange }}</div><div style="display:flex; align-items:center; gap:8px;"><input type="date" value="{{ resFrom }}" onInput="{{ setResFrom }}" onChange="{{ setResFrom }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"><span style="color:var(--muted);">–</span><input type="date" value="{{ resTo }}" onInput="{{ setResTo }}" onChange="{{ setResTo }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"></div></div>
               <div><div style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:7px;">{{ tr.filterSort }}</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ rfSortOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div></div>
               <button onClick="{{ clearResFilters }}" style="padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:600;">{{ tr.filterClear }}</button>
             </div>
@@ -2490,7 +2490,7 @@
           </div>
           <div style="position:relative; width:230px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:13px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-            <input value="{{ learnSearch }}" onInput="{{ setLearnSearch }}" placeholder="Material axtar..." style="width:100%; box-sizing:border-box; padding:10px 13px 10px 36px; border-radius:9999px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
+            <input value="{{ learnSearch }}" onInput="{{ setLearnSearch }}" onChange="{{ setLearnSearch }}" placeholder="Material axtar..." style="width:100%; box-sizing:border-box; padding:10px 13px 10px 36px; border-radius:9999px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
           </div>
           <button onClick="{{ openCreateMatFromLearn }}" style="display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:9999px; border:0; background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; box-shadow:0 10px 24px -10px rgba(139,92,246,.6);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Material əlavə et</button>
         </div>
@@ -2553,12 +2553,12 @@
                 <sc-for list="{{ mdSubjects }}" as="s" hint-placeholder-count="9"><button onClick="{{ s.pick }}" style="padding:7px 12px; border-radius:9px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:600; {{ s.style }}">{{ s.name }}</button></sc-for>
               </div>
               <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTitleAz }}</label>
-              <input value="{{ mdTitleAz }}" onInput="{{ setMatTitleAz }}" placeholder="Başlıq (AZ)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
+              <input value="{{ mdTitleAz }}" onInput="{{ setMatTitleAz }}" onChange="{{ setMatTitleAz }}" placeholder="Başlıq (AZ)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
               <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTitleRu }}</label>
-              <input value="{{ mdTitleRu }}" onInput="{{ setMatTitleRu }}" placeholder="Заголовок (RU)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
+              <input value="{{ mdTitleRu }}" onInput="{{ setMatTitleRu }}" onChange="{{ setMatTitleRu }}" placeholder="Заголовок (RU)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
               <div style="display:grid; grid-template-columns:1fr 120px; gap:12px; margin-bottom:16px;">
-                <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTopic }}</label><input value="{{ mdTopic }}" onInput="{{ setMatTopic }}" placeholder="Mövzu" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
-                <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matMin }}</label><input value="{{ mdMin }}" onInput="{{ setMatMin }}" type="number" min="1" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTopic }}</label><input value="{{ mdTopic }}" onInput="{{ setMatTopic }}" onChange="{{ setMatTopic }}" placeholder="Mövzu" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matMin }}</label><input value="{{ mdMin }}" onInput="{{ setMatMin }}" onChange="{{ setMatMin }}" type="number" min="1" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
               </div>
               <sc-if value="{{ mdNeedsFile }}" hint-placeholder-val="{{ true }}">
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ mdFileLabel }}</label>
@@ -2735,13 +2735,13 @@
             <div style="border-radius:18px; padding:24px; background:var(--surface); border:1px solid var(--border);">
               <div style="display:flex; align-items:center; gap:10px; margin-bottom:18px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"></use></svg><h3 style="font-size:16.5px; font-weight:800; margin:0;">Şəxsi məlumatlar</h3></div>
               <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:13px; margin-bottom:13px;">
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Ad, Soyad</label><input value="{{ ts.name }}" onInput="{{ setTsName }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Ad, Soyad</label><input value="{{ ts.name }}" onInput="{{ setTsName }}" onChange="{{ setTsName }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
                 <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Fənn</label><select value="{{ ts.subject }}" onChange="{{ setTsSubject }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit; cursor:pointer;" style-focus="border-color:#22d3ee;"><sc-for list="{{ tsSubjOpts }}" as="o" hint-placeholder-count="9"><option value="{{ o }}">{{ o }}</option></sc-for></select></div>
               </div>
-              <div style="margin-bottom:13px;"><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Məktəb / mərkəz</label><input value="{{ ts.school }}" onInput="{{ setTsSchool }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
+              <div style="margin-bottom:13px;"><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Məktəb / mərkəz</label><input value="{{ ts.school }}" onInput="{{ setTsSchool }}" onChange="{{ setTsSchool }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
               <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:13px; margin-bottom:13px;">
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Telefon</label><input value="{{ ts.phone }}" onInput="{{ setTsPhone }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">E-poçt</label><input value="{{ ts.email }}" onInput="{{ setTsEmail }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Telefon</label><input value="{{ ts.phone }}" onInput="{{ setTsPhone }}" onChange="{{ setTsPhone }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">E-poçt</label><input value="{{ ts.email }}" onInput="{{ setTsEmail }}" onChange="{{ setTsEmail }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; font-family:inherit;" style-focus="border-color:#22d3ee;"></div>
               </div>
               <label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Haqqında — tələbələr görür</label>
               <textarea value="{{ ts.bio }}" onInput="{{ setTsBio }}" rows="3" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; resize:vertical; font-family:inherit;"></textarea>
@@ -2786,7 +2786,7 @@
               <div style="position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,#f59e0b,#f97316);"></div>
               <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-flag"></use></svg><h3 style="font-size:15px; font-weight:700; margin:0; color:var(--ink);">Hədəf bal</h3></div>
               <p style="font-size:12px; color:var(--muted); line-height:1.5; margin:0 0 12px;">Fərdi Paneldəki hədəf kartları bu dəyərə bağlıdır (tək fənn şkalası, maks. 100)</p>
-              <input value="{{ pf.targetScore }}" onInput="{{ setPfScore }}" inputmode="numeric" style="width:100%; box-sizing:border-box; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-weight:700; font-family:inherit; margin-bottom:10px;">
+              <input value="{{ pf.targetScore }}" onInput="{{ setPfScore }}" onChange="{{ setPfScore }}" inputmode="numeric" style="width:100%; box-sizing:border-box; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-weight:700; font-family:inherit; margin-bottom:10px;">
               <div style="display:flex; gap:7px; flex-wrap:wrap;">
                 <sc-for list="{{ pdTargetPresets }}" as="p" hint-placeholder-count="4">
                   <button onClick="{{ p.pick }}" style="{{ p.style }}">{{ p.label }}</button>
@@ -2816,9 +2816,9 @@
                   <div style="padding:14px; border-radius:13px; background:var(--surface-3); border:1px solid var(--border);">
                     <div style="font-size:13.5px; font-weight:800; color:var(--ink); margin-bottom:10px;">Şifrəni dəyiş</div>
                     <div style="display:flex; flex-direction:column; gap:9px;">
-                      <input type="password" placeholder="Hazırkı şifrə" value="{{ tPwCur }}" onInput="{{ setTPwCur }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
-                      <input type="password" placeholder="Yeni şifrə (min 6 simvol)" value="{{ tPwNew }}" onInput="{{ setTPwNew }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
-                      <input type="password" placeholder="Yeni şifrə (təkrar)" value="{{ tPwRep }}" onInput="{{ setTPwRep }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      <input type="password" placeholder="Hazırkı şifrə" value="{{ tPwCur }}" onInput="{{ setTPwCur }}" onChange="{{ setTPwCur }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      <input type="password" placeholder="Yeni şifrə (min 6 simvol)" value="{{ tPwNew }}" onInput="{{ setTPwNew }}" onChange="{{ setTPwNew }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      <input type="password" placeholder="Yeni şifrə (təkrar)" value="{{ tPwRep }}" onInput="{{ setTPwRep }}" onChange="{{ setTPwRep }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                       <sc-if value="{{ tPwErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; color:#f87171; font-weight:700;">{{ tPwErr }}</div></sc-if>
                       <sc-if value="{{ tPwOk }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; color:#4ade80; font-weight:700;">Şifrə uğurla dəyişdirildi ✓</div></sc-if>
                       <div style="display:flex; gap:8px;">
@@ -2886,17 +2886,17 @@
             <div style="border-radius:18px; padding:26px; background:var(--surface); border:1px solid var(--border);">
               <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"></use></svg><h3 style="font-size:17px; font-weight:800; margin:0;">Şəxsi məlumatlar</h3></div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Ad</label><input value="{{ pf.first }}" onInput="{{ setPfFirst }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Soyad</label><input value="{{ pf.last }}" onInput="{{ setPfLast }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Ad</label><input value="{{ pf.first }}" onInput="{{ setPfFirst }}" onChange="{{ setPfFirst }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Soyad</label><input value="{{ pf.last }}" onInput="{{ setPfLast }}" onChange="{{ setPfLast }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
               </div>
-              <div style="margin-bottom:14px;"><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.email }}</label><input value="{{ pf.email }}" onInput="{{ setPfEmail }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
+              <div style="margin-bottom:14px;"><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.email }}</label><input value="{{ pf.email }}" onInput="{{ setPfEmail }}" onChange="{{ setPfEmail }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.phone }}</label><input value="{{ pf.phone }}" onInput="{{ setPfPhone }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Doğum tarixi</label><input value="{{ pf.birth }}" onInput="{{ setPfBirth }}" type="date" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.phone }}</label><input value="{{ pf.phone }}" onInput="{{ setPfPhone }}" onChange="{{ setPfPhone }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Doğum tarixi</label><input value="{{ pf.birth }}" onInput="{{ setPfBirth }}" onChange="{{ setPfBirth }}" type="date" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.examGroupLabel }}</label><input value="{{ pf.group }}" onInput="{{ setPfGroup }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Məktəb</label><input value="{{ pf.school }}" onInput="{{ setPfSchool }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.examGroupLabel }}</label><input value="{{ pf.group }}" onInput="{{ setPfGroup }}" onChange="{{ setPfGroup }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Məktəb</label><input value="{{ pf.school }}" onInput="{{ setPfSchool }}" onChange="{{ setPfSchool }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
               </div>
 
             </div>
@@ -2915,7 +2915,7 @@
                         <span style="font-size:11.5px; font-weight:600; color:{{ s.statusColor }}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ s.statusText }}</span>
                       </div>
                     </div>
-                    <input value="{{ s.code }}" onInput="{{ s.onInput }}" placeholder="XXX-0000" maxlength="12" style="{{ s.inputStyle }}">
+                    <input value="{{ s.code }}" onInput="{{ s.onInput }}" onChange="{{ s.onInput }}" placeholder="XXX-0000" maxlength="12" style="{{ s.inputStyle }}">
                   </div>
                 </sc-for>
               </div>
@@ -2931,7 +2931,7 @@
               <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:16px;">
                 <div>
                   <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Hədəf bal (maks. 100 — tək fənn şkalası)</label>
-                  <input value="{{ pf.targetScore }}" onInput="{{ setPfScore }}" inputmode="numeric" style="width:100%; box-sizing:border-box; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:15px; font-weight:800; outline:none;" style-focus="border-color:#a855f7;">
+                  <input value="{{ pf.targetScore }}" onInput="{{ setPfScore }}" onChange="{{ setPfScore }}" inputmode="numeric" style="width:100%; box-sizing:border-box; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:15px; font-weight:800; outline:none;" style-focus="border-color:#a855f7;">
                 </div>
                 <div style="display:flex; gap:7px; flex-wrap:wrap;">
                   <sc-for list="{{ pdTargetPresets }}" as="p" hint-placeholder-count="4">
@@ -2979,9 +2979,9 @@
                   <div style="padding:14px; border-radius:13px; background:var(--surface-3); border:1px solid var(--border);">
                     <div style="font-size:13.5px; font-weight:800; color:var(--ink); margin-bottom:10px;">Şifrəni dəyiş</div>
                     <div style="display:flex; flex-direction:column; gap:9px;">
-                      <input type="password" placeholder="Hazırkı şifrə" value="{{ tPwCur }}" onInput="{{ setTPwCur }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
-                      <input type="password" placeholder="Yeni şifrə (min 6 simvol)" value="{{ tPwNew }}" onInput="{{ setTPwNew }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
-                      <input type="password" placeholder="Yeni şifrə (təkrar)" value="{{ tPwRep }}" onInput="{{ setTPwRep }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      <input type="password" placeholder="Hazırkı şifrə" value="{{ tPwCur }}" onInput="{{ setTPwCur }}" onChange="{{ setTPwCur }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      <input type="password" placeholder="Yeni şifrə (min 6 simvol)" value="{{ tPwNew }}" onInput="{{ setTPwNew }}" onChange="{{ setTPwNew }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      <input type="password" placeholder="Yeni şifrə (təkrar)" value="{{ tPwRep }}" onInput="{{ setTPwRep }}" onChange="{{ setTPwRep }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                       <sc-if value="{{ tPwErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; color:#f87171; font-weight:700;">{{ tPwErr }}</div></sc-if>
                       <sc-if value="{{ tPwOk }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; color:#4ade80; font-weight:700;">Şifrə uğurla dəyişdirildi ✓</div></sc-if>
                       <div style="display:flex; gap:8px;">
@@ -3136,7 +3136,7 @@
             </div>
               <p style="font-size:12.5px; color:var(--muted); margin:0 0 14px;">Endirim kodun varsa burada tətbiq et</p>
               <div style="display:flex; gap:9px; flex-wrap:wrap;">
-                <input value="{{ subPromo.value }}" onInput="{{ subPromo.set }}" placeholder="ABITUR25" style="flex:1 1 150px; min-width:0; padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-weight:800; letter-spacing:.05em; font-family:inherit;">
+                <input value="{{ subPromo.value }}" onInput="{{ subPromo.set }}" onChange="{{ subPromo.set }}" placeholder="ABITUR25" style="flex:1 1 150px; min-width:0; padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-weight:800; letter-spacing:.05em; font-family:inherit;">
                 <button onClick="{{ subPromo.apply }}" style="padding:12px 20px; border-radius:12px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">Tətbiq et</button>
               </div>
               <sc-if value="{{ subPromo.okShown }}" hint-placeholder-val="{{ false }}"><div style="margin-top:11px; font-size:12.5px; font-weight:800; color:#16a34a;">{{ subPromo.okLabel }}</div></sc-if>
@@ -4194,7 +4194,7 @@
                 </div>
                 <span style="flex-shrink:0; font-size:11.5px; font-weight:800; padding:6px 13px; border-radius:9999px; color:#0369a1; background:rgba(2,132,199,.12); border:1px solid rgba(2,132,199,.24);">{{ tStudentsCountLabel }}</span>
               </div>
-              <div style="display:flex; align-items:center; gap:10px; padding:12px 15px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"></use></svg><input value="{{ tQuery }}" onInput="{{ setTQuery }}" placeholder="Tələbə axtar…" style="flex:1; min-width:0; background:transparent; border:0; outline:none; color:var(--ink); font-family:inherit; font-size:14px;"></div>
+              <div style="display:flex; align-items:center; gap:10px; padding:12px 15px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:14px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"></use></svg><input value="{{ tQuery }}" onInput="{{ setTQuery }}" onChange="{{ setTQuery }}" placeholder="Tələbə axtar…" style="flex:1; min-width:0; background:transparent; border:0; outline:none; color:var(--ink); font-family:inherit; font-size:14px;"></div>
               <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:9px;">
                 <span style="font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); flex-shrink:0;">Qrup</span>
                 <sc-for list="{{ tGroupOpts }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.name }}</button></sc-for>
@@ -4472,7 +4472,7 @@
               <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; align-items:start;">
                 <div style="grid-column:1/-1;">
                   <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Başlıq</label>
-                  <input value="{{ hwTitle }}" onInput="{{ setHwTitle }}" placeholder="məs. Loqarifmalar mövzusunu oxu" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                  <input value="{{ hwTitle }}" onInput="{{ setHwTitle }}" onChange="{{ setHwTitle }}" placeholder="məs. Loqarifmalar mövzusunu oxu" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                   <div>
@@ -4505,7 +4505,7 @@
                   <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Tələbə seçin — yalnız onun panelində görünəcək</label>
                   <div style="position:relative; margin-bottom:9px;">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                    <input value="{{ hwStudentQuery }}" onInput="{{ setHwStudentQuery }}" placeholder="Ad və ya soyad üzrə axtar…" style="width:100%; box-sizing:border-box; padding:11px 14px 11px 38px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13.5px; outline:none;">
+                    <input value="{{ hwStudentQuery }}" onInput="{{ setHwStudentQuery }}" onChange="{{ setHwStudentQuery }}" placeholder="Ad və ya soyad üzrə axtar…" style="width:100%; box-sizing:border-box; padding:11px 14px 11px 38px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13.5px; outline:none;">
                   </div>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; max-height:224px; overflow-y:auto; padding-right:2px;"><sc-for list="{{ hwStudentOpts }}" as="s" hint-placeholder-count="6"><div onClick="{{ s.pick }}" style="{{ s.style }}"><span style="{{ s.avatarStyle }}">{{ s.initials }}</span><span style="min-width:0;"><span style="{{ s.nameStyle }}">{{ s.name }}</span><span style="display:block; font-size:11px; color:var(--muted);">{{ s.group }}</span></span></div></sc-for></div>
                   <sc-if value="{{ hwStudentNoResults }}" hint-placeholder-val="{{ false }}"><div style="padding:18px 12px; text-align:center; font-size:12.5px; color:var(--muted);">Tələbə tapılmadı</div></sc-if>
@@ -4517,7 +4517,7 @@
                 </div>
                 <div style="display:flex; flex-direction:column;">
                   <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Son tarix</label>
-                  <input value="{{ hwDue }}" onInput="{{ setHwDue }}" type="date" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                  <input value="{{ hwDue }}" onInput="{{ setHwDue }}" onChange="{{ setHwDue }}" type="date" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                   <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
                     <sc-for list="{{ hwDueQuick }}" as="q" hint-placeholder-count="3">
                       <button onClick="{{ q.pick }}" style="font-family:inherit; font-size:11px; font-weight:800; padding:6px 11px; border-radius:9999px; cursor:pointer; color:var(--muted); background:var(--surface-2); border:1px solid var(--border); white-space:nowrap;" style-hover="color:var(--ink); border-color:rgba(124,58,237,.4);">{{ q.label }}</button>
@@ -4570,7 +4570,7 @@
                 </div>
                 <div style="position:relative; margin-bottom:10px;">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                  <input value="{{ tHwQuery }}" onInput="{{ setTHwQuery }}" placeholder="Başlıq və ya fənn üzrə axtar…" style="width:100%; box-sizing:border-box; padding:10px 13px 10px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
+                  <input value="{{ tHwQuery }}" onInput="{{ setTHwQuery }}" onChange="{{ setTHwQuery }}" placeholder="Başlıq və ya fənn üzrə axtar…" style="width:100%; box-sizing:border-box; padding:10px 13px 10px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
                 </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:9px;">
                   <sc-for list="{{ tHwStatusChips }}" as="c" hint-placeholder-count="4">
@@ -4819,7 +4819,7 @@
                     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:16px;">
                       <div>
                         <label style="display:block; font-size:11px; font-weight:800; color:var(--muted); margin-bottom:7px;">PAKET ADI</label>
-                        <input value="{{ pkgEditName }}" onInput="{{ setPkgEditName }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                        <input value="{{ pkgEditName }}" onInput="{{ setPkgEditName }}" onChange="{{ setPkgEditName }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                       </div>
                       <div>
                         <label style="display:block; font-size:11px; font-weight:800; color:var(--muted); margin-bottom:7px;">ÇƏTİNLİK BÖLGÜSÜ</label>
@@ -4860,7 +4860,7 @@
                       <span style="font-size:11px; font-weight:800; color:var(--muted);">{{ pkgEditBankLabel }}</span>
                     </div>
                     <div style="display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:10px; margin-bottom:9px;">
-                      <input value="{{ pkgEditQuery }}" onInput="{{ setPkgEditQuery }}" placeholder="Sual ID, mətn və ya mövzu üzrə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
+                      <input value="{{ pkgEditQuery }}" onInput="{{ setPkgEditQuery }}" onChange="{{ setPkgEditQuery }}" placeholder="Sual ID, mətn və ya mövzu üzrə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
                       <select value="{{ pkgEditSubjVal }}" onChange="{{ setPkgEditSubj }}" style="width:100%; box-sizing:border-box; padding:11px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; outline:none;">
                         <sc-for list="{{ pkgEditSubjOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.id }}">{{ o.label }}</option></sc-for>
                       </select>
@@ -4915,19 +4915,19 @@
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-bottom:14px;">
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">PAKET ADI</label>
-                    <input value="{{ pkgD_name }}" onInput="{{ pkgD_setName }}" placeholder="Boş buraxsanız avtomatik nömrələnir" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                    <input value="{{ pkgD_name }}" onInput="{{ pkgD_setName }}" onChange="{{ pkgD_setName }}" placeholder="Boş buraxsanız avtomatik nömrələnir" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                   </div>
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">SUAL SAYI</label>
-                    <input value="{{ pkgD_count }}" onInput="{{ pkgD_setCount }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
+                    <input value="{{ pkgD_count }}" onInput="{{ pkgD_setCount }}" onChange="{{ pkgD_setCount }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
                   </div>
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">MÜDDƏT (SAAT)</label>
-                    <input value="{{ pkgD_hours }}" onInput="{{ pkgD_setHours }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
+                    <input value="{{ pkgD_hours }}" onInput="{{ pkgD_setHours }}" onChange="{{ pkgD_setHours }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
                   </div>
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">QİYMƏT (₼)</label>
-                    <input value="{{ pkgD_price }}" onInput="{{ pkgD_setPrice }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
+                    <input value="{{ pkgD_price }}" onInput="{{ pkgD_setPrice }}" onChange="{{ pkgD_setPrice }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
                   </div>
                 </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-bottom:14px;">
@@ -4954,7 +4954,7 @@
                   <sc-for list="{{ pkgD_diffRows }}" as="r" hint-placeholder-count="3">
                     <div style="display:flex; align-items:center; gap:12px;">
                       <span style="width:52px; flex-shrink:0; font-size:12px; font-weight:800; color:{{ r.color }};">{{ r.label }}</span>
-                      <input value="{{ r.value }}" onInput="{{ r.onInput }}" type="range" min="0" max="100" style="flex:1; min-width:0; accent-color:{{ r.color }};">
+                      <input value="{{ r.value }}" onInput="{{ r.onInput }}" onChange="{{ r.onInput }}" type="range" min="0" max="100" style="flex:1; min-width:0; accent-color:{{ r.color }};">
                       <span style="width:44px; flex-shrink:0; text-align:right; font-size:12px; font-weight:800; color:var(--ink);">{{ r.pct }}</span>
                     </div>
                   </sc-for>
@@ -4988,7 +4988,7 @@
                       </div>
                       <div style="display:flex; align-items:center; gap:9px;">
                         <span style="font-size:10.5px; font-weight:800; color:var(--muted);">SUAL SAYI</span>
-                        <input value="{{ c.value }}" onInput="{{ c.onInput }}" type="number" style="flex:1; min-width:0; box-sizing:border-box; padding:9px 11px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; font-weight:700; outline:none;">
+                        <input value="{{ c.value }}" onInput="{{ c.onInput }}" onChange="{{ c.onInput }}" type="number" style="flex:1; min-width:0; box-sizing:border-box; padding:9px 11px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; font-weight:700; outline:none;">
                       </div>
                     </div>
                   </sc-for>
@@ -4996,15 +4996,15 @@
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:14px;">
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">PAKET ADI</label>
-                    <input value="{{ shellName }}" onInput="{{ setShellName }}" placeholder="məs. Kimya — Üzvi birləşmələr sınağı" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                    <input value="{{ shellName }}" onInput="{{ setShellName }}" onChange="{{ setShellName }}" placeholder="məs. Kimya — Üzvi birləşmələr sınağı" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                   </div>
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">MÜDDƏT (SAAT)</label>
-                    <input value="{{ shellHours }}" onInput="{{ setShellHours }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
+                    <input value="{{ shellHours }}" onInput="{{ setShellHours }}" onChange="{{ setShellHours }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
                   </div>
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">QİYMƏT (₼)</label>
-                    <input value="{{ shellPrice }}" onInput="{{ setShellPrice }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
+                    <input value="{{ shellPrice }}" onInput="{{ setShellPrice }}" onChange="{{ setShellPrice }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
                   </div>
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
                     <div><div style="font-size:12.5px; font-weight:800; color:var(--ink);">Pulsuz paket</div><div style="font-size:11px; color:var(--muted);">Ödənişsiz açıq olur</div></div>
@@ -5082,7 +5082,7 @@
                   </div>
                   <div style="position:relative; margin-bottom:9px;">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                    <input value="{{ rpQuery }}" onInput="{{ setRpQuery }}" placeholder="Tələbə adı ilə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px 11px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                    <input value="{{ rpQuery }}" onInput="{{ setRpQuery }}" onChange="{{ setRpQuery }}" placeholder="Tələbə adı ilə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px 11px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                   </div>
                   <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; max-height:196px; overflow-y:auto; padding-right:4px;">
                     <sc-for list="{{ rpStudentOpts }}" as="s" hint-placeholder-count="4">
@@ -5102,7 +5102,7 @@
               </sc-if>
               <div>
                 <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Əlaqə (nömrə / e-mail)</label>
-                <input value="{{ rpContact }}" onInput="{{ setRpContact }}" placeholder="{{ rpContactPh }}" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                <input value="{{ rpContact }}" onInput="{{ setRpContact }}" onChange="{{ setRpContact }}" placeholder="{{ rpContactPh }}" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
               </div>
               <div style="font-size:12px; color:var(--muted); display:flex; align-items:center; gap:7px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg>{{ rpSummary }}</div>
               <sc-if value="{{ rpSent }}" hint-placeholder-val="{{ false }}">
@@ -5315,7 +5315,7 @@
               </div>
               <div style="position:relative; margin-bottom:10px;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none;"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                <input value="{{ tLbQuery }}" onInput="{{ setTLbQuery }}" placeholder="Tələbə adı ilə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px 11px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                <input value="{{ tLbQuery }}" onInput="{{ setTLbQuery }}" onChange="{{ setTLbQuery }}" placeholder="Tələbə adı ilə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px 11px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
               </div>
               <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px;">
                 <sc-for list="{{ tLbSortOpts }}" as="o" hint-placeholder-count="3">
@@ -5453,13 +5453,13 @@
                 </sc-for>
               </div>
               <label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Maksimum tələbə sayı</label>
-              <input value="{{ ts.maxStudents }}" onInput="{{ setTsMax }}" inputmode="numeric" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; font-weight:700; outline:none;" style-focus="border-color:#a855f7;">
+              <input value="{{ ts.maxStudents }}" onInput="{{ setTsMax }}" onChange="{{ setTsMax }}" inputmode="numeric" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; font-weight:700; outline:none;" style-focus="border-color:#a855f7;">
             </div>
 
             <div style="border-radius:18px; padding:24px; background:var(--surface); border:1px solid var(--border);">
               <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg><h3 style="font-size:16.5px; font-weight:800; margin:0;">Sınaq standartları</h3></div>
               <label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Standart müddət (saat)</label>
-              <input value="{{ ts.examDur }}" onInput="{{ setTsDur }}" inputmode="decimal" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; font-weight:700; outline:none; margin-bottom:14px;" style-focus="border-color:#16a34a;">
+              <input value="{{ ts.examDur }}" onInput="{{ setTsDur }}" onChange="{{ setTsDur }}" inputmode="decimal" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; font-weight:700; outline:none; margin-bottom:14px;" style-focus="border-color:#16a34a;">
               <label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Düzgün cavabları göstər</label>
               <div style="display:flex; gap:7px;"><sc-for list="{{ tsShowAnswers }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div>
             </div>
@@ -5819,7 +5819,7 @@
                   <sc-for list="{{ paySavedChips }}" as="sf" hint-placeholder-count="1"><button onClick="{{ sf.pick }}" style="display:inline-flex; align-items:center; gap:7px; padding:8px 13px; border-radius:9999px; border:1px dashed rgba(139,92,246,.5); background:rgba(139,92,246,.07); color:#7c3aed; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;">★ {{ sf.label }}<span onClick="{{ sf.del }}" style="font-weight:800; opacity:.6;">✕</span></button></sc-for>
                   <sc-if value="{{ paySFOpen }}" hint-placeholder-val="{{ false }}">
                     <span style="display:inline-flex; gap:6px; align-items:center;">
-                      <input value="{{ paySFName }}" onInput="{{ setPaySFName }}" placeholder="Filtr adı…" style="width:140px; padding:8px 12px; border-radius:9999px; background:var(--surface-2); border:1px solid rgba(139,92,246,.4); color:var(--ink); font-family:inherit; font-size:12px; outline:none;">
+                      <input value="{{ paySFName }}" onInput="{{ setPaySFName }}" onChange="{{ setPaySFName }}" placeholder="Filtr adı…" style="width:140px; padding:8px 12px; border-radius:9999px; background:var(--surface-2); border:1px solid rgba(139,92,246,.4); color:var(--ink); font-family:inherit; font-size:12px; outline:none;">
                       <button onClick="{{ doSavePayFilter }}" style="padding:8px 13px; border-radius:9999px; border:0; background:linear-gradient(90deg,#8b5cf6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;">Saxla</button>
                       <button onClick="{{ closePaySF }}" style="padding:8px 10px; border-radius:9999px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px;">✕</button>
                     </span>
@@ -5829,7 +5829,7 @@
                 </div>
                 <div style="position:relative; min-width:220px;">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none;"><use href="#i-search"></use></svg>
-                  <input value="{{ paySearch }}" onInput="{{ setPaySearch }}" placeholder="Ad, valideyn, telefon, məbləğ, qrup, qeyd…" style="width:100%; box-sizing:border-box; padding:10px 14px 10px 38px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                  <input value="{{ paySearch }}" onInput="{{ setPaySearch }}" onChange="{{ setPaySearch }}" placeholder="Ad, valideyn, telefon, məbləğ, qrup, qeyd…" style="width:100%; box-sizing:border-box; padding:10px 14px 10px 38px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                 </div>
               </div>
               <div style="overflow-x:auto;">
@@ -6013,15 +6013,15 @@
                       </select></div>
                   </sc-if>
                   <div><label style="display:block; font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:6px;">{{ payAct.amountLabel }}</label>
-                    <input type="number" value="{{ payAct.amount }}" onInput="{{ payAct.setAmount }}" placeholder="0" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
+                    <input type="number" value="{{ payAct.amount }}" onInput="{{ payAct.setAmount }}" onChange="{{ payAct.setAmount }}" placeholder="0" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
                   <sc-if value="{{ payAct.isPromise }}" hint-placeholder-val="{{ false }}">
                     <div><label style="display:block; font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:6px;">Vəd edilən tarix</label>
-                      <input type="date" value="{{ payAct.date }}" onInput="{{ payAct.setDate }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
+                      <input type="date" value="{{ payAct.date }}" onInput="{{ payAct.setDate }}" onChange="{{ payAct.setDate }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
                     <div><label style="display:block; font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:6px;">Kimlə danışılıb</label>
-                      <input value="{{ payAct.who }}" onInput="{{ payAct.setWho }}" placeholder="məs. Rəna xanım (ana)" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
+                      <input value="{{ payAct.who }}" onInput="{{ payAct.setWho }}" onChange="{{ payAct.setWho }}" placeholder="məs. Rəna xanım (ana)" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
                   </sc-if>
                   <div><label style="display:block; font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:6px;">{{ payAct.noteLabel }}</label>
-                    <input value="{{ payAct.note }}" onInput="{{ payAct.setNote }}" placeholder="məs. Ailə endirimi / Yanlış məbləğ köçürülmüşdü" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
+                    <input value="{{ payAct.note }}" onInput="{{ payAct.setNote }}" onChange="{{ payAct.setNote }}" placeholder="məs. Ailə endirimi / Yanlış məbləğ köçürülmüşdü" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
                 </div>
                 <div style="padding:16px 22px; border-top:1px solid var(--border-soft); display:flex; gap:10px; justify-content:flex-end;">
                   <button onClick="{{ payAct.close }}" style="padding:10px 16px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:700;">Ləğv et</button>
@@ -6105,7 +6105,7 @@
                 <div style="padding:18px 22px; overflow-y:auto; display:flex; flex-direction:column; gap:15px;">
                   <div>
                     <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Məbləğ (₼)</label>
-                    <input value="{{ payRec.amount }}" onInput="{{ payRec.setAmount }}" type="number" min="0" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:16px; font-weight:700; outline:none;">
+                    <input value="{{ payRec.amount }}" onInput="{{ payRec.setAmount }}" onChange="{{ payRec.setAmount }}" type="number" min="0" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:16px; font-weight:700; outline:none;">
                     <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">Məbləğ avtomatik olaraq ən köhnə borcdan başlayaraq bölünür.</div>
                   </div>
                   <div>
@@ -6121,7 +6121,7 @@
                       <sc-for list="{{ payRec.allocRows }}" as="ar" hint-placeholder-count="2">
                         <div style="display:flex; align-items:center; gap:10px;">
                           <span style="flex:1; font-size:12.5px; color:var(--ink); font-weight:600;">{{ ar.label }}</span>
-                          <sc-if value="{{ payRec.manual }}" hint-placeholder-val="{{ false }}"><input value="{{ ar.value }}" onInput="{{ ar.onInput }}" type="number" min="0" placeholder="0" style="width:90px; box-sizing:border-box; padding:9px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></sc-if>
+                          <sc-if value="{{ payRec.manual }}" hint-placeholder-val="{{ false }}"><input value="{{ ar.value }}" onInput="{{ ar.onInput }}" onChange="{{ ar.onInput }}" type="number" min="0" placeholder="0" style="width:90px; box-sizing:border-box; padding:9px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></sc-if>
                           <sc-if value="{{ payRec.autoMode }}" hint-placeholder-val="{{ true }}"><span style="font-size:12.5px; font-weight:800; color:#16a34a; width:70px; text-align:right;">{{ ar.autoLabel }}</span></sc-if>
                         </div>
                       </sc-for>
@@ -6130,7 +6130,7 @@
                   </div>
                   <div>
                     <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Qeyd (könüllü)</label>
-                    <input value="{{ payRec.note }}" onInput="{{ payRec.setNote }}" placeholder="məs. valideyn kartla ödədi" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                    <input value="{{ payRec.note }}" onInput="{{ payRec.setNote }}" onChange="{{ payRec.setNote }}" placeholder="məs. valideyn kartla ödədi" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                   </div>
                 </div>
                 <div style="padding:15px 22px; border-top:1px solid var(--border-soft); display:flex; gap:10px;">
@@ -6153,11 +6153,11 @@
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                     <div>
                       <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Ad</label>
-                      <input value="{{ payEdit.first }}" onInput="{{ payEdit.setFirst }}" placeholder="məs. Murad" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                      <input value="{{ payEdit.first }}" onInput="{{ payEdit.setFirst }}" onChange="{{ payEdit.setFirst }}" placeholder="məs. Murad" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                     </div>
                     <div>
                       <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Soyad</label>
-                      <input value="{{ payEdit.last }}" onInput="{{ payEdit.setLast }}" placeholder="məs. Cəfərov" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                      <input value="{{ payEdit.last }}" onInput="{{ payEdit.setLast }}" onChange="{{ payEdit.setLast }}" placeholder="məs. Cəfərov" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                     </div>
                   </div>
                   <div>
@@ -6168,21 +6168,21 @@
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                     <div>
                       <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Aylıq haqq (₼)</label>
-                      <input value="{{ payEdit.fee }}" onInput="{{ payEdit.setFee }}" type="number" min="0" placeholder="məs. 120" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                      <input value="{{ payEdit.fee }}" onInput="{{ payEdit.setFee }}" onChange="{{ payEdit.setFee }}" type="number" min="0" placeholder="məs. 120" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                     </div>
                     <div>
                       <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Ödəniş günü (1–31)</label>
-                      <input value="{{ payEdit.day }}" onInput="{{ payEdit.setDay }}" type="number" min="1" max="31" placeholder="məs. 5" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                      <input value="{{ payEdit.day }}" onInput="{{ payEdit.setDay }}" onChange="{{ payEdit.setDay }}" type="number" min="1" max="31" placeholder="məs. 5" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                     </div>
                   </div>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                     <div>
                       <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Valideyn adı</label>
-                      <input value="{{ payEdit.parent }}" onInput="{{ payEdit.setParent }}" placeholder="məs. Rəna xanım" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                      <input value="{{ payEdit.parent }}" onInput="{{ payEdit.setParent }}" onChange="{{ payEdit.setParent }}" placeholder="məs. Rəna xanım" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                     </div>
                     <div>
                       <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Valideyn nömrəsi</label>
-                      <input value="{{ payEdit.parentPhone }}" onInput="{{ payEdit.setParentPhone }}" type="tel" placeholder="+994 __ ___ __ __" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+                      <input value="{{ payEdit.parentPhone }}" onInput="{{ payEdit.setParentPhone }}" onChange="{{ payEdit.setParentPhone }}" type="tel" placeholder="+994 __ ___ __ __" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
                     </div>
                   </div>
                   <div>
@@ -6202,8 +6202,8 @@
                       <sc-for list="{{ payEdit.months }}" as="mo" hint-placeholder-count="5">
                         <div style="display:flex; align-items:center; gap:10px;">
                           <span style="width:78px; flex-shrink:0; font-size:13px; font-weight:600; color:var(--ink);">{{ mo.label }}</span>
-                          <input value="{{ mo.value }}" onInput="{{ mo.onChange }}" type="date" style="flex:1.4; min-width:0; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
-                          <input value="{{ mo.amount }}" onInput="{{ mo.onAmount }}" type="number" min="0" placeholder="məbləğ ₼" style="flex:1; min-width:0; width:90px; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                          <input value="{{ mo.value }}" onInput="{{ mo.onChange }}" onChange="{{ mo.onChange }}" type="date" style="flex:1.4; min-width:0; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                          <input value="{{ mo.amount }}" onInput="{{ mo.onAmount }}" onChange="{{ mo.onAmount }}" type="number" min="0" placeholder="məbləğ ₼" style="flex:1; min-width:0; width:90px; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
                           <button onClick="{{ mo.toggleFreeze }}" title="Bu ay üçün ödənişi dondur (borc hesablanmır)" style="{{ mo.freezeStyle }}">❄</button>
                           <sc-if value="{{ mo.isPaid }}" hint-placeholder-val="{{ false }}"><button onClick="{{ mo.clear }}" title="Təmizlə" style="width:34px; height:34px; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"></use></svg></button></sc-if>
                         </div>
@@ -6343,7 +6343,7 @@
                       </div>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center; margin-top:11px; flex-wrap:wrap;">
-                      <input value="{{ aqHelpAsk }}" onInput="{{ setAqHelpAsk }}" onKeyDown="{{ aqHelpKey }}" placeholder="məs. Loqarifm tənliyi üzrə orta çətinlikli sual" style="flex:1; min-width:200px; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
+                      <input value="{{ aqHelpAsk }}" onInput="{{ setAqHelpAsk }}" onChange="{{ setAqHelpAsk }}" onKeyDown="{{ aqHelpKey }}" placeholder="məs. Loqarifm tənliyi üzrə orta çətinlikli sual" style="flex:1; min-width:200px; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
                       <button onClick="{{ runAqHelp }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:7px; padding:11px 16px; border-radius:11px; border:0; background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; box-shadow:0 12px 26px -16px rgba(168,85,247,.9);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-zap"></use></svg>{{ aqHelpBtnLabel }}</button>
                     </div>
 
@@ -6372,7 +6372,7 @@
                   <sc-for list="{{ qdSubjects }}" as="s" hint-placeholder-count="9"><button onClick="{{ s.pick }}" style="{{ s.style }}">{{ s.name }}</button></sc-for>
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="opacity:.7;">— könüllü</span></label>
-                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual növü</label>
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
@@ -6418,7 +6418,7 @@
                   <sc-for list="{{ qdOpts }}" as="o" hint-placeholder-count="4">
                     <div style="display:flex; align-items:center; gap:8px;">
                       <button onClick="{{ o.pickCorrect }}" style="width:30px; height:30px; flex-shrink:0; border-radius:9999px; border:0; cursor:pointer; font-weight:700; font-family:inherit; background:var(--surface-2); color:var(--muted);">{{ o.label }}</button>
-                      <input value="{{ o.val }}" onInput="{{ o.set }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                      <input value="{{ o.val }}" onInput="{{ o.set }}" onChange="{{ o.set }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
                       <sc-if value="{{ o.correct }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg></sc-if>
                     </div>
                   </sc-for>
@@ -6591,7 +6591,7 @@
                   </sc-if>
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="opacity:.7;">— könüllü</span></label>
-                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual növü</label>
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
@@ -6637,7 +6637,7 @@
                   <sc-for list="{{ qdOpts }}" as="o" hint-placeholder-count="4">
                     <div style="display:flex; align-items:center; gap:8px;">
                       <button onClick="{{ o.pickCorrect }}" style="width:30px; height:30px; flex-shrink:0; border-radius:9999px; border:0; cursor:pointer; font-weight:700; font-family:inherit; background:var(--surface-2); color:var(--muted);">{{ o.label }}</button>
-                      <input value="{{ o.val }}" onInput="{{ o.set }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                      <input value="{{ o.val }}" onInput="{{ o.set }}" onChange="{{ o.set }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
                       <sc-if value="{{ o.correct }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg></sc-if>
                     </div>
                   </sc-for>
@@ -6699,11 +6699,11 @@
                   </sc-if>
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu</label>
-                <input value="{{ aqAiTopic }}" onInput="{{ setAqAiTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <input value="{{ aqAiTopic }}" onInput="{{ setAqAiTopic }}" onChange="{{ setAqAiTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
                   <div>
                     <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual sayı</label>
-                    <input value="{{ aqAiCount }}" onInput="{{ setAqAiCount }}" inputmode="numeric" placeholder="10" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; font-weight:700;">
+                    <input value="{{ aqAiCount }}" onInput="{{ setAqAiCount }}" onChange="{{ setAqAiCount }}" inputmode="numeric" placeholder="10" style="width:100%; box-sizing:border-box; padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; font-weight:700;">
                   </div>
                   <div>
                     <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Çətinlik</label>
@@ -6775,7 +6775,7 @@
 
         <sc-if value="{{ showAdminUsers }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); box-shadow:0 18px 40px -32px rgba(15,23,42,.55); transition:transform .2s, box-shadow .2s;">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:12px;"><h3 style="font-size:18px; font-weight:700; margin:0;">{{ tr.manageUsers }}</h3><div style="display:flex; align-items:center; gap:8px; padding:9px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"></use></svg><input value="{{ userSearch }}" onInput="{{ setUserSearch }}" placeholder="Ad, e-poçt, telefon..." style="background:transparent; border:0; color:var(--ink); outline:none; font-size:14px; width:200px;"></div></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:12px;"><h3 style="font-size:18px; font-weight:700; margin:0;">{{ tr.manageUsers }}</h3><div style="display:flex; align-items:center; gap:8px; padding:9px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"></use></svg><input value="{{ userSearch }}" onInput="{{ setUserSearch }}" onChange="{{ setUserSearch }}" placeholder="Ad, e-poçt, telefon..." style="background:transparent; border:0; color:var(--ink); outline:none; font-size:14px; width:200px;"></div></div>
             <div style="display:flex; flex-direction:column; gap:10px;">
               <sc-for list="{{ adminUsers }}" as="u" hint-placeholder-count="6">
                 <div style="display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); flex-wrap:wrap;">
@@ -6835,12 +6835,12 @@
                   <sc-for list="{{ mdSubjects }}" as="s" hint-placeholder-count="9"><button onClick="{{ s.pick }}" style="padding:7px 12px; border-radius:9px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:600; {{ s.style }}">{{ s.name }}</button></sc-for>
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTitleAz }}</label>
-                <input value="{{ mdTitleAz }}" onInput="{{ setMatTitleAz }}" placeholder="Başlıq (AZ)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
+                <input value="{{ mdTitleAz }}" onInput="{{ setMatTitleAz }}" onChange="{{ setMatTitleAz }}" placeholder="Başlıq (AZ)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTitleRu }}</label>
-                <input value="{{ mdTitleRu }}" onInput="{{ setMatTitleRu }}" placeholder="Заголовок (RU)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
+                <input value="{{ mdTitleRu }}" onInput="{{ setMatTitleRu }}" onChange="{{ setMatTitleRu }}" placeholder="Заголовок (RU)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
                 <div style="display:grid; grid-template-columns:1fr 120px; gap:12px; margin-bottom:16px;">
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTopic }}</label><input value="{{ mdTopic }}" onInput="{{ setMatTopic }}" placeholder="Mövzu" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matMin }}</label><input value="{{ mdMin }}" onInput="{{ setMatMin }}" type="number" min="1" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matTopic }}</label><input value="{{ mdTopic }}" onInput="{{ setMatTopic }}" onChange="{{ setMatTopic }}" placeholder="Mövzu" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.matMin }}</label><input value="{{ mdMin }}" onInput="{{ setMatMin }}" onChange="{{ setMatMin }}" type="number" min="1" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
                 </div>
                 <sc-if value="{{ mdNeedsFile }}" hint-placeholder-val="{{ true }}">
                   <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ mdFileLabel }}</label>
@@ -6907,15 +6907,15 @@
               <div onClick="{{ stopProp }}" style="width:100%; max-width:560px; border-radius:18px; padding:26px; background:var(--popover); border:1px solid var(--border); box-shadow:none;">
                 <div style="font-size:20px; font-weight:800; margin-bottom:20px;">{{ memberModalTitle }}</div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memName }}</label>
-                <input value="{{ memName }}" onInput="{{ setMemName }}" placeholder="Ad, Soyad" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
+                <input value="{{ memName }}" onInput="{{ setMemName }}" onChange="{{ setMemName }}" placeholder="Ad, Soyad" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:14px;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memRoleAz }}</label><input value="{{ memRoleAz }}" onInput="{{ setMemRoleAz }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memRoleRu }}</label><input value="{{ memRoleRu }}" onInput="{{ setMemRoleRu }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memRoleAz }}</label><input value="{{ memRoleAz }}" onInput="{{ setMemRoleAz }}" onChange="{{ setMemRoleAz }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memRoleRu }}</label><input value="{{ memRoleRu }}" onInput="{{ setMemRoleRu }}" onChange="{{ setMemRoleRu }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
                 </div>
                 <sc-if value="{{ memIsLead }}" hint-placeholder-val="{{ false }}">
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
-                    <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Şöbə (AZ)</label><input value="{{ memDeptAz }}" onInput="{{ setMemDeptAz }}" placeholder="Maliyyə" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
-                    <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Şöbə (RU)</label><input value="{{ memDeptRu }}" onInput="{{ setMemDeptRu }}" placeholder="Финансы" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                    <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Şöbə (AZ)</label><input value="{{ memDeptAz }}" onInput="{{ setMemDeptAz }}" onChange="{{ setMemDeptAz }}" placeholder="Maliyyə" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                    <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Şöbə (RU)</label><input value="{{ memDeptRu }}" onInput="{{ setMemDeptRu }}" onChange="{{ setMemDeptRu }}" placeholder="Финансы" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
                   </div>
                 </sc-if>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memColor }}</label>
@@ -6928,8 +6928,8 @@
                 <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:22px;">
                   <sc-for list="{{ memFacts }}" as="f" hint-placeholder-count="3">
                     <div style="display:grid; grid-template-columns:1fr 1.4fr; gap:8px;">
-                      <input value="{{ f.k }}" onInput="{{ f.setK }}" placeholder="Ad" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
-                      <input value="{{ f.v }}" onInput="{{ f.setV }}" placeholder="Dəyər" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                      <input value="{{ f.k }}" onInput="{{ f.setK }}" onChange="{{ f.setK }}" placeholder="Ad" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                      <input value="{{ f.v }}" onInput="{{ f.setV }}" onChange="{{ f.setV }}" placeholder="Dəyər" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
                     </div>
                   </sc-for>
                 </div>
@@ -6970,16 +6970,16 @@
                 <div style="flex-shrink:0; padding:24px 26px 16px; border-bottom:1px solid var(--border-soft); font-size:20px; font-weight:800;">{{ blogModalTitle }}</div>
                 <div style="flex:1; min-height:0; overflow-y:auto; padding:20px 26px;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTagAz }}</label><input value="{{ bdTagAz }}" onInput="{{ setBdTagAz }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTagRu }}</label><input value="{{ bdTagRu }}" onInput="{{ setBdTagRu }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTagAz }}</label><input value="{{ bdTagAz }}" onInput="{{ setBdTagAz }}" onChange="{{ setBdTagAz }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTagRu }}</label><input value="{{ bdTagRu }}" onInput="{{ setBdTagRu }}" onChange="{{ setBdTagRu }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blColor }}</label>
                 <div style="display:flex; gap:10px; margin-bottom:16px;">
                   <sc-for list="{{ blogAccentOpts }}" as="a" hint-placeholder-count="6"><button onClick="{{ a.pick }}" style="{{ a.style }}"></button></sc-for>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTitleAz }}</label><input value="{{ bdTitleAz }}" onInput="{{ setBdTitleAz }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTitleRu }}</label><input value="{{ bdTitleRu }}" onInput="{{ setBdTitleRu }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTitleAz }}</label><input value="{{ bdTitleAz }}" onInput="{{ setBdTitleAz }}" onChange="{{ setBdTitleAz }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blTitleRu }}</label><input value="{{ bdTitleRu }}" onInput="{{ setBdTitleRu }}" onChange="{{ setBdTitleRu }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
                   <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blExcerptAz }}</label><textarea value="{{ bdExcerptAz }}" onInput="{{ setBdExcerptAz }}" rows="3" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; font-family:inherit; resize:vertical; line-height:1.55;"></textarea></div>
@@ -7004,8 +7004,8 @@
                   <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blBodyRu }}</label><textarea value="{{ bdBodyRu }}" onInput="{{ setBdBodyRu }}" rows="5" placeholder="Абзацы через пустую строку" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; font-family:inherit; resize:vertical; line-height:1.6;"></textarea></div>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 130px; gap:12px;">
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blDate }}</label><input value="{{ bdDate }}" onInput="{{ setBdDate }}" placeholder="12 iyul 2026" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
-                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blMin }}</label><input value="{{ bdMin }}" onInput="{{ setBdMin }}" type="number" min="1" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blDate }}</label><input value="{{ bdDate }}" onInput="{{ setBdDate }}" onChange="{{ setBdDate }}" placeholder="12 iyul 2026" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
+                  <div><label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.blMin }}</label><input value="{{ bdMin }}" onInput="{{ setBdMin }}" onChange="{{ setBdMin }}" type="number" min="1" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;"></div>
                 </div>
                 </div>
                 <div style="flex-shrink:0; padding:16px 26px; border-top:1px solid var(--border-soft); display:flex; gap:10px; justify-content:flex-end;">
@@ -7073,7 +7073,7 @@
               </div>
               <div style="position:relative; margin-bottom:12px;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-                <input value="{{ supportSearch }}" onInput="{{ setSupportSearch }}" placeholder="Axtar..." style="width:100%; box-sizing:border-box; padding:10px 12px 10px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
+                <input value="{{ supportSearch }}" onInput="{{ setSupportSearch }}" onChange="{{ setSupportSearch }}" placeholder="Axtar..." style="width:100%; box-sizing:border-box; padding:10px 12px 10px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
               </div>
               <div style="display:flex; flex-direction:column; gap:4px;">
                 <sc-for list="{{ supportThreads }}" as="t" hint-placeholder-count="3">
@@ -7110,7 +7110,7 @@
                   <sc-for list="{{ supportCanned }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.send }}" style="padding:6px 12px; border-radius:9999px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:600; transition:all .15s;" style-hover="border-color:#06b6d4; color:#06b6d4;">{{ c.txt }}</button></sc-for>
                 </div>
                 <div style="display:flex; gap:10px;">
-                  <input value="{{ supportReply }}" onInput="{{ setSupportReply }}" placeholder="Cavab yazın..." style="flex:1; padding:12px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;">
+                  <input value="{{ supportReply }}" onInput="{{ setSupportReply }}" onChange="{{ setSupportReply }}" placeholder="Cavab yazın..." style="flex:1; padding:12px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;">
                   <button onClick="{{ sendReply }}" style="width:48px; flex-shrink:0; border-radius:12px; border:0; background:linear-gradient(120deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(6,182,212,.35);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></button>
                 </div>
               </div>
@@ -7143,8 +7143,8 @@
             <p style="color:var(--muted); margin:0 0 20px; font-size:14px;">{{ tr.newsManageDesc }}</p>
             <div style="border-radius:14px; padding:16px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:20px;">
               <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
-                <input value="{{ newsDraft.tag }}" onInput="{{ setNewsTag }}" placeholder="{{ tr.newsTag }}" style="width:130px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
-                <input value="{{ newsDraft.textAz }}" onInput="{{ setNewsText }}" placeholder="{{ tr.newsText }}" style="flex:1; min-width:180px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
+                <input value="{{ newsDraft.tag }}" onInput="{{ setNewsTag }}" onChange="{{ setNewsTag }}" placeholder="{{ tr.newsTag }}" style="width:130px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
+                <input value="{{ newsDraft.textAz }}" onInput="{{ setNewsText }}" onChange="{{ setNewsText }}" placeholder="{{ tr.newsText }}" style="flex:1; min-width:180px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
               </div>
               <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                 <div style="display:flex; gap:7px;">
@@ -7183,9 +7183,9 @@
                       <div style="text-align:right;"><div style="font-size:26px; font-weight:800; color:#10b981; line-height:1;">{{ r.nb }}</div><div style="font-size:11px; color:var(--muted);">nisbi bal / 100</div></div>
                     </div>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;">
-                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Qapalı düz (maks {{ r.maxClosed }})</label><input type="number" value="{{ r.c }}" onInput="{{ r.onC }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
-                      <sc-if value="{{ r.hasCoded }}" hint-placeholder-val="{{ false }}"><div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Kod açıq düz (maks {{ r.maxCoded }})</label><input type="number" value="{{ r.k }}" onInput="{{ r.onK }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div></sc-if>
-                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Yazılı bal (maks {{ r.maxWritten }})</label><input type="number" step="0.5" value="{{ r.w }}" onInput="{{ r.onW }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
+                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Qapalı düz (maks {{ r.maxClosed }})</label><input type="number" value="{{ r.c }}" onInput="{{ r.onC }}" onChange="{{ r.onC }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
+                      <sc-if value="{{ r.hasCoded }}" hint-placeholder-val="{{ false }}"><div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Kod açıq düz (maks {{ r.maxCoded }})</label><input type="number" value="{{ r.k }}" onInput="{{ r.onK }}" onChange="{{ r.onK }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div></sc-if>
+                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Yazılı bal (maks {{ r.maxWritten }})</label><input type="number" step="0.5" value="{{ r.w }}" onInput="{{ r.onW }}" onChange="{{ r.onW }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
                     </div>
                   </div>
                 </sc-for>
@@ -7209,9 +7209,9 @@
                       <div style="text-align:right;"><div style="font-size:15px; font-weight:700; color:var(--muted); line-height:1.1;">NB {{ r.nb }}</div><div style="font-size:22px; font-weight:800; color:#06b6d4; line-height:1.1;">{{ r.weighted }}</div><div style="font-size:11px; color:var(--muted);">çəki ilə</div></div>
                     </div>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px;">
-                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Qapalı düz (maks 22)</label><input type="number" value="{{ r.dq }}" onInput="{{ r.onDq }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
-                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Kod açıq düz (maks 5)</label><input type="number" value="{{ r.dkod }}" onInput="{{ r.onDkod }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
-                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Yazılı bal (maks 3)</label><input type="number" step="0.5" value="{{ r.dw }}" onInput="{{ r.onDw }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
+                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Qapalı düz (maks 22)</label><input type="number" value="{{ r.dq }}" onInput="{{ r.onDq }}" onChange="{{ r.onDq }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
+                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Kod açıq düz (maks 5)</label><input type="number" value="{{ r.dkod }}" onInput="{{ r.onDkod }}" onChange="{{ r.onDkod }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
+                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Yazılı bal (maks 3)</label><input type="number" step="0.5" value="{{ r.dw }}" onInput="{{ r.onDw }}" onChange="{{ r.onDw }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
                     </div>
                   </div>
                 </sc-for>
@@ -7230,10 +7230,10 @@
             <p style="color:var(--muted); margin:0 0 20px; font-size:14px;">{{ tr.contactManageDesc }}</p>
             <div style="border-radius:14px; padding:16px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:20px;">
               <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
-                <input value="{{ contactDraft.labelAz }}" onInput="{{ setContactLabelAz }}" placeholder="{{ tr.contactLabelAz }}" style="flex:1; min-width:150px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
-                <input value="{{ contactDraft.labelRu }}" onInput="{{ setContactLabelRu }}" placeholder="{{ tr.contactLabelRu }}" style="flex:1; min-width:150px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
+                <input value="{{ contactDraft.labelAz }}" onInput="{{ setContactLabelAz }}" onChange="{{ setContactLabelAz }}" placeholder="{{ tr.contactLabelAz }}" style="flex:1; min-width:150px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
+                <input value="{{ contactDraft.labelRu }}" onInput="{{ setContactLabelRu }}" onChange="{{ setContactLabelRu }}" placeholder="{{ tr.contactLabelRu }}" style="flex:1; min-width:150px; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
               </div>
-              <input value="{{ contactDraft.value }}" onInput="{{ setContactValue }}" placeholder="{{ tr.contactValueField }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; margin-bottom:14px;">
+              <input value="{{ contactDraft.value }}" onInput="{{ setContactValue }}" onChange="{{ setContactValue }}" placeholder="{{ tr.contactValueField }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; margin-bottom:14px;">
               <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap;">
                 <div style="display:flex; gap:16px; flex-wrap:wrap;">
                   <div>
@@ -7279,12 +7279,12 @@
               </div>
               <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">İmtahan kreditləri (bonus)</label>
               <div style="display:flex; gap:8px; align-items:center; margin-bottom:18px;">
-                <input value="{{ subDraft.credits }}" onInput="{{ setSubCredits }}" type="number" style="flex:1; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;">
+                <input value="{{ subDraft.credits }}" onInput="{{ setSubCredits }}" onChange="{{ setSubCredits }}" type="number" style="flex:1; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px;">
                 <button onClick="{{ addCredits1 }}" style="padding:11px 14px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:700;">+1</button>
                 <button onClick="{{ addCredits10 }}" style="padding:11px 14px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:700;">+10</button>
               </div>
               <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Pulsuz giriş bitmə tarixi (trial)</label>
-              <input value="{{ subDraft.expires }}" onInput="{{ setSubExpires }}" type="datetime-local" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:22px;">
+              <input value="{{ subDraft.expires }}" onInput="{{ setSubExpires }}" onChange="{{ setSubExpires }}" type="datetime-local" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; margin-bottom:22px;">
               <div style="display:flex; gap:10px; justify-content:flex-end;">
                 <button onClick="{{ closeSub }}" style="padding:11px 20px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:600;">Ləğv et</button>
                 <button onClick="{{ saveSub }}" style="padding:11px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-weight:700;">Yadda saxla</button>
@@ -7542,7 +7542,7 @@
           </div>
           <div style="position:relative; width:230px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:13px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
-            <input value="{{ blogSearch }}" onInput="{{ setBlogSearch }}" placeholder="Məqalə axtar..." style="width:100%; box-sizing:border-box; padding:10px 13px 10px 36px; border-radius:9999px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
+            <input value="{{ blogSearch }}" onInput="{{ setBlogSearch }}" onChange="{{ setBlogSearch }}" placeholder="Məqalə axtar..." style="width:100%; box-sizing:border-box; padding:10px 13px 10px 36px; border-radius:9999px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:10px; margin:0 0 18px;">

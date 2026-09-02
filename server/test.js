@@ -572,6 +572,25 @@ async function main() {
     const fontCss = await font.text();
     ok('Poppins yerlidir və xarici URL yoxdur', font.status === 200 && !/https:\/\//.test(fontCss), font.status);
 
+    /* ---- 18b. Nəzarətli inputlarda onChange olmalıdır ----
+       React `value` verilib `onChange` verilməyən sahəni read-only sayır:
+       parol menecerləri və bəzi brauzerlər yazılanı geri qaytarır. ---- */
+    {
+      const fs2 = require('fs'), path2 = require('path');
+      const root = path2.join(__dirname, '..');
+      const bad = [];
+      for (const f of fs2.readdirSync(root).filter(n => n.endsWith('.dc.html'))) {
+        const html = fs2.readFileSync(path2.join(root, f), 'utf8');
+        const tags = html.match(/<input\b[^>]*>/g) || [];
+        for (const t of tags) {
+          if (/value="\{\{/.test(t) && !/onChange="\{\{/.test(t)) {
+            bad.push(f + ': ' + t.slice(0, 70));
+          }
+        }
+      }
+      ok('nəzarətli inputların hamısında onChange var', bad.length === 0, bad.join(' | '));
+    }
+
     /* ---- 19. Rate limit / brute force (3-cü bənd) — ƏN SONDA icra olunur ki,
            real demo hesabları kilidlənməsin. Hədəf: ayrıca test email-i. ---- */
     cookie = '';

@@ -1,0 +1,104 @@
+'use strict';
+/* =========================================================================
+   Oxuma icazələri üçün qoruyucu testlər: node server/readscope.test.js
+   -------------------------------------------------------------------------
+   Real nasazlığa qarşı yazılıb: /api/state bütün qlobal açarları HƏR KƏSƏ
+   verirdi — qonaq bütün ödənişləri, istifadəçi e-poçtlarını, komissiya
+   ledgerini və audit jurnalını oxuya bilirdi.
+   ========================================================================= */
+
+const rs = require('./readscope');
+
+let fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { console.log('  ✓ ' + name); return; }
+  fail++;
+  console.log('  ✗ ' + name + (extra !== undefined ? '\n      → ' + JSON.stringify(extra) : ''));
+}
+
+const SNAP = {
+  abtr_subPlans: JSON.stringify([{ code: 'student_gold', price: 25 }]),
+  abtr_users: JSON.stringify([
+    { email: 'a@x.az', name: 'Ali', phone: '+99450', role: 'student' },
+    { email: 'b@x.az', name: 'Bala', phone: '+99455', role: 'teacher' }
+  ]),
+  abtr_payTx: JSON.stringify([
+    { id: 't1', user: 'a@x.az', amount: 25 },
+    { id: 't2', user: 'b@x.az', amount: 39 }
+  ]),
+  abtr_subs: JSON.stringify({ 'a@x.az': { planCode: 'g' }, 'b@x.az': { planCode: 's' } }),
+  abtr_results: JSON.stringify([
+    { user: 'a@x.az', name: 'Ali', dim: 500, qa: [1] },
+    { user: 'b@x.az', name: 'Bala', dim: 600, qa: [2] }
+  ]),
+  abtr_commTx: JSON.stringify([{ teacher: 'b@x.az', amount: 2.5 }]),
+  abtr_payouts: JSON.stringify([{ id: 'p1' }]),
+  abtr_subAudit: JSON.stringify([{ action: 'x' }]),
+  abtr_regs: JSON.stringify([{ email: 'a@x.az' }]),
+  abtr_moderation: JSON.stringify({ stuBlocked: [] }),
+  abtr_stuTeacher: JSON.stringify({ 'a@x.az': 'b@x.az' }),
+  abtr_admin: JSON.stringify({ admPkgs: [] })
+};
+
+const student = { role: 'student', email: 'a@x.az' };
+const teacher = { role: 'teacher', email: 'b@x.az' };
+const admin = { role: 'admin', email: 'z@x.az' };
+
+console.log('\n  OXUMA İCAZƏSİ TESTLƏRİ\n  ' + '─'.repeat(52));
+
+/* ---------------- qonaq ---------------- */
+const g = rs.scopeSnapshot(SNAP, null);
+ok('qonaq yalnız planları görür', Object.keys(g).join(',') === 'abtr_subPlans', Object.keys(g));
+['abtr_users', 'abtr_payTx', 'abtr_results', 'abtr_commTx', 'abtr_payouts', 'abtr_subAudit', 'abtr_subs', 'abtr_regs']
+  .forEach((k) => ok('qonaq ' + k + ' GÖRMÜR', g[k] === undefined, g[k] && g[k].slice(0, 40)));
+
+/* ---------------- tələbə ---------------- */
+const s = rs.scopeSnapshot(SNAP, student);
+ok('tələbə komissiya ledgerini görmür', s.abtr_commTx === undefined);
+ok('tələbə payout-ları görmür', s.abtr_payouts === undefined);
+ok('tələbə audit jurnalını görmür', s.abtr_subAudit === undefined);
+ok('tələbə qeydiyyat yazılarını görmür', s.abtr_regs === undefined);
+ok('tələbə moderasiya siyahısını görmür', s.abtr_moderation === undefined);
+ok('tələbə müəllim-tələbə xəritəsini görmür', s.abtr_stuTeacher === undefined);
+
+const sPay = JSON.parse(s.abtr_payTx);
+ok('tələbə yalnız ÖZ ödənişlərini görür',
+  sPay.length === 1 && sPay[0].user === 'a@x.az', sPay);
+
+const sSubs = JSON.parse(s.abtr_subs);
+ok('tələbə yalnız ÖZ abunəliyini görür',
+  Object.keys(sSubs).length === 1 && sSubs['a@x.az'], Object.keys(sSubs));
+
+const sUsers = JSON.parse(s.abtr_users);
+const other = sUsers.find((u) => u.name === 'Bala');
+const self = sUsers.find((u) => u.name === 'Ali');
+ok('başqasının telefonu gizlidir', other.phone === undefined, other);
+ok('başqasının e-poçtu gizlidir', other.email === undefined, other);
+ok('öz məlumatı tam görünür', self.email === 'a@x.az' && self.phone === '+99450', self);
+ok('ad və rol qalır (liderlik üçün)', other.name === 'Bala' && other.role === 'teacher', other);
+
+const sRes = JSON.parse(s.abtr_results);
+const rOther = sRes.find((r) => r.name === 'Bala');
+ok('başqasının nəticəsində e-poçt yoxdur', rOther.user === undefined, rOther);
+ok('başqasının cavab jurnalı yoxdur', rOther.qa === undefined, rOther);
+ok('bal qalır (liderlik işləsin)', rOther.dim === 600, rOther);
+ok('öz nəticəsi tam görünür', sRes.find((r) => r.name === 'Ali').qa !== undefined);
+
+ok('tələbə planları görür', !!s.abtr_subPlans);
+ok('tələbə paket/məzmun bankını görür', !!s.abtr_admin);
+
+/* ---------------- müəllim ---------------- */
+const t = rs.scopeSnapshot(SNAP, teacher);
+ok('müəllim tələbə xəritəsini görür', !!t.abtr_stuTeacher);
+ok('müəllim komissiya ledgerini görmür (server endpoint-i var)', t.abtr_commTx === undefined);
+ok('müəllim yalnız öz ödənişlərini görür', JSON.parse(t.abtr_payTx).length === 1);
+
+/* ---------------- admin ---------------- */
+const a = rs.scopeSnapshot(SNAP, admin);
+ok('admin hər şeyi görür', Object.keys(a).length === Object.keys(SNAP).length, Object.keys(a).length);
+ok('admin ödənişləri tam görür', JSON.parse(a.abtr_payTx).length === 2);
+ok('admin telefonları görür', JSON.parse(a.abtr_users)[0].phone === '+99450');
+
+console.log('  ' + '─'.repeat(52));
+console.log('  ' + (fail ? fail + ' UĞURSUZ' : 'hamısı keçdi') + '\n');
+process.exit(fail ? 1 : 0);

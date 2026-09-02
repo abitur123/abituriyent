@@ -199,7 +199,14 @@ async function main() {
     ok('giriş olmadan abunəlik 401', r.status === 401, r.body);
 
     r = await call('GET', '/api/state', null, false);
-    ok('qonaq yalnız qlobal state görür', r.body.ok && r.body.user === null && !r.body.state.abtr_examDone, r.body.user);
+    /* Bu test əvvəl zəif idi (yalnız şəxsi açarı yoxlayırdı) və real sızmanı
+       tutmamışdı: qonaq bütün ödənişləri və istifadəçiləri oxuya bilirdi. */
+    ok('qonaq giriş etməmiş sayılır', r.body.ok && r.body.user === null, r.body.user);
+    const gk = Object.keys(r.body.state || {});
+    ok('qonaq YALNIZ abunə planlarını görür', gk.length === 1 && gk[0] === 'abtr_subPlans', gk);
+    ['abtr_users', 'abtr_payTx', 'abtr_results', 'abtr_commTx', 'abtr_payouts',
+     'abtr_subs', 'abtr_subAudit', 'abtr_regs', 'abtr_moderation', 'abtr_examDone']
+      .forEach((k) => ok('qonaq ' + k + ' görmür', r.body.state[k] === undefined));
 
     /* ---- 10. yeni qeydiyyat + müəllim bağlantısı ---- */
     r = await call('POST', '/api/auth/register', {

@@ -27,6 +27,7 @@ const rl = require('./ratelimit');
 const ai = require('./ai');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
+const readscope = require('./readscope');
 const payments = require('./payments');
 const verify = require('./verify');
 const verifyPage = require('./verify-page');
@@ -284,6 +285,9 @@ async function api(req, res, url) {
     Object.keys(snap).forEach((k) => { if (k.startsWith('exam_session_')) delete snap[k]; });
     /* Tələbə və qonaq sual bankını CAVABSIZ görür (9-cu bənd) */
     if (!me || me.role === 'student') snap = examkey.sanitizeStateForStudent(snap);
+    /* Rola görə oxuma süzgəci — qonaq və tələbə başqasının ödənişini,
+       əlaqə məlumatını, komissiya ledgerini və audit jurnalını GÖRMÜR */
+    snap = readscope.scopeSnapshot(snap, me);
     return json(res, 200, {
       ok: true,
       user: me ? auth.publicAccount(me.account) : null,

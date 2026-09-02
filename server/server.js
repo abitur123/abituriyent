@@ -36,16 +36,18 @@ const ROOT = path.resolve(__dirname, '..');
 const PORT = config.PORT;
 const HOST = config.HOST;
 
-/* Production-da təhlükəli konfiqurasiya ilə start etmə */
-const cfgErrs = assertProductionSafe();
-if (cfgErrs.length) {
-  console.error('\n  PRODUCTION KONFİQURASİYA XƏTASI\n  ' + '─'.repeat(50));
-  cfgErrs.forEach((e) => console.error('  ✗ ' + e));
+/* Production konfiqurasiya yoxlaması.
+   ⚠ Serverless-də process.exit() BÜTÜN funksiyanı öldürür və istifadəçi
+   yalnız FUNCTION_INVOCATION_FAILED görür — səbəb bilinmir.
+   Ona görə: adi serverdə dayandırırıq, serverless-də hər sorğuya
+   səbəbi izah edən 503 qaytarırıq. */
+const CONFIG_ERRORS = assertProductionSafe();
+if (CONFIG_ERRORS.length) {
+  console.error('  PRODUCTION KONFİQURASİYA XƏTASI');
   console.error('  ' + '─'.repeat(50));
-  console.error('  Düzəltmədən server başlamayacaq.\n');
-  process.exit(1);
+  CONFIG_ERRORS.forEach((e) => console.error('  ✗ ' + e));
+  console.error('  ' + '─'.repeat(50));
 }
-
 /* Supabase rejimində (Vercel) state hər sorğuda hydrate() ilə yüklənir —
    burada fayl bazasını açmaq və ya lock almaq OLMAZ. */
 if (!store.isRemote()) {
@@ -771,6 +773,16 @@ async function api(req, res, url) {
 async function handler(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
 
+  /* Konfiqurasiya yanlışdırsa səbəbi göstər — funksiyanı öldürmə */
+  if (CONFIG_ERRORS.length) {
+    return json(res, 503, {
+      ok: false,
+      err: 'config_error',
+      problems: CONFIG_ERRORS,
+      hint: 'Vercel → Settings → Environment Variables düzəldib redeploy edin.'
+    });
+  }
+
   if (store.isRemote()) {
     /* Serverless: sessiya + state hər sorğuda yenidən yüklənir */
     const cookies = auth.parseCookies(req);
@@ -834,6 +846,12 @@ module.exports = { handler, route };
 
 /* Birbaşa işə salınıbsa (npm start) adi HTTP serveri qaldır */
 if (require.main === module) {
+/* Adi serverdə səhv konfiqurasiya ilə başlamırıq (serverless-dən fərqli
+   olaraq burada dayanmaq təhlükəsizdir — sayt onsuz da qalxmayıb). */
+if (CONFIG_ERRORS.length) {
+  console.error('  Düzəltmədən server başlamayacaq.');
+  process.exit(1);
+}
 const server = http.createServer((req, res) => {
   handler(req, res).catch((e) => {
     console.error('[handler]', e);

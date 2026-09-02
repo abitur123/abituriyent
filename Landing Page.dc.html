@@ -233,11 +233,11 @@
             </sc-if>
             <div style="margin-bottom:14px;">
               <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.email }}</label>
-              <input type="email" value="{{ regEmailVal }}" onInput="{{ setRegEmail }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+              <input type="email" value="{{ regEmailVal }}" onInput="{{ setRegEmail }}" placeholder="{{ tr.emailPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
             </div>
             <div style="margin-bottom:14px;">
               <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.password }}</label>
-              <input type="password" value="" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
+              <input type="password" value="" placeholder="{{ tr.passwordPh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
             </div>
             <a href="{{ authHref }}" onClick="{{ saveReg }}" style="display:flex; align-items:center; justify-content:center; gap:9px; width:100%; box-sizing:border-box; text-decoration:none; padding:13px; border:0; border-radius:10px; font-family:inherit; font-size:16px; font-weight:700; color:var(--lp-ink); cursor:pointer; background:{{ authBtnBg }}; box-shadow:0 10px 30px rgba(59,130,246,.4);">{{ authBtn }}<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></a>
             <p style="font-size:11.5px; color:var(--lp-muted); opacity:.7; text-align:center; line-height:1.5; margin:12px 0 0;">{{ authFoot }}</p>
@@ -625,6 +625,7 @@ class Component extends DCLogic {
       footStudent: 'Daxil olduqdan sonra sınaqlar, analitika və liderlik cədvəli açılır.',
       footTeacher: 'Müəllim panelində tələbələrini, imtahanlarını və materiallarını idarə edəcəksən.',
       fullName: 'Ad, Soyad', fullNamePh: 'Adınızı daxil edin', email: 'E-poçt', password: 'Şifrə',
+      emailPh: 'E-poçt ünvanınız', passwordPh: 'Şifrənizi daxil edin',
       startNow: 'İndi Başla', demoTest: 'Demo Test',
       videoTitle: 'Necə İşləyir?', videoSub: 'Qısa videoda platformanın imkanları ilə tanış olun',
       groupsTitle: 'İmtahan Qrupları', groupsSub: 'Universitetə qəbul üçün 4 ixtisaslaşdırılmış imtahan qrupu arasından seçim edin',
@@ -677,6 +678,7 @@ class Component extends DCLogic {
       footStudent: 'После входа откроются тесты, аналитика и лидерборд.',
       footTeacher: 'В панели преподавателя вы управляете студентами, экзаменами и материалами.',
       fullName: 'Имя, Фамилия', fullNamePh: 'Введите ваше имя', email: 'Эл. почта', password: 'Пароль',
+      emailPh: 'Ваш эл. адрес', passwordPh: 'Введите пароль',
       startNow: 'Начать сейчас', demoTest: 'Демо тест',
       videoTitle: 'Как это работает?', videoSub: 'Познакомьтесь с возможностями платформы в коротком видео',
       groupsTitle: 'Экзаменационные группы', groupsSub: 'Выберите из 4 специализированных экзаменационных групп для поступления',
@@ -876,7 +878,7 @@ class Component extends DCLogic {
       regGrade: this.state.regGrade || '', setRegGrade: (e) => this.setState({ regGrade: e.target.value }),
       regSchool: this.state.regSchool || '', setRegSchool: (e) => this.setState({ regSchool: e.target.value }),
       regTCode: this.state.regTCode || '', setRegTCode: (e) => this.setState({ regTCode: e.target.value.toUpperCase() }),
-      regEmailVal: (this.state.regEmail!==undefined ? this.state.regEmail : (isTeacher ? 'muellim@abituriyent.az' : 'abituriyent@abituriyent.az')),
+      regEmailVal: (this.state.regEmail!==undefined ? this.state.regEmail : ''),
       setRegEmail: (e) => this.setState({ regEmail: e.target.value }),
       saveReg: () => { if (this.state.authTab !== 'register') return;
         const _nm = String(this.state.regName || '').trim();
@@ -913,7 +915,6 @@ class Component extends DCLogic {
       ).map(n => { const on = this.state.regSubj === n; return { name:n, pick:() => this.setState({ regSubj:n, subjDdOpen:false }),
         style:'padding:8px 13px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; border:1px solid '+(on?'transparent':'var(--lp-b2)')+'; '+(on?'background:linear-gradient(90deg,#a855f7,#ec4899); color:#fff;':'background:var(--lp-s1); color:var(--lp-soft2);') }; }),
       regStudent: isRegister && !isTeacher,
-      demoEmail: isTeacher ? 'muellim@abituriyent.az' : 'abituriyent@abituriyent.az',
       authHref: isTeacher ? 'Teacher.dc.html' : 'Student.dc.html?role=student',
       authBtnBg: isTeacher ? 'linear-gradient(90deg,#a855f7,#ec4899,#f97316)' : 'linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7)',
       authFoot: isTeacher ? tr.footTeacher : tr.footStudent,

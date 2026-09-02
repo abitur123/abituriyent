@@ -214,6 +214,51 @@ async function main() {
     r = await call('POST', '/api/auth/register', { email: 'zeif@test.az', password: '123' });
     ok('zəif parol rədd edilir', !r.body.ok && r.body.err === 'weak_password', r.body);
 
+    /* ---- admin parol sıfırlaması (env ilə) ----
+       Server prosesi ilə yarışmamaq üçün AYRICA hesab üzərində test edilir. */
+    {
+      const seedMod = require('./seed');
+      const cfg = require('./config').config;
+      const st = require('./store');
+      const au = require('./auth');
+      st.load({ noLock: true });
+
+      const beforeFlag = cfg.ADMIN_PASSWORD_RESET;
+      const beforeMail = cfg.ADMIN_EMAIL;
+      const beforePw = cfg.ADMIN_PASSWORD;
+
+      cfg.ADMIN_EMAIL = 'parol-sifirlama@test.az';
+      cfg.ADMIN_PASSWORD_RESET = false;
+
+      /* təmiz hesab yarat */
+      const mk = au.hashPassword('Kohne-Parol-2026');
+      st.putAccount({
+        id: 'u_pwreset_test', email: cfg.ADMIN_EMAIL, role: 'admin', name: 'Reset Test',
+        salt: mk.salt, hash: mk.hash, status: 'active', emailVerified: true,
+        createdAt: new Date().toISOString()
+      });
+
+      ok('bayraq yoxdursa parol dəyişmir', seedMod.adminPasswordReset() === false);
+
+      cfg.ADMIN_PASSWORD_RESET = true;
+      cfg.ADMIN_PASSWORD = 'Yeni-Guclu-Parol-2026';
+
+      const a0 = st.accountByEmail(cfg.ADMIN_EMAIL);
+      ok('sıfırlamadan əvvəl köhnə parol keçir',
+        !!a0 && au.verifyPassword('Kohne-Parol-2026', a0.salt, a0.hash));
+
+      ok('parol sıfırlaması işlədi', seedMod.adminPasswordReset() === true);
+
+      const a1 = st.accountByEmail(cfg.ADMIN_EMAIL);
+      ok('yeni parol qüvvədədir', au.verifyPassword('Yeni-Guclu-Parol-2026', a1.salt, a1.hash));
+      ok('köhnə parol artıq keçmir', !au.verifyPassword('Kohne-Parol-2026', a1.salt, a1.hash));
+      ok('təkrar çağırış boş yerə yazmır', seedMod.adminPasswordReset() === false);
+
+      cfg.ADMIN_PASSWORD_RESET = beforeFlag;
+      cfg.ADMIN_EMAIL = beforeMail;
+      cfg.ADMIN_PASSWORD = beforePw;
+    }
+
     /* ---- müəllim kodu + tələbə bağlantısı ---- */
     cookie = '';
     r = await call('POST', '/api/auth/register',

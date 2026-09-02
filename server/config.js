@@ -32,6 +32,10 @@ const config = {
   /* Production-da admin parolu mütləq env-dən */
   ADMIN_EMAIL: process.env.ABTR_ADMIN_EMAIL || 'admin@abituriyent.az',
   ADMIN_PASSWORD: process.env.ABTR_ADMIN_PASSWORD || '',
+  /* ABTR_ADMIN_PASSWORD_RESET=1 → mövcud admin hesabının parolu
+     ABTR_ADMIN_PASSWORD dəyəri ilə yenidən təyin olunur.
+     Parol dəyişəndən sonra bu bayrağı SİLİN. */
+  ADMIN_PASSWORD_RESET: bool(process.env.ABTR_ADMIN_PASSWORD_RESET, false),
 
   /* Sessiya */
   SESSION_TTL_DAYS: Number(process.env.SESSION_TTL_DAYS || 30),

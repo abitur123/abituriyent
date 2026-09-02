@@ -74,6 +74,26 @@ function syncUsersKey() {
   return list;
 }
 
+/* Admin parolunu env-dən yenidən təyin et (unudulduqda).
+   Parol artıq uyğundursa heç nə etmir — hər sorğuda təkrar yazmır. */
+function adminPasswordReset() {
+  if (!config.ADMIN_PASSWORD_RESET) return false;
+  if (!config.ADMIN_PASSWORD || config.ADMIN_PASSWORD.length < 12) {
+    console.error('  ABTR_ADMIN_PASSWORD_RESET aktivdir, lakin parol yoxdur və ya 12 simvoldan qısadır.');
+    return false;
+  }
+  const acc = store.accountByEmail(config.ADMIN_EMAIL);
+  if (!acc) return false;
+  if (auth.verifyPassword(config.ADMIN_PASSWORD, acc.salt, acc.hash)) return false; /* artıq uyğundur */
+
+  auth.setPassword(acc, config.ADMIN_PASSWORD);
+  acc.emailVerified = true;
+  store.putAccount(acc);
+  console.log('  Admin parolu yeniləndi: ' + config.ADMIN_EMAIL);
+  console.log('  ⚠ İndi ABTR_ADMIN_PASSWORD_RESET dəyişənini SİLİN.');
+  return true;
+}
+
 function ensure() {
   let created = false;
 
@@ -161,6 +181,10 @@ function ensure() {
    Plan/tier/admin yoxdursa yaradır, varsa dərhal qayıdır. */
 let _seeded = false;
 async function ensureAsync() {
+  /* Parol sıfırlaması seed-dən asılı deyil — hər cold start-da yoxlanılır */
+  if (adminPasswordReset() && store.isRemote()) {
+    try { await store.pushChanges(); } catch (e) {}
+  }
   if (_seeded) return false;
   const plans = store.readJSON('abtr_subPlans', null, null, false);
   const hasAdmin = Object.values(store.accounts()).some((a) => a.role === 'admin');
@@ -171,4 +195,4 @@ async function ensureAsync() {
   return created;
 }
 
-module.exports = { ensure, ensureAsync, syncUsersKey, DEFAULT_PLANS, DEF_TIERS, DEF_SET };
+module.exports = { ensure, ensureAsync, adminPasswordReset, syncUsersKey, DEFAULT_PLANS, DEF_TIERS, DEF_SET };

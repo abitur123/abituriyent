@@ -797,6 +797,24 @@ async function api(req, res, url) {
       },
       storeIsRemote: store.isRemote(),
       hydrateError: req.__dbError || null,
+      /* AI konfiqurasiyası — açarın ÖZÜ göstərilmir, yalnız ölçü/format */
+      ai: (() => {
+        const raw = process.env.AI_API_KEY || '';
+        const clean = require('./env-clean').cleanEnv(raw);
+        return {
+          provider: ai.provider(),
+          configured: ai.configured(),
+          AI_PROVIDER: process.env.AI_PROVIDER || null,
+          AI_BASE_URL: config.AI_BASE_URL || null,
+          AI_MODEL: config.AI_MODEL || null,
+          keySet: !!raw,
+          keyRawLen: raw.length,
+          keyCleanLen: clean.length,
+          keyPrefix: clean.slice(0, 7),
+          keyHasSpace: /\s/.test(clean),
+          configKeyLen: (config.AI_API_KEY || '').length
+        };
+      })(),
       probe: null
     };
 

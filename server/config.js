@@ -64,6 +64,11 @@ const config = {
   AI_PROVIDER: String(cleanEnv(process.env.AI_PROVIDER) || '').toLowerCase(),
   AI_BASE_URL: cleanEnv(process.env.AI_BASE_URL).replace(/\/+$/, ''),
   AI_API_KEY: cleanEnv(process.env.AI_API_KEY),
+  /* Claude 5 ailəsində düşünmə defolt açıqdır və cavab uzana bilər.
+     Vercel funksiyası 60 saniyədə kəsildiyi üçün dərinliyi buradan
+     tənzimləyirik: low | medium | high | xhigh | max. Boş buraxılsa
+     parametr göndərilmir (provayderin öz defoltu işləyir). */
+  AI_EFFORT: String(cleanEnv(process.env.AI_EFFORT) || '').toLowerCase(),
   AI_MODEL: process.env.AI_MODEL || 'claude-sonnet-5',
   AI_MAX_TOKENS: Number(process.env.AI_MAX_TOKENS || 4000),
   RL_AI_MAX: Number(process.env.RL_AI_MAX || 30),

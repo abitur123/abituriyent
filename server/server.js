@@ -810,6 +810,7 @@ async function api(req, res, url) {
           AI_PROVIDER: process.env.AI_PROVIDER || null,
           AI_BASE_URL: config.AI_BASE_URL || null,
           AI_MODEL: config.AI_MODEL || null,
+          AI_EFFORT: config.AI_EFFORT || null,
           keySet: !!raw,
           keyRawLen: raw.length,
           keyCleanLen: clean.length,

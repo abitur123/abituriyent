@@ -52,6 +52,15 @@ function toOpenAI(body) {
   return { model: body.model, max_tokens: body.max_tokens, messages: msgs };
 }
 
+/* Anthropic üçün cavab dərinliyi (output_config.effort).
+   Yalnız AI_EFFORT təyin olunanda göndərilir. */
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+function withEffort(body) {
+  const e = config.AI_EFFORT;
+  if (!e || EFFORTS.indexOf(e) < 0) return body;
+  return Object.assign({}, body, { output_config: { effort: e } });
+}
+
 function textOfOpenAI(j) {
   const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
   if (typeof c === 'string') return c.trim();
@@ -146,7 +155,7 @@ async function complete(input) {
     const r = await fetch(url, {
       method: 'POST',
       headers: headers,
-      body: JSON.stringify(pr === 'openai' ? toOpenAI(body) : body),
+      body: JSON.stringify(pr === 'openai' ? toOpenAI(body) : withEffort(body)),
       signal: ctrl.signal
     });
     const j = await r.json().catch(() => null);

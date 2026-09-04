@@ -723,6 +723,9 @@ async function api(req, res, url) {
       { 'Retry-After': String(lim.retryAfter) });
     const b = await readBody(req);
     const r = await ai.complete(b && b.request !== undefined ? b.request : b);
+    /* Provayderin xəta mətni diaqnostika üçün lazımdır, lakin açar/limit
+       detallarını adi istifadəçiyə göstərmirik — yalnız admin görür. */
+    if (!r.ok && (!me || me.role !== 'admin')) { delete r.upstreamStatus; delete r.upstreamMessage; }
     return json(res, r.ok ? 200 : 502, r);
   }
 

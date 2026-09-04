@@ -160,7 +160,8 @@ async function complete(input) {
       if (typeof msg !== 'string') msg = JSON.stringify(msg).slice(0, 300);
       /* Açar və digər həssas detallar client-ə getmir */
       console.error('[ai] API xətası (' + pr + '):', r.status, msg);
-      return { ok: false, err: r.status === 429 ? 'rate_limited' : 'upstream_error' };
+      return { ok: false, err: r.status === 429 ? 'rate_limited' : 'upstream_error',
+        upstreamStatus: r.status, upstreamMessage: String(msg).slice(0, 300) };
     }
     return { ok: true, text: pr === 'openai' ? textOfOpenAI(j) : textOf(j), usage: j && j.usage };
   } catch (e) {

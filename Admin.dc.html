@@ -8625,11 +8625,17 @@ class Component extends DCLogic {
   _TCH_GRADS = ['linear-gradient(135deg,#22d3ee,#3b82f6)','linear-gradient(135deg,#a855f7,#ec4899)',
     'linear-gradient(135deg,#f59e0b,#ea580c)','linear-gradient(135deg,#10b981,#059669)'];
   get ADM_TEACHERS_DEF() {
-    return this._accounts().filter(u => u && u.role === 'teacher').map((u, i) => ({
+    const acc = this._accounts();
+    this._planSet();
+    const key = (this.__accRaw || '') + '|' + (this.__subRaw || '');
+    if (this.__tchFrom === key) return this.__tchVal;
+    const built = acc.filter(u => u && u.role === 'teacher').map((u, i) => ({
       id:'u:' + String(u.email || '').toLowerCase(), email:String(u.email || '').toLowerCase(),
       name:(u.name || u.email || '—'), subject:(u.subject || '—'), students:0,
       groups:(u.group || '—'), premium:this._hasPlan(u.email), grad:this._TCH_GRADS[i % this._TCH_GRADS.length]
     }));
+    this.__tchFrom = key; this.__tchVal = built;
+    return built;
   }
   ADM_EXAMS = [
     {id:'e1', title:'Buraxılış İmtahanı', meta:'3 fənn • 300 bal • 3 saat', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)'},
@@ -8658,16 +8664,40 @@ class Component extends DCLogic {
      həmişə eyni bir tələbəni göstərirdi. Obyektin forması dəyişmir, ona görə
      bütün mövcud istifadə yerləri (siyahılar, ödənişlər, ev tapşırığı) olduğu
      kimi işləyir. */
+  /* Xam mətn dəyişməyibsə təkrar parse etmirik — eyni massiv qaytarılır.
+     Bu, həm sürət, həm də sabit istinad (React üçün) deməkdir. */
   _accounts() {
-    try { return JSON.parse((window.AbtrDB && window.AbtrDB.getItem('abtr_users')) || '[]') || []; }
-    catch (e) { return []; }
+    let raw = '[]';
+    try { raw = (window.AbtrDB && window.AbtrDB.getItem('abtr_users')) || '[]'; } catch (e) { raw = '[]'; }
+    if (raw === this.__accRaw) return this.__accVal;
+    let v = []; try { v = JSON.parse(raw) || []; } catch (e) { v = []; }
+    this.__accRaw = raw; this.__accVal = v;
+    return v;
   }
-  _hasPlan(email) {
-    try { return !!(window.AbtrSub && window.AbtrSub.activePlan(String(email || '').toLowerCase())); }
-    catch (e) { return false; }
+  /* Aktiv abunəliyi olan e-poçtlar — bir dəfə qurulur, sonra O(1) yoxlanır. */
+  _planSet() {
+    let raw = '{}';
+    try { raw = (window.AbtrDB && window.AbtrDB.getItem('abtr_subs')) || '{}'; } catch (e) { raw = '{}'; }
+    if (raw === this.__subRaw) return this.__subVal;
+    const out = {};
+    try {
+      const o = JSON.parse(raw) || {};
+      const now = Date.now();
+      Object.keys(o).forEach((k) => {
+        const sub = o[k];
+        if (!sub || sub.status !== 'active') return;
+        if (sub.periodEnd && new Date(sub.periodEnd).getTime() < now) return;
+        out[String(k).toLowerCase()] = true;
+      });
+    } catch (e) {}
+    this.__subRaw = raw; this.__subVal = out;
+    return out;
   }
+  _hasPlan(email) { return !!this._planSet()[String(email || '').toLowerCase()]; }
   get TEACHER_STUDENTS() {
-    return this._accounts().filter(u => u && u.role === 'student').map((u) => {
+    const acc = this._accounts();
+    if (this.__stuFrom === acc) return this.__stuVal;
+    const built = acc.filter(u => u && u.role === 'student').map((u) => {
       const full = String(u.name || u.email || '').trim();
       const parts = full.split(/\s+/);
       return { id:'u:' + String(u.email || '').toLowerCase(), email:String(u.email || '').toLowerCase(),
@@ -8675,6 +8705,8 @@ class Component extends DCLogic {
         group:(u.group || 'I'), avg:0, prog:0, lastAct:'yeni', weak:'', risk:'low', target:'—',
         speed:0, accuracy:0, time:'0s bu həftə', hwDone:0, hwTotal:0, exams:0, pred:0, uniProb:0, isNew:true };
     });
+    this.__stuFrom = acc; this.__stuVal = built;
+    return built;
   }
   setTSub = (id) => this.setState({ tSub:id, tStudentId:null, tAiPage:null }, () => window.scrollTo({top:0}));
   openTStudent = (id) => this.setState({ tStudentId:id, tAiPage:null }, () => window.scrollTo({top:0}));

@@ -60,6 +60,39 @@
   }
   PAY.start = runPayment;
 
+  /* Qısa bildiriş — panelin dizayn dilində (Poppins, eyni radius/kölgə).
+     Ödəniş rədd olunanda istifadəçi indiyə qədər HEÇ NƏ görmürdü: abunəlik
+     bir anlıq görünüb sonra səssizcə itirdi. Səbəbi göstəririk. */
+  function toast(msg, good) {
+    try {
+      var el = document.getElementById('abtr-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'abtr-toast';
+        el.style.cssText = 'position:fixed; left:50%; bottom:26px; transform:translateX(-50%);'
+          + ' z-index:99999; max-width:min(92vw,470px); padding:13px 18px; border-radius:12px;'
+          + " font-family:Poppins,system-ui,sans-serif; font-size:13.5px; font-weight:600;"
+          + ' line-height:1.5; text-align:center; color:#fff; transition:opacity .35s;'
+          + ' box-shadow:0 16px 40px rgba(0,0,0,.35); backdrop-filter:blur(10px);';
+        document.body.appendChild(el);
+      }
+      el.style.background = good ? 'rgba(22,163,74,.94)' : 'rgba(220,38,38,.94)';
+      el.textContent = msg;
+      el.style.opacity = '1';
+      if (el.__t) clearTimeout(el.__t);
+      el.__t = setTimeout(function () { el.style.opacity = '0'; }, 7000);
+    } catch (e) {}
+  }
+
+  var PAY_ERRS = {
+    payments_disabled: 'Ödəniş sistemi hələ qoşulmayıb. Abunəliyi administrator aktivləşdirir — onunla əlaqə saxlayın.',
+    plan_inactive: 'Bu plan hazırda əlçatan deyil.',
+    unauthorized: 'Əvvəlcə hesabınıza daxil olun.'
+  };
+  function payFail(r) {
+    toast(PAY_ERRS[r && r.err] || 'Əməliyyat tamamlanmadı. Administratora müraciət edin.', false);
+  }
+
   /* ---------------- AbtrSub ---------------- */
   var S = window.AbtrSub;
   if (S) {
@@ -75,9 +108,11 @@
       var local = _subscribe(email, planCode, meta);      /* dərhal — UI gözləmir */
       post('/pay/start', { kind: 'subscription', planCode: planCode })
         .then(function (r) {
-          if (r && r.ok) reconcile(['abtr_subs', 'abtr_payTx', 'abtr_commTx']);
-          else reconcile(['abtr_subs', 'abtr_payTx']);     /* server rədd etdi → həqiqəti geri qaytar */
-        })['catch'](function () {});
+          if (r && r.ok) { reconcile(['abtr_subs', 'abtr_payTx', 'abtr_commTx']); return; }
+          /* server rədd etdi → həqiqəti geri qaytar VƏ səbəbi de */
+          reconcile(['abtr_subs', 'abtr_payTx']);
+          payFail(r);
+        })['catch'](function () { reconcile(['abtr_subs']); payFail(null); });
       return local;
     };
 
@@ -123,7 +158,10 @@
         }
         var local0 = _pay(email, tx);
         post('/pay/start', { kind: 'exam', pkgId: tx.pkgId })
-          .then(function () { reconcile(['abtr_payTx', 'abtr_commTx']); })['catch'](function () {});
+          .then(function (r) {
+            reconcile(['abtr_payTx', 'abtr_commTx']);
+            if (!(r && r.ok)) payFail(r);
+          })['catch'](function () { payFail(null); });
         return local0;
       }
       return _pay(email, tx);

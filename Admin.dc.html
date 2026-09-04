@@ -8621,9 +8621,16 @@ class Component extends DCLogic {
   }
 
   // ===== ADMIN MGMT DATA =====
-  ADM_TEACHERS_DEF = [
-    {id:'t1', name:'Məcid Bağırov', subject:'Kimya', students:1, groups:'I', premium:true, grad:'linear-gradient(135deg,#22d3ee,#3b82f6)'}
-  ];
+  /* Real qeydiyyatdan keçmiş müəllimlər — yuxarıdakı ilə eyni səbəbdən. */
+  _TCH_GRADS = ['linear-gradient(135deg,#22d3ee,#3b82f6)','linear-gradient(135deg,#a855f7,#ec4899)',
+    'linear-gradient(135deg,#f59e0b,#ea580c)','linear-gradient(135deg,#10b981,#059669)'];
+  get ADM_TEACHERS_DEF() {
+    return this._accounts().filter(u => u && u.role === 'teacher').map((u, i) => ({
+      id:'u:' + String(u.email || '').toLowerCase(), email:String(u.email || '').toLowerCase(),
+      name:(u.name || u.email || '—'), subject:(u.subject || '—'), students:0,
+      groups:(u.group || '—'), premium:this._hasPlan(u.email), grad:this._TCH_GRADS[i % this._TCH_GRADS.length]
+    }));
+  }
   ADM_EXAMS = [
     {id:'e1', title:'Buraxılış İmtahanı', meta:'3 fənn • 300 bal • 3 saat', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)'},
     {id:'e2', title:'Blok İmtahanı — Qrup I', meta:'4 fənn • 400 bal • 4 saat', grad:'linear-gradient(135deg,#a855f7,#ec4899)'},
@@ -8646,9 +8653,29 @@ class Component extends DCLogic {
   ];
 
   // ===== TEACHER DASHBOARD =====
-  TEACHER_STUDENTS = [
-    {id:'s1', email:'abituriyent@abituriyent.az', first:'Xəzər', last:'Bağırlı', group:'I', avg:0, prog:0, lastAct:'yeni', weak:'chem', risk:'med', target:'—', speed:0, accuracy:0, time:'0s bu həftə', hwDone:0, hwTotal:0, exams:0, pred:0, uniProb:0, isNew:true}
-  ];
+  /* Real qeydiyyatdan keçmiş tələbələr (abtr_users). Əvvəl burada sabit
+     demo massivi var idi — ona görə admin paneli neçə yeni hesab yaransa da
+     həmişə eyni bir tələbəni göstərirdi. Obyektin forması dəyişmir, ona görə
+     bütün mövcud istifadə yerləri (siyahılar, ödənişlər, ev tapşırığı) olduğu
+     kimi işləyir. */
+  _accounts() {
+    try { return JSON.parse((window.AbtrDB && window.AbtrDB.getItem('abtr_users')) || '[]') || []; }
+    catch (e) { return []; }
+  }
+  _hasPlan(email) {
+    try { return !!(window.AbtrSub && window.AbtrSub.activePlan(String(email || '').toLowerCase())); }
+    catch (e) { return false; }
+  }
+  get TEACHER_STUDENTS() {
+    return this._accounts().filter(u => u && u.role === 'student').map((u) => {
+      const full = String(u.name || u.email || '').trim();
+      const parts = full.split(/\s+/);
+      return { id:'u:' + String(u.email || '').toLowerCase(), email:String(u.email || '').toLowerCase(),
+        first:(u.firstName || parts[0] || '—'), last:(u.lastName || parts.slice(1).join(' ') || ''),
+        group:(u.group || 'I'), avg:0, prog:0, lastAct:'yeni', weak:'', risk:'low', target:'—',
+        speed:0, accuracy:0, time:'0s bu həftə', hwDone:0, hwTotal:0, exams:0, pred:0, uniProb:0, isNew:true };
+    });
+  }
   setTSub = (id) => this.setState({ tSub:id, tStudentId:null, tAiPage:null }, () => window.scrollTo({top:0}));
   openTStudent = (id) => this.setState({ tStudentId:id, tAiPage:null }, () => window.scrollTo({top:0}));
   removeStudent = (id) => this.setState(s => ({ tRemoved:[...new Set([...(s.tRemoved||[]), id])], tStudentId:null }), this._saveTeacher);
@@ -10908,8 +10935,11 @@ class Component extends DCLogic {
     const _stuBase = this.TEACHER_STUDENTS.filter(s => !_admDel.includes(s.id)).map((s,i) => {
       const ov = _admOv[s.id] || {};
       const name = ov.name || (s.first+' '+s.last);
-      const email = ov.email || ((s.first+'.'+s.last).toLowerCase().replace(/ə/g,'e').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g')+'@mail.az');
-      return { ...s, name, email, _gone:(_modDelStu.indexOf(String(email).toLowerCase())>=0), premium: i%3!==2, suspended: !!ov.suspended, lastLogin: ['bugün 14:22','bugün 09:10','dünən','2 gün əvvəl','bugün 11:05','3 gün əvvəl','dünən','bugün 16:40','1 həftə əvvəl'][i%9] };
+      /* s.email real hesabın ünvanıdır; əvvəl nəzərə alınmır və ad-soyaddan
+         uydurma «@mail.az» ünvanı düzəldilirdi. premium isə i%3 ilə saxta
+         hesablanırdı — indi həqiqi abunəlikdən gəlir. */
+      const email = ov.email || s.email || ((s.first+'.'+s.last).toLowerCase().replace(/ə/g,'e').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g')+'@mail.az');
+      return { ...s, name, email, _gone:(_modDelStu.indexOf(String(email).toLowerCase())>=0), premium: this._hasPlan(email), suspended: !!ov.suspended, lastLogin: ['bugün 14:22','bugün 09:10','dünən','2 gün əvvəl','bugün 11:05','3 gün əvvəl','dünən','bugün 16:40','1 həftə əvvəl'][i%9] };
     });
     const _subOv = this.state.admSubOv || {};
     const _SUBMETA = { active:{label:'Premium', color:'#a855f7', bg:'rgba(168,85,247,.12)'}, free:{label:'Pulsuz', color:'var(--muted)', bg:'var(--surface-2)'},
@@ -10917,7 +10947,28 @@ class Component extends DCLogic {
     const _subCtl = (id, defSub, defCred) => {
       const ov = _subOv[id] || {};
       const cur = ov.sub || defSub; const cred = ov.credits !== undefined ? ov.credits : defCred;
-      const set = (patch) => this.setState(st => { const m = {...(st.admSubOv||{})}; m[id] = {...(m[id]||{}), ...patch}; return { admSubOv:m }; });
+      /* Abunəlik dəyişikliyi ƏVVƏL yalnız komponentin yaddaşına yazılırdı:
+         ekranda dərhal görünür, sonrakı yenilənmədə isə itirdi («premium
+         2 saniyədən sonra çıxır»). abtr_subs SERVER_ONLY olduğuna görə
+         dəyişiklik serverdən keçməlidir. */
+      const set = (patch) => {
+        this.setState(st => { const m = {...(st.admSubOv||{})}; m[id] = {...(m[id]||{}), ...patch}; return { admSubOv:m }; });
+        if (!patch || patch.sub === undefined) return;
+        const em = String(id || '').indexOf('u:') === 0 ? String(id).slice(2) : '';
+        const A = window.AbtrAdmin;
+        if (!em || !A) return;
+        const acc = this._accounts().filter(u => String(u.email||'').toLowerCase() === em)[0] || {};
+        const planCode = acc.role === 'teacher' ? 'teacher_gold' : 'student_gold';
+        const grant = patch.sub === 'active' || patch.sub === 'trial';
+        A.setSub(em, grant ? planCode : null, grant ? 'grant' : 'cancel').then((r) => {
+          const B = window.AbtrBackend;
+          if (r && r.ok) { if (B && B.refresh) B.refresh(['abtr_subs','abtr_payTx','abtr_commTx']); return; }
+          /* Server rədd etdi → ekrandakı optimistik dəyəri geri götür,
+             yoxsa istifadəçi olmayan abunəliyi görməyə davam edər. */
+          this.setState(st => { const m = {...(st.admSubOv||{})};
+            delete m[id]; return { admSubOv:m }; });
+        });
+      };
       const meta = _SUBMETA[cur] || _SUBMETA.free;
       return { sub:meta.label, subStyle:'font-size:11px; font-weight:800; padding:3px 10px; border-radius:9999px; color:'+meta.color+'; background:'+meta.bg+'; border:1px solid var(--border-soft);',
         credits: (cred >= 999 ? '∞' : cred) + ' kredit',

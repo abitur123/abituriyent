@@ -618,6 +618,19 @@ async function main() {
         { a, o, bad, none });
     }
 
+    /* ---- 18d. keepalive yalnız kiçik yükdə ----
+       keepalive bayrağının brauzerdə 64 KB limiti var. Şərtsiz istifadə
+       edilsə, admin panelinin böyük məzmunu (sual bankı) serverə heç vaxt
+       çatmır və xəta səssizcə udulur. ---- */
+    {
+      const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'abtr-backend.js'), 'utf8');
+      const unconditional = /keepalive:\s*true\s*[,}]/.test(src)
+        && !/if\s*\(\s*onUnload\s*&&[^)]*\)\s*opts\.keepalive\s*=\s*true/.test(src);
+      const hasGuard = /KEEPALIVE_MAX/.test(src) && /requeue\(/.test(src);
+      ok('keepalive şərtlidir və uğursuz yazı növbəyə qaytarılır',
+        !unconditional && hasGuard, { unconditional, hasGuard });
+    }
+
     /* ---- 19. Rate limit / brute force (3-cü bənd) — ƏN SONDA icra olunur ki,
            real demo hesabları kilidlənməsin. Hədəf: ayrıca test email-i. ---- */
     cookie = '';

@@ -114,29 +114,55 @@
   var pendingCount = 0;
   var timer = null;
 
-  function flush() {
+  /* keepalive bayrağının brauzerdə 64 KB sərt limiti var: yük böyükdürsə
+     sorğu ümumiyyətlə göndərilmir və xəta səssizcə udulur. Admin paneli
+     bütün məzmunu (sual bankı, paketlər, materiallar) tək açarda saxlayır
+     və bu asanlıqla 64 KB-ı keçir — nəticədə yazı serverə heç vaxt çatmırdı.
+     Ona görə keepalive YALNIZ səhifə bağlananda və yalnız kiçik yükdə.
+     Uğursuz göndəriş isə itmir — növbəyə qaytarılır və yenidən cəhd olunur. */
+  var KEEPALIVE_MAX = 60000;
+  var retryTimer = null;
+
+  function requeue(patch) {
+    var keys = Object.keys(patch);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k in pending) continue;      /* daha yeni dəyər var — toxunma */
+      pending[k] = patch[k];
+      pendingCount++;
+    }
+    if (!retryTimer) {
+      retryTimer = setTimeout(function () { retryTimer = null; flush(); }, 4000);
+    }
+  }
+
+  function flush(onUnload) {
     timer = null;
     if (!pendingCount) return Promise.resolve();
     var patch = pending;
     pending = Object.create(null);
     pendingCount = 0;
     try {
-      return fetch(API + '/state', {
+      var body = JSON.stringify({ patch: patch, clientId: clientId });
+      var opts = {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ patch: patch, clientId: clientId }),
-        keepalive: true
-      }).then(function (r) { return r.json(); }).then(function (r) {
-        state.online = true;
-        if (r && r.rejected && r.rejected.length) {
-          /* server rədd edən açarları geri oxu — client saxta dəyər saxlamasın */
-          r.rejected.forEach(function (x) {
-            if (x.why === 'server_only') refreshKeys([x.key]);
-          });
-        }
-      })['catch'](function () { state.online = false; });
-    } catch (e) { state.online = false; return Promise.resolve(); }
+        body: body
+      };
+      if (onUnload && body.length < KEEPALIVE_MAX) opts.keepalive = true;
+
+      return fetch(API + '/state', opts)
+        .then(function (r) { return r.json(); }).then(function (r) {
+          state.online = true;
+          if (r && r.rejected && r.rejected.length) {
+            /* server rədd edən açarları geri oxu — client saxta dəyər saxlamasın */
+            r.rejected.forEach(function (x) {
+              if (x.why === 'server_only') refreshKeys([x.key]);
+            });
+          }
+        })['catch'](function () { state.online = false; requeue(patch); });
+    } catch (e) { state.online = false; requeue(patch); return Promise.resolve(); }
   }
 
   /* Növbəni dərhal boşalt və nəticəni gözlə (naviqasiyadan əvvəl lazımdır) */
@@ -152,9 +178,9 @@
   }
 
   /* səhifə bağlananda növbəni boşalt */
-  window.addEventListener('pagehide', function () { if (pendingCount) flush(); });
+  window.addEventListener('pagehide', function () { if (pendingCount) flush(true); });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden' && pendingCount) flush();
+    if (document.visibilityState === 'hidden' && pendingCount) flush(true);
   });
 
   /* ---------- adapter ---------- */

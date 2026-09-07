@@ -123,6 +123,34 @@ async function main() {
     r = await call('POST', '/api/earn/payout', {});
     ok('balans minimumdan aşağı → payout rədd', !r.body.ok && r.body.err === 'min', r.body);
 
+    /* ---- abtr_admin dilimi: maliyyə və əlaqə məlumatı sızmır ---- */
+    { const savedC = cookie; cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      await call('POST', '/api/state', { patch: { abtr_admin: JSON.stringify({
+        admPkgs: [{ id: 'p1', name: 'Paket' }],
+        adminUsers: [{ email: 'gizli@test.az', phone: '+994500000000', name: 'Ad', role: 'student' }],
+        admExpenses: [{ id: 'e1', amount: 420 }], admIncomes: [{ id: 'i1', amount: 8600 }],
+        admPromos: [{ code: 'GIZLI50' }], admSet: { payoutMin: 50 } }) } });
+
+      cookie = ''; await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+      let rr = await call('GET', '/api/state');
+      let adm = {};
+      try { adm = JSON.parse(rr.body.state.abtr_admin || '{}'); } catch (e) { adm = {}; }
+      ok('tələbəyə şirkət maliyyəsi və promo kodlar getmir',
+        !adm.admExpenses && !adm.admIncomes && !adm.admPromos && !adm.admSet, Object.keys(adm));
+      ok('tələbəyə paket məzmunu yenə çatır', Array.isArray(adm.admPkgs) && adm.admPkgs.length === 1, adm.admPkgs);
+      ok('istifadəçi siyahısından telefon/e-poçt silinir',
+        Array.isArray(adm.adminUsers) && adm.adminUsers.every((u) => !u.phone && !u.email),
+        adm.adminUsers);
+
+      cookie = ''; await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      rr = await call('GET', '/api/state');
+      try { adm = JSON.parse(rr.body.state.abtr_admin || '{}'); } catch (e) { adm = {}; }
+      ok('admin hər şeyi görməyə davam edir',
+        !!adm.admExpenses && !!adm.admPromos && !!adm.admSet, Object.keys(adm));
+      cookie = savedC;
+    }
+
     /* ---- yazı icazəsi matrisi (ağ siyahı) ---- */
     { const K = require('./keys');
       const allow = [

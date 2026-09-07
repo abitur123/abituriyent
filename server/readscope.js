@@ -185,6 +185,8 @@ function scopeSnapshot(snap, user) {
       case 'abtr_users':
         out[key] = mine ? teacherUsers(snap[key], email, mine)
                         : publicUsers(snap[key], email); break;
+      case 'abtr_admin':
+        out[key] = adminSlice(snap[key], email, mine); break;
       case 'abtr_results':
         out[key] = mine ? teacherResults(snap[key], email, mine)
                         : publicResults(snap[key], email); break;
@@ -193,6 +195,34 @@ function scopeSnapshot(snap, user) {
     }
   }
   return out;
+}
+
+/* abtr_admin 16 alt-açarlı vahid obyektdir və HƏR panelə gedirdi:
+   tələbə şirkətin xərclərini, gəlirlərini, promo kodlarını və bütün
+   istifadəçilərin telefon/e-poçtunu alırdı. Panellərin faktiki oxuduğu
+   alt-açarlar yoxlanıldı — maliyyə/konfiqurasiya açarları heç birində
+   işlənmir, ona görə admindən başqa heç kimə göndərilmir. */
+const ADMIN_PRIVATE = [
+  'admExpenses',   /* şirkət xərcləri */
+  'admIncomes',    /* şirkət gəlirləri */
+  'admPromos',     /* promo kodlar */
+  'admSet',        /* admin tənzimləmələri (payout həddi və s.) */
+  'admExamOff',
+  'admFreeCamp',
+  'admStuOv', 'admPlanOv', 'admSubOv', 'admAcc', 'admIncCats', 'admCamp'
+];
+
+function adminSlice(raw, email, mine) {
+  const o = parse(raw, null);
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return raw;
+  const out = Object.assign({}, o);
+  ADMIN_PRIVATE.forEach((k) => { delete out[k]; });
+  /* adminUsers panellərdə ad üçün lazımdır — əlaqə məlumatı çıxarılır */
+  if (Array.isArray(out.adminUsers)) {
+    const raw2 = JSON.stringify(out.adminUsers);
+    out.adminUsers = JSON.parse(mine ? teacherUsers(raw2, email, mine) : publicUsers(raw2, email));
+  }
+  return JSON.stringify(out);
 }
 
 /* abtr_teacher artıq müəllim e-poçtu ilə açarlanmış xəritədir.

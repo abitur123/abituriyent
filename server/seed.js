@@ -240,6 +240,7 @@ function ensure() {
    Plan/tier/admin yoxdursa yaradır, varsa dərhal qayıdır. */
 let _seeded = false;
 let _qbMigrated = false;
+let _resMigrated = false;
 let _usersChecked = false;
 async function ensureAsync() {
   /* Parol sıfırlaması seed-dən asılı deyil — hər cold start-da yoxlanılır */
@@ -271,6 +272,18 @@ async function ensureAsync() {
     try { moved2 = migrateTeacherMap(); } catch (e) {}
     _qbMigrated = true;
     if ((moved || moved2) && store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+  }
+
+  /* Nəticələr köhnə tək açardan öz cədvəlinə — bir dəfə. Açar yalnız
+     köçürmə uğurlu olandan SONRA boşaldılır, yəni yarımçıq qalsa məlumat
+     yerində qalır və növbəti sorğuda yenidən cəhd olunur. */
+  if (!_resMigrated && store.isRemote()) {
+    try {
+      const n = await require('./results').migrate();
+      _resMigrated = true;
+      if (n) { console.log('[seed] nəticələr cədvələ köçürüldü: ' + n);
+        try { await store.pushChanges(); } catch (e) {} }
+    } catch (e) { console.error('[seed] nəticə köçürməsi:', e.message); }
   }
 
   if (_seeded) return false;

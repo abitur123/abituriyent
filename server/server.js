@@ -28,6 +28,7 @@ const ai = require('./ai');
 const aiusage = require('./aiusage');
 const aianalyze = require('./aianalyze');
 const mergelist = require('./mergelist');
+const results = require('./results');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
 const readscope = require('./readscope');
@@ -547,7 +548,6 @@ async function api(req, res, url) {
   if (p === '/api/exam/submit' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);
-    const rows = store.readJSON('abtr_results', [], null, false) || [];
     let rec;
 
     if (b.sessionId) {
@@ -586,9 +586,9 @@ async function api(req, res, url) {
       return json(res, 400, { ok: false, err: 'no_payload' });
     }
 
-    /* dublikat qoruması: eyni istifadəçi + eyni tarix */
-    if (!rows.some((r) => r.user === rec.user && r.date === rec.date)) rows.push(rec);
-    store.writeJSON('abtr_results', rows.slice(-2000), null, false);
+    /* Hər cəhd AYRI sətirdir. Dublikat qoruması id ilə (istifadəçi+tarix),
+       ona görə oxu-dəyiş-yaz yoxdur və paralel göndərişlər itmir. */
+    await results.add(rec);
     broadcast('state', { keys: ['abtr_results'] });
     return json(res, 200, { ok: true, result: rec });
   }
@@ -1052,6 +1052,15 @@ async function api(req, res, url) {
      ...emal...
      pushChanges()  → yalnız dəyişən açarlar Postgres-ə yazılır
    ========================================================================= */
+/* Hansı yollar nəticə siyahısına baxır — qalanlarında oxu edilmir. */
+const RESULT_PATHS = [
+  '/api/state', '/api/exam/', '/api/ai/analyze', '/api/admin/', '/api/earn/'
+];
+function NEEDS_RESULTS(p) {
+  for (const x of RESULT_PATHS) if (p === x || p.indexOf(x) === 0) return true;
+  return false;
+}
+
 async function handler(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
 
@@ -1084,6 +1093,19 @@ async function handler(req, res) {
       }
     }
     try { await seed.ensureAsync(); } catch (e) { console.error('[seed]', e.message); }
+
+    /* Nəticələr artıq öz cədvəlindədir. Snapshot-a yalnız OXUCUYA aid
+       dilim qoyulur — həm də yalnız buna ehtiyacı olan yollarda, yəni
+       auth/ödəniş sorğuları bu oxunu ümumiyyətlə etmir (Faza B). */
+    if (NEEDS_RESULTS(url.pathname)) {
+      try {
+        const me = auth.currentUser(req);
+        const stu = (me && me.role === 'teacher')
+          ? Array.from(aianalyze.studentsOfTeacher(me.email)) : null;
+        const list = await results.snapshotFor(me, stu);
+        store.injectGlobal(results.KEY, JSON.stringify(list));
+      } catch (e) { console.error('[results]', e.message); }
+    }
   }
 
   const done = async () => {

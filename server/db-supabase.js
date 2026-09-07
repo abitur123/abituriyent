@@ -138,6 +138,44 @@ async function saveState(changes) {
   return upserts.length + deletes.length;
 }
 
+/* ---------------- imtahan nəticələri ----------------
+   Hər cəhd AYRI sətirdir: qlobal limit yoxdur, yazı INSERT-dir (itki yoxdur),
+   oxu isə user_email indeksi ilə yalnız lazım olan sətirləri gətirir. */
+
+function resultCols(compact) {
+  return compact ? 'id,user_email,date,dim,dim_max' : 'id,user_email,sid,date,dim,dim_max,payload';
+}
+
+async function resultsUpsert(rows) {
+  if (!rows || !rows.length) return 0;
+  for (let i = 0; i < rows.length; i += 200) {
+    await rest('/abtr_results?on_conflict=id', {
+      method: 'POST',
+      headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(rows.slice(i, i + 200))
+    });
+  }
+  return rows.length;
+}
+
+/* emails: massiv (boşdursa hamı). limit: son N cəhd. */
+async function resultsLoad(emails, limit, compact) {
+  const n = Math.max(1, Math.min(Number(limit) || 500, 5000));
+  let q = '/abtr_results?select=' + resultCols(compact) + '&order=date.desc&limit=' + n;
+  if (Array.isArray(emails)) {
+    if (!emails.length) return [];
+    const list = emails.map((e) => '"' + String(e).replace(/"/g, '') + '"').join(',');
+    q += '&user_email=in.(' + list + ')';
+  }
+  const rows = await rest(q, { method: 'GET', headers: headers() });
+  return Array.isArray(rows) ? rows : [];
+}
+
+async function resultsCount() {
+  const r = await rest('/abtr_results?select=id&limit=1', { method: 'GET', headers: headers({ Prefer: 'count=exact' }) });
+  return Array.isArray(r) ? r.length : 0;
+}
+
 /* ---------------- hesablar ---------------- */
 
 const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at,reset_hash,reset_exp';
@@ -264,6 +302,7 @@ async function statFiles() {
 }
 
 module.exports = {
+  resultsUpsert, resultsLoad, resultsCount,
   configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
   loadAccounts, upsertAccount,

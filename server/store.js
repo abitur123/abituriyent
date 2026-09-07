@@ -325,6 +325,15 @@ async function hydrate(token) {
   return db;
 }
 
+/* Sorğuya AİD dilimi yaddaşa qoyur, amma DƏYİŞİKLİK kimi işarələmir.
+   Vacibdir: abtr_results artıq öz cədvəlindədir və snapshot-a yalnız
+   oxucuya aid dilim düşür — bunu geri yazsaq bazadakı açar kəsilmiş
+   siyahı ilə əvəz olunardı. */
+function injectGlobal(key, value) {
+  const d = get();
+  d.global[key] = String(value);
+}
+
 /* Sorğunun sonunda çağırılır — yalnız dəyişənləri yazır */
 async function pushChanges() {
   if (!REMOTE || !changed.size) return 0;
@@ -356,7 +365,7 @@ if (!REMOTE) {
 
 module.exports = {
   load, get, flushNow, markDirty, backup, acquireLock,
-  hydrate, pushChanges, isRemote, sb, markChanged,
+  hydrate, pushChanges, isRemote, sb, markChanged, injectGlobal,
   BACKUP_DIR, LOCK_FILE,
   readKey, writeKey, snapshotFor, readJSON, writeJSON,
   accounts, accountByEmail, accountById, putAccount,

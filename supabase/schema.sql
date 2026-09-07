@@ -68,6 +68,25 @@ alter table abtr.abtr_accounts add column if not exists reset_hash text;
 alter table abtr.abtr_accounts add column if not exists reset_exp bigint;
 create index if not exists abtr_accounts_rhash_idx on abtr.abtr_accounts (reset_hash);
 
+-- ---------------- imtahan nəticələri ----------------
+-- ƏVVƏL bütün nəticələr abtr_state-də TƏK bir sətrin içində JSON massivi
+-- kimi saxlanılırdı və son 2000 yazı ilə kəsilirdi (qlobal limit!). Hər
+-- sorğu həmin massivi bütövlükdə çəkirdi, eyni anda imtahan bitirən iki
+-- tələbədən biri isə itirdi (oxu-dəyiş-yaz). İndi hər cəhd bir sətirdir.
+create table if not exists abtr.abtr_results (
+  id         text        primary key,
+  user_email text        not null,
+  sid        text        not null default '',
+  date       timestamptz not null default now(),
+  dim        double precision,
+  dim_max    double precision,
+  payload    text        not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists abtr_results_user_idx on abtr.abtr_results (user_email, date desc);
+create index if not exists abtr_results_date_idx on abtr.abtr_results (date desc);
+
 -- ---------------- sessiyalar ----------------
 create table if not exists abtr.abtr_sessions (
   token      text        primary key,
@@ -90,6 +109,7 @@ create index if not exists abtr_sessions_uid_idx on abtr.abtr_sessions (uid);
 alter table abtr.abtr_state    enable row level security;
 alter table abtr.abtr_accounts enable row level security;
 alter table abtr.abtr_sessions enable row level security;
+alter table abtr.abtr_results  enable row level security;
 
 -- PostgREST-in schema-nı görməsi üçün usage; cədvəl hüquqları yalnız service_role-a
 grant usage on schema abtr to anon, authenticated, service_role;

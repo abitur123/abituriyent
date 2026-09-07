@@ -1,0 +1,165 @@
+'use strict';
+/* =========================================================================
+   İmtahan nəticələri — vahid giriş nöqtəsi
+   -------------------------------------------------------------------------
+   Əvvəl bütün nəticələr `abtr_state`-də TƏK bir açarın (`abtr_results`)
+   içində JSON massivi idi:
+     • son 2000 yazı ilə kəsilirdi — QLOBAL limit, istifadəçi başına yox;
+     • hər sorğu massivi bütövlükdə çəkib parse edirdi;
+     • yazı «oxu → əlavə et → bütövlükdə geri yaz» idi, kilid yoxdu, yəni
+       eyni anda imtahan bitirən iki tələbədən biri itirdi.
+
+   Supabase rejimində indi `abtr_results` CƏDVƏLİ işlədilir (hər cəhd bir
+   sətir). Yerli (fayl) rejimdə köhnə açar saxlanılır — inkişaf üçün kifayət.
+
+   Panelin gördüyü forma DƏYİŞMİR: snapshot-a yenə `abtr_results` adlı JSON
+   massivi düşür, sadəcə artıq oxucuya lazım olan dilim.
+   ========================================================================= */
+
+const store = require('./store');
+
+const KEY = 'abtr_results';
+const low = (v) => String(v == null ? '' : v).trim().toLowerCase();
+
+/* Oxucuya görə hədlər — snapshot ölçüsü istifadəçi sayı ilə böyüməsin */
+const LIMITS = {
+  own: 300,        /* öz cəhdləri */
+  klass: 800,      /* müəllimin bütün tələbələri */
+  admin: 1000,     /* admin panelin siyahıları */
+  board: 400       /* liderlik cədvəli üçün başqalarının yığcam yazıları */
+};
+
+function isRemote() { return store.isRemote(); }
+
+/* ---------------- yerli (fayl) rejim ---------------- */
+
+function localAll() {
+  const v = store.readJSON(KEY, [], null, false);
+  return Array.isArray(v) ? v : [];
+}
+
+function localWrite(list) {
+  store.writeJSON(KEY, list.slice(-5000), null, false);
+}
+
+/* ---------------- sətir ↔ qeyd ---------------- */
+
+/* Eyni istifadəçi + eyni tarix = eyni cəhd. id-ni bundan qururuq ki,
+   təkrar göndəriş dublikat yaratmasın (upsert on conflict id). */
+function idOf(rec) {
+  const raw = low(rec && rec.user) + '|' + String((rec && rec.date) || '');
+  let h = 5381;
+  for (let i = 0; i < raw.length; i++) h = ((h * 33) ^ raw.charCodeAt(i)) >>> 0;
+  return 'r_' + h.toString(36) + '_' + raw.length.toString(36);
+}
+
+function toRow(rec) {
+  return {
+    id: idOf(rec),
+    user_email: low(rec.user),
+    sid: String(rec.sid || ''),
+    date: rec.date || new Date().toISOString(),
+    dim: typeof rec.dim === 'number' ? rec.dim : null,
+    dim_max: typeof rec.dimMax === 'number' ? rec.dimMax : null,
+    payload: JSON.stringify(rec)
+  };
+}
+
+function fromRow(row) {
+  if (!row) return null;
+  if (row.payload) {
+    try {
+      const r = JSON.parse(row.payload);
+      if (r && typeof r === 'object') return r;
+    } catch (e) { /* aşağıdakı yığcam formaya düşür */ }
+  }
+  /* payload çəkilməyib (yığcam oxu) — liderlik üçün bu qədəri bəsdir */
+  return {
+    user: row.user_email, date: row.date,
+    dim: row.dim, dimMax: row.dim_max, role: 'student'
+  };
+}
+
+/* ---------------- ictimai API ---------------- */
+
+async function add(rec) {
+  if (!isRemote()) {
+    const all = localAll();
+    if (!all.some((r) => low(r.user) === low(rec.user) && r.date === rec.date)) all.push(rec);
+    localWrite(all);
+    return rec;
+  }
+  await store.sb.resultsUpsert([toRow(rec)]);
+  return rec;
+}
+
+/* emails: massiv (null = hamı). */
+async function load(emails, limit, compact) {
+  if (!isRemote()) {
+    const all = localAll();
+    const set = Array.isArray(emails) ? new Set(emails.map(low)) : null;
+    const out = set ? all.filter((r) => set.has(low(r && r.user))) : all;
+    return out.slice(-(limit || LIMITS.admin));
+  }
+  const rows = await store.sb.resultsLoad(emails, limit, compact);
+  return rows.map(fromRow).filter(Boolean).reverse();   /* köhnədən yeniyə */
+}
+
+/* Başqalarının yazısı liderlik üçün lazımdır, amma şəxsi məlumat yox.
+   Yığcam oxuda `payload` ümumiyyətlə çəkilmir — trafik minimaldır. */
+function stripOther(r, meEmail) {
+  if (low(r && r.user) === low(meEmail)) return r;
+  const c = Object.assign({}, r);
+  delete c.qa;
+  delete c.sid;
+  return c;
+}
+
+/* Oxucuya görə snapshot dilimi. me: { email, role } | null */
+async function snapshotFor(me, studentEmails) {
+  if (!me) return [];
+  const email = low(me.email);
+
+  if (me.role === 'admin') return load(null, LIMITS.admin, false);
+
+  if (me.role === 'teacher') {
+    const mine = Array.from(new Set([email].concat((studentEmails || []).map(low))));
+    const own = await load(mine, LIMITS.klass, false);
+    const board = await load(null, LIMITS.board, true);
+    return dedupe(own.concat(board.map((r) => stripOther(r, email))));
+  }
+
+  const own = await load([email], LIMITS.own, false);
+  const board = await load(null, LIMITS.board, true);
+  return dedupe(own.concat(board.map((r) => stripOther(r, email))));
+}
+
+/* Eyni cəhd həm «öz», həm «liderlik» siyahısına düşə bilər — tam olanı saxla */
+function dedupe(list) {
+  const byId = new Map();
+  list.forEach((r) => {
+    const k = idOf(r);
+    const cur = byId.get(k);
+    /* Tam yazı ƏVVƏL gəlir (öz/sinif dilimi), yığcam yazı sonra. Yalnız
+       yığcam olanı tam ilə əvəz edirik — əks istiqamətdə yox, yoxsa
+       istifadəçi öz cavab jurnalını itirir. */
+    if (!cur) { byId.set(k, r); return; }
+    if (!cur.qa && r.qa) byId.set(k, r);
+  });
+  return Array.from(byId.values())
+    .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+}
+
+/* Köhnə açardan cədvələ köçürmə — bir dəfə, boot-da. */
+async function migrate() {
+  if (!isRemote()) return 0;
+  const raw = store.readJSON(KEY, null, null, false);
+  if (!Array.isArray(raw) || !raw.length) return 0;
+  const rows = raw.filter((r) => r && r.user && r.date).map(toRow);
+  if (rows.length) await store.sb.resultsUpsert(rows);
+  /* Açarı boşaldırıq ki, hər sorğuda yenidən çəkilməsin və ikiqat sayılmasın */
+  store.writeJSON(KEY, [], null, false);
+  return rows.length;
+}
+
+module.exports = { add, load, snapshotFor, migrate, idOf, KEY, LIMITS };

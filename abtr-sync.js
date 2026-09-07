@@ -84,6 +84,9 @@
     } catch (e) {}
   }
 
+  /* Panellər də bildiriş göstərə bilsin (AI xətaları üçün). */
+  window.AbtrToast = toast;
+
   var PAY_ERRS = {
     payments_disabled: 'Ödəniş sistemi hələ qoşulmayıb. Abunəliyi administrator aktivləşdirir — onunla əlaqə saxlayın.',
     plan_inactive: 'Bu plan hazırda əlçatan deyil.',

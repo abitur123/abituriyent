@@ -6936,15 +6936,19 @@ class Component extends DCLogic {
     };
   };
 
-  _runAi = (prompt, fallback) => {
+  /* AI alınmayanda ƏVVƏL hazır mətn göstərilirdi — istifadəçi onu əsl
+     analiz sanırdı və nasazlıq gizli qalırdı. İndi mövcud xəta ekranı
+     (aiError + «Yenidən cəhd et») işə düşür. */
+  _runAi = (prompt) => {
     const done = (data) => this.setState({ aiLoading:false, aiResult:data, aiError:false });
-    if (!(window.claude && typeof window.claude.complete === 'function')) { done(fallback); return; }
+    const fail = () => this.setState({ aiLoading:false, aiResult:null, aiError:true });
+    if (!(window.claude && typeof window.claude.complete === 'function')) { fail(); return; }
     Promise.resolve(window.claude.complete({ max_tokens: 2400, messages:[{ role:'user', content:prompt }] }))
       .then(txt => {
         try { const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); done(JSON.parse(txt.slice(a, b+1))); }
-        catch(e) { done(fallback); }
+        catch(e) { fail(); }
       })
-      .catch(() => done(fallback));
+      .catch(fail);
   };
 
   _subjMistakeStats = (subjId, subjName, lang) => {
@@ -6986,7 +6990,7 @@ class Component extends DCLogic {
     const topics = topicRows.map(t=>t.topic).filter(t => String(t||'').trim().toLowerCase() !== _gen);
     const langName = az ? 'Azerbaijani' : 'Russian';
     const prompt = `You are an expert exam tutor for a university-entrance prep platform. Analyze one student's real performance in the subject "${subjName}".\n\n${totals}\n\n${evidence || 'Detailed per-question data is not available, only the totals above.'}\n\nUse the error-per-topic table as the ground truth: topics with more errors are the weakest. Topics of this subject that do NOT appear in the table (or appear with very few errors) are likely the student's stronger areas — name them as inferred strengths. Be specific at the sub-concept level. Respond with ONLY a valid JSON object, no markdown, in this exact shape:\n{"summary":"3-4 sentence diagnosis quoting the real numbers (errors, accuracy) and naming the weakest topics","weakTopics":[{"topic":"specific topic name from the data","severity":"high|medium|low","reason":"what exactly goes wrong here (1-2 sentences)","review":"concrete rules/formulas to re-practice","read":"what theory to read and which exercise type to solve"}],"strongTopics":[{"topic":"topic the student handles well","note":"why it looks solid (1 sentence)"}],"reviewTopics":["short topic tag","..."],"plan":["concrete study step 1","step 2","step 3","step 4"],"advice":"one short motivational paragraph"}\nGive 3-5 weakTopics and 2-3 strongTopics. Never say that data is missing — always work with the numbers given. Write ALL text values in ${langName}.`;
-    this._runAi(prompt, this._localAi(subjName, topics, lang, subjId, st));
+    this._runAi(prompt);
   };
 
   startAiTopic = (topic, subjName, acc, tip, lang) => {
@@ -6994,7 +6998,7 @@ class Component extends DCLogic {
     this.setState({ screen:'aiAnalysis', menuOpen:false, aiOrigin:'advice', aiSubject:null, aiSubjName:topic, aiLoading:true, aiResult:null, aiError:false }, () => window.scrollTo({ top:0 }));
     const langName = lang==='az' ? 'Azerbaijani' : 'Russian';
     const prompt = `You are an expert exam tutor for a university-entrance prep platform. Based on a student's most recent full mock exam, the weakest topic identified is "${topic}" in the subject "${subjName}", where the student scored only ${acc}% accuracy. A short auto-tip was: "${tip}".\n\nProduce a detailed, focused analysis of this topic broken into its specific sub-concepts: what the student likely struggles with, what to review, and what to read for each. Respond with ONLY a valid JSON object, no markdown, in this exact shape:\n{"summary":"3-4 sentence overall diagnosis of this topic weakness","weakTopics":[{"topic":"sub-concept name","severity":"high|medium|low","reason":"why this sub-concept is likely weak","review":"the concrete rules/formulas/concepts to re-practice for this sub-concept","read":"what chapter/theory to read and which exercise type to solve for this sub-concept"}],"reviewTopics":["short sub-topic tag","..."],"plan":["concrete study step 1","step 2","step 3","step 4"],"advice":"one short motivational paragraph"}\nMake weakTopics 3-4 specific sub-concepts of "${topic}", each with filled review AND read fields. Write ALL text values in ${langName}.`;
-    this._runAi(prompt, this._localAi(topic, [topic], lang));
+    this._runAi(prompt);
   };
 
   T = {
@@ -7729,7 +7733,10 @@ class Component extends DCLogic {
           status:'approved', group, diff:s.aqAiDiff, image: fromImg?img:'' }); }
       return nq; };
 
-    if (!(window.claude && typeof window.claude.complete === 'function')) { commit(fallback()); return; }
+    /* AI yoxdursa saxta sual əlavə ETMİRİK — bank çirklənməməlidir. */
+    const qFail = (msg) => { this.setState({ createQOpen:false });
+      if (window.AbtrToast) window.AbtrToast(msg || 'AI ilə əlaqə alınmadı — sual yaradılmadı.', false); };
+    if (!(window.claude && typeof window.claude.complete === 'function')) { qFail('AI hazırda əlçatan deyil.'); return; }
     this.setState({ aqAiLoading:true });
     const imgNote = fromImg ? `Sual bir şəklə əsaslanır (şəkil sistemdə saxlanılır və şagirdə göstəriləcək). Şəkil mövzusu/başlığı: "${topic}". Şəkildəki tipik "${subjName}" məsələsinə uyğun` : `"${subjName}" fənnindən "${topic}" mövzusu üzrə`;
     const prompt = `Sən universitetə hazırlıq platforması üçün imtahan sualları yazan mütəxəssissən. ${imgNote} ${n} ədəd çoxvariantlı (A–E, 5 variant) test sualı yarat. Çətinlik: ${diffLbl}. Sualları ${langName} dilində yaz. YALNIZ etibarlı JSON qaytar, markdown olmadan, bu formatda:\n{"questions":[{"q":"sualın mətni","options":["A variantı mətni","B","C","D","E"],"correctIndex":0,"explain":"düzgün cavabın qısa izahı"}]}\nHər sualın 5 variantı, düzgün cavab indeksi (0-4) və qısa izahı olsun. Variantlar mənalı və konkret olsun, "Variant A" kimi boş yazma.`;
@@ -7738,7 +7745,7 @@ class Component extends DCLogic {
         let parsed=null;
         try { const a=txt.indexOf('{'), b=txt.lastIndexOf('}'); parsed=JSON.parse(txt.slice(a,b+1)); } catch(e){ parsed=null; }
         const qs = parsed && Array.isArray(parsed.questions) ? parsed.questions : null;
-        if (!qs || !qs.length) { commit(fallback()); return; }
+        if (!qs || !qs.length) { qFail('AI cavabı oxunmadı — sual yaradılmadı.'); return; }
         const list = qs.slice(0,n).map(q => { let opts=(q.options||[]).map(String).filter(x=>x.trim());
           while(opts.length<5) opts.push('—'); opts=opts.slice(0,5);
           let ci = Number(q.correctIndex); if (!(ci>=0 && ci<opts.length)) ci=0;
@@ -7746,7 +7753,7 @@ class Component extends DCLogic {
             type:'closed', opts, correct:ci, explain:String(q.explain||''), author:'AI', status:'approved', group, diff:s.aqAiDiff, points:1, image: fromImg?img:'' }; });
         commit(list);
       })
-      .catch(() => commit(fallback()));
+      .catch(() => qFail());
   };
   saveQ = () => this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();

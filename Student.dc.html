@@ -6531,6 +6531,17 @@ class Component extends DCLogic {
     this._beforeUnload = () => this._autosaveExam();
     window.addEventListener('beforeunload', this._beforeUnload);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
+    /* Sual bankı artıq ayrıca açardadır (abtr_qbank). Köhnə yazılarda o,
+       abtr_admin.adminQList içində idi — geriyə uyğunluq saxlanılır. */
+    try {
+      let _qb = null;
+      try { _qb = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_qbank')||'null'); } catch(e){}
+      if (!Array.isArray(_qb)) {
+        const _sa = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null');
+        _qb = (_sa && Array.isArray(_sa.adminQList)) ? _sa.adminQList : null;
+      }
+      if (Array.isArray(_qb) && _qb.length) this.setState({ adminQList: _qb });
+    } catch(e){}
     this._mergeFaculty();
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tPkgs)) p.tchPkgs=t.tPkgs; if(Array.isArray(t.tQBank)) p.tchQBank=t.tQBank; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     if (!this.state.adminQList || this.state.adminQList.length===0 || !this.state.adminQList.some(q => q.author==='DIM bankı v3')) this.setState({ adminQList: this.buildQBankList() });
@@ -6560,7 +6571,7 @@ class Component extends DCLogic {
       return missing.length ? { facultyTeam: cur.concat(missing) } : {};
     });
   }
-  ADMIN_KEYS = ['admPkgs','adminQList','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo'];
+  ADMIN_KEYS = ['admPkgs','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo'];
   USER_PERSIST_KEYS = ["pf","tcodes","pfPrefs","theme","lang","aiMsgs","aiMode","aiFocus","ownedPkgs","pkgProgress","myPkgTab","stHwDone","stHwSeen","taskDone","stExamDone","examHistory"];
   _saveUserState = () => { if (this.state.adminView) return; try {
     const out = {};

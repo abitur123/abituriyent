@@ -94,6 +94,27 @@ function adminPasswordReset() {
   return true;
 }
 
+/* Sual bankını abtr_admin-dən ayrıca abtr_qbank açarına köçür.
+   Səbəb: abtr_admin bütün admin məzmununu tək JSON-da saxlayır və real
+   məlumatla 97 KB-a çatmışdı — hər kiçik dəyişiklik bütün bankı yenidən
+   yazırdı. Bir dəfə işləyir; abtr_qbank artıq varsa toxunmur. */
+function migrateQBank() {
+  try {
+    const cur = store.readJSON('abtr_qbank', null, null, false);
+    if (Array.isArray(cur) && cur.length) return false;   /* artıq köçürülüb */
+    /* Boş açar yaratmırıq: yaratsaydıq, sonradan gələn köhnə məlumat
+       «artıq köçürülüb» sayılıb köçürülməmiş qalardı. */
+    const admin = store.readJSON('abtr_admin', null, null, false);
+    if (!admin || !Array.isArray(admin.adminQList) || !admin.adminQList.length) return false;
+    const n = admin.adminQList.length;
+    store.writeJSON('abtr_qbank', admin.adminQList, null, false);
+    delete admin.adminQList;
+    store.writeJSON('abtr_admin', admin, null, false);
+    console.log('  Sual bankı ayrıldı: ' + n + ' sual → abtr_qbank');
+    return true;
+  } catch (e) { return false; }
+}
+
 function ensure() {
   let created = false;
 
@@ -166,6 +187,7 @@ function ensure() {
     setIfEmpty('abtr_teacher', { subject: 'Kimya', code: 'MCB-2481', name: 'Məcid Bağırov', email: 'muellim@abituriyent.az' });
   }
 
+  migrateQBank();
   syncUsersKey();
   store.flushNow();
 

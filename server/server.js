@@ -488,7 +488,8 @@ async function api(req, res, url) {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);
     const admin = store.readJSON('abtr_admin', {}, null, false) || {};
-    const bank = admin.adminQList || [];
+    const _qb = store.readJSON('abtr_qbank', [], null, false);
+    const bank = (Array.isArray(_qb) && _qb.length) ? _qb : (admin.adminQList || []);
     const spec = Array.isArray(b.spec) ? b.spec : [];
     let out = [];
     spec.forEach((s) => {

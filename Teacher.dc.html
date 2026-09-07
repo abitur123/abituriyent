@@ -8905,6 +8905,7 @@ class Component extends DCLogic {
       if (!_hit(bank)) {
         const pools = [];
         try { const st = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (st) pools.push(st.tQBank, st.qbList); } catch(e){}
+        try { const qb = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_qbank')||'null'); if (Array.isArray(qb)) pools.push(qb); } catch(e){}
         try { const sa = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (sa) pools.push(sa.adminQList); } catch(e){}
         const found = pools.filter(Array.isArray).find(_hit);
         bank = found || [].concat(bank, ...pools.filter(Array.isArray));

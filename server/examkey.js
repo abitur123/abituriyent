@@ -35,7 +35,10 @@ function fingerprint(qOrId) {
 function bankIndex() {
   const admin = store.readJSON('abtr_admin', {}, null, false) || {};
   const teacher = store.readJSON('abtr_teacher', {}, null, false) || {};
+  /* Bank artıq ayrıca açardadır; köhnə yazılar üçün abtr_admin da oxunur. */
+  const qbank = store.readJSON('abtr_qbank', [], null, false);
   const all = []
+    .concat(Array.isArray(qbank) ? qbank : [])
     .concat(admin.adminQList || [])
     .concat(teacher.tQBank || []);
   const idx = {};
@@ -57,6 +60,14 @@ function stripQuestion(q) {
 /* /api/state üçün: tələbəyə gedən state-dən cavabları təmizlə */
 function sanitizeStateForStudent(state) {
   const out = Object.assign({}, state);
+
+  /* abtr_qbank massivdir (obyekt deyil) — ayrıca təmizlənir. */
+  if (out.abtr_qbank) {
+    try {
+      const arr = JSON.parse(out.abtr_qbank);
+      if (Array.isArray(arr)) out.abtr_qbank = JSON.stringify(arr.map(stripQuestion));
+    } catch (e) {}
+  }
   ['abtr_admin', 'abtr_teacher'].forEach((k) => {
     if (!out[k]) return;
     let o;

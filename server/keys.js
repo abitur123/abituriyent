@@ -28,6 +28,7 @@ const PER_USER_PREFIX = ['abtr_dashW_', 'abtr_tdashW_'];
 /* Yalnız admin yaza bilər */
 const ADMIN_WRITE = new Set([
   'abtr_admin',
+  'abtr_qbank',
   'abtr_subPlans',
   'abtr_commTiers',
   'abtr_commSettings',
@@ -55,7 +56,7 @@ const KNOWN = new Set([
   'abtr_moderation', 'abtr_qReports', 'abtr_subAudit', 'abtr_supportThreads',
   'abtr_examPaused', 'abtr_examDone', 'abtr_taskDone', 'abtr_hwDone', 'abtr_hwSeen',
   'abtr_joinReqs', 'abtr_seed_v', 'abt-landing-theme', 'abtr_theme',
-  'abtr_qbList', 'abtr_hwList', 'abtr_notifs'
+  'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank'
 ]);
 
 function isPerUser(key) {

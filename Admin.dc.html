@@ -6821,6 +6821,17 @@ class Component extends DCLogic {
     this._supMerge(); this._supT = setInterval(() => this._supMerge(), 4000);
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
+    /* Sual bankı artıq ayrıca açardadır (abtr_qbank). Köhnə yazılarda o,
+       abtr_admin.adminQList içində idi — geriyə uyğunluq saxlanılır. */
+    try {
+      let _qb = null;
+      try { _qb = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_qbank')||'null'); } catch(e){}
+      if (!Array.isArray(_qb)) {
+        const _sa = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null');
+        _qb = (_sa && Array.isArray(_sa.adminQList)) ? _sa.adminQList : null;
+      }
+      if (Array.isArray(_qb) && _qb.length) this.setState({ adminQList: _qb });
+    } catch(e){}
     this._mergeFaculty();
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     if (!this.state.adminQList || this.state.adminQList.length===0 || !this.state.adminQList.some(q => q.author==='DIM bankı v3')) this.setState({ adminQList: this.buildQBankList() });
@@ -6968,7 +6979,7 @@ class Component extends DCLogic {
       return missing.length ? { facultyTeam: cur.concat(missing) } : {};
     });
   }
-  ADMIN_KEYS = ['admPkgs','adminQList','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo','admExpenses','admIncomes','admSet','admPromos','admExamOff','admFreeCamp'];
+  ADMIN_KEYS = ['admPkgs','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo','admExpenses','admIncomes','admSet','admPromos','admExamOff','admFreeCamp'];
   USER_PERSIST_KEYS = ["pf","theme","lang","qTargetPkg","shellDraft","pkgDraft","admStuOv","admSet","admPromos","admPlanOv","admExpenses","admIncomes","admIncCats","admCamp","admAcc"];
   _saveUserState = () => { try {
     const out = {};
@@ -6989,6 +7000,9 @@ class Component extends DCLogic {
       this.ADMIN_KEYS.forEach(k => { out[k] = s[k]; });
       const str = JSON.stringify(out);
       if (str !== this._adminCache) { this._adminCache = str; (window.AbtrDB||localStorage).setItem('abtr_admin', str); }
+      /* Bank ayrıca yazılır — paket/material dəyişikliyi 97 KB-ı yenidən göndərməsin */
+      const qstr = JSON.stringify(s.adminQList || []);
+      if (qstr !== this._qbankCache) { this._qbankCache = qstr; (window.AbtrDB||localStorage).setItem('abtr_qbank', qstr); }
     } catch(e){}
   }
   _saveTeacher = () => {

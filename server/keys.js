@@ -69,6 +69,14 @@ function isKnown(key) {
   return PER_USER_PREFIX.some((p) => key.startsWith(p));
 }
 
+/* Dəyər müəllim-xəritəsi formasındadırmı (bütün açarlar e-poçt)? */
+function isTeacherMapLike(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
+  const ks = Object.keys(o);
+  if (!ks.length) return true;
+  return ks.every((k) => k.indexOf('@') > 0);
+}
+
 function isServerOnly(key) { return SERVER_ONLY.has(key); }
 function isAdminWrite(key) { return ADMIN_WRITE.has(key); }
 
@@ -84,4 +92,5 @@ function canWrite(key, role) {
   return true;
 }
 
-module.exports = { PER_USER, PER_USER_PREFIX, isPerUser, isKnown, isServerOnly, isAdminWrite, canWrite };
+module.exports = {
+  isTeacherMapLike, PER_USER, PER_USER_PREFIX, isPerUser, isKnown, isServerOnly, isAdminWrite, canWrite };

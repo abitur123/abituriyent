@@ -31,16 +31,27 @@ function fingerprint(qOrId) {
   return crypto.createHash('sha256').update(s).digest('hex').slice(0, 20);
 }
 
+/* abtr_teacher: xəritədirsə xanaları, düz formadırsa özünü qaytarır */
+function teacherSlots(o) {
+  if (!o || typeof o !== 'object') return [];
+  const ks = Object.keys(o);
+  if (ks.length && ks.every((k) => k.indexOf('@') > 0)) {
+    return ks.map((k) => o[k]).filter((v) => v && typeof v === 'object');
+  }
+  return [o];
+}
+
 /* Bankdakı bütün sualları barmaq izinə görə indeksləşdir */
 function bankIndex() {
   const admin = store.readJSON('abtr_admin', {}, null, false) || {};
   const teacher = store.readJSON('abtr_teacher', {}, null, false) || {};
   /* Bank artıq ayrıca açardadır; köhnə yazılar üçün abtr_admin da oxunur. */
   const qbank = store.readJSON('abtr_qbank', [], null, false);
-  const all = []
-    .concat(Array.isArray(qbank) ? qbank : [])
-    .concat(admin.adminQList || [])
-    .concat(teacher.tQBank || []);
+  /* abtr_teacher müəllim başına xəritədir — bütün xanaları gəzirik
+     (köhnə düz forma da dəstəklənir). */
+  const tSlots = teacherSlots(teacher);
+  let all = [].concat(Array.isArray(qbank) ? qbank : []).concat(admin.adminQList || []);
+  tSlots.forEach((t) => { all = all.concat(t.tQBank || []).concat(t.qbList || []); });
   const idx = {};
   all.forEach((q) => { if (q) idx[fingerprint(q)] = q; });
   return idx;
@@ -74,9 +85,16 @@ function sanitizeStateForStudent(state) {
     try { o = JSON.parse(out[k]); } catch (e) { return; }
     if (!o || typeof o !== 'object') return;
     let touched = false;
-    if (Array.isArray(o.adminQList)) { o.adminQList = o.adminQList.map(stripQuestion); touched = true; }
-    if (Array.isArray(o.tQBank)) { o.tQBank = o.tQBank.map(stripQuestion); touched = true; }
-    if (Array.isArray(o.qbList)) { o.qbList = o.qbList.map(stripQuestion); touched = true; }
+    const strip1 = (rec) => {
+      if (!rec || typeof rec !== 'object') return false;
+      let t = false;
+      if (Array.isArray(rec.adminQList)) { rec.adminQList = rec.adminQList.map(stripQuestion); t = true; }
+      if (Array.isArray(rec.tQBank)) { rec.tQBank = rec.tQBank.map(stripQuestion); t = true; }
+      if (Array.isArray(rec.qbList)) { rec.qbList = rec.qbList.map(stripQuestion); t = true; }
+      return t;
+    };
+    if (strip1(o)) touched = true;
+    teacherSlots(o).forEach((rec) => { if (rec !== o && strip1(rec)) touched = true; });
     if (touched) out[k] = JSON.stringify(o);
   });
   return out;

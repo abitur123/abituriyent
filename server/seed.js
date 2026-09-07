@@ -126,6 +126,32 @@ function migrateQBank() {
   } catch (e) { return false; }
 }
 
+/* abtr_teacher-i müəllim başına xəritəyə çevir: { email: {düz qeyd} }.
+   Əvvəl açar QLOBAL idi — ikinci müəllim birincinin bankını, admin isə
+   hər ikisinin məlumatını üzərinə yazırdı. Bir dəfə işləyir. */
+function migrateTeacherMap() {
+  try {
+    const cur = store.readJSON('abtr_teacher', null, null, false);
+    if (!cur || typeof cur !== 'object' || Array.isArray(cur)) return false;
+    const ks = Object.keys(cur);
+    if (!ks.length) return false;
+    if (ks.every((k) => k.indexOf('@') > 0)) return false;   /* artıq xəritədir */
+
+    /* Sahibi tap: qeyddəki email, yoxsa yeganə müəllim hesabı */
+    let owner = String(cur.email || '').toLowerCase();
+    const accs = Object.values(store.accounts());
+    if (!owner || !accs.some((a) => String(a.email).toLowerCase() === owner)) {
+      const t = accs.filter((a) => a.role === 'teacher');
+      owner = t.length ? String(t[0].email).toLowerCase() : '';
+    }
+    if (!owner) return false;              /* müəllim yoxdur — sonraya saxla */
+
+    store.writeJSON('abtr_teacher', { [owner]: cur }, null, false);
+    console.log('  abtr_teacher xəritəyə çevrildi → ' + owner);
+    return true;
+  } catch (e) { return false; }
+}
+
 function ensure() {
   let created = false;
 
@@ -241,8 +267,10 @@ async function ensureAsync() {
   if (!_qbMigrated) {
     let moved = false;
     try { moved = migrateQBank(); } catch (e) {}
+    let moved2 = false;
+    try { moved2 = migrateTeacherMap(); } catch (e) {}
     _qbMigrated = true;
-    if (moved && store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    if ((moved || moved2) && store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
   }
 
   if (_seeded) return false;

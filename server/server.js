@@ -363,6 +363,23 @@ async function api(req, res, url) {
       if (!keys.canWrite(k, role)) { rejected.push({ key: k, why: 'forbidden' }); continue; }
       const perUser = keys.isPerUser(k);
       if (perUser && !me) { rejected.push({ key: k, why: 'auth_required' }); continue; }
+      /* abtr_teacher xəritədir: yazıçı YALNIZ öz xanasını dəyişə bilər.
+         Əvvəl açar bütövlükdə əvəz olunurdu — ikinci müəllim birincini
+         silirdi, admin isə müəllimin bankını (tQBank/tPkgs) itirirdi. */
+      if (k === 'abtr_teacher' && me && me.email) {
+        let incoming = null;
+        try { incoming = JSON.parse(patch[k]); } catch (e) { incoming = null; }
+        if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
+          const em = String(me.email).toLowerCase();
+          const slot = (incoming[em] && typeof incoming[em] === 'object') ? incoming[em] : incoming;
+          const cur = store.readJSON('abtr_teacher', {}, null, false) || {};
+          const map = keys.isTeacherMapLike(cur) ? cur : {};
+          map[em] = slot;
+          store.writeKey(null, k, JSON.stringify(map), false);
+          applied.push(k);
+          continue;
+        }
+      }
       store.writeKey(me ? me.id : null, k, patch[k], perUser);
       applied.push(k);
     }

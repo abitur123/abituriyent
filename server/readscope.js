@@ -155,7 +155,14 @@ function scopeSnapshot(snap, user) {
       continue;
     }
 
-    if (role === 'admin') { out[key] = snap[key]; continue; }
+    if (role === 'admin') {
+      /* Admin də öz xanasını görür: onun qbList/hwList-i müəllimlərinkindən
+         ayrıdır və panel düz forma gözləyir. */
+      out[key] = (key === 'abtr_teacher')
+        ? teacherSlice(snap[key], role, email, snap.abtr_stuTeacher)
+        : snap[key];
+      continue;
+    }
 
     if (ADMIN_ONLY.has(key)) continue;
     if (STAFF_ONLY.has(key) && role !== 'teacher') continue;
@@ -169,6 +176,8 @@ function scopeSnapshot(snap, user) {
          cədvəli lazım olduğuna görə siyahı qalır, şəxsi məlumat silinir. */
       case 'abtr_stuTeacher':
         out[key] = ownStuTeacher(snap[key], email); break;
+      case 'abtr_teacher':
+        out[key] = teacherSlice(snap[key], role, email, snap.abtr_stuTeacher); break;
       case 'abtr_users':
         out[key] = mine ? teacherUsers(snap[key], email, mine)
                         : publicUsers(snap[key], email); break;
@@ -182,8 +191,32 @@ function scopeSnapshot(snap, user) {
   return out;
 }
 
+/* abtr_teacher artıq müəllim e-poçtu ilə açarlanmış xəritədir.
+   Panellər isə DÜZ qeyd gözləyir, ona görə hər oxucuya öz dilimini
+   düz formada veririk — client kodu dəyişmir. */
+function isTeacherMap(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
+  const ks = Object.keys(o);
+  if (!ks.length) return true;                 /* boş xəritə */
+  return ks.every((k) => k.indexOf('@') > 0);  /* bütün açarlar e-poçtdur */
+}
+
+function teacherSlice(raw, role, email, stuTeacherRaw) {
+  let map;
+  try { map = JSON.parse(raw); } catch (e) { return raw; }
+  if (!isTeacherMap(map)) return raw;          /* köhnə düz forma — olduğu kimi */
+  let want = String(email || '').toLowerCase();
+  if (role === 'student') {
+    let st = {};
+    try { st = JSON.parse(stuTeacherRaw || '{}') || {}; } catch (e) { st = {}; }
+    want = String(st[want] || '').toLowerCase();
+  }
+  const slot = want && map[want] ? map[want] : {};
+  return JSON.stringify(slot);
+}
+
 module.exports = {
-  scopeSnapshot, GUEST_KEYS, ADMIN_ONLY, STAFF_ONLY,
+  scopeSnapshot, GUEST_KEYS, ADMIN_ONLY, STAFF_ONLY, isTeacherMap, teacherSlice,
   ownPayments, ownSubs, publicUsers, publicResults, ownReports,
   studentsOf, ownStuTeacher, teacherUsers, teacherResults
 };

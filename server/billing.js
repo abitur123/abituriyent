@@ -14,6 +14,7 @@
 const crypto = require('crypto');
 const store = require('./store');
 const ledger_ = require('./ledger');
+const subs_ = require('./subs');
 
 const K = {
   plans: 'abtr_subPlans',
@@ -59,11 +60,11 @@ function getSub(email) {
   if (s.status === 'active' && s.periodEnd && new Date(s.periodEnd) < new Date()) {
     s.status = 'expired';
     all[low(email)] = s;
-    p(K.subs, all);
+    subs_.save(all);
   }
   return s;
 }
-function putSub(email, sub) { const all = subs(); all[low(email)] = sub; p(K.subs, all); }
+function putSub(email, sub) { const all = subs(); all[low(email)] = sub; subs_.save(all); }
 
 function activePlan(email) {
   const s = getSub(email);

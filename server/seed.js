@@ -280,7 +280,8 @@ async function ensureAsync() {
   if (!_resMigrated && store.isRemote()) {
     try {
       const n = await require('./results').migrate()
-        + await require('./ledger').migrate();
+        + await require('./ledger').migrate()
+        + await require('./subs').migrate();
       _resMigrated = true;
       if (n) { console.log('[seed] nəticələr cədvələ köçürüldü: ' + n);
         try { await store.pushChanges(); } catch (e) {} }

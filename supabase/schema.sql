@@ -87,6 +87,21 @@ create table if not exists abtr.abtr_results (
 create index if not exists abtr_results_user_idx on abtr.abtr_results (user_email, date desc);
 create index if not exists abtr_results_date_idx on abtr.abtr_results (date desc);
 
+-- ---------------- abunəliklər ----------------
+-- ƏVVƏL bütün abunəliklər tək açarın içində e-poçt ilə açarlanmış obyekt idi:
+-- hər dəyişiklikdə bütövlükdə oxunub yazılırdı və paralel dəyişikliklər
+-- bir-birini üzərinə yaza bilirdi.
+create table if not exists abtr.abtr_subs (
+  email      text        primary key,
+  status     text        not null default '',
+  plan_code  text        not null default '',
+  period_end timestamptz,
+  payload    text        not null,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists abtr_subs_status_idx on abtr.abtr_subs (status);
+
 -- ---------------- maliyyə jurnalı ----------------
 -- ƏVVƏL ödənişlər (abtr_payTx) 1000, komissiyalar (abtr_commTx) və audit
 -- (abtr_subAudit) 300 yazı ilə kəsilirdi — QLOBAL limit. 5000 abunəçi aylıq
@@ -127,6 +142,7 @@ alter table abtr.abtr_accounts enable row level security;
 alter table abtr.abtr_sessions enable row level security;
 alter table abtr.abtr_results  enable row level security;
 alter table abtr.abtr_ledger   enable row level security;
+alter table abtr.abtr_subs     enable row level security;
 
 -- PostgREST-in schema-nı görməsi üçün usage; cədvəl hüquqları yalnız service_role-a
 grant usage on schema abtr to anon, authenticated, service_role;

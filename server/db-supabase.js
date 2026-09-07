@@ -183,6 +183,31 @@ async function resultsCount() {
   return Array.isArray(r) ? r.length : 0;
 }
 
+/* ---------------- abunəliklər ---------------- */
+
+async function subsUpsert(rows) {
+  if (!rows || !rows.length) return 0;
+  const withTs = rows.map((r) => Object.assign({}, r, { updated_at: new Date().toISOString() }));
+  for (let i = 0; i < withTs.length; i += 200) {
+    await rest('/abtr_subs?on_conflict=email', {
+      method: 'POST',
+      headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(withTs.slice(i, i + 200))
+    });
+  }
+  return withTs.length;
+}
+
+async function subsLoad(emails, limit) {
+  let q = '/abtr_subs?select=email,payload&limit=' + Math.max(1, Math.min(Number(limit) || 5000, 20000));
+  if (Array.isArray(emails)) {
+    if (!emails.length) return [];
+    q += '&email=in.(' + emails.map((e) => '"' + String(e).replace(/"/g, '') + '"').join(',') + ')';
+  }
+  const rows = await selectAll(q);
+  return Array.isArray(rows) ? rows : [];
+}
+
 /* ---------------- maliyyə jurnalı ---------------- */
 
 async function ledgerUpsert(rows) {
@@ -338,6 +363,7 @@ module.exports = {
   HEAVY_KEYS,
   resultsUpsert, resultsLoad, resultsCount,
   ledgerUpsert, ledgerLoad,
+  subsUpsert, subsLoad,
   configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
   loadAccounts, upsertAccount,

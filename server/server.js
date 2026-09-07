@@ -30,6 +30,7 @@ const aianalyze = require('./aianalyze');
 const mergelist = require('./mergelist');
 const results = require('./results');
 const ledger = require('./ledger');
+const subs = require('./subs');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
 const readscope = require('./readscope');
@@ -1058,6 +1059,19 @@ async function api(req, res, url) {
 const LIGHT_PATHS = [
   '/api/auth/', '/api/ai/', '/api/health', '/api/diag', '/api/events'
 ];
+/* Server tərəfdə lazım olan e-poçt dəsti: null = hamı (admin). */
+function billingCohort(me) {
+  if (!me) return [];
+  if (me.role === 'admin') return null;
+  const em = String(me.email).toLowerCase();
+  if (me.role === 'teacher') {
+    return Array.from(new Set([em].concat(Array.from(aianalyze.studentsOfTeacher(em)))));
+  }
+  const t = billing.teacherOf(em);
+  if (!t) return [em];
+  return Array.from(new Set([em, t].concat(Array.from(aianalyze.studentsOfTeacher(t)))));
+}
+
 function SKIP_HEAVY(p) {
   for (const x of LIGHT_PATHS) if (p === x || p.indexOf(x) === 0) return true;
   return false;
@@ -1124,7 +1138,14 @@ async function handler(req, res) {
           const list = await results.snapshotFor(me, stu);
           store.injectGlobal(results.KEY, JSON.stringify(list));
         }
-        if (!skipHeavy) await ledger.inject(me, stu);
+        if (!skipHeavy) {
+          /* Komissiya dərəcəsi müəllimin BÜTÜN ödəyən tələbələrindən asılıdır
+             (activePayingStudents). Ona görə tələbə ödəyəndə də sinif yoldaşları
+             server tərəfdə lazımdır. Client-ə çatan hissəni readscope daraldır. */
+          const cohort = billingCohort(me);
+          await ledger.inject(me, cohort && me && me.role !== 'admin' ? cohort : stu);
+          await subs.inject(cohort);
+        }
       } catch (e) { console.error('[slice]', e.message); }
     }
   }
@@ -1132,6 +1153,7 @@ async function handler(req, res) {
   const done = async () => {
     if (store.isRemote()) {
       try { await ledger.flush(); } catch (e) {}
+      try { await subs.flush(); } catch (e) {}
       try { await store.pushChanges(); } catch (e) {}
     }
   };

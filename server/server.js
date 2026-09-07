@@ -26,6 +26,7 @@ const { config, assertProductionSafe } = require('./config');
 const rl = require('./ratelimit');
 const ai = require('./ai');
 const aiusage = require('./aiusage');
+const aianalyze = require('./aianalyze');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
 const readscope = require('./readscope');
@@ -799,6 +800,78 @@ async function api(req, res, url) {
     billing.audit(me.email, email, 'ai_credit_grant', null, { usd: usd });
     if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
     return json(res, 200, Object.assign({ ok: true }, out));
+  }
+
+  /* Server tərəfli analiz: kontekst BURADA real məlumatdan yığılır,
+     sahiblik hər sorğuda yoxlanılır. Client yalnız kimi/nəyi soruşduğunu
+     göndərir — məlumatın özünü yox. */
+  if (p === '/api/ai/analyze' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (!ai.configured()) return json(res, 503, { ok: false, err: 'ai_not_configured' });
+    if (!ai.canUseAI(me)) return json(res, 403, { ok: false, err: 'ai_not_in_plan' });
+
+    const b = await readBody(req);
+    const kind = String(b.kind || '').trim();
+    if (!aianalyze.KINDS[kind]) return json(res, 400, { ok: false, err: 'bad_kind' });
+
+    /* class analizi müəllimin ÖZ sinfidir — hədəf tələbə yoxdur */
+    let ctx = null;
+    if (kind === 'class') {
+      if (me.role !== 'teacher' && me.role !== 'admin') {
+        return json(res, 403, { ok: false, err: 'teachers_only' });
+      }
+      ctx = aianalyze.classContext(me.email);
+      if (!ctx.students) return json(res, 400, { ok: false, err: 'no_students' });
+    } else {
+      const target = auth.normalizeEmail(b.studentEmail || me.email);
+      const acl = aianalyze.canAccess(me, target);
+      if (!acl.ok) return json(res, 403, { ok: false, err: acl.err });
+      if (!store.accountByEmail(target)) return json(res, 404, { ok: false, err: 'not_found' });
+
+      ctx = (kind === 'result')
+        ? aianalyze.resultContext(target, b.date)
+        : aianalyze.studentContext(target);
+      if (!ctx || (kind !== 'result' && !ctx.exams)) {
+        return json(res, 400, { ok: false, err: 'no_results' });
+      }
+    }
+
+    const quota = aiusage.check(me.email);
+    if (!quota.ok) {
+      return json(res, 402, { ok: false, err: 'ai_quota_exceeded',
+        spentUsd: quota.spentUsd, limitUsd: quota.limitUsd, period: quota.period });
+    }
+
+    const rl2 = rl.ai(req, me.id);
+    if (!rl2.ok) return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: rl2.retryAfter },
+      { 'Retry-After': String(rl2.retryAfter) });
+
+    const prompt = aianalyze.buildPrompt(kind, ctx, b.lang);
+    const r = await ai.complete({ max_tokens: 2400, messages: [{ role: 'user', content: prompt }] });
+    if (!r.ok) {
+      if (!me || me.role !== 'admin') { delete r.upstreamStatus; delete r.upstreamMessage; }
+      return json(res, 502, r);
+    }
+
+    aiusage.add(me.email, aianalyze.KINDS[kind].feature, r.usage);
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+
+    /* Struktur cavabı serverdə yoxlayırıq — panel etibarlı obyekt alsın */
+    let data = null;
+    try {
+      const t = String(r.text || '');
+      const i = t.indexOf('{'), j = t.lastIndexOf('}');
+      if (i >= 0 && j > i) data = JSON.parse(t.slice(i, j + 1));
+    } catch (e) { data = null; }
+    if (!data || typeof data !== 'object') return json(res, 502, { ok: false, err: 'bad_ai_response' });
+
+    const arr = (x) => Array.isArray(x) ? x.map(String).filter(Boolean).slice(0, 12) : [];
+    return json(res, 200, { ok: true, kind: kind, data: {
+      summary: String(data.summary || ''),
+      strengths: arr(data.strengths), weaknesses: arr(data.weaknesses),
+      patterns: arr(data.patterns), recommendations: arr(data.recommendations),
+      priorityTopics: arr(data.priorityTopics)
+    }, context: ctx, usage: r.usage });
   }
 
   if (p === '/api/ai/status') {

@@ -487,6 +487,19 @@
     }
   };
 
+  /* Server tərəfli analiz — kontekst serverdə yığılır. */
+  window.AbtrAnalyze = {
+    run: function (kind, opts) {
+      var body = Object.assign({ kind: kind }, opts || {});
+      return post('/ai/analyze', body).then(function (r) {
+        if (r && !r.ok && r.err === 'ai_quota_exceeded' && window.AbtrToast) {
+          window.AbtrToast('Bu ayın AI limiti bitib. Administratordan əlavə kredit istəyin.', false);
+        }
+        return r || { ok: false, err: 'network' };
+      })['catch'](function () { return { ok: false, err: 'network' }; });
+    }
+  };
+
   /* Tələbə müəllim koduna görə qoşulur (profil xanası). */
   window.AbtrJoin = {
     byCode: function (code) {

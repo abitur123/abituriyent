@@ -82,9 +82,16 @@ async function selectAll(path) {
 /* ---------------- state ---------------- */
 
 /* Qlobal + (varsa) bir istifadəçinin açarlarını çək */
-async function loadState(uid) {
+/* Ağır açarlar: onlarla-yüzlərlə KB. Hər sorğuya lazım deyil. */
+const HEAVY_KEYS = ['abtr_admin', 'abtr_qbank', 'abtr_teacher'];
+
+async function loadState(uid, opts) {
   const scopes = uid ? "in.(global,\"" + uid + "\")" : 'eq.global';
-  const rows = await selectAll('/abtr_state?select=scope,key,value&scope=' + scopes);
+  let q = '/abtr_state?select=scope,key,value&scope=' + scopes;
+  if (opts && opts.skipHeavy) {
+    q += '&key=not.in.(' + HEAVY_KEYS.join(',') + ')';
+  }
+  const rows = await selectAll(q);
   const global = {}; const user = {};
   for (const r of rows) {
     if (r.scope === 'global') global[r.key] = r.value;
@@ -302,6 +309,7 @@ async function statFiles() {
 }
 
 module.exports = {
+  HEAVY_KEYS,
   resultsUpsert, resultsLoad, resultsCount,
   configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,

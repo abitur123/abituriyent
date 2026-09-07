@@ -301,7 +301,7 @@ function markChanged(scope, key, value) {
 }
 
 /* Sorğunun əvvəlində çağırılır */
-async function hydrate(token) {
+async function hydrate(token, opts) {
   if (!REMOTE) return get();
   changed.clear();
   pendingWrites.length = 0;
@@ -313,7 +313,7 @@ async function hydrate(token) {
 
   /* 2) state + hesablar */
   const [state, accounts] = await Promise.all([
-    sb.loadState(remoteUid),
+    sb.loadState(remoteUid, opts),
     sb.loadAccounts()
   ]);
 

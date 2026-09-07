@@ -296,4 +296,9 @@ async function ensureAsync() {
   return created;
 }
 
-module.exports = { ensure, ensureAsync, adminPasswordReset, syncUsersKey, DEFAULT_PLANS, DEF_TIERS, DEF_SET };
+/* Köçürmələr hələ işləməyibsə ağır açarlar mütləq yüklənməlidir —
+   yoxsa migrateQBank boş məlumat görüb «köçürüləsi yoxdur» deyər və
+   bir daha cəhd etməz. */
+function pendingMigration() { return !_qbMigrated || !_resMigrated; }
+
+module.exports = { ensure, ensureAsync, pendingMigration, adminPasswordReset, syncUsersKey, DEFAULT_PLANS, DEF_TIERS, DEF_SET };

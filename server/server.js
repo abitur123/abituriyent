@@ -1052,6 +1052,16 @@ async function api(req, res, url) {
      ...emal...
      pushChanges()  → yalnız dəyişən açarlar Postgres-ə yazılır
    ========================================================================= */
+/* Bu yollar ağır açarlara toxunmur (yoxlanılıb: examkey/billing onlardan
+   istifadə etmir). Qalan hər şey — o cümlədən /api/state — tam yüklənir. */
+const LIGHT_PATHS = [
+  '/api/auth/', '/api/ai/', '/api/health', '/api/diag', '/api/events'
+];
+function SKIP_HEAVY(p) {
+  for (const x of LIGHT_PATHS) if (p === x || p.indexOf(x) === 0) return true;
+  return false;
+}
+
 /* Hansı yollar nəticə siyahısına baxır — qalanlarında oxu edilmir. */
 const RESULT_PATHS = [
   '/api/state', '/api/exam/', '/api/ai/analyze', '/api/admin/', '/api/earn/'
@@ -1082,7 +1092,11 @@ async function handler(req, res) {
       const a = req.headers.authorization || '';
       if (a.startsWith('Bearer ')) token = a.slice(7).trim();
     }
-    try { await store.hydrate(token); }
+    /* Ağır açarlar (paketlər, sual bankı, müəllim bankları — onlarla KB)
+       yalnız onlara toxunan yollarda yüklənir. Siyahı İNKAR siyahısıdır:
+       yeni endpoint əlavə olunanda o, susmaya görə HAMISINI alır. */
+    const skipHeavy = SKIP_HEAVY(url.pathname) && !seed.pendingMigration();
+    try { await store.hydrate(token, { skipHeavy: skipHeavy }); }
     catch (e) {
       console.error('[store] hydrate:', e.message);
       /* Diaqnostika endpoint-ləri baza olmadan da cavab verməlidir */

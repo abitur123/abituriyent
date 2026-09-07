@@ -102,22 +102,39 @@ async function saveState(changes) {
     else upserts.push({ scope: c.scope, key: c.key, value: String(c.value), updated_at: new Date().toISOString() });
   }
 
+  const failed = [];
+  const put = (rows) => rest('/abtr_state?on_conflict=scope,key', {
+    method: 'POST',
+    headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+    body: JSON.stringify(rows)
+  });
+
   if (upserts.length) {
     /* 200-lük paketlərlə — çox böyük gövdə göndərməmək üçün */
     for (let i = 0; i < upserts.length; i += 200) {
-      await rest('/abtr_state?on_conflict=scope,key', {
-        method: 'POST',
-        headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
-        body: JSON.stringify(upserts.slice(i, i + 200))
-      });
+      const batch = upserts.slice(i, i + 200);
+      try { await put(batch); }
+      catch (e) {
+        /* Bir açar uğursuz olanda BÜTÜN yığın itirdi: məsələn nəhəng
+           abtr_admin sorğunu partladır, yanındakı kiçik abtr_subs də
+           yazılmır («ləğv etdim, premium geri qayıdır»).
+           Ona görə yığın sınanda açarları tək-tək yazırıq. */
+        for (const row of batch) {
+          try { await put([row]); }
+          catch (e2) { failed.push(row.scope + ' ' + row.key + ': ' + e2.message); }
+        }
+      }
     }
   }
 
   for (const d of deletes) {
-    await rest('/abtr_state?scope=eq.' + encodeURIComponent(d.scope) + '&key=eq.' + encodeURIComponent(d.key), {
-      method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
-    });
+    try {
+      await rest('/abtr_state?scope=eq.' + encodeURIComponent(d.scope) + '&key=eq.' + encodeURIComponent(d.key), {
+        method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
+      });
+    } catch (e) { failed.push(d.scope + ' ' + d.key + ': ' + e.message); }
   }
+  if (failed.length) throw new Error('yazılmadı — ' + failed.join('; '));
   return upserts.length + deletes.length;
 }
 

@@ -131,6 +131,22 @@ async function main() {
     r = await call('GET', '/api/admin/users');
     ok('admin istifadəçiləri görür', r.status === 200 && r.body.users.length === 3, r.body && r.body.users && r.body.users.length);
 
+    /* ---- adminin «Ləğv»i DƏRHAL işləməlidir ----
+       billing.cancel() yalnız dövr sonuna planlaşdırır (status «active»
+       qalır), ona görə panel yenilənəndə premium geri qayıdırdı. */
+    r = await call('POST', '/api/admin/set-sub',
+      { email: 'abituriyent@abituriyent.az', planCode: 'student_gold', action: 'grant' });
+    ok('admin abunəlik verə bilir', r.body.ok, r.body);
+    r = await call('POST', '/api/admin/set-sub',
+      { email: 'abituriyent@abituriyent.az', action: 'cancel' });
+    ok('admin ləğvi dərhal statusu söndürür (premium geri qayıtmır)',
+      r.body.ok && r.body.sub && r.body.sub.status !== 'active', r.body.sub);
+    r = await call('GET', '/api/admin/stats');
+    ok('ləğvdən sonra aktiv abunəliklərə sayılmır',
+      r.body.ok && !(r.body.stats.rows || []).some((x) =>
+        String(x.email || x.user || '').toLowerCase() === 'abituriyent@abituriyent.az' && x.active),
+      r.body.stats && r.body.stats.rows);
+
     r = await call('POST', '/api/sub/refund', { paymentId: payId, reason: 'test' });
     ok('refund işlədi', r.body.ok, r.body);
     ok('refund komissiyanı geri döndərdi (AUDIT-006)', r.body.ok && r.body.reversed.length > 0, r.body.reversed);

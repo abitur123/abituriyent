@@ -275,6 +275,20 @@ function cancel(email) {
   return { ok: true, sub: s };
 }
 
+/* Adminin «Ləğv» düyməsi DƏRHAL təsir etməlidir (təsdiq mətni də bunu vəd edir).
+   cancel() isə dövr sonuna planlaşdırır — status «active» qalır, ona görə
+   panel yenilənəndə premium geri qayıdırdı. */
+function cancelNow(email) {
+  const s = getSub(email);
+  if (!s || s.status !== 'active') return { ok: false, err: 'no_active_sub' };
+  const now = iso(new Date());
+  s.status = 'cancelled'; s.cancelAtPeriodEnd = false;
+  s.cancelledAt = now; s.periodEnd = now;
+  putSub(email, s);
+  audit('system', low(email), 'cancel_now', null, { at: now });
+  return { ok: true, sub: s };
+}
+
 function resume(email) {
   const s = getSub(email);
   if (!s) return { ok: false, err: 'no_sub' };
@@ -407,7 +421,7 @@ function stats() {
 
 module.exports = {
   K, plans, plan, getSub, putSub, activePlan, hasFeature, examAccess,
-  payments, pay, subscribe, buyPackage, cancel, resume, scheduleDowngrade, refund,
+  payments, pay, subscribe, buyPackage, cancel, cancelNow, resume, scheduleDowngrade, refund,
   tiers, settings, teacherOf, studentsOf, linkStudent, activePayingStudents,
   tierOf, currentRate, commissions, balance, reverseByPayment,
   payouts, requestPayout, setPayout, stats, audit, refreshLedger

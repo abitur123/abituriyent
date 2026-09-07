@@ -279,7 +279,8 @@ async function ensureAsync() {
      yerində qalır və növbəti sorğuda yenidən cəhd olunur. */
   if (!_resMigrated && store.isRemote()) {
     try {
-      const n = await require('./results').migrate();
+      const n = await require('./results').migrate()
+        + await require('./ledger').migrate();
       _resMigrated = true;
       if (n) { console.log('[seed] nəticələr cədvələ köçürüldü: ' + n);
         try { await store.pushChanges(); } catch (e) {} }

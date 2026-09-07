@@ -87,6 +87,22 @@ create table if not exists abtr.abtr_results (
 create index if not exists abtr_results_user_idx on abtr.abtr_results (user_email, date desc);
 create index if not exists abtr_results_date_idx on abtr.abtr_results (date desc);
 
+-- ---------------- maliyyə jurnalı ----------------
+-- ƏVVƏL ödənişlər (abtr_payTx) 1000, komissiyalar (abtr_commTx) və audit
+-- (abtr_subAudit) 300 yazı ilə kəsilirdi — QLOBAL limit. 5000 abunəçi aylıq
+-- ödəniş etsə maliyyə tarixçəsi günlərlə silinərdi. İndi hər yazı bir sətir.
+create table if not exists abtr.abtr_ledger (
+  id         text        primary key,
+  kind       text        not null,           -- pay | comm | audit | payout
+  user_email text        not null default '',
+  date       timestamptz not null default now(),
+  payload    text        not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists abtr_ledger_kind_idx on abtr.abtr_ledger (kind, date desc);
+create index if not exists abtr_ledger_user_idx on abtr.abtr_ledger (kind, user_email, date desc);
+
 -- ---------------- sessiyalar ----------------
 create table if not exists abtr.abtr_sessions (
   token      text        primary key,
@@ -110,6 +126,7 @@ alter table abtr.abtr_state    enable row level security;
 alter table abtr.abtr_accounts enable row level security;
 alter table abtr.abtr_sessions enable row level security;
 alter table abtr.abtr_results  enable row level security;
+alter table abtr.abtr_ledger   enable row level security;
 
 -- PostgREST-in schema-nı görməsi üçün usage; cədvəl hüquqları yalnız service_role-a
 grant usage on schema abtr to anon, authenticated, service_role;

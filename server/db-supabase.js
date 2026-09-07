@@ -183,6 +183,32 @@ async function resultsCount() {
   return Array.isArray(r) ? r.length : 0;
 }
 
+/* ---------------- maliyyə jurnalı ---------------- */
+
+async function ledgerUpsert(rows) {
+  if (!rows || !rows.length) return 0;
+  for (let i = 0; i < rows.length; i += 200) {
+    await rest('/abtr_ledger?on_conflict=id', {
+      method: 'POST',
+      headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(rows.slice(i, i + 200))
+    });
+  }
+  return rows.length;
+}
+
+async function ledgerLoad(kind, emails, limit) {
+  const n = Math.max(1, Math.min(Number(limit) || 1000, 5000));
+  let q = '/abtr_ledger?select=id,kind,user_email,date,payload&order=date.desc&limit=' + n
+    + '&kind=eq.' + encodeURIComponent(kind);
+  if (Array.isArray(emails)) {
+    if (!emails.length) return [];
+    q += '&user_email=in.(' + emails.map((e) => '"' + String(e).replace(/"/g, '') + '"').join(',') + ')';
+  }
+  const rows = await rest(q, { method: 'GET', headers: headers() });
+  return Array.isArray(rows) ? rows : [];
+}
+
 /* ---------------- hesablar ---------------- */
 
 const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at,reset_hash,reset_exp';
@@ -311,6 +337,7 @@ async function statFiles() {
 module.exports = {
   HEAVY_KEYS,
   resultsUpsert, resultsLoad, resultsCount,
+  ledgerUpsert, ledgerLoad,
   configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
   loadAccounts, upsertAccount,

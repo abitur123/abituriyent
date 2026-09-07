@@ -13,6 +13,7 @@
 
 const crypto = require('crypto');
 const store = require('./store');
+const ledger_ = require('./ledger');
 
 const K = {
   plans: 'abtr_subPlans',
@@ -46,7 +47,7 @@ function plan(code) { return g(K.plans, []).find((x) => x.code === code) || null
 function audit(admin, target, action, oldV, newV) {
   const a = g(K.audit, []);
   a.unshift({ admin: admin || 'system', target, action, oldValue: oldV || null, newValue: newV || null, at: iso(new Date()) });
-  p(K.audit, a.slice(0, 300));
+  ledger_.save('audit', a.slice(0, ledger_.LIMITS.audit));
 }
 
 /* ---------------- abunəliklər ---------------- */
@@ -107,7 +108,7 @@ function pay(email, tx, idemKey) {
     tx
   );
   all.unshift(rec);
-  p(K.pays, all.slice(0, 1000));
+  ledger_.save('pay', all.slice(0, ledger_.LIMITS.pay));
   onPayment(rec);
   return rec;
 }
@@ -165,7 +166,7 @@ function currentRate(teacherEmail) {
 }
 
 function ledger() { return g(K.ledger, []); }
-function putLedger(l) { p(K.ledger, l); }
+function putLedger(l) { ledger_.save('comm', l); }
 
 function onPayment(tx) {
   if (!tx || !(Number(tx.amount) > 0) || tx.status !== 'ok') return;
@@ -320,7 +321,7 @@ function refund(paymentId, reason, adminId, partialAmount) {
     label: (isPartial ? 'Qismən refund — ' : 'Refund — ') + (src.label || ''),
     amount: -amt, status: 'refunded', refundOf: paymentId, partial: isPartial, reason: reason || ''
   });
-  p(K.pays, all.slice(0, 1000));
+  ledger_.save('pay', all.slice(0, ledger_.LIMITS.pay));
 
   const reversed = reverseByPayment(paymentId, reason);
   audit(adminId || 'admin', src.user, 'refund', { paymentId, amount: src.amount }, { reason: reason || '', commissionsReversed: reversed.length });
@@ -362,7 +363,7 @@ function requestPayout(teacherEmail, amount) {
   putLedger(L);
 
   all.unshift({ id: pid, teacher: t, amount: money(acc), status: 'pending', requestedAt: iso(new Date()) });
-  p(K.payouts, all);
+  ledger_.save('payout', all);
   audit('system', t, 'payout_request', null, { amount: money(acc) });
   return { ok: true, amount: money(acc), payout: all[0] };
 }
@@ -389,7 +390,7 @@ function setPayout(id, status, adminId) {
     }
   });
   if (ch) putLedger(L);
-  p(K.payouts, all);
+  ledger_.save('payout', all);
   audit(adminId || 'admin', po.teacher, 'payout_' + status, null, { amount: po.amount });
   return { ok: true, payout: po };
 }

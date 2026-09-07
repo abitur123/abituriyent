@@ -29,6 +29,7 @@ const aiusage = require('./aiusage');
 const aianalyze = require('./aianalyze');
 const mergelist = require('./mergelist');
 const results = require('./results');
+const ledger = require('./ledger');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
 const readscope = require('./readscope');
@@ -1111,19 +1112,28 @@ async function handler(req, res) {
     /* Nəticələr artıq öz cədvəlindədir. Snapshot-a yalnız OXUCUYA aid
        dilim qoyulur — həm də yalnız buna ehtiyacı olan yollarda, yəni
        auth/ödəniş sorğuları bu oxunu ümumiyyətlə etmir (Faza B). */
-    if (NEEDS_RESULTS(url.pathname)) {
+    /* Nəticələr və maliyyə jurnalı öz cədvəllərindədir: yaddaşa yalnız
+       OXUCUYA aid dilim qoyulur. Jurnal billing-in demək olar hər yerində
+       lazımdır, ona görə o, «yüngül» yollardan başqa hər yerdə yüklənir. */
+    if (!skipHeavy || NEEDS_RESULTS(url.pathname)) {
       try {
         const me = auth.currentUser(req);
         const stu = (me && me.role === 'teacher')
           ? Array.from(aianalyze.studentsOfTeacher(me.email)) : null;
-        const list = await results.snapshotFor(me, stu);
-        store.injectGlobal(results.KEY, JSON.stringify(list));
-      } catch (e) { console.error('[results]', e.message); }
+        if (NEEDS_RESULTS(url.pathname)) {
+          const list = await results.snapshotFor(me, stu);
+          store.injectGlobal(results.KEY, JSON.stringify(list));
+        }
+        if (!skipHeavy) await ledger.inject(me, stu);
+      } catch (e) { console.error('[slice]', e.message); }
     }
   }
 
   const done = async () => {
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    if (store.isRemote()) {
+      try { await ledger.flush(); } catch (e) {}
+      try { await store.pushChanges(); } catch (e) {}
+    }
   };
 
   /* Cavab bitəndə dəyişiklikləri yaz */

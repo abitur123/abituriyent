@@ -97,7 +97,12 @@ function canWrite(key, role) {
   if (isAdminWrite(key)) return role === 'admin';
   /* abtr_teacher: müəllim və admin (yazı öz xanası ilə məhdudlaşır) */
   if (key === 'abtr_teacher') return role === 'teacher' || role === 'admin';
-  return true;
+  /* AĞ SİYAHI: buradan aşağı icazə YOXDUR. Əvvəl  idi —
+     tanınan hər açar hamıya açıq qalırdı və siyahıya yeni açar əlavə
+     edən hər kəs onu bilmədən hamıya yazıla bilən edirdi. */
+  if (isPerUser(key)) return true;          /* öz nüsxəsi */
+  if (isSharedList(key)) return true;       /* ortaq siyahı — birləşdirilir */
+  return false;
 }
 
 /* Hamıya açıq ORTAQ siyahılar: yazıçı yalnız ÖZ yazısını dəyişə/silə

@@ -123,6 +123,27 @@ async function main() {
     r = await call('POST', '/api/earn/payout', {});
     ok('balans minimumdan aşağı → payout rədd', !r.body.ok && r.body.err === 'min', r.body);
 
+    /* ---- yazı icazəsi matrisi (ağ siyahı) ---- */
+    { const K = require('./keys');
+      const allow = [
+        ['abtr_theme','student'], ['abt-reg','student'], ['abtr_examDone','student'],
+        ['abtr_dashW_a','student'], ['abtr_regs','guest'], ['abtr_supportThreads','student'],
+        ['abtr_teacher','teacher'], ['abtr_admin','admin'], ['abtr_qbank','admin']
+      ];
+      const deny = [
+        ['abtr_stuTeacher','teacher'], ['abtr_stuTeacher','student'],
+        ['abtr_seed_v','teacher'], ['abtr_qbList','teacher'], ['abtr_notifs','teacher'],
+        ['abtr_admin','teacher'], ['abtr_users','teacher'], ['abtr_results','student'],
+        ['abtr_subs','student'], ['naməlum_açar','admin']
+      ];
+      ok('icazə matrisi: qanuni yazılar açıqdır',
+        allow.every(([k, r]) => K.canWrite(k, r)),
+        allow.filter(([k, r]) => !K.canWrite(k, r)));
+      ok('icazə matrisi: ağ siyahıdan kənar hər şey bağlıdır',
+        deny.every(([k, r]) => !K.canWrite(k, r)),
+        deny.filter(([k, r]) => K.canWrite(k, r)));
+    }
+
     /* ---- müəllim səlahiyyət hüdudu ---- */
     const savedStu2 = cookie; cookie = '';
     await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });

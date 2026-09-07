@@ -24,7 +24,9 @@ const ADMIN_ONLY = new Set([
   'abtr_payOrders',   /* ödəniş sifarişləri */
   'abtr_moderation',  /* bloklama/silmə siyahıları */
   'abtr_commTiers',
-  'abtr_commSettings'
+  'abtr_commSettings',
+  'abtr_admins',      /* admin siyahısı — adları/e-poçtları açmırıq */
+  'abtr_tpls'         /* məktub şablonları */
 ]);
 
 /* Müəllim və admin görə bilər (tələbə yox) */

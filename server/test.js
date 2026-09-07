@@ -139,6 +139,12 @@ async function main() {
       ok('icazə matrisi: qanuni yazılar açıqdır',
         allow.every(([k, r]) => K.canWrite(k, r)),
         allow.filter(([k, r]) => !K.canWrite(k, r)));
+      ok('panellərin yazdığı 7 açar artıq serverdə tanınır',
+        ['abtr_user_teacher','abtr_user_admin','abtr_admNotifRead',
+         'abtr_payRemind','abtr_tjoin'].every((k) => K.canWrite(k, 'teacher') || K.canWrite(k, 'admin')) &&
+        K.canWrite('abtr_admins', 'admin') && K.canWrite('abtr_tpls', 'admin'));
+      ok('admin siyahısı və şablonlar müəllimə/tələbəyə bağlıdır',
+        !K.canWrite('abtr_admins', 'teacher') && !K.canWrite('abtr_tpls', 'student'));
       ok('icazə matrisi: ağ siyahıdan kənar hər şey bağlıdır',
         deny.every(([k, r]) => !K.canWrite(k, r)),
         deny.filter(([k, r]) => K.canWrite(k, r)));

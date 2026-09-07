@@ -19,7 +19,14 @@ const PER_USER = new Set([
   'abtr_hwSeen',
   'abt-reg',
   'abt-landing-theme',
-  'abtr_theme'
+  'abtr_theme',
+  /* Panellər bunları yazırdı, server isə tanımırdı: yazı səssizcə rədd
+     olunurdu və tənzimləmə yalnız həmin brauzerdə qalırdı. */
+  'abtr_user_teacher',   /* müəllimin öz profili */
+  'abtr_user_admin',     /* adminin öz profili */
+  'abtr_admNotifRead',   /* oxunmuş bildiriş nişanları */
+  'abtr_payRemind',      /* müəllimin ödəniş xatırlatmaları */
+  'abtr_tjoin'           /* müəllimin qoşulma qərarları */
 ]);
 
 /* Prefiksə görə per-user (dashboard fərdiləşdirmə) */
@@ -38,7 +45,9 @@ const ADMIN_WRITE = new Set([
   'abtr_qbList',    /* qlobal siyahılar — panellər onları yazmır */
   'abtr_hwList',
   'abtr_notifs',
-  'abtr_teacherStudents'
+  'abtr_teacherStudents',
+  'abtr_admins',    /* admin siyahısı — YALNIZ görünüş, rol vermir */
+  'abtr_tpls'       /* məktub şablonları */
 ]);
 
 /* Client heç vaxt birbaşa yaza bilməz — yalnız server məntiqi yazır.
@@ -66,7 +75,9 @@ const KNOWN = new Set([
   'abtr_moderation', 'abtr_qReports', 'abtr_subAudit', 'abtr_supportThreads',
   'abtr_examPaused', 'abtr_examDone', 'abtr_taskDone', 'abtr_hwDone', 'abtr_hwSeen',
   'abtr_joinReqs', 'abtr_seed_v', 'abt-landing-theme', 'abtr_theme',
-  'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage'
+  'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage',
+  'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
+  'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls'
 ]);
 
 function isPerUser(key) {

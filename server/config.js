@@ -69,6 +69,12 @@ const config = {
      tənzimləyirik: low | medium | high | xhigh | max. Boş buraxılsa
      parametr göndərilmir (provayderin öz defoltu işləyir). */
   AI_EFFORT: String(cleanEnv(process.env.AI_EFFORT) || '').toLowerCase(),
+  /* AI istifadə limiti (aylıq, USD) və təxmini qiymətlər (1M token üçün).
+     Defoltlar Gemini Flash-Lite üçündür; provayder dəyişəndə yenilənməlidir.
+     Bu, dəqiq faktura deyil — limit və hesabat üçün təxmindir. */
+  AI_MONTHLY_USD: Number(process.env.ABTR_AI_MONTHLY_USD || 5),
+  AI_PRICE_IN: Number(process.env.ABTR_AI_PRICE_IN || 0.10),
+  AI_PRICE_OUT: Number(process.env.ABTR_AI_PRICE_OUT || 0.40),
   AI_MODEL: process.env.AI_MODEL || 'claude-sonnet-5',
   AI_MAX_TOKENS: Number(process.env.AI_MAX_TOKENS || 4000),
   RL_AI_MAX: Number(process.env.RL_AI_MAX || 30),

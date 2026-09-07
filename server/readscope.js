@@ -170,6 +170,8 @@ function scopeSnapshot(snap, user) {
     switch (key) {
       case 'abtr_payTx':  out[key] = ownPayments(snap[key], email); break;
       case 'abtr_subs':   out[key] = ownSubs(snap[key], email); break;
+      /* AI istifadəsi: hər kəs yalnız öz sayğacını görür (admin hamısını) */
+      case 'abtr_aiUsage': out[key] = ownSubs(snap[key], email); break;
       case 'abtr_qReports': out[key] = ownReports(snap[key], email); break;
 
       /* Müəllim yalnız öz tələbələrini görür; tələbə üçün liderlik

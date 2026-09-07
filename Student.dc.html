@@ -6958,7 +6958,7 @@ class Component extends DCLogic {
     const done = (data) => this.setState({ aiLoading:false, aiResult:data, aiError:false });
     const fail = () => this.setState({ aiLoading:false, aiResult:null, aiError:true });
     if (!(window.claude && typeof window.claude.complete === 'function')) { fail(); return; }
-    Promise.resolve(window.claude.complete({ max_tokens: 2400, messages:[{ role:'user', content:prompt }] }))
+    Promise.resolve(window.claude.complete({ max_tokens: 2400, messages:[{ role:'user', content:prompt }] }, { feature:'RESULT_ANALYSIS' }))
       .then(txt => {
         try { const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); done(JSON.parse(txt.slice(a, b+1))); }
         catch(e) { fail(); }
@@ -7755,7 +7755,7 @@ class Component extends DCLogic {
     this.setState({ aqAiLoading:true });
     const imgNote = fromImg ? `Sual bir şəklə əsaslanır (şəkil sistemdə saxlanılır və şagirdə göstəriləcək). Şəkil mövzusu/başlığı: "${topic}". Şəkildəki tipik "${subjName}" məsələsinə uyğun` : `"${subjName}" fənnindən "${topic}" mövzusu üzrə`;
     const prompt = `Sən universitetə hazırlıq platforması üçün imtahan sualları yazan mütəxəssissən. ${imgNote} ${n} ədəd çoxvariantlı (A–E, 5 variant) test sualı yarat. Çətinlik: ${diffLbl}. Sualları ${langName} dilində yaz. YALNIZ etibarlı JSON qaytar, markdown olmadan, bu formatda:\n{"questions":[{"q":"sualın mətni","options":["A variantı mətni","B","C","D","E"],"correctIndex":0,"explain":"düzgün cavabın qısa izahı"}]}\nHər sualın 5 variantı, düzgün cavab indeksi (0-4) və qısa izahı olsun. Variantlar mənalı və konkret olsun, "Variant A" kimi boş yazma.`;
-    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }))
+    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }, { feature:'QUESTION_GENERATION' }))
       .then(txt => {
         let parsed=null;
         try { const a=txt.indexOf('{'), b=txt.lastIndexOf('}'); parsed=JSON.parse(txt.slice(a,b+1)); } catch(e){ parsed=null; }

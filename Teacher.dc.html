@@ -8432,7 +8432,7 @@ class Component extends DCLogic {
     const done = (data) => this.setState({ aiLoading:false, aiResult:data, aiError:false });
     const fail = () => this.setState({ aiLoading:false, aiResult:null, aiError:true });
     if (!(window.claude && typeof window.claude.complete === 'function')) { fail(); return; }
-    Promise.resolve(window.claude.complete({ max_tokens: 2400, messages:[{ role:'user', content:prompt }] }))
+    Promise.resolve(window.claude.complete({ max_tokens: 2400, messages:[{ role:'user', content:prompt }] }, { feature:'RESULT_ANALYSIS' }))
       .then(txt => {
         try { const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); done(JSON.parse(txt.slice(a, b+1))); }
         catch(e) { fail(); }
@@ -9092,7 +9092,7 @@ class Component extends DCLogic {
     this.setState({ aqAiLoading:true, aqAiErr:'' });
     const imgNote = fromImg ? `Sual bir şəklə əsaslanır (şəkil sistemdə saxlanılır və şagirdə göstəriləcək). Şəkil mövzusu/başlığı: "${topic}". Şəkildəki tipik "${subjName}" məsələsinə uyğun` : `"${subjName}" fənnindən "${topic}" mövzusu üzrə`;
     const prompt = `Sən universitetə hazırlıq platforması üçün imtahan sualları yazan mütəxəssissən. ${imgNote} ${n} ədəd çoxvariantlı (A–E, 5 variant) test sualı yarat. Çətinlik: ${diffLbl}. Sualları ${langName} dilində yaz. YALNIZ etibarlı JSON qaytar, markdown olmadan, bu formatda:\n{"questions":[{"q":"sualın mətni","topic":"bu sualın konkret alt-mövzusu","imageUrl":null,"svgCode":null,"options":["A variantı mətni","B","C","D","E"],"correctIndex":0,"explain":"düzgün cavabın qısa izahı"}]}\nHər sualın 5 variantı, düzgün cavab indeksi (0-4) və qısa izahı olsun. HƏR sual üçün "topic" sahəsində həmin sualın konkret alt-mövzusunu yaz (məs. "Üzvi birləşmələr — Lipidlər", "Kvadrat tənliklər") — fənn adını yox, dəqiq mövzunu; səhv analizi bu sahəyə görə qruplaşdırılır. Variantlar mənalı və konkret olsun, "Variant A" kimi boş yazma.\nQrafik/diaqram tələb edən suallar üçün (funksiya qrafiki, həndəsi fiqur, sxem, cədvəl və s.) svgCode sahəsinə tam <svg> kodu yaz: <svg viewBox='0 0 400 300' xmlns='http://www.w3.org/2000/svg'> ilə başlasın, bəyaz fon (<rect width='400' height='300' fill='white'/>), dəqiq oxunaqlı xətlər, ox işarələri və yazılar olsun. Şəkil tələb etməyən suallarda svgCode null qalsın. imageUrl həmişə null qalsın.`;
-    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }))
+    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }, { feature:'QUESTION_GENERATION' }))
       .then(txt => {
         let parsed=null;
         try { const a=txt.indexOf('{'), b=txt.lastIndexOf('}'); parsed=JSON.parse(txt.slice(a,b+1)); } catch(e){ parsed=null; }
@@ -9716,7 +9716,7 @@ class Component extends DCLogic {
     const imgNote = img ? 'Müəllim bir şəkil yükləyib (qrafik, düstur və ya məsələ ola bilər); sualı həmin şəklə əsaslanan kimi tərtib et. ' : '';
     const hist = chat.slice(-6).map(m => (m.role==='user'?'Müəllim: ':'Assistent: ')+String(m.text||'')).join('\n');
     const prompt = 'Sən Azərbaycanda universitetə hazırlıq platforması üçün müəllimə tək fənn üzrə imtahan sualları hazırlayan assistentsən. Müəllimin panelində seçilmiş fənn: "'+subjName+'", LAKIN sualın həqiqi fənnini istəyin məzmunundan özün müəyyən et (məsələn loqarifma → Riyaziyyat). Hər sual obyektinə "subject" sahəsi əlavə et və orada fənnin adını Azərbaycan dilində yaz. '+imgNote+'Söhbət tarixçəsi:\n'+hist+'\n\nMüəllimin son sorğusuna uyğun test sualları hazırla (say göstərilməyibsə 3 sual). Hər sual A–E 5 variantlı olsun. YALNIZ etibarlı JSON qaytar, markdown olmadan:\n{"reply":"müəllimə 1-2 cümlə cavab","questions":[{"q":"sual mətni","topic":"mövzu","difficulty":"easy|medium|hard","options":["A","B","C","D","E"],"correctIndex":0,"explain":"qısa izah"}]}\nSual tələb olunmursa "questions" boş massiv olsun. Variantlar mənalı və konkret olsun.';
-    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }))
+    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }, { feature:'QUESTION_GENERATION' }))
       .then(res => { let p=null;
         try { const a=String(res).indexOf('{'), b=String(res).lastIndexOf('}'); p=JSON.parse(String(res).slice(a,b+1)); } catch(e){ p=null; }
         if (!p) { aiFail(); return; }
@@ -12847,7 +12847,7 @@ _aiPlain = (s) => String(s||'')
     const imgNote = img ? 'İstifadəçi bir şəkil yükləyib (qrafik, düstur və ya məsələ ola bilər); sualı həmin şəklə əsaslanan kimi tərtib et və şəklin suala qoşulacağını nəzərə al. ' : '';
     const hist = chat.slice(-6).map(m => (m.role==='user'?'İstifadəçi: ':'Assistent: ')+String(m.text||'')).join('\n');
     const prompt = 'Sən Azərbaycanda universitetə hazırlıq platforması üçün imtahan sualları hazırlayan mütəxəssis assistentsən. Müəllimin panelində seçilmiş fənn: "'+subjName+'", LAKIN sualın həqiqi fənnini istəyin məzmunundan özün müəyyən et (məsələn loqarifma → Riyaziyyat). Hər sual obyektinə "subject" sahəsi əlavə et və orada fənnin adını Azərbaycan dilində yaz. '+imgNote+'Söhbət tarixçəsi:\n'+hist+'\n\nİstifadəçinin son sorğusuna uyğun test sualları hazırla (say göstərilməyibsə 3 sual). Hər sual A–E 5 variantlı olsun. YALNIZ etibarlı JSON qaytar, markdown olmadan:\n{"reply":"istifadəçiyə 1-2 cümlə cavab","questions":[{"q":"sual mətni","topic":"mövzu","difficulty":"easy|medium|hard","svgCode":null,"options":["A","B","C","D","E"],"correctIndex":0,"explain":"qısa izah"}]}\nQrafik, koordinat sistemi, həndəsi fiqur, sxem və ya diaqram TƏLƏB EDƏN hər sual üçün "svgCode" sahəsinə tam SVG kodu yaz: "<svg viewBox=\'0 0 400 300\' xmlns=\'http://www.w3.org/2000/svg\'>" ilə başlasın, bəyaz fon (<rect width=\'400\' height=\'300\' fill=\'white\'/>), dəqiq oxlar, bölgülər, nöqtə işarələri və yazılar olsun — istifadəçi "şəkilli sual" istəyibsə svgCode MÜTLƏQ doldurulmalıdır. Şəkil tələb etməyən suallarda svgCode null olsun.\nSual tələb olunmursa (sadəcə sual verilirsə) "questions" boş massiv olsun və "reply" içində cavab ver. Variantlar mənalı və konkret olsun.';
-    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }))
+    Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }, { feature:'QUESTION_GENERATION' }))
       .then(res => { let p=null;
         try { const a=String(res).indexOf('{'), b=String(res).lastIndexOf('}'); p=JSON.parse(String(res).slice(a,b+1)); } catch(e){ p=null; }
         if (!p) { aiFail(); return; }

@@ -538,10 +538,16 @@
       ['catch'](function () { status.checked = true; });
 
     window.claude = window.claude || {};
-    window.claude.complete = function (request) {
-      return post('/ai/complete', { request: request }).then(function (r) {
+    /* İkinci arqument: { feature: 'RESULT_ANALYSIS' } — istifadə hesabatı
+       üçün. Verilməsə server CHAT sayır (köhnə çağırışlar pozulmur). */
+    window.claude.complete = function (request, opts) {
+      var body = { request: request };
+      if (opts && opts.feature) body.feature = opts.feature;
+      return post('/ai/complete', body).then(function (r) {
         if (r && r.ok) return r.text;
-        /* Panellərin öz fallback məntiqi işə düşsün deyə rədd edirik */
+        if (r && r.err === 'ai_quota_exceeded' && window.AbtrToast) {
+          window.AbtrToast('Bu ayın AI limiti bitib ($' + (r.limitUsd || 5) + '). Administratordan əlavə kredit istəyin.', false);
+        }
         var e = new Error(r && r.err ? r.err : 'ai_failed');
         e.code = r && r.err;
         throw e;

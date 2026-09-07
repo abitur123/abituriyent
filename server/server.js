@@ -25,6 +25,7 @@ const seed = require('./seed');
 const { config, assertProductionSafe } = require('./config');
 const rl = require('./ratelimit');
 const ai = require('./ai');
+const aiusage = require('./aiusage');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
 const readscope = require('./readscope');
@@ -761,11 +762,43 @@ async function api(req, res, url) {
     if (!lim.ok) return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter },
       { 'Retry-After': String(lim.retryAfter) });
     const b = await readBody(req);
+
+    /* Aylıq limit — SERVERDƏ yoxlanılır (client sayğacı redaktə edilə bilərdi) */
+    const quota = aiusage.check(me.email);
+    if (!quota.ok) {
+      return json(res, 402, { ok: false, err: 'ai_quota_exceeded',
+        spentUsd: quota.spentUsd, limitUsd: quota.limitUsd, period: quota.period });
+    }
+
     const r = await ai.complete(b && b.request !== undefined ? b.request : b);
+    if (r.ok) {
+      aiusage.add(me.email, b && b.feature, r.usage);
+      if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    }
     /* Provayderin xəta mətni diaqnostika üçün lazımdır, lakin açar/limit
        detallarını adi istifadəçiyə göstərmirik — yalnız admin görür. */
     if (!r.ok && (!me || me.role !== 'admin')) { delete r.upstreamStatus; delete r.upstreamMessage; }
     return json(res, r.ok ? 200 : 502, r);
+  }
+
+  /* Admin: AI istifadə hesabatı */
+  if (p === '/api/admin/ai-usage') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    return json(res, 200, Object.assign({ ok: true }, aiusage.summary()));
+  }
+
+  /* Admin: əlavə AI krediti ver */
+  if (p === '/api/admin/ai-credit' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const email = auth.normalizeEmail(b.email);
+    if (!store.accountByEmail(email)) return json(res, 404, { ok: false, err: 'not_found' });
+    const usd = Number(b.usd);
+    if (!isFinite(usd) || usd === 0) return json(res, 400, { ok: false, err: 'bad_amount' });
+    const out = aiusage.grant(email, usd);
+    billing.audit(me.email, email, 'ai_credit_grant', null, { usd: usd });
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    return json(res, 200, Object.assign({ ok: true }, out));
   }
 
   if (p === '/api/ai/status') {

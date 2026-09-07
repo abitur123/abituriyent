@@ -44,7 +44,8 @@ const SERVER_ONLY = new Set([
   'abtr_payouts',
   'abtr_subs',
   'abtr_subAudit',
-  'abtr_results'
+  'abtr_results',
+  'abtr_aiUsage'
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -56,7 +57,7 @@ const KNOWN = new Set([
   'abtr_moderation', 'abtr_qReports', 'abtr_subAudit', 'abtr_supportThreads',
   'abtr_examPaused', 'abtr_examDone', 'abtr_taskDone', 'abtr_hwDone', 'abtr_hwSeen',
   'abtr_joinReqs', 'abtr_seed_v', 'abt-landing-theme', 'abtr_theme',
-  'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank'
+  'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage'
 ]);
 
 function isPerUser(key) {

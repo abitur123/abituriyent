@@ -202,11 +202,21 @@ function ensure() {
 /* Serverless: hər sorğuda çağırılır, amma yalnız BİR DƏFƏ real iş görür.
    Plan/tier/admin yoxdursa yaradır, varsa dərhal qayıdır. */
 let _seeded = false;
+let _qbMigrated = false;
 async function ensureAsync() {
   /* Parol sıfırlaması seed-dən asılı deyil — hər cold start-da yoxlanılır */
   if (adminPasswordReset() && store.isRemote()) {
     try { await store.pushChanges(); } catch (e) {}
   }
+  /* Sual bankı miqrasiyası seed-dən ASILI DEYİL: qurulmuş sistemdə aşağıdakı
+     erkən return işə düşür və ensure() heç vaxt çağırılmır. */
+  if (!_qbMigrated) {
+    let moved = false;
+    try { moved = migrateQBank(); } catch (e) {}
+    _qbMigrated = true;
+    if (moved && store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+  }
+
   if (_seeded) return false;
   const plans = store.readJSON('abtr_subPlans', null, null, false);
   const hasAdmin = Object.values(store.accounts()).some((a) => a.role === 'admin');

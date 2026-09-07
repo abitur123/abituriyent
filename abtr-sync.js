@@ -512,6 +512,16 @@
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
     },
+    aiUsage: function () {
+      return fetch('/api/admin/ai-usage', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        ['catch'](function () { return null; });
+    },
+    aiCredit: function (email, usd) {
+      return post('/admin/ai-credit', { email: email, usd: usd })
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, limitUsd: r && r.limitUsd }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
     verify: function (email) {
       return post('/admin/verify-user', { email: email })
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })

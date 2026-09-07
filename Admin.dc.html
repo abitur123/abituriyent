@@ -4471,6 +4471,63 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showAdmAiUse }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;">
+            <sc-for list="{{ admAiKpis }}" as="k" hint-placeholder-count="4">
+              <div style="border-radius:14px; padding:15px 17px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
+                <div style="width:34px; height:4px; border-radius:9999px; background:{{ k.grad }}; margin-bottom:10px;"></div>
+                <div style="font-size:22px; font-weight:900; color:var(--ink);">{{ k.value }}</div>
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-top:3px;">{{ k.label }}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+              <div>
+                <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">AI istifadəsi · {{ admAiPeriod }}</h3>
+                <p style="font-size:12.5px; color:var(--muted); margin:0;">Xərc təxminidir. Limit hər ay avtomatik yenilənir.</p>
+              </div>
+              <button onClick="{{ admAiRefresh }}" style="padding:8px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; white-space:nowrap;">Yenilə</button>
+            </div>
+            <sc-if value="{{ admAiHasMsg }}" hint-placeholder-val="{{ false }}">
+              <div style="{{ admAiMsgStyle }}">{{ admAiMsg }}</div>
+            </sc-if>
+            <sc-if value="{{ admAiNoServer }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:30px 20px; text-align:center; border-radius:14px; border:1px dashed var(--border); color:var(--muted); font-size:13px;">Hesabat alınmadı — server əlçatan deyil.</div>
+            </sc-if>
+            <sc-if value="{{ admAiEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:30px 20px; text-align:center; border-radius:14px; border:1px dashed var(--border); color:var(--muted); font-size:13px;">Bu ay hələ AI istifadəsi yoxdur.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:9px;">
+              <sc-for list="{{ admAiRows }}" as="u" hint-placeholder-count="3">
+                <div style="display:flex; align-items:center; gap:13px; padding:14px 16px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); flex-wrap:wrap;">
+                  <div style="flex:1; min-width:190px;">
+                    <div style="font-size:13px; font-weight:700; color:var(--ink);">{{ u.email }}</div>
+                    <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">{{ u.requests }} sorğu · {{ u.tokens }} token · qalıq {{ u.remaining }}</div>
+                    <div style="height:5px; border-radius:9999px; background:var(--surface); margin-top:7px; overflow:hidden;"><div style="{{ u.barStyle }}"></div></div>
+                  </div>
+                  <div style="text-align:right; min-width:74px;">
+                    <div style="font-size:14px; font-weight:900; color:var(--ink);">{{ u.spent }}</div>
+                    <div style="font-size:11px; color:var(--muted);">{{ u.pct }} / {{ u.limit }}</div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button onClick="{{ u.add1 }}" style="padding:6px 12px; border-radius:8px; border:0; background:linear-gradient(90deg,#a855f7,#8b5cf6); color:#fff; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; white-space:nowrap;">+$1</button>
+                    <button onClick="{{ u.add5 }}" style="padding:6px 12px; border-radius:8px; border:0; background:linear-gradient(90deg,#a855f7,#8b5cf6); color:#fff; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; white-space:nowrap;">+$5</button>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:20px 0 10px;">Funksiya üzrə</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <sc-for list="{{ admAiFeatures }}" as="f" hint-placeholder-count="4">
+                <div style="padding:9px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <div style="font-size:11.5px; font-weight:800; color:var(--ink);">{{ f.name }}</div>
+                  <div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ f.count }} · {{ f.cost }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
         <sc-if value="{{ showAdmVerify }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
@@ -6855,7 +6912,7 @@ class Component extends DCLogic {
     window.addEventListener('resize', this._drawBg);
     this.drawWorld();
   }
-  componentDidUpdate() { this.applyTheme(); this.drawWorld(); this.saveAdmin(); this._admVerSync();
+  componentDidUpdate() { this.applyTheme(); this.drawWorld(); this.saveAdmin(); this._admVerSync(); this._admAiSync();
     if (this.state.screen === 'leaderboard') { if (!this._confettiOn) this.startConfetti(); }
     else if (this._confettiOn) this.stopConfetti();
   }
@@ -6908,6 +6965,76 @@ class Component extends DCLogic {
         (this.state.admGrantOk ? 'background:rgba(34,197,94,.14); color:#22c55e;' : 'background:rgba(239,68,68,.14); color:#f87171;')
     };
   }
+  /* ---------------- AI istifadəsi (admin menyusu) ---------------- */
+  _admAiSync() {
+    if (this.state.screen !== 'admin' || this.state.adminTab !== 'aiusage') return;
+    if (this.state.admAiLoaded || this.state.admAiLoading) return;
+    this._admAiLoad();
+  }
+  _admAiLoad() {
+    const A = window.AbtrAdmin;
+    if (!A || !A.aiUsage) { this.setState({ admAiLoaded:true, admAiData:null, admAiNoServer:true }); return; }
+    this.setState({ admAiLoading:true });
+    A.aiUsage().then((d) => this.setState({
+      admAiLoading:false, admAiLoaded:true,
+      admAiNoServer: !d || !d.ok, admAiData: (d && d.ok) ? d : null
+    }));
+  }
+  _admAiCredit(email, usd) {
+    const A = window.AbtrAdmin;
+    if (!A || !A.aiCredit) return;
+    this.setState({ admAiMsg:'Göndərilir…', admAiOk:true });
+    A.aiCredit(email, usd).then((r) => {
+      const errs = { not_found:'Belə istifadəçi yoxdur.', bad_amount:'Məbləğ düzgün deyil.',
+        forbidden:'İcazə yoxdur.', network:'Şəbəkə xətası.' };
+      this.setState({ admAiOk:r.ok, admAiLoaded:false,
+        admAiMsg: r.ok ? (email + ' — limit $' + r.limitUsd + ' oldu ✓') : (errs[r.err] || 'Alınmadı.') });
+    });
+  }
+  _admAiVals(at) {
+    if (at !== 'aiusage') return { showAdmAiUse:false, admAiRows:[], admAiKpis:[], admAiFeatures:[],
+      admAiEmpty:false, admAiHasMsg:false, admAiMsg:'', admAiNoServer:false,
+      admAiPeriod:'', admAiMsgStyle:'', admAiRefresh:()=>{} };
+    const d = this.state.admAiData;
+    const usd = (n) => '$' + (Number(n) || 0).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+    const rows = ((d && d.users) || []).map((u) => {
+      const pct = u.limitUsd > 0 ? Math.min(100, Math.round((u.spentUsd / u.limitUsd) * 100)) : 0;
+      return {
+        email:u.email, requests:String(u.requests),
+        tokens:((u.tokensIn + u.tokensOut) / 1000).toFixed(1) + 'K',
+        spent:usd(u.spentUsd), remaining:usd(u.remainingUsd), limit:usd(u.limitUsd),
+        pct:String(pct) + '%',
+        barStyle:'height:100%; border-radius:9999px; width:' + pct + '%; background:' +
+          (pct >= 90 ? 'linear-gradient(90deg,#ef4444,#f97316)'
+           : pct >= 60 ? 'linear-gradient(90deg,#facc15,#fb923c)'
+           : 'linear-gradient(90deg,#22c55e,#10b981)') + ';',
+        add1: () => this._admAiCredit(u.email, 1),
+        add5: () => this._admAiCredit(u.email, 5)
+      };
+    });
+    const fx = (d && d.byFeature) || {};
+    const feats = Object.keys(fx).sort((a, b) => fx[b].n - fx[a].n).map((k) => ({
+      name:k, count:String(fx[k].n), cost:usd(fx[k].usd)
+    }));
+    const msg = this.state.admAiMsg || '';
+    return {
+      showAdmAiUse:true, admAiRows:rows, admAiFeatures:feats,
+      admAiEmpty: rows.length === 0 && this.state.admAiLoaded === true && !this.state.admAiNoServer,
+      admAiNoServer: this.state.admAiNoServer === true,
+      admAiPeriod: d ? d.period : '—',
+      admAiKpis: [
+        { label:'Bu ay xərc', value: usd(d ? d.totalUsd : 0), grad:'linear-gradient(90deg,#a855f7,#8b5cf6)' },
+        { label:'Sorğu', value: String(d ? d.totalRequests : 0), grad:'linear-gradient(90deg,#06b6d4,#3b82f6)' },
+        { label:'İstifadəçi', value: String(rows.length), grad:'linear-gradient(90deg,#22c55e,#10b981)' },
+        { label:'Aylıq limit', value: usd(d ? d.monthlyLimitUsd : 5), grad:'linear-gradient(90deg,#f59e0b,#ea580c)' }
+      ],
+      admAiHasMsg: !!msg, admAiMsg: msg,
+      admAiMsgStyle:'margin-top:14px; padding:11px 14px; border-radius:10px; font-size:12.5px; font-weight:700; ' +
+        (this.state.admAiOk ? 'background:rgba(34,197,94,.14); color:#22c55e;' : 'background:rgba(239,68,68,.14); color:#f87171;'),
+      admAiRefresh: () => this.setState({ admAiLoaded:false, admAiMsg:'' })
+    };
+  }
+
   /* ---------------- E-poçt təsdiqi (admin menyusu) ----------------
      Serverdə hazır olan /api/admin/pending və /api/admin/verify-user
      marşrutlarını panelə bağlayır. ---------------- */
@@ -9880,6 +10007,7 @@ class Component extends DCLogic {
       {id:'students', label:'Tələbələr', icon:'#i-grad', color:'#3b82f6'},
       {id:'teachers', label:'Müəllimlər', icon:'#i-user', color:'#a855f7'},
       {id:'verify', label:'E-poçt təsdiqi', icon:'#i-mail', color:'#22c55e'},
+      {id:'aiusage', label:'AI istifadəsi', icon:'#i-sparkles', color:'#a855f7'},
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
@@ -12453,7 +12581,7 @@ class Component extends DCLogic {
           admLbTopName:(rowsAll[0]?rowsAll[0].name:'—'), admLbCount:_fRows.length+' / '+rows.length,
           admLbQuery:(this.state.admLbQuery||''), setAdmLbQuery:(e)=>this.setState({admLbQuery:e.target.value}),
           admLbTitle:(scope==='global'?'Platforma üzrə Top 5':scope+' Qrup — Top 5') };
-      })(), showAdmNotifs: at==='notifs', showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', ...this._admVerVals(at), showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
+      })(), showAdmNotifs: at==='notifs', showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', ...this._admVerVals(at), ...this._admAiVals(at), showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
       admDashStats, admActivity, admPayments, admNewUsers, admStudents, admTeachers, admPendingTeachers,
       admPeriods, admQuickActions, admHeroKpis, admMiniStats, admRevBars, admDonut, admGroupSplit, admGroupCount, admGroupSubtitle, admRevSubtitle, admRevLineD, admRevAreaD, admRevDots, admRevLineLabels, admRevGrowth, admAcqPeriods, admAcqTotals, admAcqSegs,
       admFunnel, admSubjAcc, admTopTeachers, admHealth, admToday, admHeroLine,

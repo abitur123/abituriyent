@@ -9057,6 +9057,24 @@ _aiPlain = (s) => String(s||'')
     .replace(/\n{3,}/g,'\n\n')
     .trim();
 
+  /* AI-dan gələn bölmələrə mövcud dizayn dilini tətbiq edir (rəng, ikon).
+     Məzmun AI-dandır — burada yalnız görünüş verilir. */
+  _AI_SEC_STYLE = [
+    { accent:'#a855f7', tint:'rgba(168,85,247,.14)', icon:'#i-sparkles' },
+    { accent:'#06b6d4', tint:'rgba(6,182,212,.14)', icon:'#i-zap' },
+    { accent:'#22c55e', tint:'rgba(34,197,94,.14)', icon:'#i-flag' },
+    { accent:'#f59e0b', tint:'rgba(245,158,11,.14)', icon:'#i-target' }
+  ];
+  _aiSecStyle = (secs) => {
+    const out = (secs || []).map((x, i) => {
+      const st = this._AI_SEC_STYLE[i % this._AI_SEC_STYLE.length];
+      const lines = Array.isArray(x && x.lines) ? x.lines.map(String).filter(Boolean) : [];
+      if (!lines.length) return null;
+      return { title: String((x && x.title) || ''), accent: st.accent, tint: st.tint,
+        icon: st.icon, lines: lines };
+    }).filter(Boolean);
+    return out.length ? out : null;
+  };
   _aiSections = (q, lang) => {
     const az = lang === 'az';
     return [
@@ -9141,14 +9159,41 @@ _aiPlain = (s) => String(s||'')
     try {
       if (window.claude && window.claude.complete) {
         reply = await window.claude.complete(
-          'Sən abituriyent hazırlıq platformasının AI məsləhətçisisən. ' + _ctxLine + ' Cavabı ' +
+          'Sən abituriyent hazırlıq platformasının AI məsləhətçisisən. ' + _ctxLine +
+          ' YALNIZ JSON qaytar, başqa heç nə yazma: {"reply":"qısa cavab","sections":' +
+          '[{"title":"bölmə başlığı","lines":["sətir","sətir"]}]}. ' +
+          '"sections" 2-4 bölmə olsun — tam hesabat kimi, konkret və tələbənin' +
+          ' real göstəricilərinə əsaslansın. "reply" isə ' +
           (lang === 'az' ? 'Azərbaycan dilində' : 'на русском языке') + ', 3-4 cümlə, konkret və praktik yaz. ÇOX VACİB: cavabda heç bir Markdown işarəsi istifadə etmə — başlıq (#), qalın (**), siyahı işarəsi yoxdur, sadəcə düz mətn cümlələri. Sual: ' + q);
       }
     } catch (err) { reply = null; }
-    const text = this._aiPlain(reply) || this._aiReply(q, lang);
+    /* Cavab JSON gəlirsə hesabat bölmələri də ORADAN qurulur.
+       Əvvəl bölmələr _aiSections() sabit şablonundan gəlirdi: hər sual üçün
+       eyni uydurma rəqəmlər («575/700», «+38 bal») göstərilirdi. */
+    let _reply = '', _secs = null;
+    try {
+      const raw = String(reply || '');
+      const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
+      if (a >= 0 && b > a) {
+        const o = JSON.parse(raw.slice(a, b + 1));
+        if (o && typeof o.reply === 'string') _reply = o.reply;
+        if (o && Array.isArray(o.sections)) _secs = this._aiSecStyle(o.sections);
+      }
+    } catch (e) {}
+    if (!_reply) _reply = this._aiPlain(reply) || '';
+
+    if (!_reply) {
+      /* AI cavab vermədi — uydurma mətn göstərmirik */
+      this.setState({ aiBusy: false, aiMsgs: msgs.concat([{ role:'ai', q, time: stamp,
+        text: (lang === 'az'
+          ? 'AI cavab vermədi. Bir neçə saniyədən sonra yenidən cəhd edin.'
+          : 'ИИ не ответил. Попробуйте ещё раз через несколько секунд.') }]) });
+      return;
+    }
+
     this.setState({
       aiBusy: false,
-      aiMsgs: msgs.concat([{ role: 'ai', text, q, time: stamp, sections: this._aiSections(q, lang) }])
+      aiMsgs: msgs.concat([{ role: 'ai', text: _reply, q, time: stamp, sections: _secs }])
     });
   };
 

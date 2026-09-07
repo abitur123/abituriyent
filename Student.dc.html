@@ -11496,15 +11496,31 @@ _aiPlain = (s) => String(s||'')
               { label:az?'Başlanmamış':'Не начаты', value:String(mineRows.filter(p=>stOf(p)==='notStarted').length), accent:'#64748b' }
             ],
             tabs: [['all',az?'Hamısı':'Все'],['done',az?'Tamamlanmış':'Завершённые'],['progress',az?'Davam edən':'В процессе'],['notStarted',az?'Başlanmamış':'Не начатые']].map(([id,label]) => ({ label, count:String(mineRows.filter(p=>id==='all'||stOf(p)===id).length), style:fPill(mTab===id), pick:() => this.setState({ myPkgTab:id }) })),
+            /* «Mənim paketlərim»də giriş yoxlanılmırdı: abunəlik bitəndən
+               sonra da «Yenidən ver» pullu paketi pulsuz açırdı. Aldığı paket
+               hesabda DAİMİ qalır (dizaynın öz qaydası), abunəliklə açılan
+               paket isə abunəlik bitəndə yalnız BAXIŞ üçün qalır — tarixçə
+               və səhvlər itmir, təkrar cəhd üçün giriş lazımdır. */
             list: mFiltered.map(p => { const pr = _mpOf(p); const st = stMeta[stOf(p)];
               const _cg = p._grad || coverGrad;
+              const _mAcc = _accOf({ id:p.id, isFree:!!p.isFree,
+                price: p.isFree ? 0 : (p.price != null ? p.price : 1),
+                goldAccess: p.goldAccess, silverAccess: p.silverAccess });
+              const _canRun = !!_mAcc.hasAccess;
+              const _openRes = () => this.setState({ screen:'results', resultExam:null, resultSubject:null },
+                () => window.scrollTo({ top:0 }));
               return { name:p.name, coverGrad:_cg, metaLabel: p._meta || (grpName+' · '+partName),
                 stLabel:st.l, stColor:st.c, stBg:st.b,
                 compLabel: (pr.comp||0)+'%', bestLabel: (pr.best||0)+'%', attempts:String(pr.attempts||0), lastLabel: pr.last || '—',
                 btnStyle:'width:100%; padding:12px; border:0; border-radius:12px; background:'+_cg+'; color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;',
-                btnLabel: (pr.attempts ? (az?'Yenidən ver':'Пройти снова') : (az?'İmtahana başla':'Начать экзамен')),
-                action: (e) => { if(e&&e.stopPropagation) e.stopPropagation(); if (p._start) p._start(); else startPkg(p); },
-                open: () => { if (p._start) p._start(); else this.openPkgDetail(p.id); } }; }),
+                btnLabel: _canRun
+                  ? (pr.attempts ? (az?'Yenidən ver':'Пройти снова') : (az?'İmtahana başla':'Начать экзамен'))
+                  : (pr.attempts ? (az?'Nəticəyə bax':'Смотреть результат') : (az?'Paketi al':'Купить пакет')),
+                action: (e) => { if(e&&e.stopPropagation) e.stopPropagation();
+                  if (!_canRun) { if (pr.attempts) _openRes(); else this.go('subscribe'); return; }
+                  if (p._start) p._start(); else startPkg(p); },
+                open: () => { if (!_canRun) { if (pr.attempts) _openRes(); else this.go('subscribe'); return; }
+                  if (p._start) p._start(); else this.openPkgDetail(p.id); } }; }),
             empty: mFiltered.length===0
           }
         };

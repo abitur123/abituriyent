@@ -7578,6 +7578,20 @@ class Component extends DCLogic {
   get REG() { try { const r = JSON.parse((window.AbtrDB||localStorage).getItem('abt-reg') || 'null'); return (r && r.role === this.ROLE_PARAM) ? r : null; } catch(e) { return null; } }
   get USER() {
     const u = this.USERS[this.ROLE_PARAM] || this.USERS.admin;
+    /* Kimlik SERVER SESSİYASINDAN gəlir. Əvvəl yalnız brauzerdəki abt-reg
+       oxunurdu və o gəlməyəndə panel sabit demo hesabına düşürdü — istifadəçi
+       öz hesabı ilə girib bir neçə refresh-dən sonra YAD profil görürdü. */
+    const _B = (typeof window !== 'undefined') ? window.AbtrBackend : null;
+    const _su = (_B && _B.mode === 'remote') ? _B.user : null;
+    if (_su && _su.email) {
+      const _nm = String(_su.name || '').trim();
+      const _p = _nm ? _nm.split(/s+/) : [];
+      const _f = _su.firstName || _p[0] || String(_su.email).split('@')[0];
+      const _l = _su.lastName || _p.slice(1).join(' ') || '';
+      return { ...u, email: _su.email, role: _su.role || u.role,
+        firstName: _f, lastName: _l,
+        initials: ((_f[0] || '') + (_l[0] || '')).toUpperCase() };
+    }
     const r = this.REG;
     if (!r) return u;
     // Backend rejimində email qeydiyyat/giriş yazısından gəlir (rolun sabit demo emaili deyil)

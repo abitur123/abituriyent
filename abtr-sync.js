@@ -263,7 +263,11 @@
       var box = a.parentElement;
       for (var i = 0; i < 4 && box; i++) {
         var em = box.querySelector('input[type="email"]');
-        var pw = box.querySelector('input[type="password"]');
+        /* Şifrə xanası «göstər» rejimində type="text" olur. Əvvəl yalnız
+           type="password" axtarılırdı: şifrə göstəriləndə sahə tapılmır,
+           klik tutulmur və <a> heç bir yoxlama olmadan panelə keçirdi. */
+        var pw = box.querySelector('input[data-abtr-pass]')
+          || box.querySelector('input[type="password"]');
         if (em && pw) return { email: em, pass: pw, box: box };
         box = box.parentElement;
       }

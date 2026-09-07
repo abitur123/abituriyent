@@ -830,7 +830,7 @@ async function api(req, res, url) {
 
       ctx = (kind === 'result')
         ? aianalyze.resultContext(target, b.date)
-        : aianalyze.studentContext(target);
+        : aianalyze.studentContext(target, b.subject);
       if (!ctx || (kind !== 'result' && !ctx.exams)) {
         return json(res, 400, { ok: false, err: 'no_results' });
       }
@@ -865,12 +865,21 @@ async function api(req, res, url) {
     } catch (e) { data = null; }
     if (!data || typeof data !== 'object') return json(res, 502, { ok: false, err: 'bad_ai_response' });
 
+    /* Panelin analiz ekranının gözlədiyi forma — dizayn dondurulub. */
     const arr = (x) => Array.isArray(x) ? x.map(String).filter(Boolean).slice(0, 12) : [];
+    const SEV = { high: 1, medium: 1, low: 1 };
+    const topics = Array.isArray(data.weakTopics) ? data.weakTopics.slice(0, 6).map((w) => ({
+      topic: String((w && w.topic) || ''), reason: String((w && w.reason) || ''),
+      review: String((w && w.review) || ''), read: String((w && w.read) || ''),
+      severity: SEV[String(w && w.severity)] ? String(w.severity) : 'medium'
+    })).filter((w) => w.topic) : [];
+    const strong = Array.isArray(data.strongTopics) ? data.strongTopics.slice(0, 4).map((x) => ({
+      topic: String((x && (x.topic || x.name)) || ''), note: String((x && (x.note || x.reason)) || '')
+    })).filter((x) => x.topic) : [];
     return json(res, 200, { ok: true, kind: kind, data: {
-      summary: String(data.summary || ''),
-      strengths: arr(data.strengths), weaknesses: arr(data.weaknesses),
-      patterns: arr(data.patterns), recommendations: arr(data.recommendations),
-      priorityTopics: arr(data.priorityTopics)
+      summary: String(data.summary || ''), weakTopics: topics, strongTopics: strong,
+      reviewTopics: arr(data.reviewTopics), plan: arr(data.plan),
+      advice: String(data.advice || '')
     }, context: ctx, usage: r.usage });
   }
 

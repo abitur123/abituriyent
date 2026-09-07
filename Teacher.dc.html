@@ -8428,6 +8428,18 @@ class Component extends DCLogic {
   /* AI alınmayanda ƏVVƏL hazır mətn göstərilirdi — istifadəçi onu əsl
      analiz sanırdı və nasazlıq gizli qalırdı. İndi mövcud xəta ekranı
      (aiError + «Yenidən cəhd et») işə düşür. */
+  /* Server tərəfli analiz: kontekst BURADA yığılmır — server real
+     nəticələrdən özü qurur və sahibliyi yoxlayır. Ekranın gözlədiyi
+     forma (summary / weakTopics / strongTopics / reviewTopics / plan / advice)
+     dəyişmir — dizayn dondurulub. */
+  _runAnalyze = (kind, opts) => {
+    const A = window.AbtrAnalyze;
+    if (!A) { this.setState({ aiLoading:false, aiResult:null, aiError:true }); return; }
+    A.run(kind, opts || {}).then((r) => {
+      if (r && r.ok && r.data) this.setState({ aiLoading:false, aiResult:r.data, aiError:false });
+      else this.setState({ aiLoading:false, aiResult:null, aiError:true });
+    });
+  };
   _runAi = (prompt) => {
     const done = (data) => this.setState({ aiLoading:false, aiResult:data, aiError:false });
     const fail = () => this.setState({ aiLoading:false, aiResult:null, aiError:true });
@@ -8451,8 +8463,12 @@ class Component extends DCLogic {
     }).join('\n');
     const topics = [...new Set(items.map(q => (lang==='az'?q.topicAz:q.topicRu)).filter(Boolean))];
     const langName = lang==='az' ? 'Azerbaijani' : 'Russian';
-    const prompt = `You are an expert exam tutor for a university-entrance prep platform. A student made the following mistakes in the subject "${subjName}". Each line shows the topic, the question, the student's wrong answer, and the correct answer:\n\n${lines}\n\nAnalyze the student's weaknesses at the TOPIC/SUB-CONCEPT level — be specific and detailed, not general. For each weak area name the exact sub-topic, explain what is going wrong, then give concrete "what to review" and "what to read/study" guidance for THAT sub-topic. Respond with ONLY a valid JSON object, no markdown, in this exact shape:\n{"summary":"3-4 sentence overall diagnosis naming the specific weak sub-topics","weakTopics":[{"topic":"specific sub-topic name","severity":"high|medium|low","reason":"what exactly the student gets wrong here (1-2 sentences)","review":"the concrete rules/formulas/concepts to re-practice for this sub-topic","read":"what chapter/theory to read and which exercise type to solve for this sub-topic"}],"reviewTopics":["short sub-topic tag","..."],"plan":["concrete study step 1","step 2","step 3","step 4"],"advice":"one short motivational paragraph"}\nProvide 3-5 weakTopics, each with filled review AND read fields. Write ALL text values in ${langName}. Keep everything specific to the actual mistakes above.`;
-    this._runAi(prompt);
+    /* Prompt artıq serverdə qurulur (real məlumatla). */
+    /* Seçilmiş tələbənin analizi — sahiblik serverdə yoxlanılır.
+       Tələbə seçilməyibsə sinif analizi. */
+    const _sel = (this.TEACHER_STUDENTS || []).filter((x) => x.id === this.state.tStudentId)[0];
+    this._runAnalyze(_sel ? 'student' : 'class',
+      _sel ? { studentEmail: _sel.email, subject: subjId, lang: lang } : { lang: lang });
   };
 
   startAiTopic = (topic, subjName, acc, tip, lang) => {

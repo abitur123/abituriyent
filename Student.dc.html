@@ -6954,6 +6954,18 @@ class Component extends DCLogic {
   /* AI alınmayanda ƏVVƏL hazır mətn göstərilirdi — istifadəçi onu əsl
      analiz sanırdı və nasazlıq gizli qalırdı. İndi mövcud xəta ekranı
      (aiError + «Yenidən cəhd et») işə düşür. */
+  /* Server tərəfli analiz: kontekst BURADA yığılmır — server real
+     nəticələrdən özü qurur və sahibliyi yoxlayır. Ekranın gözlədiyi
+     forma (summary / weakTopics / strongTopics / reviewTopics / plan / advice)
+     dəyişmir — dizayn dondurulub. */
+  _runAnalyze = (kind, opts) => {
+    const A = window.AbtrAnalyze;
+    if (!A) { this.setState({ aiLoading:false, aiResult:null, aiError:true }); return; }
+    A.run(kind, opts || {}).then((r) => {
+      if (r && r.ok && r.data) this.setState({ aiLoading:false, aiResult:r.data, aiError:false });
+      else this.setState({ aiLoading:false, aiResult:null, aiError:true });
+    });
+  };
   _runAi = (prompt) => {
     const done = (data) => this.setState({ aiLoading:false, aiResult:data, aiError:false });
     const fail = () => this.setState({ aiLoading:false, aiResult:null, aiError:true });
@@ -7004,8 +7016,9 @@ class Component extends DCLogic {
     const _gen = String(subjName||'').trim().toLowerCase();
     const topics = topicRows.map(t=>t.topic).filter(t => String(t||'').trim().toLowerCase() !== _gen);
     const langName = az ? 'Azerbaijani' : 'Russian';
-    const prompt = `You are an expert exam tutor for a university-entrance prep platform. Analyze one student's real performance in the subject "${subjName}".\n\n${totals}\n\n${evidence || 'Detailed per-question data is not available, only the totals above.'}\n\nUse the error-per-topic table as the ground truth: topics with more errors are the weakest. Topics of this subject that do NOT appear in the table (or appear with very few errors) are likely the student's stronger areas — name them as inferred strengths. Be specific at the sub-concept level. Respond with ONLY a valid JSON object, no markdown, in this exact shape:\n{"summary":"3-4 sentence diagnosis quoting the real numbers (errors, accuracy) and naming the weakest topics","weakTopics":[{"topic":"specific topic name from the data","severity":"high|medium|low","reason":"what exactly goes wrong here (1-2 sentences)","review":"concrete rules/formulas to re-practice","read":"what theory to read and which exercise type to solve"}],"strongTopics":[{"topic":"topic the student handles well","note":"why it looks solid (1 sentence)"}],"reviewTopics":["short topic tag","..."],"plan":["concrete study step 1","step 2","step 3","step 4"],"advice":"one short motivational paragraph"}\nGive 3-5 weakTopics and 2-3 strongTopics. Never say that data is missing — always work with the numbers given. Write ALL text values in ${langName}.`;
-    this._runAi(prompt);
+    /* Prompt artıq serverdə qurulur (real məlumatla). */
+    /* Öz nəticələrim: məlumatı server real bazadan yığır. */
+    this._runAnalyze('student', { subject: subjId, lang: lang });
   };
 
   startAiTopic = (topic, subjName, acc, tip, lang) => {

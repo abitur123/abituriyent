@@ -105,10 +105,13 @@ function mistakeSamples(recs) {
 }
 
 /* Bir tələbənin yığcam profili */
-function studentContext(email) {
+function studentContext(email, subject) {
   const e = low(email);
   const acc = accountOf(e);
-  const recs = results().filter((r) => low(r && r.user) === e);
+  const sub = String(subject || '').trim();
+  let recs = results().filter((r) => low(r && r.user) === e);
+  /* Ekran fənn-səviyyəlidir: fənn verilibsə yalnız o fənnin nəticələri. */
+  if (sub) recs = recs.filter((r) => r && r.subjects && r.subjects[sub]);
   const trend = recs.slice(-MAX_TREND).map((r) => ({
     date: String(r.date || '').slice(0, 10),
     score: Number(r.dim) || 0, max: Number(r.dimMax) || 0,
@@ -123,6 +126,7 @@ function studentContext(email) {
       name: (acc && acc.name) || e, email: e,
       group: (acc && acc.group) || '', grade: (acc && acc.grade) || ''
     },
+    subject: sub || null,
     exams: recs.length,
     accuracy: pct(totC, totW),
     avgScore: dims.length ? Math.round((dims.reduce((a, b) => a + b, 0) / dims.length) * 10) / 10 : null,
@@ -192,9 +196,15 @@ function classContext(teacherEmail) {
 
 /* ---------------- promptlar ---------------- */
 
-const SHAPE = '{"summary":"...","strengths":["..."],"weaknesses":["..."],'
-  + '"patterns":["..."],"recommendations":["..."],"priorityTopics":["..."]}';
-
+/* Panelin analiz ekranı bu formanı gözləyir (dizayn dondurulub, ona görə
+   backend ona uyğunlaşır). Kanonik sahələr (strengths/patterns) da qalır. */
+const SHAPE = '{"summary":"3-4 cümlə diaqnoz, real rəqəmləri işlədərək",'
+  + '"weakTopics":[{"topic":"konkret mövzu","severity":"high|medium|low","reason":"nə səhv gedir",'
+  + '"review":"nəyi təkrarlamalı","read":"nəyi oxumalı"}],'
+  + '"strongTopics":[{"topic":"güclü mövzu","note":"niyə güclüdür"}],'
+  + '"reviewTopics":["qısa mövzu etiketi"],'
+  + '"plan":["konkret addım"],'
+  + '"advice":"bir qısa motivasiya abzası"}';
 const KINDS = {
   student: {
     feature: 'STUDENT_ANALYSIS',

@@ -70,6 +70,17 @@ function syncUsersKey() {
     subject: a.subject || '', status: a.status || 'active',
     createdAt: a.createdAt
   }));
+  /* QORUMA — məlumat itkisinin qarşısını alır.
+     Serverless-də hidratasiya uğursuz olarsa store.accounts() natamam
+     qalır; bu yazı isə siyahını sıfırdan qurduğu üçün REAL istifadəçiləri
+     silirdi (7 → 1 hadisəsi). Siyahı qısalırsa yazmırıq: hesab silmə
+     axını yoxdur, ona görə qısalma həmişə nasazlıq əlamətidir. */
+  const prev = store.readJSON('abtr_users', null, null, false);
+  if (Array.isArray(prev) && list.length < prev.length) {
+    console.warn('[seed] abtr_users yazısı ATLANDI: ' + prev.length + ' → ' + list.length
+      + ' (hesablar natamam yüklənib)');
+    return prev;
+  }
   store.writeJSON('abtr_users', list, null, false);
   return list;
 }
@@ -203,6 +214,7 @@ function ensure() {
    Plan/tier/admin yoxdursa yaradır, varsa dərhal qayıdır. */
 let _seeded = false;
 let _qbMigrated = false;
+let _usersChecked = false;
 async function ensureAsync() {
   /* Parol sıfırlaması seed-dən asılı deyil — hər cold start-da yoxlanılır */
   if (adminPasswordReset() && store.isRemote()) {
@@ -210,6 +222,22 @@ async function ensureAsync() {
   }
   /* Sual bankı miqrasiyası seed-dən ASILI DEYİL: qurulmuş sistemdə aşağıdakı
      erkən return işə düşür və ensure() heç vaxt çağırılmır. */
+  /* Öz-özünü bərpa: abtr_users hesablardan qısadırsa yenidən qurulur
+     (əvvəlki nasazlıqdan qalan qısa siyahılar üçün). */
+  if (!_usersChecked) {
+    _usersChecked = true;
+    try {
+      const accN = Object.keys(store.accounts()).length;
+      const cur = store.readJSON('abtr_users', [], null, false);
+      if (accN > 0 && (!Array.isArray(cur) || cur.length < accN)) {
+        console.log('[seed] abtr_users bərpa olunur: '
+          + (Array.isArray(cur) ? cur.length : 0) + ' → ' + accN);
+        syncUsersKey();
+        if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+      }
+    } catch (e) {}
+  }
+
   if (!_qbMigrated) {
     let moved = false;
     try { moved = migrateQBank(); } catch (e) {}

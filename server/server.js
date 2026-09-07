@@ -27,6 +27,7 @@ const rl = require('./ratelimit');
 const ai = require('./ai');
 const aiusage = require('./aiusage');
 const aianalyze = require('./aianalyze');
+const mergelist = require('./mergelist');
 const uploads = require('./uploads');
 const examkey = require('./examkey');
 const readscope = require('./readscope');
@@ -381,6 +382,21 @@ async function api(req, res, url) {
           applied.push(k);
           continue;
         }
+      }
+      /* Ortaq siyahılar: tam əvəzləmə yalnız adminə. Başqasının yazısı
+         qorunur — əvvəl boş massiv göndərib hamınınkını silmək olurdu. */
+      if (keys.isSharedList(k)) {
+        let inc = null;
+        try { inc = JSON.parse(patch[k]); } catch (e) { inc = null; }
+        if (Array.isArray(inc)) {
+          const cur = store.readJSON(k, [], null, false);
+          const next = mergelist.merge(cur, inc, me);
+          store.writeKey(null, k, JSON.stringify(next), false);
+          applied.push(k);
+          continue;
+        }
+        rejected.push({ key: k, why: 'bad_shape' });
+        continue;
       }
       store.writeKey(me ? me.id : null, k, patch[k], perUser);
       applied.push(k);

@@ -33,7 +33,12 @@ const ADMIN_WRITE = new Set([
   'abtr_commTiers',
   'abtr_commSettings',
   'abtr_moderation',
-  'abtr_users'
+  'abtr_users',
+  'abtr_seed_v',    /* dəyişəndə lokal açarlar silinir */
+  'abtr_qbList',    /* qlobal siyahılar — panellər onları yazmır */
+  'abtr_hwList',
+  'abtr_notifs',
+  'abtr_teacherStudents'
 ]);
 
 /* Client heç vaxt birbaşa yaza bilməz — yalnız server məntiqi yazır.
@@ -45,7 +50,11 @@ const SERVER_ONLY = new Set([
   'abtr_subs',
   'abtr_subAudit',
   'abtr_results',
-  'abtr_aiUsage'
+  'abtr_aiUsage',
+  /* Tələbə→müəllim sahiblik xəritəsi. Client yaza bilirdi: müəllim
+     istənilən tələbəni özünə yazıb onun məlumatını və AI analizini
+     aça bilirdi. Bağlanma yalnız /api/teacher/join və qeydiyyatdan. */
+  'abtr_stuTeacher'
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -86,12 +95,17 @@ function canWrite(key, role) {
   if (!isKnown(key)) return false;
   if (isServerOnly(key)) return false;
   if (isAdminWrite(key)) return role === 'admin';
-  /* abtr_teacher / sual bankı: müəllim və admin */
-  if (key === 'abtr_teacher' || key === 'abtr_qbList' || key === 'abtr_hwList') {
-    return role === 'teacher' || role === 'admin';
-  }
+  /* abtr_teacher: müəllim və admin (yazı öz xanası ilə məhdudlaşır) */
+  if (key === 'abtr_teacher') return role === 'teacher' || role === 'admin';
   return true;
 }
 
+/* Hamıya açıq ORTAQ siyahılar: yazıçı yalnız ÖZ yazısını dəyişə/silə
+   bilər, başqasınınkına toxuna bilmir. Tam əvəzləmə yalnız adminə. */
+const SHARED_LIST = new Set([
+  'abtr_regs', 'abtr_joinReqs', 'abtr_qReports', 'abtr_supportThreads'
+]);
+function isSharedList(key) { return SHARED_LIST.has(key); }
+
 module.exports = {
-  isTeacherMapLike, PER_USER, PER_USER_PREFIX, isPerUser, isKnown, isServerOnly, isAdminWrite, canWrite };
+  isTeacherMapLike, isSharedList, SHARED_LIST, PER_USER, PER_USER_PREFIX, isPerUser, isKnown, isServerOnly, isAdminWrite, canWrite };

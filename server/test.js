@@ -123,6 +123,47 @@ async function main() {
     r = await call('POST', '/api/earn/payout', {});
     ok('balans minimumdan aşağı → payout rədd', !r.body.ok && r.body.err === 'min', r.body);
 
+    /* ---- müəllim səlahiyyət hüdudu ---- */
+    const savedStu2 = cookie; cookie = '';
+    await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+
+    r = await call('POST', '/api/state', { patch: {
+      abtr_admin: '{"x":1}', abtr_users: '[]', abtr_subPlans: '[]', abtr_qbank: '[]',
+      abtr_seed_v: '99', abtr_qbList: '[]',
+      abtr_stuTeacher: '{"abituriyent@abituriyent.az":"muellim@abituriyent.az"}' } });
+    {
+      const app = (r.body && r.body.applied) || [];
+      ok('müəllim tələbə→müəllim xəritəsini yaza bilmir (sahiblik oğurluğu)',
+        app.indexOf('abtr_stuTeacher') < 0, app);
+      ok('müəllim seed versiyasını yaza bilmir', app.indexOf('abtr_seed_v') < 0, app);
+      ok('müəllim admin açarlarını yaza bilmir',
+        ['abtr_admin','abtr_users','abtr_subPlans','abtr_qbank','abtr_qbList']
+          .every((k) => app.indexOf(k) < 0), app);
+    }
+
+    /* ortaq siyahı: başqasının yazısı silinə bilmir */
+    r = await call('POST', '/api/state', { patch: { abtr_supportThreads:
+      JSON.stringify([{ id: 'abituriyent@abituriyent.az', msgs: [{ text: 'tələbənin yazısı' }] }]) } });
+    ok('ortaq siyahıya yazı əlavə olunur', (r.body.applied||[]).indexOf('abtr_supportThreads') >= 0, r.body);
+
+    r = await call('POST', '/api/state', { patch: { abtr_supportThreads: '[]' } });
+    r = await call('GET', '/api/state');
+    {
+      let th = [];
+      try { th = JSON.parse(r.body.state.abtr_supportThreads || '[]'); } catch (e) { th = []; }
+      ok('müəllim başqasının dəstək yazışmasını silə bilmir', th.length === 1, th);
+    }
+
+    cookie = ''; await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    r = await call('POST', '/api/state', { patch: { abtr_supportThreads: '[]' } });
+    r = await call('GET', '/api/state');
+    {
+      let th = [];
+      try { th = JSON.parse(r.body.state.abtr_supportThreads || '[]'); } catch (e) { th = []; }
+      ok('admin ortaq siyahını təmizləyə bilir', th.length === 0, th);
+    }
+    cookie = savedStu2;
+
     /* ---- 7. refund → komissiya reversal (AUDIT-006) ---- */
     cookie = '';
     r = await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });

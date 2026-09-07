@@ -8254,7 +8254,11 @@ class Component extends DCLogic {
     const tsShowAnswers = _saOpts.map(o => ({ label:o.l, pick:this.pickTs('showAnswers', o.v),
       style:'flex:1; padding:9px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; border:1px solid '+(t.showAnswers===o.v?'transparent':'var(--border)')+'; '+(t.showAnswers===o.v?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
     let _extJoin = [];
-    try { const myCode = (JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'{}').code)||'MCB-2481';
+    /* Kod HESABDAN gəlir — tələbənin qoşulması məhz ona görə yoxlanılır.
+       Əvvəl abtr_teacher.code, o da yoxdursa demo 'MCB-2481' göstərilirdi:
+       müəllim tələbələrə YANLIŞ kod paylaya bilərdi. */
+    try { const myCode = (this.REG && this.REG.teacherCode)
+        || (JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'{}').code) || '';
       _extJoin = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_joinReqs')||'[]')
         .filter(r => r.status==='pending' && (r.code||'').toUpperCase()===String(myCode).toUpperCase())
         .map(r => ({ id:r.id, name:r.name||r.email, email:r.email, group:'', note:('Profil kodu ilə — '+(r.subj||'')),

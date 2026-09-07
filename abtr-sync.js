@@ -487,6 +487,15 @@
     }
   };
 
+  /* Tələbə müəllim koduna görə qoşulur (profil xanası). */
+  window.AbtrJoin = {
+    byCode: function (code) {
+      return post('/teacher/join', { code: code })
+        .then(function (r) { return r || { ok: false, err: 'network' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    }
+  };
+
   /* ---------------- admin: e-poçt təsdiqi ----------------
      Server marşrutları onsuz da var idi (/api/admin/pending və
      /api/admin/verify-user) — panelin onlara çıxışı yox idi. */

@@ -627,6 +627,27 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, sub: r.sub || null });
   }
 
+  /* Tələbə müəllim koduna görə özünü bağlayır (profildən).
+     Qeydiyyatdakı ilə EYNİ məntiq — billing.linkStudent. */
+  if (p === '/api/teacher/join' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (me.role !== 'student') return json(res, 403, { ok: false, err: 'students_only' });
+    const b = await readBody(req);
+    const code = String(b.code || '').trim().toUpperCase();
+    if (!code) return json(res, 400, { ok: false, err: 'no_code' });
+
+    const acc = Object.values(store.accounts()).find(
+      (a) => a.role === 'teacher' && String(a.teacherCode || '').toUpperCase() === code
+    );
+    if (!acc) return json(res, 404, { ok: false, err: 'bad_code' });
+
+    billing.linkStudent(me.email, acc.email);
+    billing.audit(me.email, acc.email, 'student_join_by_code', null, { code: code });
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    broadcast('state', { keys: ['abtr_stuTeacher'] });
+    return json(res, 200, { ok: true, teacher: { name: acc.name || acc.email, subject: acc.subject || '' } });
+  }
+
   if (p === '/api/admin/pending') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     const list = Object.values(store.accounts())

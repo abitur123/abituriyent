@@ -6805,7 +6805,22 @@ class Component extends DCLogic {
   TCODE_DEF = { math:'', physics:'', chem:'', bio:'', az:'', lit:'', hist:'', geo:'', eng:'' };
   TCODE_TEACHERS = { 'MCB-2481':'Məcid Bağırov' };
   setTcode = (id) => (e) => { const v = e.target.value.toUpperCase(); this.setState(s => ({ tcodes: {...(s.tcodes||this.TCODE_DEF), [id]:v} }), () => {
-    // kod tanınırsa müəllim panelinə qoşulma sorğusu göndər
+    /* Real bağlantı serverdə qurulur: kod formatı tamamlananda
+       (3 hərf + tire + 4 rəqəm) yoxlanılır. Əvvəl yalnız sabit
+       TCODE_TEACHERS siyahısı tanınırdı — real müəllim kodları işləmirdi. */
+    if (/^[A-ZƏÜÖĞŞÇI]{3}-\d{4}$/.test(v) && window.AbtrJoin && !this._joinBusy) {
+      this._joinBusy = true;
+      window.AbtrJoin.byCode(v).then((r) => {
+        this._joinBusy = false;
+        const T = window.AbtrToast;
+        if (r && r.ok) {
+          if (T) T((r.teacher && r.teacher.name ? r.teacher.name : 'Müəllim') + ' — qoşuldunuz ✓', true);
+        } else if (T) {
+          T(r && r.err === 'bad_code' ? 'Belə müəllim kodu tapılmadı.' : 'Qoşulmaq alınmadı.', false);
+        }
+      });
+    }
+    // köhnə demo axını (müəllim panelinə sorğu siyahısı)
     try { if (this.TCODE_TEACHERS[v]) {
       const K='abtr_joinReqs'; const arr = JSON.parse((window.AbtrDB||localStorage).getItem(K)||'[]');
       const em=(this.USER.email||'').toLowerCase();

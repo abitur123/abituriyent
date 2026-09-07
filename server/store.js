@@ -335,7 +335,15 @@ async function pushChanges() {
   }
   changed.clear();
   try { return await sb.saveState(list); }
-  catch (e) { console.error('[store] supabase yazı xətası:', e.message); return 0; }
+  catch (e) {
+    /* ƏVVƏL xəta udulurdu: yazı Supabase-ə çatmasa da endpoint ok:true
+       qaytarırdı — istifadəçi «oldu» görür, sonrakı snapshot isə köhnə
+       dəyəri gətirir («ləğv etdim, premium geri qayıdır»).
+       İndi dəyişikliklər növbəyə qaytarılır və xəta yuxarı ötürülür. */
+    for (const c of list) changed.set(c.scope + ' ' + c.key, c.value);
+    console.error('[store] supabase yazı xətası:', e.message);
+    throw e;
+  }
 }
 
 function isRemote() { return REMOTE; }

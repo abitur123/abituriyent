@@ -6929,6 +6929,7 @@ class Component extends DCLogic {
     A.setSub(email, planCode, action).then((r) => {
       const errs = { not_found:'Belə istifadəçi yoxdur.', plan_inactive:'Plan aktiv deyil.',
         no_active_sub:'Bu istifadəçidə aktiv abunəlik yoxdur.', forbidden:'İcazə yoxdur.',
+        db_write_failed:'Baza yazısı alınmadı — dəyişiklik saxlanmadı. Yenidən cəhd edin.',
         network:'Şəbəkə xətası.' };
       this.setState({
         admGrantOk: r.ok,
@@ -11142,7 +11143,13 @@ class Component extends DCLogic {
           const B = window.AbtrBackend;
           if (r && r.ok) { if (B && B.refresh) B.refresh(['abtr_subs','abtr_payTx','abtr_commTx']); return; }
           /* Server rədd etdi → ekrandakı optimistik dəyəri geri götür,
-             yoxsa istifadəçi olmayan abunəliyi görməyə davam edər. */
+             yoxsa istifadəçi olmayan abunəliyi görməyə davam edər.
+             Səbəbi SÖYLƏYİRİK: səssiz geri-alma «özü qayıtdı» kimi görünürdü. */
+          const _msg = { db_write_failed:'Baza yazısı alınmadı — dəyişiklik saxlanmadı.',
+            no_active_sub:'Bu istifadəçidə aktiv abunəlik yoxdur.',
+            not_found:'Belə istifadəçi yoxdur.', forbidden:'İcazə yoxdur.',
+            network:'Şəbəkə xətası.' }[(r && r.err) || 'network'] || 'Alınmadı.';
+          if (window.AbtrToast) window.AbtrToast(_msg, false);
           this.setState(st => { const m = {...(st.admSubOv||{})};
             delete m[id]; return { admSubOv:m }; });
         });

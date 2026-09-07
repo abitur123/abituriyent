@@ -624,7 +624,12 @@ async function api(req, res, url) {
 
     billing.audit(me.email, email, cancelling ? 'admin_sub_cancel' : 'admin_sub_grant',
       null, { by: me.email, planCode: b.planCode || null });
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    /* Yazı bazaya çatmayıbsa UĞUR demirik — yoxsa panel dəyişikliyi
+       göstərir, sonrakı snapshot isə köhnə dəyəri geri gətirir. */
+    if (store.isRemote()) {
+      try { await store.pushChanges(); }
+      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed', detail: e.message }); }
+    }
     broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
     return json(res, 200, { ok: true, sub: r.sub || null });
   }

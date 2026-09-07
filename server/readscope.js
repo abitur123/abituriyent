@@ -211,8 +211,19 @@ function teacherSlice(raw, role, email, stuTeacherRaw) {
     try { st = JSON.parse(stuTeacherRaw || '{}') || {}; } catch (e) { st = {}; }
     want = String(st[want] || '').toLowerCase();
   }
-  const slot = want && map[want] ? map[want] : {};
-  return JSON.stringify(slot);
+  let slot = want && map[want] ? map[want] : null;
+
+  /* Uyğunluq: tələbə heç bir müəllimə bağlı deyilsə və sistemdə YALNIZ BİR
+     müəllim varsa, onun qeydini veririk. Əvvəl açar qlobal idi və tələbə
+     müəllimin paketlərini bağlantısız görürdü — bu qayda həmin davranışı
+     tək müəllim dövründə qoruyur. İkinci müəllim əlavə olunan kimi qayda
+     özü söndürülür (birdən çox xana). */
+  if (!slot && role === 'student') {
+    const ks = Object.keys(map);
+    if (ks.length === 1) slot = map[ks[0]];
+  }
+
+  return JSON.stringify(slot || {});
 }
 
 module.exports = {

@@ -251,7 +251,7 @@ async function api(req, res, url) {
 
   if (p === '/api/auth/verify' && method === 'GET') {
     const r = verify.consume(url.searchParams.get('token'));
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
     const stateKey = r.ok ? (r.already ? 'already' : 'ok') : (r.err === 'expired' ? 'expired' : 'invalid');
     const email = r.account ? r.account.email : '';
     if (r.ok && !r.already) { seed.syncUsersKey(); broadcast('users', { at: Date.now() }); }
@@ -269,7 +269,7 @@ async function api(req, res, url) {
     /* Hesabın mövcudluğunu ifşa etmirik — cavab həmişə eynidir */
     if (acc && !verify.isVerified(acc)) {
       await verify.issue(acc, req);
-      if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+      await settle();
     }
     return json(res, 200, { ok: true });
   }
@@ -285,7 +285,7 @@ async function api(req, res, url) {
     const acc = store.accountByEmail(auth.normalizeEmail(b.email));
     if (acc) {
       await pwreset.sendReset(acc, req);
-      if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+      await settle();
     }
     return json(res, 200, { ok: true });
   }
@@ -304,7 +304,7 @@ async function api(req, res, url) {
   if (p === '/api/auth/reset' && method === 'POST') {
     const b = await readBody(req);
     const r = pwreset.consume(b.token, b.password);
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
     if (!r.ok) return json(res, 400, { ok: false, err: r.err, min: r.min });
     billing.audit('system', r.account.email, 'password_reset', null,
       { sessionsClosed: r.sessionsClosed });
@@ -321,7 +321,7 @@ async function api(req, res, url) {
     if (!acc) return json(res, 404, { ok: false, err: 'not_found' });
 
     const { url: link } = pwreset.issue(acc, req);
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
     billing.audit(me.email, acc.email, 'admin_reset_link', null, { by: me.email });
     return json(res, 200, {
       ok: true, email: acc.email, url: link,
@@ -466,6 +466,7 @@ async function api(req, res, url) {
     /* qiymət client-dən QƏBUL EDİLMİR — plandan götürülür */
     const r = billing.subscribe(me.email, b.planCode, b.idemKey);
     if (!r.ok) return json(res, 400, r);
+    await settle();
     broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
     return json(res, 200, r);
   }
@@ -475,6 +476,7 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const r = billing.buyPackage(me.email, b.pkgId, b.idemKey);
     if (!r.ok) return json(res, 400, r);
+    await settle();
     broadcast('state', { keys: ['abtr_payTx', 'abtr_commTx'] });
     return json(res, 200, r);
   }
@@ -482,6 +484,7 @@ async function api(req, res, url) {
   if (p === '/api/sub/cancel' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const r = billing.cancel(me.email);
+    if (r.ok) await settle();
     broadcast('state', { keys: ['abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -489,6 +492,7 @@ async function api(req, res, url) {
   if (p === '/api/sub/resume' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const r = billing.resume(me.email);
+    if (r.ok) await settle();
     broadcast('state', { keys: ['abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -497,6 +501,7 @@ async function api(req, res, url) {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);
     const r = billing.scheduleDowngrade(me.email, b.planCode);
+    if (r.ok) await settle();
     broadcast('state', { keys: ['abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -505,6 +510,7 @@ async function api(req, res, url) {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     const b = await readBody(req);
     const r = billing.refund(b.paymentId, b.reason, me.email, b.partialAmount);
+    if (r.ok) await settle();
     broadcast('state', { keys: ['abtr_payTx', 'abtr_commTx', 'abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -643,7 +649,7 @@ async function api(req, res, url) {
     acc.verifyExp = null;
     store.putAccount(acc);
     seed.syncUsersKey();
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
 
     billing.audit(me.email, acc.email, 'manual_email_verify', null, { by: me.email });
     broadcast('users', { at: Date.now() });
@@ -671,10 +677,11 @@ async function api(req, res, url) {
     billing.audit(me.email, email, cancelling ? 'admin_sub_cancel' : 'admin_sub_grant',
       null, { by: me.email, planCode: b.planCode || null });
     /* Yazı bazaya çatmayıbsa UĞUR demirik — yoxsa panel dəyişikliyi
-       göstərir, sonrakı snapshot isə köhnə dəyəri geri gətirir. */
-    if (store.isRemote()) {
-      try { await store.pushChanges(); }
-      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed', detail: e.message }); }
+       göstərir, sonrakı snapshot isə köhnə dəyəri geri gətirir.
+       abtr_subs cədvəlinə yazı da BURADA bitir (settle), yoxsa panelin
+       dərhalki refresh-i köhnə sətri oxuyur. */
+    if (!(await settle())) {
+      return json(res, 503, { ok: false, err: 'db_write_failed' });
     }
     broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
     return json(res, 200, { ok: true, sub: r.sub || null });
@@ -696,7 +703,7 @@ async function api(req, res, url) {
       catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
     }
     billing.audit(me.email, me.email, 'teacher_code_regen', null, { code: code });
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
     return json(res, 200, { ok: true, code: code });
   }
 
@@ -716,7 +723,7 @@ async function api(req, res, url) {
 
     billing.linkStudent(me.email, acc.email);
     billing.audit(me.email, acc.email, 'student_join_by_code', null, { code: code });
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
     broadcast('state', { keys: ['abtr_stuTeacher'] });
     return json(res, 200, { ok: true, teacher: { name: acc.name || acc.email, subject: acc.subject || '' } });
   }
@@ -750,6 +757,7 @@ async function api(req, res, url) {
     /* manual rejim (yalnız inkişaf): dərhal təsdiqlə */
     if (r.autoConfirmed) {
       payments.confirmPayment(r.orderId, { status: 'paid', amount: r.amount, providerRef: 'manual' });
+      await settle();
       broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
       const st = payments.orderStatus(me, r.orderId);
       return json(res, 200, Object.assign({}, r, { status: st.status }));
@@ -797,6 +805,12 @@ async function api(req, res, url) {
     if (!parsed || !parsed.orderId) return json(res, 400, { ok: false, err: 'bad_payload' });
 
     const r = payments.confirmPayment(parsed.orderId, parsed);
+    /* Ödəniş təsdiqi ƏN kritik yazıdır: provayder 200 alandan sonra
+       təkrar göndərmir. Yazı bitməsə ödənilmiş abunəlik itə bilər.
+       Yazı alınmasa 500 qaytarırıq ki, provayder yenidən göndərsin. */
+    if (r.ok && !(await settle())) {
+      return json(res, 500, { ok: false, err: 'db_write_failed' });
+    }
     if (r.ok) broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
     /* Provayderlər adətən 200 gözləyir, əks halda təkrar göndərirlər */
     return json(res, r.ok ? 200 : 400, { ok: r.ok, err: r.err });
@@ -845,7 +859,7 @@ async function api(req, res, url) {
     const r = await ai.complete(b && b.request !== undefined ? b.request : b);
     if (r.ok) {
       aiusage.add(me.email, b && b.feature, r.usage);
-      if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+      await settle();
     }
     /* Provayderin xəta mətni diaqnostika üçün lazımdır, lakin açar/limit
        detallarını adi istifadəçiyə göstərmirik — yalnız admin görür. */
@@ -869,7 +883,7 @@ async function api(req, res, url) {
     if (!isFinite(usd) || usd === 0) return json(res, 400, { ok: false, err: 'bad_amount' });
     const out = aiusage.grant(email, usd);
     billing.audit(me.email, email, 'ai_credit_grant', null, { usd: usd });
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
     return json(res, 200, Object.assign({ ok: true }, out));
   }
 
@@ -925,7 +939,7 @@ async function api(req, res, url) {
     }
 
     aiusage.add(me.email, aianalyze.KINDS[kind].feature, r.usage);
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    await settle();
 
     /* Struktur cavabı serverdə yoxlayırıq — panel etibarlı obyekt alsın */
     let data = null;
@@ -1132,6 +1146,25 @@ const RESULT_PATHS = [
 function NEEDS_RESULTS(p) {
   for (const x of RESULT_PATHS) if (p === x || p.indexOf(x) === 0) return true;
   return false;
+}
+
+/* Dəyişiklik edən endpoint CAVABDAN ƏVVƏL bütün yazıları bitirməlidir.
+   Əks halda panel dərhal refresh edir, sorğu isə (başqa nüsxəyə düşüb)
+   hələ yazılmamış vəziyyəti oxuyur və dəyişiklik «2 saniyədən sonra geri
+   qayıdır». abtr_subs və maliyyə jurnalı artıq ayrıca cədvəllərdədir,
+   ona görə pushChanges tək başına kifayət etmir. */
+async function settle() {
+  if (!store.isRemote()) return true;
+  try {
+    await store.flushWrites();
+    await ledger.flush();
+    await subs.flush();
+    await store.pushChanges();
+    return true;
+  } catch (e) {
+    console.error('[settle]', e.message);
+    return false;
+  }
 }
 
 async function handler(req, res) {

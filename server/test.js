@@ -795,6 +795,32 @@ async function main() {
       cookie = savedCk;
     }
 
+    /* ---- maliyyə dəyişikliyi cavabdan ƏVVƏL yazılmalıdır ----
+       abtr_subs və jurnal ayrı cədvəllərdədir; yazı gözlənilməsə panel
+       dərhal refresh edib köhnə vəziyyəti oxuyur və dəyişiklik «2 saniyə
+       sonra geri qayıdır». ---- */
+    {
+      const sv = require('fs').readFileSync(
+        require('path').join(__dirname, 'server.js'), 'utf8')
+        .split(String.fromCharCode(10));
+      const missing = [];
+      sv.forEach((line, i) => {
+        if (line.indexOf("broadcast('state'") < 0) return;
+        if (line.indexOf('abtr_subs') < 0 && line.indexOf('abtr_payTx') < 0) return;
+        const before = sv.slice(Math.max(0, i - 4), i).join(' ');
+        if (before.indexOf('settle()') < 0) missing.push(i + 1);
+      });
+      ok('abunəlik/ödəniş dəyişən endpointlər yazını cavabdan əvvəl bitirir',
+        missing.length === 0, { sətirlər: missing });
+      const src = sv.join(String.fromCharCode(10));
+      ok('settle() bütün anbarları boşaldır',
+        /async function settle/.test(src)
+        && src.indexOf('await store.flushWrites()') >= 0
+        && src.indexOf('await ledger.flush()') >= 0
+        && src.indexOf('await subs.flush()') >= 0
+        && src.indexOf('await store.pushChanges()') >= 0);
+    }
+
     /* ---- girişdə «gözlənilir» göstəricisi ----
        Düymənin DOM-una yazmaq işləmir: DC komponenti hər setState-də
        yenidən render edib onu silir. Vəziyyət <body> atributunda olmalıdır. */

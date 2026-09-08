@@ -259,6 +259,12 @@
       return null;
     }
 
+    /* Düymənin mətnindən rejimi anlayırıq — DC state-inə toxunmadan. */
+    function isRegisterTab(a) {
+      var t = (a.textContent || '').toLowerCase();
+      return t.indexOf('qeydiyyat') >= 0 || t.indexOf('регист') >= 0;
+    }
+
     function fieldsFor(a) {
       var box = a.parentElement;
       for (var i = 0; i < 4 && box; i++) {
@@ -287,9 +293,46 @@
           + ' font-size:13px; font-weight:600; text-align:center; line-height:1.4;';
         a.parentElement.insertBefore(el, a.nextSibling);
       }
-      el.style.background = good ? 'rgba(34,197,94,.14)' : 'rgba(239,68,68,.14)';
-      el.style.color = good ? '#22c55e' : '#f87171';
-      el.textContent = msg;
+      /* good === null → «gözlənilir»: neytral rəng + fırlanan göstərici */
+      var pending = (good === null);
+      el.style.background = pending ? 'rgba(148,163,184,.16)'
+        : (good ? 'rgba(34,197,94,.14)' : 'rgba(239,68,68,.14)');
+      el.style.color = pending ? 'var(--lp-muted, #94a3b8)' : (good ? '#22c55e' : '#f87171');
+      if (pending) {
+        el.innerHTML = '<span class="abtr-spin"></span>';
+        el.appendChild(document.createTextNode(msg));
+      } else {
+        el.textContent = msg;
+      }
+    }
+
+    /* «Daxil ol» klikdən sonra heç bir əlamət vermirdi: <a> preventDefault
+       edilir, sorğu isə bir neçə saniyə çəkə bilir — istifadəçi düymənin
+       basıldığını bilmirdi.
+       Düymənin DOM-una toxunmuruq: DC komponenti hər setState-də yenidən
+       render edir və istənilən dəyişikliyi silir. Ona görə vəziyyət <body>
+       atributundadır (React ona baxmır) + mövcud mesaj qutusunda mətn. */
+    function ensureBusyCss() {
+      if (document.getElementById('abtr-busy-css')) return;
+      var st = document.createElement('style');
+      st.id = 'abtr-busy-css';
+      st.textContent = '@keyframes abtrSpin{to{transform:rotate(360deg)}}'
+        + 'body[data-abtr-auth="1"] a[href^="Student.dc.html"],'
+        + 'body[data-abtr-auth="1"] a[href^="Teacher.dc.html"]'
+        + '{opacity:.6!important;pointer-events:none!important;cursor:progress!important;}'
+        + '.abtr-spin{width:14px;height:14px;border-radius:50%;display:inline-block;'
+        + 'vertical-align:-2px;margin-right:8px;border:2px solid currentColor;'
+        + 'border-top-color:transparent;animation:abtrSpin .7s linear infinite;}';
+      document.head.appendChild(st);
+    }
+    function setBusy(a, on, label) {
+      ensureBusyCss();
+      if (on) {
+        document.body.setAttribute('data-abtr-auth', '1');
+        notify(a, label || 'Yoxlanılır…', null);
+      } else {
+        document.body.removeAttribute('data-abtr-auth');
+      }
     }
 
     var ERRS = {
@@ -353,6 +396,7 @@
       ev.preventDefault();
       if (busy) return;
       busy = true;
+      setBusy(a, true, isRegisterTab(a) ? 'Qeydiyyat gedir…' : 'Yoxlanılır…');
 
       var href = a.getAttribute('href');
       var email = (f.email.value || '').trim();
@@ -365,6 +409,9 @@
 
       var done = function (r) {
         busy = false;
+        /* Uğurda düymə «Panel açılır…» qalır — naviqasiya baş verir. */
+        if (r && r.ok && !r.needsVerification) setBusy(a, true, 'Panel açılır…');
+        else setBusy(a, false);
 
         /* Qeydiyyat: hesab yaranıb, amma təsdiq gözlənilir — panelə keçmirik */
         if (r && r.ok && r.needsVerification) {

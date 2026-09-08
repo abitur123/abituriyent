@@ -776,6 +776,20 @@ async function main() {
       cookie = savedCk;
     }
 
+    /* ---- girişdə «gözlənilir» göstəricisi ----
+       Düymənin DOM-una yazmaq işləmir: DC komponenti hər setState-də
+       yenidən render edib onu silir. Vəziyyət <body> atributunda olmalıdır. */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'abtr-sync.js'), 'utf8');
+      const hasBody = src.indexOf("setAttribute('data-abtr-auth'") >= 0
+        && src.indexOf("removeAttribute('data-abtr-auth')") >= 0;
+      const hasCss = src.indexOf('abtr-busy-css') >= 0 && src.indexOf('abtrSpin') >= 0;
+      const called = src.indexOf('setBusy(a, true') >= 0 && src.indexOf('setBusy(a, false)') >= 0;
+      ok('girişdə «gözlənilir» vəziyyəti var və render-dən asılı deyil',
+        hasBody && hasCss && called, { hasBody, hasCss, called });
+    }
+
     /* ---- 18c2. hesab/sessiya yazıları gözlənilir ----
        Vercel cavabdan sonra funksiyanı dondura bilir: gözlənilməyən fetch
        kəsilir və sessiya sətri Supabase-ə düşmür — istifadəçi bir neçə

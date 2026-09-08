@@ -8248,9 +8248,41 @@ class Component extends DCLogic {
         init:((first[0]||'')+(last[0]||'')).toUpperCase()||'?',
         meta:(r.email||'') + (r.group ? (' · Qrup '+r.group) : '') + ' · kod: '+this._myTCode(),
         grad:G[i%G.length] }; }); }
+  /* Serverin qurduğu HƏQİQİ bağlantı: abtr_stuTeacher { tələbə: müəllim }.
+     Müəllimə yalnız öz dilimi gəlir. Adlar isə adminUsers-dən (müəllim üçün
+     o da öz tələbələri ilə məhdudlaşdırılıb).
+     ƏVVƏL siyahı yalnız client-dəki qeydiyyat yazılarından (abtr_regs)
+     qurulurdu — həmin açar isə müəllimə ümumiyyətlə göndərilmir. Nəticə:
+     tələbə profildə kodu yazıb «qoşuldunuz» görürdü, müəllimin siyahısında
+     isə heç vaxt görünmürdü. */
+  _linkedStudents = () => {
+    const DB = window.AbtrDB || localStorage;
+    const me = String((this.USER || {}).email || '').toLowerCase();
+    if (!me) return [];
+    let map = {};
+    try { map = JSON.parse(DB.getItem('abtr_stuTeacher') || '{}') || {}; } catch (e) { map = {}; }
+    let users = [];
+    try { users = (JSON.parse(DB.getItem('abtr_admin') || '{}').adminUsers) || []; } catch (e) { users = []; }
+    const byEmail = {};
+    users.forEach(u => { const k = String((u && u.email) || '').toLowerCase(); if (k) byEmail[k] = u; });
+    return Object.keys(map)
+      .filter(e => String(map[e] || '').toLowerCase() === me)
+      .map(e => { const u = byEmail[e] || {};
+        return { email: e,
+          first: u.firstName || u.first || String(e).split('@')[0],
+          last: u.lastName || u.last || '',
+          group: u.group || 'I' }; });
+  };
   get TEACHER_STUDENTS() { const st = this._joinStore();
     const base = this.TEACHER_STUDENTS_BASE.slice();
     const have = {}; base.forEach(s => { have[String(s.email||'').toLowerCase()]=1; });
+    /* Serverdə bağlanmış tələbələr — təsdiq tələb olunmur, çünki tələbə
+       artıq müəllimin kodunu yazıb və «qoşuldunuz» cavabı alıb. */
+    this._linkedStudents().forEach((r) => { const em = String(r.email||'').toLowerCase();
+      if (have[em]) return; have[em] = 1;
+      base.push({ id:'s'+em, email:r.email, first:r.first, last:r.last,
+        group:r.group, avg:0, prog:0, lastAct:'yeni', weak:this.TSUBJ_ID(), risk:'med', target:'—',
+        speed:0, accuracy:0, time:'0s bu həftə' }); });
     this._joinPool().forEach((r,i) => { const em=String(r.email||'').toLowerCase();
       if (st[em]!=='accepted' || have[em]) return; have[em]=1;
       base.push({ id:'j'+em, email:r.email, first:r.firstName||r.first||'', last:r.lastName||r.last||'',

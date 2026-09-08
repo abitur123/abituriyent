@@ -763,6 +763,25 @@ async function main() {
       j = await call('POST', '/api/teacher/join', { code: code0 });
       ok('köhnə kod artıq işləmir', !j.body.ok && j.body.err === 'bad_code', j.body);
 
+      /* Müəllim tələbəni ÖZ siyahısında görməlidir: panel siyahını
+         abtr_stuTeacher + adminUsers-dən qurur (əvvəl yalnız client-dəki
+         abtr_regs-dən qururdu, o açar isə müəllimə göndərilmir). */
+      {
+        const savedS = cookie; cookie = '';
+        await call('POST', '/api/auth/login', { email: tEm, password: 'Test12345!' });
+        const ts = await call('GET', '/api/state');
+        let map = {}, us = [];
+        try { map = JSON.parse(ts.body.state.abtr_stuTeacher || '{}'); } catch (e) { map = {}; }
+        try { us = JSON.parse(ts.body.state.abtr_admin || '{}').adminUsers || []; } catch (e) { us = []; }
+        const mine = Object.keys(map).filter((e) => String(map[e]).toLowerCase() === tEm);
+        ok('müəllim qoşulan tələbəni bağlantı xəritəsində görür',
+          mine.length === 1 && mine[0] === 'abituriyent@abituriyent.az', { map, mine });
+        ok('müəllim həmin tələbənin adını/e-poçtunu da alır (siyahı qurula bilsin)',
+          us.some((u) => String(u.email || '').toLowerCase() === mine[0]),
+          us.map((u) => u.email));
+        cookie = savedS;
+      }
+
       const sn = await call('GET', '/api/state');
       let mt = null;
       try { mt = JSON.parse(sn.body.state.abtr_myTeacher || 'null'); } catch (e) { mt = null; }

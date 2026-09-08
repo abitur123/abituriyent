@@ -69,7 +69,10 @@ const sSubs = JSON.parse(s.abtr_subs);
 ok('tələbə yalnız ÖZ abunəliyini görür',
   Object.keys(sSubs).length === 1 && sSubs['a@x.az'], Object.keys(sSubs));
 
-const sUsers = JSON.parse(s.abtr_users);
+/* İstifadəçi siyahısı artıq TƏK yerdən gəlir: abtr_admin.adminUsers.
+   abtr_users yalnız adminə göndərilir (iki nüsxə payload-u ikiqat edirdi). */
+ok('tələbəyə abtr_users göndərilmir (dublikat)', s.abtr_users === undefined, s.abtr_users);
+const sUsers = JSON.parse(s.abtr_admin).adminUsers;
 const other = sUsers.find((u) => u.name === 'Bala');
 const self = sUsers.find((u) => u.name === 'Ali');
 ok('başqasının telefonu gizlidir', other.phone === undefined, other);
@@ -96,6 +99,7 @@ ok('müəllim yalnız öz ödənişlərini görür', JSON.parse(t.abtr_payTx).le
 /* --- müəllim İZOLYASİYASI: başqa müəllimin tələbələri görünməməlidir --- */
 const MULTI = {
   abtr_stuTeacher: JSON.stringify({ 's1@x.az': 't1@x.az', 's2@x.az': 't2@x.az' }),
+  abtr_admin: JSON.stringify({ admPkgs: [] }),
   abtr_users: JSON.stringify([
     { email: 't1@x.az', name: 'Muellim1', role: 'teacher' },
     { email: 's1@x.az', name: 'Menim telebem', role: 'student' },
@@ -113,7 +117,8 @@ const t1map = JSON.parse(t1.abtr_stuTeacher);
 ok('müəllim yalnız ÖZ tələbə bağlantısını görür',
   Object.keys(t1map).length === 1 && t1map['s1@x.az'] === 't1@x.az', t1map);
 
-const t1users = JSON.parse(t1.abtr_users).map((u) => u.name);
+ok('müəllimə abtr_users göndərilmir (dublikat)', t1.abtr_users === undefined, t1.abtr_users);
+const t1users = JSON.parse(t1.abtr_admin).adminUsers.map((u) => u.name);
 ok('müəllim başqasının tələbəsini görmür', !t1users.includes('Basqasinin telebesi'), t1users);
 ok('müəllim başqa müəllimi görmür', !t1users.includes('Basqa muellim'), t1users);
 ok('müəllim özünü və öz tələbəsini görür',

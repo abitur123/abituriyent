@@ -7107,7 +7107,9 @@ class Component extends DCLogic {
       return missing.length ? { facultyTeam: cur.concat(missing) } : {};
     });
   }
-  ADMIN_KEYS = ['admPkgs','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo','admExpenses','admIncomes','admSet','admPromos','admExamOff','admFreeCamp'];
+  /* adminUsers artıq abtr_admin-ə YAZILMIR: eyni siyahı abtr_users-də var
+     idi və hər panelə iki dəfə gedirdi. Server onu abtr_users-dən qurur. */
+  ADMIN_KEYS = ['admPkgs','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo','admExpenses','admIncomes','admSet','admPromos','admExamOff','admFreeCamp'];
   USER_PERSIST_KEYS = ["pf","theme","lang","qTargetPkg","shellDraft","pkgDraft","admStuOv","admSet","admPromos","admPlanOv","admExpenses","admIncomes","admIncCats","admCamp","admAcc"];
   _saveUserState = () => { try {
     const out = {};

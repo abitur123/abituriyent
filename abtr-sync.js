@@ -491,6 +491,18 @@
     }
   };
 
+  /* Profil şifrə dəyişikliyi. Panel bunu YALNIZ localStorage-da edirdi
+     (abtr_users içindəki açıq 'password' sahəsi) — server rejimində həmin
+     açar ADMIN_WRITE olduğuna görə yazı rədd olunurdu: istifadəçi «oldu»
+     görürdü, şifrə isə dəyişmirdi. */
+  window.AbtrAuth = {
+    changePassword: function (current, next) {
+      return post('/auth/password', { current: current, next: next })
+        .then(function (r) { return r || { ok: false, err: 'network' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    }
+  };
+
   /* Server tərəfli analiz — kontekst serverdə yığılır. */
   window.AbtrAnalyze = {
     run: function (kind, opts) {

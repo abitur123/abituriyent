@@ -139,9 +139,13 @@ async function main() {
       ok('tələbəyə şirkət maliyyəsi və promo kodlar getmir',
         !adm.admExpenses && !adm.admIncomes && !adm.admPromos && !adm.admSet, Object.keys(adm));
       ok('tələbəyə paket məzmunu yenə çatır', Array.isArray(adm.admPkgs) && adm.admPkgs.length === 1, adm.admPkgs);
-      ok('istifadəçi siyahısından telefon/e-poçt silinir',
-        Array.isArray(adm.adminUsers) && adm.adminUsers.every((u) => !u.phone && !u.email),
+      ok('BAŞQASININ telefon/e-poçtu siyahıda yoxdur (özününkü qalır)',
+        Array.isArray(adm.adminUsers) && adm.adminUsers
+          .filter((u) => String(u.name || '') !== 'Xəzər Bağırlı')
+          .every((u) => !u.phone && !u.email),
         adm.adminUsers);
+      ok('istifadəçi siyahısı TƏK mənbədən gəlir (abtr_users dublikatı yoxdur)',
+        rr.body.state.abtr_users === undefined, rr.body.state.abtr_users);
 
       cookie = ''; await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
       rr = await call('GET', '/api/state');

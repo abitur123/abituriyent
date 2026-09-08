@@ -8282,6 +8282,24 @@ class Component extends DCLogic {
       setTPwCur:(e)=>this.setState({tPwCur:e.target.value,tPwErr:'',tPwOk:false}), setTPwNew:(e)=>this.setState({tPwNew:e.target.value,tPwErr:'',tPwOk:false}), setTPwRep:(e)=>this.setState({tPwRep:e.target.value,tPwErr:'',tPwOk:false}),
       tPwErr:this.state.tPwErr||'', tPwOk:!!this.state.tPwOk,
       saveTPw:()=>{ const {tPwCur,tPwNew,tPwRep} = this.state;
+        /* Şifrə SERVERDƏ dəyişir. Əvvəl yalnız localStorage-dakı abtr_users
+           yenilənirdi — server rejimində o açar ADMIN_WRITE olduğuna görə
+           yazı rədd olunurdu: «oldu» yazısı çıxırdı, şifrə dəyişmirdi. */
+        if (window.AbtrAuth) {
+          if (!tPwNew || tPwNew.length < 6) { this.setState({tPwErr:'Yeni şifrə ən azı 6 simvol olmalıdır'}); return; }
+          if (tPwNew !== tPwRep) { this.setState({tPwErr:'Yeni şifrələr uyğun gəlmir'}); return; }
+          window.AbtrAuth.changePassword(tPwCur, tPwNew).then((r) => {
+            if (r && r.ok) {
+              this.setState({ tPwErr: '', tPwOk: true, tPwCur: '', tPwNew: '', tPwRep: '' });
+              setTimeout(() => this.setState({tPwOpen:false,tPwOk:false}), 1400);
+            } else {
+              const m = { bad_password:'Hazırkı şifrə yanlışdır', weak_password:'Yeni şifrə ən azı 6 simvol olmalıdır',
+                network:'Şəbəkə xətası' }[(r && r.err) || 'network'] || 'Xəta baş verdi';
+              this.setState({ tPwErr: m });
+            }
+          });
+          return;
+        }
         try {
           const users = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_users')||'[]');
           const em = ((this.state.ts||this.TS_DEF).email||'muellim@abituriyent.az');

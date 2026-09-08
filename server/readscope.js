@@ -160,9 +160,15 @@ function scopeSnapshot(snap, user) {
     if (role === 'admin') {
       /* Admin də öz xanasını görür: onun qbList/hwList-i müəllimlərinkindən
          ayrıdır və panel düz forma gözləyir. */
-      out[key] = (key === 'abtr_teacher')
-        ? teacherSlice(snap[key], role, email, snap.abtr_stuTeacher)
-        : snap[key];
+      if (key === 'abtr_teacher') {
+        out[key] = teacherSlice(snap[key], role, email, snap.abtr_stuTeacher);
+      } else if (key === 'abtr_admin') {
+        /* adminUsers artıq abtr_admin-də SAXLANMIR — tək mənbə abtr_users.
+           Panel siyahını həmişəki yerdən oxuyur, məzmun isə canlıdır. */
+        out[key] = withUsers(snap[key], snap.abtr_users);
+      } else {
+        out[key] = snap[key];
+      }
       continue;
     }
 
@@ -182,11 +188,13 @@ function scopeSnapshot(snap, user) {
         out[key] = ownStuTeacher(snap[key], email); break;
       case 'abtr_teacher':
         out[key] = teacherSlice(snap[key], role, email, snap.abtr_stuTeacher); break;
-      case 'abtr_users':
-        out[key] = mine ? teacherUsers(snap[key], email, mine)
-                        : publicUsers(snap[key], email); break;
+      /* abtr_users ARTIQ admindən başqasına göndərilmir: eyni siyahı
+         abtr_admin.adminUsers kimi (rola görə daraldılmış) gedir və
+         panellər onu oxuyur. Əvvəl hər panel siyahını İKİ dəfə alırdı. */
+      case 'abtr_users': break;
       case 'abtr_admin':
-        out[key] = adminSlice(snap[key], email, mine); break;
+        out[key] = adminSlice(snap[key], email, mine, snap.abtr_users); break;
+
       case 'abtr_results':
         out[key] = mine ? teacherResults(snap[key], email, mine)
                         : publicResults(snap[key], email); break;
@@ -212,16 +220,28 @@ const ADMIN_PRIVATE = [
   'admStuOv', 'admPlanOv', 'admSubOv', 'admAcc', 'admIncCats', 'admCamp'
 ];
 
-function adminSlice(raw, email, mine) {
+/* abtr_admin obyektinə adminUsers-i abtr_users-dən əlavə edir (admin üçün
+   tam, daraldılmadan). */
+function withUsers(raw, usersRaw) {
+  const o = parse(raw, null);
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return raw;
+  const u = parse(usersRaw, null);
+  const out = Object.assign({}, o);
+  out.adminUsers = Array.isArray(u) ? u : (out.adminUsers || []);
+  return JSON.stringify(out);
+}
+
+function adminSlice(raw, email, mine, usersRaw) {
   const o = parse(raw, null);
   if (!o || typeof o !== 'object' || Array.isArray(o)) return raw;
   const out = Object.assign({}, o);
   ADMIN_PRIVATE.forEach((k) => { delete out[k]; });
-  /* adminUsers panellərdə ad üçün lazımdır — əlaqə məlumatı çıxarılır */
-  if (Array.isArray(out.adminUsers)) {
-    const raw2 = JSON.stringify(out.adminUsers);
-    out.adminUsers = JSON.parse(mine ? teacherUsers(raw2, email, mine) : publicUsers(raw2, email));
-  }
+  /* adminUsers TƏK mənbədən — abtr_users. Əvvəl eyni siyahı həm burada,
+     həm ayrıca açarda gedirdi: 5000 istifadəçidə payload iki dəfə böyük
+     olurdu və iki nüsxə bir-birindən fərqlənə bilirdi. */
+  const src = usersRaw !== undefined && usersRaw !== null ? usersRaw : JSON.stringify(out.adminUsers || []);
+  const scoped = mine ? teacherUsers(src, email, mine) : publicUsers(src, email);
+  try { out.adminUsers = JSON.parse(scoped); } catch (e) { out.adminUsers = []; }
   return JSON.stringify(out);
 }
 

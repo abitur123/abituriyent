@@ -11997,6 +11997,24 @@ _aiPlain = (s) => String(s||'')
       setPwCur:(e)=>this.setState({pwCur:e.target.value,pwErr:'',pwOk:false}), setPwNew:(e)=>this.setState({pwNew:e.target.value,pwErr:'',pwOk:false}), setPwRep:(e)=>this.setState({pwRep:e.target.value,pwErr:'',pwOk:false}),
       pwErr:this.state.pwErr||'', pwOk:!!this.state.pwOk,
       savePw:()=>{ const {pwCur,pwNew,pwRep} = this.state;
+        /* Şifrə SERVERDƏ dəyişir. Əvvəl yalnız localStorage-dakı abtr_users
+           yenilənirdi — server rejimində o açar ADMIN_WRITE olduğuna görə
+           yazı rədd olunurdu: «oldu» yazısı çıxırdı, şifrə dəyişmirdi. */
+        if (window.AbtrAuth) {
+          if (!pwNew || pwNew.length < 6) { this.setState({pwErr:'Yeni şifrə ən azı 6 simvol olmalıdır'}); return; }
+          if (pwNew !== pwRep) { this.setState({pwErr:'Yeni şifrələr uyğun gəlmir'}); return; }
+          window.AbtrAuth.changePassword(pwCur, pwNew).then((r) => {
+            if (r && r.ok) {
+              this.setState({ pwErr: '', pwOk: true, pwCur: '', pwNew: '', pwRep: '' });
+              setTimeout(() => this.setState({pwModalOpen:false,pwOk:false}), 1400);
+            } else {
+              const m = { bad_password:'Hazırkı şifrə yanlışdır', weak_password:'Yeni şifrə ən azı 6 simvol olmalıdır',
+                network:'Şəbəkə xətası' }[(r && r.err) || 'network'] || 'Xəta baş verdi';
+              this.setState({ pwErr: m });
+            }
+          });
+          return;
+        }
         try {
           const users = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_users')||'[]');
           const em = (this.state.pf||this.PF_DEF).email || '';

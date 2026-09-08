@@ -207,7 +207,11 @@ async function api(req, res, url) {
 
     /* Təsdiq məktubu — hesab təsdiqlənənə qədər giriş yoxdur */
     const mail = await verify.issue(r.account, req);
-    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    /* Hesab sətri cavabdan ƏVVƏL bazada olmalıdır (yazı gözlənilir) */
+    if (store.isRemote()) {
+      try { await store.flushWrites(); await store.pushChanges(); }
+      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
+    }
 
     const out = {
       ok: true,
@@ -235,6 +239,12 @@ async function api(req, res, url) {
     const r = auth.login(b.email, b.password);
     if (!r.ok) return json(res, 401, r);
     rl.loginOk(req, b.email);      /* uğurlu giriş sayğacı sıfırlayır */
+    /* Sessiya sətri cavabdan ƏVVƏL bazada olmalıdır: cookie veririk, sətir
+       isə yazılmasa istifadəçi növbəti nüsxədə tanınmır. */
+    if (store.isRemote()) {
+      try { await store.flushWrites(); }
+      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
+    }
     return json(res, 200, { ok: true, user: auth.publicAccount(r.account), token: r.token },
       { 'Set-Cookie': auth.sessionCookie(r.token) });
   }
@@ -337,6 +347,10 @@ async function api(req, res, url) {
     }
     if (String(b.next || '').length < 6) return json(res, 400, { ok: false, err: 'weak_password' });
     auth.setPassword(me.account, b.next);
+    if (store.isRemote()) {
+      try { await store.flushWrites(); }
+      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
+    }
     return json(res, 200, { ok: true });
   }
 

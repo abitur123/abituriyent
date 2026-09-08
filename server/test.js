@@ -734,6 +734,23 @@ async function main() {
         { a, o, bad, none });
     }
 
+    /* ---- 18c2. hesab/sessiya yazıları gözlənilir ----
+       Vercel cavabdan sonra funksiyanı dondura bilir: gözlənilməyən fetch
+       kəsilir və sessiya sətri Supabase-ə düşmür — istifadəçi bir neçə
+       dəqiqədən sonra profildən çıxmış olur. ---- */
+    {
+      const P = require('path');
+      const st = require('fs').readFileSync(P.join(__dirname, 'store.js'), 'utf8');
+      const sv = require('fs').readFileSync(P.join(__dirname, 'server.js'), 'utf8');
+      const hasFlush = st.indexOf('async function flushWrites') >= 0
+        && st.indexOf('flushWrites,') >= 0
+        && st.indexOf('await Promise.all(list)') >= 0;
+      const awaited = sv.indexOf('await store.flushWrites()') >= 0;
+      const fireForget = sv.indexOf("res.on('finish', () => { done(); })") >= 0;
+      ok('hesab/sessiya yazıları sorğu bitməzdən əvvəl gözlənilir',
+        hasFlush && awaited && !fireForget, { hasFlush, awaited, fireForget });
+    }
+
     /* ---- 18d. keepalive yalnız kiçik yükdə ----
        keepalive bayrağının brauzerdə 64 KB limiti var. Şərtsiz istifadə
        edilsə, admin panelinin böyük məzmunu (sual bankı) serverə heç vaxt

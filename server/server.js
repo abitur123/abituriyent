@@ -1152,16 +1152,27 @@ async function handler(req, res) {
 
   const done = async () => {
     if (store.isRemote()) {
+      /* Hesab/sessiya yazıları — ƏVVƏL gözlənilmirdi (bax: store.flushWrites) */
+      try { await store.flushWrites(); } catch (e) { console.error('[store] yazı:', e.message); }
       try { await ledger.flush(); } catch (e) {}
       try { await subs.flush(); } catch (e) {}
       try { await store.pushChanges(); } catch (e) {}
     }
   };
 
-  /* Cavab bitəndə dəyişiklikləri yaz */
-  res.on('finish', () => { done(); });
-
-  return route(req, res, url);
+  /* Yazılar cavab GÖNDƏRİLDİKDƏN sonra da bitməlidir, amma funksiya
+     qayıtmazdan ƏVVƏL: Vercel qaytarılan promise həll olunana qədər
+     nüsxəni saxlayır. Əvvəl bu res.on('finish') ilə «göndər və unut»
+     idi — cavabdan sonra funksiya donanda yazı yarımçıq qalırdı. */
+  try {
+    const out = route(req, res, url);
+    if (out && typeof out.then === 'function') await out;
+    await done();
+    return out;
+  } catch (e) {
+    await done();
+    throw e;
+  }
 }
 
 function route(req, res, url) {

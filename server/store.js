@@ -334,6 +334,20 @@ function injectGlobal(key, value) {
   d.global[key] = String(value);
 }
 
+/* Hesab və sessiya yazıları track() ilə yığılırdı, amma HEÇ VAXT
+   gözlənilmirdi. Vercel cavabı göndərəndən sonra funksiyanı dondura bilir —
+   uçuşdakı fetch kəsilir. Nəticə: giriş edirsən, sessiya sətri Supabase-ə
+   düşmür; isti nüsxə səni yaddaşdan tanıyır, o nüsxə söndükdən sonra isə
+   profildən çıxmış olursan. Eyni şey qeydiyyat/təsdiq/şifrə yazılarına da
+   aiddir. İndi sorğunun sonunda gözlənilir. */
+async function flushWrites() {
+  if (!pendingWrites.length) return 0;
+  const list = pendingWrites.slice();
+  pendingWrites.length = 0;
+  await Promise.all(list);
+  return list.length;
+}
+
 /* Sorğunun sonunda çağırılır — yalnız dəyişənləri yazır */
 async function pushChanges() {
   if (!REMOTE || !changed.size) return 0;
@@ -365,7 +379,7 @@ if (!REMOTE) {
 
 module.exports = {
   load, get, flushNow, markDirty, backup, acquireLock,
-  hydrate, pushChanges, isRemote, sb, markChanged, injectGlobal,
+  hydrate, pushChanges, flushWrites, isRemote, sb, markChanged, injectGlobal,
   BACKUP_DIR, LOCK_FILE,
   readKey, writeKey, snapshotFor, readJSON, writeJSON,
   accounts, accountByEmail, accountById, putAccount,

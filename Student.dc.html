@@ -6803,7 +6803,24 @@ class Component extends DCLogic {
   PF_PREF_DEF = { exam:true, hw:true, weekly:false, tips:true };
   setPf = (k) => (e) => this.setState(s => ({ pf: {...(s.pf||this.PF_DEF), [k]: e.target.value} }));
   TCODE_DEF = { math:'', physics:'', chem:'', bio:'', az:'', lit:'', hist:'', geo:'', eng:'' };
+  /* Müəllim adı ƏVVƏL bu sabit siyahıdan oxunurdu: yeni müəllimin real kodu
+     tanınmır (qırmızı «yanlış kod»), MCB-2481 isə həmişə «Məcid Bağırov»
+     göstərirdi. İndi server tələbənin ÖZ müəllimini deyir. */
   TCODE_TEACHERS = { 'MCB-2481':'Məcid Bağırov' };
+  _myTeacher = () => {
+    try {
+      const v = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_myTeacher')||'null');
+      return (v && v.name) ? v : null;
+    } catch(e) { return null; }
+  };
+  /* Koda görə müəllim adı: əvvəl serverin dediyi, sonra köhnə demo siyahısı. */
+  _teacherByCode = (code) => {
+    const c = String(code||'').trim().toUpperCase();
+    if (!c) return '';
+    const mt = this._myTeacher();
+    if (mt && String(mt.code||'').toUpperCase() === c) return mt.name;
+    return this.TCODE_TEACHERS[c] || '';
+  };
   setTcode = (id) => (e) => { const v = e.target.value.toUpperCase(); this.setState(s => ({ tcodes: {...(s.tcodes||this.TCODE_DEF), [id]:v} }), () => {
     /* Real bağlantı serverdə qurulur: kod formatı tamamlananda
        (3 hərf + tire + 4 rəqəm) yoxlanılır. Əvvəl yalnız sabit
@@ -9802,7 +9819,7 @@ _aiPlain = (s) => String(s||'')
       _banByT = Array.isArray(_tst.tBannedEm) && _tst.tBannedEm.includes(_me);
       const _reqs = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_joinReqs')||'[]').filter(r => (r.email||'').toLowerCase()===_me);
       // qəbul edilmiş sorğu çıxarılmanı ləğv edir və kodu bərpa edir
-      _reqs.filter(r=>r.status==='accepted').forEach(r => { if (r.subj && this.TCODE_TEACHERS[r.code] && !(_tc[r.subj]||'').trim()) _tc[r.subj] = r.code; });
+      _reqs.filter(r=>r.status==='accepted').forEach(r => { if (r.subj && this._teacherByCode(r.code) && !(_tc[r.subj]||'').trim()) _tc[r.subj] = r.code; });
       if (_reqs.some(r=>r.status==='accepted')) { _remByT = false; _banByT = _banByT && false; }
       _reqs.filter(r=>r.status==='pending').forEach(r => { if (r.subj) _pendReqSubj[r.subj] = true; });
     } catch(e){}
@@ -9810,8 +9827,8 @@ _aiPlain = (s) => String(s||'')
     try {
       const _regs = JSON.parse((window.AbtrDB||localStorage).getItem('abt-reg')||'[]');
       const _myReg = _regs.find(r => (r.email||'').toLowerCase() === (this.USER.email||'').toLowerCase());
-      const _regCode = ((_myReg && (_myReg.teacherCode||_myReg.tcode))||'MCB-2481').toUpperCase().trim();
-      if (_regCode && this.TCODE_TEACHERS[_regCode]) {
+      const _regCode = ((_myReg && (_myReg.teacherCode||_myReg.tcode))||'').toUpperCase().trim();
+      if (_regCode && this._teacherByCode(_regCode)) {
         const _ts = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'{}');
         const _sjMap = {'Riyaziyyat':'math','Fizika':'physics','Kimya':'chem','Biologiya':'bio','Azərbaycan dili':'az','Ədəbiyyat':'lit','Tarix':'hist','Coğrafiya':'geo','İngilis dili':'eng','Rus dili':'ru','İnformatika':'inf'};
         const _tSubj = _sjMap[(_ts.subject||'Kimya')] || 'chem';
@@ -9820,7 +9837,7 @@ _aiPlain = (s) => String(s||'')
     } catch(e) {}
     const _pfSubjCodes = this.EXAM_SUBJECTS.map(s => {
       const code = (_tc[s.id]||'').trim();
-      const teacher0 = this.TCODE_TEACHERS[code] || '';
+      const teacher0 = this._teacherByCode(code);
       const teacher = (teacher0 && (_remByT||_banByT)) ? '' : teacher0;
       const linked = !!teacher;
       const bad = code.length>0 && !linked;

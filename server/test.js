@@ -734,6 +734,48 @@ async function main() {
         { a, o, bad, none });
     }
 
+    /* ---- müəllim dəvət kodu ---- */
+    {
+      const savedCk = cookie;
+      const tEm = 'kod.test' + Date.now() + '@test.az';
+      cookie = '';
+      let rg = await call('POST', '/api/auth/register',
+        { email: tEm, password: 'Test12345!', name: 'Aygün Səlimova', role: 'teacher', subject: 'Fizika' });
+      const code0 = rg.body.user && rg.body.user.teacherCode;
+      ok('müəllim kodu ÖZ adından qurulur (sabit demo prefiksi yox)',
+        /^AYG-\d{4}$/.test(String(code0)), code0);
+
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      await call('POST', '/api/admin/verify-user', { email: tEm });
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: tEm, password: 'Test12345!' });
+      const rc = await call('POST', '/api/teacher/code', {});
+      const code1 = rc.body.code;
+      ok('«Yeni kod yarat» serverdə yeni kod verir',
+        rc.body.ok && /^AYG-\d{4}$/.test(String(code1)) && code1 !== code0, { code0, code1 });
+
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+      let j = await call('POST', '/api/teacher/join', { code: code1 });
+      ok('tələbə YENİ kodla qoşulur', j.body.ok && j.body.teacher.name === 'Aygün Səlimova', j.body);
+
+      j = await call('POST', '/api/teacher/join', { code: code0 });
+      ok('köhnə kod artıq işləmir', !j.body.ok && j.body.err === 'bad_code', j.body);
+
+      const sn = await call('GET', '/api/state');
+      let mt = null;
+      try { mt = JSON.parse(sn.body.state.abtr_myTeacher || 'null'); } catch (e) { mt = null; }
+      ok('tələbə ÖZ müəlliminin adını serverdən alır (demo siyahısı yox)',
+        !!mt && mt.name === 'Aygün Səlimova' && mt.code === code1, mt);
+
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+      const rc2 = await call('POST', '/api/teacher/code', {});
+      ok('tələbə müəllim kodu yarada bilmir', rc2.status === 403, rc2.body);
+      cookie = savedCk;
+    }
+
     /* ---- 18c2. hesab/sessiya yazıları gözlənilir ----
        Vercel cavabdan sonra funksiyanı dondura bilir: gözlənilməyən fetch
        kəsilir və sessiya sətri Supabase-ə düşmür — istifadəçi bir neçə

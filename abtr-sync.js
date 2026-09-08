@@ -516,6 +516,15 @@
     }
   };
 
+  /* Müəllimin dəvət kodu — SERVERDƏ yaradılır və hesaba yazılır. */
+  window.AbtrTeacherCode = {
+    regen: function () {
+      return post('/teacher/code', {})
+        .then(function (r) { return r || { ok: false, err: 'network' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    }
+  };
+
   /* Tələbə müəllim koduna görə qoşulur (profil xanası). */
   window.AbtrJoin = {
     byCode: function (code) {

@@ -63,7 +63,8 @@ const SERVER_ONLY = new Set([
   /* Tələbə→müəllim sahiblik xəritəsi. Client yaza bilirdi: müəllim
      istənilən tələbəni özünə yazıb onun məlumatını və AI analizini
      aça bilirdi. Bağlanma yalnız /api/teacher/join və qeydiyyatdan. */
-  'abtr_stuTeacher'
+  'abtr_stuTeacher',
+  'abtr_myTeacher'   /* tələbənin öz müəllimi — serverdə qurulur */
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -77,7 +78,7 @@ const KNOWN = new Set([
   'abtr_joinReqs', 'abtr_seed_v', 'abt-landing-theme', 'abtr_theme',
   'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage',
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
-  'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls'
+  'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher'
 ]);
 
 function isPerUser(key) {

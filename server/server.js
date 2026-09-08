@@ -357,6 +357,20 @@ async function api(req, res, url) {
   /* ---- state ---- */
   if (p === '/api/state' && method === 'GET') {
     let snap = store.snapshotFor(me ? me.id : null);
+    /* Tələbə öz müəlliminin ADINI heç bir yerdən oxuya bilmirdi: abtr_stuTeacher
+       ona göndərilmir və panel sabit demo siyahısına (MCB-2481 → Məcid Bağırov)
+       düşürdü — yeni müəllimin kodu «yanlış» görünürdü. İndi server deyir. */
+    if (me && me.role === 'student') {
+      const tEmail = billing.teacherOf(me.email);
+      const tAcc = tEmail ? store.accountByEmail(tEmail) : null;
+      snap = Object.assign({}, snap, {
+        abtr_myTeacher: JSON.stringify(tAcc ? {
+          code: String(tAcc.teacherCode || ''),
+          name: String(tAcc.name || tEmail),
+          subject: String(tAcc.subject || '')
+        } : null)
+      });
+    }
     /* Daxili sessiya açarları client-ə getmir */
     delete snap[examkey.SESS_KEY];
     Object.keys(snap).forEach((k) => { if (k.startsWith('exam_session_')) delete snap[k]; });
@@ -664,6 +678,26 @@ async function api(req, res, url) {
     }
     broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
     return json(res, 200, { ok: true, sub: r.sub || null });
+  }
+
+  /* Müəllim öz dəvət kodunu yeniləyir.
+     ƏVVƏL panel kodu yalnız komponentin yaddaşında yaradırdı ('MCB-' +
+     təsadüfi) — server onu heç vaxt görmürdü. Nəticə: tələbə həmin kodu
+     yazanda «kod tapılmadı» alırdı, çünki axtarış hesabın teacherCode
+     sahəsinə görə gedir. İndi kod SERVERDƏ yaranır və hesaba yazılır. */
+  if (p === '/api/teacher/code' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (me.role !== 'teacher') return json(res, 403, { ok: false, err: 'teachers_only' });
+    const code = auth.makeTeacherCode(me.account);
+    me.account.teacherCode = code;
+    store.putAccount(me.account);
+    if (store.isRemote()) {
+      try { await store.flushWrites(); }
+      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
+    }
+    billing.audit(me.email, me.email, 'teacher_code_regen', null, { code: code });
+    if (store.isRemote()) { try { await store.pushChanges(); } catch (e) {} }
+    return json(res, 200, { ok: true, code: code });
   }
 
   /* Tələbə müəllim koduna görə özünü bağlayır (profildən).

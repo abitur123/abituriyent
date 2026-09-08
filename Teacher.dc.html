@@ -8181,10 +8181,39 @@ class Component extends DCLogic {
   _admView = () => { try { return /[?&]adminview=1/.test(location.search); } catch(e) { return false; } };
   _admViewName = () => { try { const m = /[?&]vn=([^&]*)/.exec(location.search); return m ? decodeURIComponent(m[1].replace(/\+/g,' ')) : '—'; } catch(e) { return '—'; } };
 
-  copyTCode = () => { const c = this.state.tCodeVal||'MCB-2481'; try { navigator.clipboard.writeText(c); } catch(e){}
+  /* Müəllimin ÖZ kodu: sessiyadakı hesabdan. Əvvəl defolt sabit demo kodu
+     ('MCB-2481') idi — yeni müəllimin paneli Məcid Bağırovun kodunu
+     göstərirdi və tələbə onu yazanda YAD müəllimə qoşulurdu. */
+  _ownCode = () => {
+    if (this.state.tCodeVal) return this.state.tCodeVal;
+    const B = window.AbtrBackend;
+    const u = (B && B.user) || null;
+    if (u && u.teacherCode) return String(u.teacherCode);
+    const r = this.REG;
+    if (r && r.teacherCode) return String(r.teacherCode);
+    return '';
+  };
+
+  copyTCode = () => { const c = this._ownCode(); try { navigator.clipboard.writeText(c); } catch(e){}
     this.setState({ tCodeCopied:true }); clearTimeout(this._tcT); this._tcT = setTimeout(()=>this.setState({tCodeCopied:false}), 1800); };
-  regenTCode = () => { const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let p=''; for(let i=0;i<5;i++) p+=A[Math.floor(Math.random()*A.length)];
-    this.setState({ tCodeVal:'MCB-'+p, tCodeCopied:false }); };
+  /* Kod SERVERDƏ yaranır və hesaba yazılır. Əvvəl yalnız bu komponentin
+     yaddaşında 'MCB-XXXXX' qurulurdu: server onu görmürdü, ona görə tələbə
+     həmin kodu yazanda «kod tapılmadı» alırdı. 'MCB' prefiksi də sabit idi —
+     yəni hər müəllimin kodu Məcid Bağırovun hərfləri ilə başlayırdı. */
+  regenTCode = () => {
+    const T = window.AbtrTeacherCode;
+    if (!T) { if (window.AbtrToast) window.AbtrToast('Server əlçatan deyil.', false); return; }
+    this.setState({ tCodeBusy:true });
+    T.regen().then((r) => {
+      if (r && r.ok && r.code) {
+        this.setState({ tCodeVal:r.code, tCodeCopied:false, tCodeBusy:false });
+        if (window.AbtrToast) window.AbtrToast('Yeni kod: ' + r.code, true);
+      } else {
+        this.setState({ tCodeBusy:false });
+        if (window.AbtrToast) window.AbtrToast('Kod yenilənmədi, yenidən cəhd edin.', false);
+      }
+    });
+  };
   get TS_DEF() { const r = (this.ROLE_PARAM === 'teacher' && this.REG) || {};
     return { ...this.TS_BASE,
       name: (r.name || '').trim() || this.TS_BASE.name,
@@ -8204,7 +8233,7 @@ class Component extends DCLogic {
     try { const l = JSON.parse(S.getItem('abtr_regs')||'[]'); if (Array.isArray(l)) out.push(...l); } catch(e){}
     try { const r = JSON.parse(S.getItem('abt-reg')||'null'); if (r) out.push(...(Array.isArray(r)?r:[r])); } catch(e){}
     const seen = {}; return out.filter(r => { const k=String((r||{}).email||'').toLowerCase(); if(!k||seen[k]) return false; seen[k]=1; return true; }); };
-  _myTCode = () => String(this.state.tCodeVal||'MCB-2481').trim().toUpperCase();
+  _myTCode = () => String(this._ownCode()).trim().toUpperCase();
   // registrations that entered THIS teacher's code
   _joinPool = () => { const code = this._myTCode();
     const seen = {};
@@ -9360,7 +9389,7 @@ class Component extends DCLogic {
     hwAll.forEach(h=>{ students.forEach(s=>{ if(this._hwAppliesTo(h,s)){ hwTotalN++; if(this._hwDoneMapFor(s)[h.id]) hwDoneN++; } }); });
     const hwActiveN=hwAll.filter(h=>{ if(!h.due||h.due==='Təyin edilməyib') return true; const d=new Date(h.due); return isNaN(d)||d.getTime()>=Date.now()-864e5; }).length; const hwPct=hwTotalN?Math.round(hwDoneN/hwTotalN*100):0;
     // notifications: question reports + pending join requests
-    const notif=[]; try { const myCode=this.state.tCodeVal||'MCB-2481'; const Q=window.AbtrQReport;
+    const notif=[]; try { const myCode=this._ownCode(); const Q=window.AbtrQReport;
       if(Q) Q.list().filter(r=>r.target==='teacher'&&(!r.tCode||r.tCode===myCode)&&r.status!=='resolved').slice(0,2).forEach((r,k)=>notif.push({ key:'nq'+k, title:'Sual reportu', sub:(r.reason||'Səhv bildirilib')+(r.student?' · '+r.student:''), color:'#f43f5e', icon:'#i-alert', go:()=>this.setTSub('qreports') }));
       JSON.parse((window.AbtrDB||localStorage).getItem('abtr_joinReqs')||'[]').filter(r=>r.status==='pending'&&(r.code||'').toUpperCase()===String(myCode).toUpperCase()).slice(0,2).forEach((r,k)=>notif.push({ key:'nj'+k, title:'Qoşulma sorğusu', sub:(r.name||r.email)+' — təsdiq gözləyir', color:'#a855f7', icon:'#i-users', go:()=>this.setTSub('students') }));
     } catch(e){}
@@ -11945,7 +11974,7 @@ class Component extends DCLogic {
       tIsQReports: sub==='qreports',
       ...(() => {
         const Q = window.AbtrQReport; if (!Q || sub!=='qreports') return { tqRows:[], tqEmpty:true, tqKpis:[], tqBadge:'' };
-        const myCode = this.state.tCodeVal || 'MCB-2481';
+        const myCode = this._ownCode();
         const all = Q.list().filter(r => r.target==='teacher' && (!r.tCode || r.tCode===myCode));
         const open = all.filter(r=>r.status==='open');
         const rMap = {}; Q.REASONS.forEach(x => rMap[x.id]=x.az);
@@ -12319,7 +12348,7 @@ class Component extends DCLogic {
       qbEdit, editDraftTitle:this.editDraftTitle, addDraftQ:this.addDraftQ, saveEditPkg:this.saveEditPkg, cancelEditPkg:this.cancelEditPkg,
       qbListOpen:this.state.qbListOpen, toggleQbList:this.toggleQbList, qbListChev:this.state.qbListOpen?'#i-chevup':'#i-chevdown', qbListCount:qbList.length,
       toggleQbShowQs:this.toggleQbShowQs, qbShowChev:this.state.qbShowQs?'#i-chevup':'#i-chevdown',
-      tCode:(this.state.tCodeVal||'MCB-2481'), tCodeCopy:'Bu kodu tələbələrinə ver — qeydiyyatda daxil edərək sənə qoşulacaqlar.',
+      tCode:(this._ownCode()), tCodeCopy:'Bu kodu tələbələrinə ver — qeydiyyatda daxil edərək sənə qoşulacaqlar.',
       tCopyLabel:(this.state.tCodeCopied?'Kopyalandı ✓':'Kopyala'), copyTCode:this.copyTCode, regenTCode:this.regenTCode,
       ...this.tSettingsVals(lang)
     };

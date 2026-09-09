@@ -7723,7 +7723,24 @@ class Component extends DCLogic {
         return { pkgProgress: pp }; });
     } catch(e){}
   };
-  get MY_RESULTS() { try { return (JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]')).filter(r => r.role==='student' && r.user===(this.USER.email||'')); } catch(e){ return []; } }
+  /* Eyni cəhd (istifadəçi + tarix) siyahıda bir dəfədən çox görünməməlidir:
+     «Ümumi imtahanlar» kartı sətirləri sayır. Server tərəf onsuz da
+     təmizləyir — bu, ikinci qorunma qatıdır. */
+  get MY_RESULTS() {
+    try {
+      const all = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]');
+      const me = String(this.USER.email||'').toLowerCase();
+      const seen = {}; const out = [];
+      all.forEach((r) => {
+        if (!r || r.role !== 'student') return;
+        if (String(r.user||'').toLowerCase() !== me) return;
+        const k = String(r.pkgId||r.pkg||'') + '|' + new Date(r.date).getTime();
+        if (seen[k]) return; seen[k] = 1;
+        out.push(r);
+      });
+      return out;
+    } catch(e){ return []; }
+  }
 
   // ===== ADMIN handlers =====
   setUserStatus = (id, status) => this.setState(s => ({ adminUsers: s.adminUsers.map(u => u.id===id ? {...u, status} : u) }));
@@ -9459,13 +9476,17 @@ _aiPlain = (s) => String(s||'')
     const _res = this.MY_RESULTS;
     const _now = Date.now();
     const _res30 = _res.filter(r => (_now - new Date(r.date).getTime()) < 30*864e5);
-    const _sumT = _res.reduce((a,r)=>a+r.total,0), _sumC = _res.reduce((a,r)=>a+r.correct,0), _sumW = _res.reduce((a,r)=>a+r.wrong,0), _sumS = _res.reduce((a,r)=>a+r.secs,0);
+    /* Rəqəmləri MÜTLƏQ ədədə çeviririk. Bir sahə çatmasa (məsələn snapshot-a
+       yığcam yazı düşsə) toplama NaN olur və kart «0 %  ·  NaN sual» göstərir.
+       Bu, artıq bir dəfə baş verib — hesablama bir daha ona həssas olmasın. */
+    const _n = (v) => { const x = Number(v); return isFinite(x) ? x : 0; };
+    const _sumT = _res.reduce((a,r)=>a+_n(r.total),0), _sumC = _res.reduce((a,r)=>a+_n(r.correct),0), _sumW = _res.reduce((a,r)=>a+_n(r.wrong),0), _sumS = _res.reduce((a,r)=>a+_n(r.secs),0);
     const _acc = _sumC+_sumW>0 ? Math.round(_sumC/(_sumC+_sumW)*100) : null;
     const _avgSec = _sumT>0 && _sumS>0 ? Math.max(1, Math.round(_sumS/_sumT)) : null;
     const _trendOf = (arr, fallback) => arr.length>=2 ? arr.slice(-9) : fallback;
-    const _accSeries = _res.map(r => (r.correct+r.wrong>0 ? Math.round(r.correct/(r.correct+r.wrong)*100) : 0));
+    const _accSeries = _res.map(r => (_n(r.correct)+_n(r.wrong)>0 ? Math.round(_n(r.correct)/(_n(r.correct)+_n(r.wrong))*100) : 0));
     const _cntSeries = _res.map((r,i)=>i+1);
-    const _secSeries = _res.filter(r=>r.total>0&&r.secs>0).map(r => Math.round(r.secs/r.total));
+    const _secSeries = _res.filter(r=>_n(r.total)>0&&_n(r.secs)>0).map(r => Math.round(_n(r.secs)/_n(r.total)));
     const _accDelta = _accSeries.length>=2 ? (_accSeries[_accSeries.length-1]-_accSeries[_accSeries.length-2]) : null;
     const _secDelta = _secSeries.length>=2 ? (_secSeries[_secSeries.length-1]-_secSeries[_secSeries.length-2]) : null;
     const statsCards = [

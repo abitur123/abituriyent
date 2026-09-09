@@ -65,19 +65,34 @@ function toRow(rec) {
   };
 }
 
+/* Postgres timestamptz-i «2026-09-08T10:00:00+00:00» kimi qaytarır, qeydin
+   içindəki tarix isə «2026-09-08T10:00:00.000Z»-dir. İki sətir eyni cəhd
+   olsa da mətnləri fərqlidir — ona görə eyniləşdirməni TARİXƏ görə yox,
+   cədvəlin id-sinə görə aparırıq. */
 function fromRow(row) {
   if (!row) return null;
+  const rid = row.id ? String(row.id) : null;
   if (row.payload) {
     try {
       const r = JSON.parse(row.payload);
-      if (r && typeof r === 'object') return r;
+      if (r && typeof r === 'object') {
+        if (rid) r.__rid = rid;
+        return r;
+      }
     } catch (e) { /* aşağıdakı yığcam formaya düşür */ }
   }
   /* payload çəkilməyib (yığcam oxu) — liderlik üçün bu qədəri bəsdir */
-  return {
-    user: row.user_email, date: row.date,
+  const out = {
+    user: row.user_email, date: isoOf(row.date),
     dim: row.dim, dimMax: row.dim_max, role: 'student'
   };
+  if (rid) out.__rid = rid;
+  return out;
+}
+
+function isoOf(v) {
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? String(v || '') : d.toISOString();
 }
 
 /* ---------------- ictimai API ---------------- */
@@ -126,19 +141,42 @@ async function snapshotFor(me, studentEmails) {
     const mine = Array.from(new Set([email].concat((studentEmails || []).map(low))));
     const own = await load(mine, LIMITS.klass, false);
     const board = await load(null, LIMITS.board, true);
-    return dedupe(own.concat(board.map((r) => stripOther(r, email))));
+    return finish(own, board, mine, email);
   }
 
   const own = await load([email], LIMITS.own, false);
   const board = await load(null, LIMITS.board, true);
-  return dedupe(own.concat(board.map((r) => stripOther(r, email))));
+  return finish(own, board, [email], email);
+}
+
+/* Tam yazısı olan cəhdlər liderlik dilimindən ÇIXARILIR: əks halda tələbənin
+   öz imtahanı siyahıda İKİ dəfə görünürdü (biri tam, biri yığcam) — panel
+   «24 sınaq» yazır, yığcam nüsxədə total/correct olmadığı üçün isə dəqiqlik
+   NaN olurdu. Eyniləşdirmə cədvəl id-sinə görədir. */
+function finish(own, board, mineEmails, meEmail) {
+  const seen = new Set();
+  own.forEach((r) => { const k = keyOf(r); if (k) seen.add(k); });
+  const mine = new Set((mineEmails || []).map(low));
+  const rest = board.filter((r) => {
+    const k = keyOf(r);
+    if (k && seen.has(k)) return false;
+    return !mine.has(low(r && r.user));
+  });
+  return dedupe(own.concat(rest.map((r) => stripOther(r, meEmail))))
+    .map((r) => { const c = Object.assign({}, r); delete c.__rid; return c; });
+}
+
+/* Cədvəl id-si varsa ona, yoxsa (yerli rejim) istifadəçi+tarixə görə */
+function keyOf(r) {
+  if (r && r.__rid) return 'r:' + r.__rid;
+  return r ? idOf(r) : '';
 }
 
 /* Eyni cəhd həm «öz», həm «liderlik» siyahısına düşə bilər — tam olanı saxla */
 function dedupe(list) {
   const byId = new Map();
   list.forEach((r) => {
-    const k = idOf(r);
+    const k = keyOf(r);
     const cur = byId.get(k);
     /* Tam yazı ƏVVƏL gəlir (öz/sinif dilimi), yığcam yazı sonra. Yalnız
        yığcam olanı tam ilə əvəz edirik — əks istiqamətdə yox, yoxsa

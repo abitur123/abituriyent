@@ -31,18 +31,26 @@ store.sb = {
     }
     rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));   /* date.desc */
     rows = rows.slice(0, limit);
+    /* Postgres timestamptz-i belə qaytarır — qeydin içindəki ISO mətndən
+       FƏRQLİ. Saxta qat bunu təqlid etməsə, tarixə görə eyniləşdirmə
+       səhvi testdən keçib gedir (bir dəfə məhz belə oldu). */
+    const pg = (d) => { const t = new Date(d);
+      return isNaN(t.getTime()) ? String(d) : t.toISOString().slice(0, 19) + '+00:00'; };
     return compact
-      ? rows.map((r) => ({ id: r.id, user_email: r.user_email, date: r.date, dim: r.dim, dim_max: r.dim_max }))
-      : rows;
+      ? rows.map((r) => ({ id: r.id, user_email: r.user_email, date: pg(r.date), dim: r.dim, dim_max: r.dim_max }))
+      : rows.map((r) => Object.assign({}, r, { date: pg(r.date) }));
   }
 };
 store.readJSON = (k, fb) => (globalKeys[k] === undefined ? fb : globalKeys[k]);
 store.writeJSON = (k, v) => { globalKeys[k] = v; };
 
 /* ---------------- məlumat ---------------- */
+/* Real qeyddə panelin işlətdiyi sahələr də var: total/correct/wrong/secs.
+   Onlarsız test «dəqiqlik NaN olmur» yoxlamasını mənasız edərdi. */
 const rec = (user, dayn, extra) => Object.assign({
   user: user, role: 'student', date: '2026-09-' + String(dayn).padStart(2, '0') + 'T10:00:00.000Z',
-  dim: 500 + dayn, dimMax: 700, qa: [{ q: 'sual', ok: false }], sid: 'u_' + user
+  dim: 500 + dayn, dimMax: 700, qa: [{ q: 'sual', ok: false }], sid: 'u_' + user,
+  total: 85, answered: 80, correct: 60, wrong: 20, secs: 3600
 }, extra || {});
 
 (async () => {
@@ -75,6 +83,24 @@ const rec = (user, dayn, extra) => Object.assign({
     other.length > 0 && other.every((r) => !r.qa && !r.sid), other);
   ok('liderlik üçün başqalarının balı qalır',
     other.every((r) => typeof r.dim === 'number'), other);
+
+  /* 3b. ÖZ cəhdləri TƏK dəfə və TAM olmalıdır
+     (panel «Ümumi imtahanlar» sayır, «Ümumi dəqiqlik» total/correct-i toplayır) */
+  const ownIds = own.map((r) => r.date);
+  ok('öz cəhdi siyahıda TƏK dəfə görünür (2-2 artmır)',
+    new Set(ownIds).size === ownIds.length && own.length === 2, ownIds);
+  ok('öz cəhdlərində total/correct/wrong itmir (dəqiqlik NaN olmur)',
+    own.every((r) => typeof r.total === 'number' && typeof r.correct === 'number'
+      && typeof r.wrong === 'number' && typeof r.secs === 'number'),
+    own.map((r) => ({ t: r.total, c: r.correct, w: r.wrong, s: r.secs })));
+  {
+    const sumT = own.reduce((a, r) => a + r.total, 0);
+    const sumC = own.reduce((a, r) => a + r.correct, 0);
+    const sumS = own.reduce((a, r) => a + r.secs, 0);
+    ok('panel hesablamaları NaN vermir', !isNaN(sumT) && !isNaN(sumC) && !isNaN(sumS),
+      { sumT, sumC, sumS });
+  }
+  ok('daxili __rid sahəsi panelə sızmır', stu.every((r) => r.__rid === undefined));
 
   /* 4. müəllim dilimi */
   const t = await results.snapshotFor({ email: 't@x.az', role: 'teacher' }, ['b@x.az']);

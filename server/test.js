@@ -821,6 +821,43 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- bitmiş imtahan «yarımçıq» görünməməlidir ----
+       Autosave hər saniyə işləyir; submitExam açarı silir, amma setState
+       asinxron olduğu üçün screen hələ «exam» qalır və autosave açarı geri
+       yazırdı. Üç qat: bayraq, hər imtahan başlanğıcında bayrağın açılması,
+       yüklənəndə köhnəlmiş yazının atılması. ---- */
+    {
+      const P = require('path');
+      const src = require('fs').readFileSync(
+        P.join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      const lines = src.split(String.fromCharCode(10));
+
+      ok('submitExam avtosaxlamanı bağlayır',
+        src.indexOf('submitExam = () => { this._examFinished = true;') >= 0);
+      ok('autosave bayrağa hörmət edir',
+        src.indexOf('this.state.adminView || this._examFinished') >= 0);
+      ok('təhvildən sonra pausedExam state-i də sıfırlanır',
+        src.indexOf('stExamDone:d, pausedExam:null') >= 0);
+      ok('yüklənəndə köhnəlmiş yarımçıq imtahan atılır',
+        src.indexOf('_pausedIsStale(p)') >= 0
+        && src.indexOf('_pausedIsStale = (p) =>') >= 0);
+
+      /* Hər imtahan başlanğıcı bayrağı AÇMALIDIR, yoxsa bir imtahandan
+         sonra heç bir imtahan bərpa edilə bilməz. */
+      const missing = [];
+      lines.forEach((l, i) => {
+        if (l.indexOf("screen:'exam'") < 0) return;
+        for (let j = i; j >= 0 && j > i - 25; j--) {
+          const m = /^  ([A-Za-z_][A-Za-z0-9_]*) = /.exec(lines[j]);
+          if (!m) continue;
+          if (lines[j].indexOf('_armExamSave') < 0) missing.push(m[1]);
+          break;
+        }
+      });
+      ok('hər imtahan başlanğıcı avtosaxlamanı yenidən açır',
+        missing.length === 0, missing);
+    }
+
     /* ---- girişdə «gözlənilir» göstəricisi ----
        Düymənin DOM-una yazmaq işləmir: DC komponenti hər setState-də
        yenidən render edib onu silir. Vəziyyət <body> atributunda olmalıdır. */

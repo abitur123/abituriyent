@@ -6545,8 +6545,15 @@ class Component extends DCLogic {
     this._mergeFaculty();
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tPkgs)) p.tchPkgs=t.tPkgs; if(Array.isArray(t.tQBank)) p.tchQBank=t.tQBank; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     if (!this.state.adminQList || this.state.adminQList.length===0 || !this.state.adminQList.some(q => q.author==='DIM bankı v3')) this.setState({ adminQList: this.buildQBankList() });
+    /* Yarımçıq imtahan yalnız HƏQİQƏTƏN yarımçıqdırsa göstərilir: həmin
+       paket üzrə saxlama anından SONRA nəticə yazılıbsa, imtahan bitib və
+       qalıq açar köhnəlmişdir — atırıq. Bu, üçüncü qorunma qatıdır. */
     try { const raw = (window.AbtrDB||localStorage).getItem('abtr_examPaused');
-      if (raw) { const p = JSON.parse(raw); if (p && p.liveQ && p.liveQ.length) this.setState({ pausedExam:p }); } } catch(e){}
+      if (raw) { const p = JSON.parse(raw);
+        if (p && p.liveQ && p.liveQ.length) {
+          if (this._pausedIsStale(p)) this._clearExamSave();
+          else this.setState({ pausedExam:p });
+        } } } catch(e){}
     this.saveAdmin();
     this._loadUserState();
     this._save = setInterval(() => { this.saveAdmin(); this._saveUserState(); }, 2000);
@@ -6728,10 +6735,26 @@ class Component extends DCLogic {
     examMin:s.examMin, examStage:s.examStage, examMode:s.examMode, examPart:s.examPart,
     examGroupId:s.examGroupId, examPkgId:s.examPkgId, examPkgName:s.examPkgName,
     examNotes:s.examNotes, selectedSubjects:s.selectedSubjects, activePkgId:s.activePkgId, at:Date.now() });
-  _autosaveExam = () => { if (this.state.adminView) return; const s = this.state;
+  _autosaveExam = () => { if (this.state.adminView || this._examFinished) return; const s = this.state;
     if (s.screen !== 'exam' || !s.liveQ || !s.liveQ.length) return;
     try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examPaused', JSON.stringify(this._examSnapshot(s))); } catch(e){} };
   _clearExamSave = () => { try { (window.AbtrDB||localStorage).removeItem('abtr_examPaused'); } catch(e){} };
+  /* Yeni imtahan başlayanda bayraq sıfırlanır — yoxsa növbəti imtahan
+     yarımçıq qalsa bərpa edilə bilməzdi. */
+  _armExamSave = () => { this._examFinished = false; };
+  _pausedIsStale = (p) => {
+    if (!p || !p.at) return false;
+    const rows = this.MY_RESULTS || [];
+    const pid = p.examPkgId || p.activePkgId || null;
+    const nm = String(p.examPkgName || '').trim().toLowerCase();
+    return rows.some((r) => {
+      const done = new Date(r.date).getTime();
+      if (!(done >= p.at)) return false;
+      if (pid && (r.pkgId === pid)) return true;
+      if (nm && String(r.pkg || '').trim().toLowerCase() === nm) return true;
+      return false;
+    });
+  };
   cancelExamLeave = () => this.setState({ examLeaveTo:null });
   confirmExamLeave = () => this.setState(s => {
     const paused = this._examSnapshot(s);
@@ -6742,8 +6765,8 @@ class Component extends DCLogic {
       resultMode:'single', resultSubj:null, resultGroup:null,
       pkgDetailId:null, mktQuery:'', mktFilter:'all', mktPage:0 };
   }, () => window.scrollTo({ top: 0 }));
-  resumeExam = () => this.setState(s => { const p = s.pausedExam; if (!p) return {};
-    return { ...p, at:undefined, screen:'exam', pausedExam:null }; }, () => window.scrollTo({ top: 0 }));
+  resumeExam = () => { this._armExamSave(); return this.setState(s => { const p = s.pausedExam; if (!p) return {};
+    return { ...p, at:undefined, screen:'exam', pausedExam:null }; }, () => window.scrollTo({ top: 0 })); };
   discardPausedExam = () => { this._clearExamSave(); this.setState({ pausedExam:null }); };
   _admView = () => { try { return /[?&]adminview=1/.test(location.search); } catch(e) { return false; } };
   _admViewName = () => { try { const m = /[?&]vn=([^&]*)/.exec(location.search); return m ? decodeURIComponent(m[1].replace(/\+/g,' ')) : '—'; } catch(e) { return '—'; } };
@@ -7531,7 +7554,7 @@ class Component extends DCLogic {
   pickPkgAns = (qi, oi) => { if (this.state.pkgSubmitted) return; this.setState(s => ({ pkgAnswers:{...s.pkgAnswers, [qi]:oi} })); };
   submitPkg = () => this.setState(s => { const id = s.pkgOpenId; const d = { ...(s.stExamDone||{}) }; if (id) { d[id] = true; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examDone', JSON.stringify(d)); } catch(e){} } return { pkgSubmitted:true, stExamDone:d }; });
   setSingleTab = (t) => this.setState({ singleTab:t });
-  startPkgExam = (pid) => {
+  startPkgExam = (pid) => { this._armExamSave();
     const qb = this.state.qbList || [];
     let liveQ = [], subj = 'chem', title = '', pkgNo = null, pkgHours = null;
     if (String(pid).indexOf('manual-')===0) {
@@ -7575,7 +7598,7 @@ class Component extends DCLogic {
   selectGroup = (g) => this.setState(s => ({ selectedGroup: s.selectedGroup === g ? null : g }));
   BLOK_SUBS = ['az','math','eng'];
   startGroupParts = () => this.setState({ screen:'groupParts' }, () => window.scrollTo({top:0}));
-  startAdmPkgExam = (pid, part, meta) => {
+  startAdmPkgExam = (pid, part, meta) => { this._armExamSave();
     const pkg = (this.state.admPkgs||[]).find(p => p.id===pid);
     const _mNo = (meta && meta.no) || (pkg && pkg.no) || null;
     const _mName = (meta && meta.name) || (pkg && pkg.name) || '';
@@ -7595,7 +7618,7 @@ class Component extends DCLogic {
       liveQ, examMin, screen:'exam', qIndex:0, answers:{}, marked:{}, timer:0, examNotes:{}, resultSubject:null },
       () => window.scrollTo({top:0}));
   };
-  startExamPart = (part) => {
+  startExamPart = (part) => { this._armExamSave();
     const _keepPkgId = this.state.examPkgId || null, _keepPkgName = this.state.examPkgName || '', _keepPkgNo = this.state.examPkgNo || null, _keepPkgHours = this.state.examPkgHours || null;
     const g = this.EXAM_GROUPS.find(x=>x.id===this.state.selectedGroup) || this.EXAM_GROUPS[0];
     let spec;
@@ -7623,7 +7646,7 @@ class Component extends DCLogic {
     this.forceUpdate(); };
   backToPkgMarket = () => this.setState({ screen:'pkgMarket', pkgDetailId:null }, () => window.scrollTo({top:0}));
   backToGroups = () => this.setState({ screen:'examSetup' }, () => window.scrollTo({top:0}));
-  startExam = () => {
+  startExam = () => { this._armExamSave();
     const spec = this.state.selectedSubjects.map(id => ({ subj:id, ...this.MAIN_COUNTS }));
     const liveQ = this.genExam(spec); this._examBegin(liveQ);
     const examMin = this.state.selectedSubjects.length * 60;
@@ -7644,7 +7667,12 @@ class Component extends DCLogic {
   nextQ = () => this.setState(s => ({ qIndex: Math.min(s.qIndex+1, this.state.liveQ.length-1) }));
   prevQ = () => this.setState(s => ({ qIndex: Math.max(s.qIndex-1, 0) }));
   toggleMark = () => this.setState(s => ({ marked: { ...s.marked, [s.qIndex]: !s.marked[s.qIndex] } }));
-  submitExam = () => { this._clearExamSave(); this._applyExamKey(); this._recordResult(); return this.setState(s => { const id = s.activePkgId; const d = { ...(s.stExamDone||{}) }; if (id) { d[id] = true; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examDone', JSON.stringify(d)); } catch(e){} } return { screen:'results', resultExam:'e1', resultSubject:null, stExamDone:d }; }, () => window.scrollTo({top:0})); };
+  /* İmtahan təhvil veriləndən sonra avtosaxlama BİR DAHA yazmamalıdır.
+     Autosave hər saniyə işləyir və screen state-i «results»-a keçənə qədər
+     hələ «exam»-dır (setState asinxrondur) — ona görə silinən açar dərhal
+     geri yazılırdı və «Yarımçıq imtahanın var» xəbərdarlığı qalırdı. */
+  submitExam = () => { this._examFinished = true;
+    this._clearExamSave(); this._applyExamKey(); this._recordResult(); return this.setState(s => { const id = s.activePkgId; const d = { ...(s.stExamDone||{}) }; if (id) { d[id] = true; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examDone', JSON.stringify(d)); } catch(e){} } return { screen:'results', resultExam:'e1', resultSubject:null, stExamDone:d, pausedExam:null }; }, () => window.scrollTo({top:0})); };
   // Sual bankı tələbəyə CAVABSIZ gəlir. Sessiya imtahan başlayanda açılır,
   // düzgün cavablar YALNIZ təhvil anında serverdən alınır.
   // --- İmtahan cavab açarı (backend rejimi) ---

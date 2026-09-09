@@ -9522,8 +9522,8 @@ class Component extends DCLogic {
       subjLevel: _allTopics.filter(_isGeneric),
       subjects: Object.keys(subjAgg).map(id => ({ name:subjName(id), acc:(subjAgg[id].c+subjAgg[id].w)>0?Math.round(subjAgg[id].c/(subjAgg[id].c+subjAgg[id].w)*100):0, n:subjAgg[id].c+subjAgg[id].w })).sort((a,b)=>b.acc-a.acc),
       totals: { students:students.length, exams:students.reduce((a,s)=>a+s.exams,0),
-        correct:students.reduce((a,s)=>a+s.correct,0), wrong:students.reduce((a,s)=>a+s.wrong,0),
-        acc:(() => { const c=students.reduce((a,s)=>a+s.correct,0), w=students.reduce((a,s)=>a+s.wrong,0); return (c+w)>0?Math.round(c/(c+w)*100):0; })(),
+        correct:students.reduce((a,s)=>a+(+s.correct||0),0), wrong:students.reduce((a,s)=>a+(+s.wrong||0),0),
+        acc:(() => { const c=students.reduce((a,s)=>a+(+s.correct||0),0), w=students.reduce((a,s)=>a+(+s.wrong||0),0); return (c+w)>0?Math.round(c/(c+w)*100):0; })(),
         hwTotal:hwAll.length, hwDone:hwDoneN, hwPct: hwAll.length?Math.round(hwDoneN/hwAll.length*100):0 } };
   };
   _classFallback = (d) => {
@@ -11102,7 +11102,7 @@ class Component extends DCLogic {
       return []; };
     const tStudents = filtered.map(s => {
       const _rs = _tsFor(s);
-      const _c = _rs.reduce((a,r)=>a+r.correct,0), _w = _rs.reduce((a,r)=>a+r.wrong,0);
+      const _c = _rs.reduce((a,r)=>a+(+r.correct||0),0), _w = _rs.reduce((a,r)=>a+(+r.wrong||0),0);
       const _acc = (_c+_w)>0 ? Math.round(_c/(_c+_w)*100) : 0;
       const _secs = _rs.reduce((a,r)=>a+(r.secs||0),0), _qs = _c + _w;
       const _lastR = _rs.length ? _rs[_rs.length-1] : null;
@@ -11560,7 +11560,7 @@ class Component extends DCLogic {
       return em ? _lbRes.filter(r => !r.sid && !r.name && String(r.user||'').toLowerCase()===em) : [];
     };
     const _lbStat = (s) => { const rs = _lbFor(s); if(!rs.length) return { prog:0, has:false };
-      const c=rs.reduce((a,r)=>a+r.correct,0), w=rs.reduce((a,r)=>a+r.wrong,0);
+      const c=rs.reduce((a,r)=>a+(+r.correct||0),0), w=rs.reduce((a,r)=>a+(+r.wrong||0),0);
       const acc=(c+w)>0?Math.round(c/(c+w)*100):0;
       const l=rs[rs.length-1]; const lp=(l.correct+l.wrong)>0?Math.round(l.correct/(l.correct+l.wrong)*100):0;
       return { prog: lp-acc, has:true }; };
@@ -11713,7 +11713,7 @@ class Component extends DCLogic {
           barStyle:'height:100%; width:'+d.acc+'%; border-radius:9999px; background:'+color+';' }; });
     const pdAccOpen = !!this.state.pdAccOpen;
 
-    const pdCardTime = (() => { const secs=_pdRes.reduce((a,r)=>a+(r.secs||0),0); const qn=_pdRes.reduce((a,r)=>a+r.correct+r.wrong,0);
+    const pdCardTime = (() => { const secs=_pdRes.reduce((a,r)=>a+(r.secs||0),0); const qn=_pdRes.reduce((a,r)=>a+(+r.correct||0)+(+r.wrong||0),0);
       const v = qn>0 ? Math.round(secs/qn*10)/10 : 0; return { value:v+'san', delta:(qn>0?'canlı':'—'), better:true }; })();
     const _pdScoreSeries = _pdRes.map(r => (r.correct+r.wrong)>0 ? Math.round(r.correct/(r.correct+r.wrong)*100) : 0);
     const pdLastScoreChange = _pdScoreSeries.length>=2 ? (_pdScoreSeries[_pdScoreSeries.length-1]-_pdScoreSeries[_pdScoreSeries.length-2]) : 0;
@@ -11811,7 +11811,7 @@ class Component extends DCLogic {
     const _grTotal = Math.max(pdSortRoster.length, 1);
     const _pdActiveN = _pdLive.filter(st => _pdResFor(st).length>0).length;
     const _pdAboveN = _pdLive.filter(st => { const rs=_pdResFor(st); if(!rs.length) return false;
-      const c=rs.reduce((a,r)=>a+r.correct,0), w=rs.reduce((a,r)=>a+r.wrong,0);
+      const c=rs.reduce((a,r)=>a+(+r.correct||0),0), w=rs.reduce((a,r)=>a+(+r.wrong||0),0);
       return (c+w)>0 && Math.round(c/(c+w)*100) >= _prClassAcc; }).length;
     const pdRank = [
       {label:'Sınaq verən tələbələr', rank:String(_pdActiveN), total:String(_grTotal), topPct:(_grTotal? Math.round(_pdActiveN/_grTotal*100):0)+'% iştirak', caption:'tələbə', icon:'#i-users', accent:'#3b82f6'},
@@ -12066,7 +12066,7 @@ class Component extends DCLogic {
             return (sd && (sd===String(s.id).toLowerCase() || (em && sd===em))) || (em && u===em) || (n && n===full); });
           if (own.length) return own;
           return em ? res.filter(r => !r.sid && !r.name && String(r.user||'').toLowerCase()===em) : []; };
-        const stat = (s) => { const rs=forS(s); const c=rs.reduce((a,r)=>a+r.correct,0), w=rs.reduce((a,r)=>a+r.wrong,0);
+        const stat = (s) => { const rs=forS(s); const c=rs.reduce((a,r)=>a+(+r.correct||0),0), w=rs.reduce((a,r)=>a+(+r.wrong||0),0);
           const acc=(c+w)>0?Math.round(c/(c+w)*100):0;
           const l=rs.length?rs[rs.length-1]:null; const lp=l&&(l.correct+l.wrong)>0?Math.round(l.correct/(l.correct+l.wrong)*100):0;
           return { n:rs.length, acc, prog: rs.length?(lp-acc):0 }; };
@@ -12504,7 +12504,7 @@ _aiPlain = (s) => String(s||'')
         let _rs = [];
         try { _rs = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r=>r.role==='student'); } catch(e){}
         if (_one) _rs = _one.recs;
-        const _c = _rs.reduce((a,r)=>a+r.correct,0), _w = _rs.reduce((a,r)=>a+r.wrong,0);
+        const _c = _rs.reduce((a,r)=>a+(+r.correct||0),0), _w = _rs.reduce((a,r)=>a+(+r.wrong||0),0);
         const _acc = (_c+_w)>0 ? Math.round(_c/(_c+_w)*100) : 0;
         const _dm = _rs.filter(r=>typeof r.dim==='number');
         const _avg = _dm.length ? Math.round(_dm.reduce((a,r)=>a+r.dim,0)/_dm.length) : null;
@@ -13176,7 +13176,7 @@ _aiPlain = (s) => String(s||'')
     const _tPkgs = (this.state.admPkgs||[]);
     const _tBank = (this.state.adminQList||[]);
     let _tRes = []; try { _tRes = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r => r.role==='student'); } catch(e){}
-    const _tC = _tRes.reduce((a,r)=>a+r.correct,0), _tW = _tRes.reduce((a,r)=>a+r.wrong,0), _tT = _tRes.reduce((a,r)=>a+r.total,0);
+    const _tC = _tRes.reduce((a,r)=>a+(+r.correct||0),0), _tW = _tRes.reduce((a,r)=>a+(+r.wrong||0),0), _tT = _tRes.reduce((a,r)=>a+(+r.total||0),0);
     const _tAcc = (_tC+_tW>0) ? Math.round(_tC/(_tC+_tW)*100) : null;
     const _tDays = Math.max(0, Math.ceil((new Date(this.state.subRenewDate||'2026-08-12T00:00:00').getTime()-Date.now())/864e5));
     const statsCards = [
@@ -14175,7 +14175,7 @@ _aiPlain = (s) => String(s||'')
       const tFilter = this.state.taskFilter || 'all';
       const rows = allRows.filter(r => tFilter==='all' || (tFilter==='todo' ? !r.done : r.done));
       const doneN = allRows.filter(r => r.done).length;
-      const totalWrong = allRows.reduce((a,r)=>a+r.wrong,0);
+      const totalWrong = allRows.reduce((a,r)=>a+(+r.wrong||0),0);
       const _pillT = (on) => 'font-family:inherit; font-size:11.5px; font-weight:800; padding:7px 13px; border-radius:9999px; cursor:pointer; white-space:nowrap; transition:all .18s; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);');
       taskDetail = Object.assign(taskDetail, {
         stats: [
@@ -15233,8 +15233,8 @@ _aiPlain = (s) => String(s||'')
           .sort((a,b)=>b.acc-a.acc).slice(0,4)
           .map(x => ({ topic:x.topic, pct:x.acc+'%', meta:x.ok+' düz / '+x.all+' cavab' }));
         if (!strong.length) strong = rows.slice(5).filter(r=>r.total>0).reverse().map(r => ({ topic:r.topic, pct:(100-r.pct)+'%', meta:(r.total-r.wrong)+' düz / '+r.total+' cavab' }));
-        const totWrong = _msW || rows.reduce((a,r)=>a+r.wrong,0);
-        const totAll = (_msC+_msW) || rows.reduce((a,r)=>a+r.total,0);
+        const totWrong = _msW || rows.reduce((a,r)=>a+(+r.wrong||0),0);
+        const totAll = (_msC+_msW) || rows.reduce((a,r)=>a+(+r.total||0),0);
         const stuRows = roster.map(s => { const st=_msStat(s);
           const acc = st.acc;
           const w = st.w;
@@ -15565,7 +15565,7 @@ _aiPlain = (s) => String(s||'')
             const sel = this.state.aiFocus || '';
             const one = _aiStuMap[sel] || null;
             const rs = one ? one.recs : _aiRes;
-            const c = rs.reduce((a,r)=>a+r.correct,0), w = rs.reduce((a,r)=>a+r.wrong,0);
+            const c = rs.reduce((a,r)=>a+(+r.correct||0),0), w = rs.reduce((a,r)=>a+(+r.wrong||0),0);
             const acc = (c+w)>0 ? Math.round(c/(c+w)*100) : 0;
             const dims = rs.filter(r=>typeof r.dim==='number');
             const avgDim = dims.length ? Math.round(dims.reduce((a,r)=>a+r.dim,0)/dims.length) : null;

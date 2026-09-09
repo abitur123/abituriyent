@@ -7776,6 +7776,21 @@ class Component extends DCLogic {
   /* Eyni cəhd (istifadəçi + tarix) siyahıda bir dəfədən çox görünməməlidir:
      «Ümumi imtahanlar» kartı sətirləri sayır. Server tərəf onsuz da
      təmizləyir — bu, ikinci qorunma qatıdır. */
+  /* Nəticə qeydlərinin rəqəm sahələri BİR yerdə normallaşdırılır.
+     Səbəb: kartlar bu sahələri toplayır (a + r.correct). Bircə qeyddə
+     sahə çatmasa nəticə NaN olur və kart «NaN / NaN» göstərir — bu,
+     üç ayrı kartda təkrarlandı. Ona görə düzəliş mənbədədir, kartlarda yox. */
+  _normRes = (r) => {
+    const n = (v) => { const x = Number(v); return isFinite(x) ? x : 0; };
+    const c = n(r.correct), w = n(r.wrong);
+    const total = n(r.total) || (c + w);
+    return Object.assign({}, r, {
+      correct: c, wrong: w, total: total,
+      answered: n(r.answered) || (c + w),
+      secs: n(r.secs), dim: n(r.dim), dimMax: n(r.dimMax)
+    });
+  };
+
   get MY_RESULTS() {
     try {
       const all = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]');
@@ -7786,7 +7801,7 @@ class Component extends DCLogic {
         if (String(r.user||'').toLowerCase() !== me) return;
         const k = String(r.pkgId||r.pkg||'') + '|' + new Date(r.date).getTime();
         if (seen[k]) return; seen[k] = 1;
-        out.push(r);
+        out.push(this._normRes(r));
       });
       return out;
     } catch(e){ return []; }
@@ -9259,7 +9274,7 @@ _aiPlain = (s) => String(s||'')
     let _ctxLine = 'Tələbənin son 7 qrup sınağında orta balı 575/700, qrup ortası 492. Zəif mövzular: Genetika (30% doğru), Üzvi kimya (45%), Qrammatika (55%).';
     if (_pkgCtx) {
       const rs = _pkgCtx.recs;
-      const c = rs.reduce((a,r)=>a+r.correct,0), w = rs.reduce((a,r)=>a+r.wrong,0);
+      const c = rs.reduce((a,r)=>a+(+r.correct||0),0), w = rs.reduce((a,r)=>a+(+r.wrong||0),0);
       const acc = (c+w)>0 ? Math.round(c/(c+w)*100) : 0;
       const subjAgg = {};
       rs.forEach(r => Object.keys(r.subjects||{}).forEach(id => { if(!subjAgg[id]) subjAgg[id]={c:0,w:0}; subjAgg[id].c+=r.subjects[id].c; subjAgg[id].w+=r.subjects[id].w; }));
@@ -9543,7 +9558,7 @@ _aiPlain = (s) => String(s||'')
       wrongLabel: m.wrong+'/'+m.tot,
       groupLabel: (m.grp===null ? '' : (lang==='az'?'qrup ':'группа ')+m.grp+'%')
     }));
-    const groupMissWrongTotal = missRaw.reduce((a,m)=>a+m.wrong,0);
+    const groupMissWrongTotal = missRaw.reduce((a,m)=>a+(+m.wrong||0),0);
     const groupMissTotal = groupMissWrongTotal + (lang==='az'?' səhv · son 7 sınaq':' ошибок · 7 симуляций');
 
     const _res = this.MY_RESULTS;
@@ -9959,7 +9974,7 @@ _aiPlain = (s) => String(s||'')
       .slice().sort((a,b) => b.correct - a.correct);
     const _accName = (id) => { const s = this.EXAM_SUBJECTS.find(x=>x.id===id); return s ? (lang==='az'?s.az:s.ru) : id; };
     const accSummary = {
-      avg: _accAll.length ? Math.round(_accAll.reduce((a,s)=>a+s.correct,0)/_accAll.length)+'%' : '—',
+      avg: _accAll.length ? Math.round(_accAll.reduce((a,s)=>a+(+s.correct||0),0)/_accAll.length)+'%' : '—',
       bestName: _accAll.length ? _accName(_accAll[0].id) : '—',
       bestPct: _accAll.length ? _accAll[0].correct+'%' : '',
       worstName: _accAll.length ? _accName(_accAll[_accAll.length-1].id) : '—',
@@ -10679,8 +10694,8 @@ _aiPlain = (s) => String(s||'')
         aiAnalyze:(ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); this.startAi(m.id, nmv, bank, lang, this._subjMistakeStats(m.id, nmv, lang)); },
         open:() => this.setState({ mistakeSubject: m.id, mistakeExam: null }, () => window.scrollTo({top:0})) }; });
     const mTotExams = _mLiveRes.length;
-    const mTotCorrect = _mLiveRes.length ? _mLiveRes.reduce((a,r)=>a+r.correct,0) : mistakeRaw.reduce((a,m)=>a+m.cor,0);
-    const mTotWrong = _mLiveRes.length ? _mLiveRes.reduce((a,r)=>a+r.wrong,0) : mistakeRaw.reduce((a,m)=>a+m.inc,0);
+    const mTotCorrect = _mLiveRes.length ? _mLiveRes.reduce((a,r)=>a+(+r.correct||0),0) : mistakeRaw.reduce((a,m)=>a+m.cor,0);
+    const mTotWrong = _mLiveRes.length ? _mLiveRes.reduce((a,r)=>a+(+r.wrong||0),0) : mistakeRaw.reduce((a,m)=>a+m.inc,0);
     const mTotTasks = mistakes.reduce((a,m)=>a+(m.taskTotal||0),0);
     const mTotTasksDone = mistakes.reduce((a,m)=>a+(m.taskDone||0),0);
     const mTotTasksLeft = mTotTasks - mTotTasksDone;
@@ -10732,7 +10747,7 @@ _aiPlain = (s) => String(s||'')
       const tFilter = this.state.taskFilter || 'all';
       const rows = allRows.filter(r => tFilter==='all' || (tFilter==='todo' ? !r.done : r.done));
       const doneN = allRows.filter(r => r.done).length;
-      const totalWrong = allRows.reduce((a,r)=>a+r.wrong,0);
+      const totalWrong = allRows.reduce((a,r)=>a+(+r.wrong||0),0);
       const _pillT = (on) => 'font-family:inherit; font-size:11.5px; font-weight:800; padding:7px 13px; border-radius:9999px; cursor:pointer; white-space:nowrap; transition:all .18s; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);');
       taskDetail = Object.assign(taskDetail, {
         stats: [
@@ -11818,7 +11833,7 @@ _aiPlain = (s) => String(s||'')
             const _sel = this.state.aiFocus || '';
             const _pk = _pkgFocusMap[_sel] || null;
             const rs = _pk ? _pk.recs : _fRes;
-            const c = rs.reduce((a,r)=>a+r.correct,0), w = rs.reduce((a,r)=>a+r.wrong,0);
+            const c = rs.reduce((a,r)=>a+(+r.correct||0),0), w = rs.reduce((a,r)=>a+(+r.wrong||0),0);
             const acc = (c+w)>0 ? Math.round(c/(c+w)*100) : 0;
             const dims = rs.filter(r=>typeof r.dim==='number');
             const avgDim = dims.length ? Math.round(dims.reduce((a,r)=>a+r.dim,0)/dims.length) : null;
@@ -11939,13 +11954,14 @@ _aiPlain = (s) => String(s||'')
         const list = subjectAccuracy || [];
         const best = list.slice().sort((a,b)=>b.correct-a.correct)[0] || {name:'—', correct:0};
         const worst = list.slice().sort((a,b)=>a.correct-b.correct)[0] || {name:'—', correct:0};
-        const avg = list.length ? Math.round(list.reduce((a,s)=>a+s.correct,0)/list.length) : 0;
+        const avg = list.length ? Math.round(list.reduce((a,s)=>a+(+s.correct||0),0)/list.length) : 0;
         const target = 85;
         const gap = Math.max(0, target-avg);
         return {
           cells: (() => {
             const res = this.MY_RESULTS;
-            const tc = res.reduce((a,r)=>a+r.correct,0), tw = res.reduce((a,r)=>a+r.wrong,0), tt = res.reduce((a,r)=>a+r.total,0);
+            const _cn = (v)=>{ const x=Number(v); return isFinite(x)?x:0; };
+            const tc = res.reduce((a,r)=>a+_cn(r.correct),0), tw = res.reduce((a,r)=>a+_cn(r.wrong),0), tt = res.reduce((a,r)=>a+_cn(r.total),0);
             const hasLive = tc+tw>0;
             const wp = hasLive ? Math.round(tw/(tc+tw)*100) : 0;
             return [

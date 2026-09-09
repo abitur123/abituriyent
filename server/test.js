@@ -821,6 +821,47 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- nəticə toplamaları NaN verməməlidir ----
+       Bir qeyddə total/correct/secs çatmasa `a + r.total` NaN olur və kart
+       «NaN / NaN» göstərir. Bu, üç ayrı kartda təkrarlandı. ---- */
+    {
+      const P = require('path');
+      const FIELDS = ['correct', 'wrong', 'total', 'secs', 'answered'];
+      const bad = [];
+      ['Student.dc.html', 'Teacher.dc.html'].forEach((f) => {
+        const src = require('fs').readFileSync(P.join(__dirname, '..', f), 'utf8');
+        const lines = src.split(String.fromCharCode(10));
+        lines.forEach((l, i) => {
+          FIELDS.forEach((fl) => {
+            /* qorunmamış forma: `=>a+<dəyişən>.<sahə>` */
+            let at = 0;
+            for (;;) {
+              const k = l.indexOf('=>a+', at);
+              if (k < 0) break;
+              at = k + 4;
+              const rest = l.slice(at);
+              if (rest.charAt(0) === '(') continue;      /* (+x||0) — qorunub */
+              /* köməkçi çağırışı da qorunmadır: _n(x), _cn(x), _hn(x) */
+              let e2 = 0;
+              while (e2 < rest.length && /[A-Za-z0-9_$]/.test(rest.charAt(e2))) e2++;
+              if (e2 > 0 && rest.charAt(e2) === '(') continue;   /* _n(x) — qorunub */
+              if (call) continue;
+              const dot = rest.indexOf('.');
+              if (dot < 0 || dot > 20) continue;
+              if (rest.slice(dot + 1, dot + 1 + fl.length) !== fl) continue;
+              bad.push(f + ':' + (i + 1) + ' → ' + fl);
+            }
+          });
+        });
+      });
+      ok('nəticə sahələrinin toplanması NaN-dan qorunub', bad.length === 0, bad.slice(0, 6));
+
+      const stu = require('fs').readFileSync(P.join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('MY_RESULTS qeydləri mənbədə normallaşdırır',
+        stu.indexOf('_normRes = (r) =>') >= 0
+        && stu.indexOf('out.push(this._normRes(r));') >= 0);
+    }
+
     /* ---- yazı xətası udulmamalıdır ----
        fetch 4xx/5xx-də rədd etmir. Status yoxlanmasa 413/500/503 «uğur»
        sayılır və patch atılır: istifadəçi bir şey yaradır, səhifəni

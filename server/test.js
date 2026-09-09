@@ -821,6 +821,26 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- profildə müəllim kodu ----
+       «Kod tapılmadı» yazısı SERVERDƏN gəlmirdi: panel müəllimin adını
+       yalnız abtr_myTeacher yeniləndikdən sonra tanıyırdı, ona qədər xana
+       qırmızı qalırdı — istifadəçi eyni anda həm «qoşuldunuz ✓», həm
+       «Kod tapılmadı» görürdü. ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('uğurlu qoşulmada müəllimin adı dərhal yadda saxlanılır',
+        src.indexOf('tcodeNames: { ...(st.tcodeNames||{}), [v]: _nm }') >= 0);
+      ok('ad axtarışı əvvəl həmin yaddaşa baxır',
+        src.indexOf('const seen = (this.state.tcodeNames || {})[c];') >= 0);
+      ok('qoşulmadan sonra abtr_myTeacher yenilənir',
+        src.indexOf("B2.refresh(['abtr_myTeacher','abtr_stuTeacher'])") >= 0);
+      ok('yarımçıq yazılan kod «tapılmadı» kimi göstərilmir',
+        src.indexOf('const bad = _full && !linked;') >= 0);
+      ok('ad seçimi yaddaşda qalır (səhifə yenilənəndə itmir)',
+        src.indexOf('"tcodes","tcodeNames"') >= 0);
+    }
+
     /* ---- imtahan mərhələsi paketdən oxunmalıdır ----
        Mərhələ paket id-sinin MƏTNİNDƏN təxmin edilirdi (/-blok-/, /-main-/).
        Avtomatik generator id-ni «ap-I-main-…» qurduğu üçün işləyirdi, əl ilə

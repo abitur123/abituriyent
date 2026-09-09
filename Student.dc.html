@@ -6579,7 +6579,7 @@ class Component extends DCLogic {
     });
   }
   ADMIN_KEYS = ['admPkgs','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo'];
-  USER_PERSIST_KEYS = ["pf","tcodes","pfPrefs","theme","lang","aiMsgs","aiMode","aiFocus","ownedPkgs","pkgProgress","myPkgTab","stHwDone","stHwSeen","taskDone","stExamDone","examHistory"];
+  USER_PERSIST_KEYS = ["pf","tcodes","tcodeNames","pfPrefs","theme","lang","aiMsgs","aiMode","aiFocus","ownedPkgs","pkgProgress","myPkgTab","stHwDone","stHwSeen","taskDone","stExamDone","examHistory"];
   _saveUserState = () => { if (this.state.adminView) return; try {
     const out = {};
     this.USER_PERSIST_KEYS.forEach(k => { if (this.state[k] !== undefined) out[k] = this.state[k]; });
@@ -6840,6 +6840,9 @@ class Component extends DCLogic {
   _teacherByCode = (code) => {
     const c = String(code||'').trim().toUpperCase();
     if (!c) return '';
+    /* Bu sessiyada uğurla qoşulduğumuz kodlar — server cavabından. */
+    const seen = (this.state.tcodeNames || {})[c];
+    if (seen) return seen;
     const mt = this._myTeacher();
     if (mt && String(mt.code||'').toUpperCase() === c) return mt.name;
     return this.TCODE_TEACHERS[c] || '';
@@ -6854,7 +6857,15 @@ class Component extends DCLogic {
         this._joinBusy = false;
         const T = window.AbtrToast;
         if (r && r.ok) {
-          if (T) T((r.teacher && r.teacher.name ? r.teacher.name : 'Müəllim') + ' — qoşuldunuz ✓', true);
+          const _nm = (r.teacher && r.teacher.name) ? r.teacher.name : 'Müəllim';
+          if (T) T(_nm + ' — qoşuldunuz ✓', true);
+          /* Server bağladı, amma panel bunu yalnız abtr_myTeacher yenilənəndən
+             SONRA bilirdi — ona qədər xana qırmızı «Kod tapılmadı» yazırdı,
+             yəni istifadəçi eyni anda həm yaşıl «qoşuldunuz», həm qırmızı
+             «tapılmadı» görürdü. İndi ad dərhal yadda saxlanılır. */
+          this.setState(st => ({ tcodeNames: { ...(st.tcodeNames||{}), [v]: _nm } }));
+          try { const B2 = window.AbtrBackend;
+            if (B2 && B2.refresh) B2.refresh(['abtr_myTeacher','abtr_stuTeacher']); } catch (e) {}
         } else if (T) {
           T(r && r.err === 'bad_code' ? 'Belə müəllim kodu tapılmadı.' : 'Qoşulmaq alınmadı.', false);
         }
@@ -10049,7 +10060,10 @@ _aiPlain = (s) => String(s||'')
       const teacher0 = this._teacherByCode(code);
       const teacher = (teacher0 && (_remByT||_banByT)) ? '' : teacher0;
       const linked = !!teacher;
-      const bad = code.length>0 && !linked;
+      /* «Kod tapılmadı» yalnız TAM formatlı kod üçün göstərilir. Əvvəl
+         istifadəçi hərfi yazan kimi xana qırmızı olurdu. */
+      const _full = /^[A-ZƏÜÖĞŞÇI]{3}-d{4}$/.test(code.toUpperCase());
+      const bad = _full && !linked;
       const kicked = !!teacher0 && (_remByT||_banByT);
       return { id:s.id, name:(lang==='az' ? s.az : s.ru), iconHref:s.icon, grad:s.grad, code, teacher, linked, bad, empty:code.length===0,
         onInput:this.setTcode(s.id), clear:this.clearTcode(s.id),

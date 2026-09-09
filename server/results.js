@@ -120,6 +120,22 @@ async function load(emails, limit, compact) {
   return rows.map(fromRow).filter(Boolean).reverse();   /* köhnədən yeniyə */
 }
 
+/* Yığcam oxuda payload çəkilmir, ona görə sətirdə AD və QRUP olmur.
+   Liderlik cədvəli isə məhz onlara görə qruplaşdırır (name) və süzür
+   (group) — nəticədə başqa tələbələr cədvəldə ümumiyyətlə görünmürdü.
+   Kimliyi hesabdan tamamlayırıq; e-poçt readscope-da onsuz da silinir. */
+function withIdentity(rows) {
+  return rows.map((r) => {
+    if (!r || (r.name && r.group)) return r;
+    const acc = store.accountByEmail(low(r.user));
+    if (!acc) return r;
+    const c = Object.assign({}, r);
+    if (!c.name) c.name = String(acc.name || '').trim() || String(acc.email || '').split('@')[0];
+    if (!c.group) c.group = acc.group || '';
+    return c;
+  });
+}
+
 /* Başqalarının yazısı liderlik üçün lazımdır, amma şəxsi məlumat yox.
    Yığcam oxuda `payload` ümumiyyətlə çəkilmir — trafik minimaldır. */
 function stripOther(r, meEmail) {
@@ -157,7 +173,7 @@ function finish(own, board, mineEmails, meEmail) {
   const seen = new Set();
   own.forEach((r) => { const k = keyOf(r); if (k) seen.add(k); });
   const mine = new Set((mineEmails || []).map(low));
-  const rest = board.filter((r) => {
+  const rest = withIdentity(board).filter((r) => {
     const k = keyOf(r);
     if (k && seen.has(k)) return false;
     return !mine.has(low(r && r.user));

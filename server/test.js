@@ -821,6 +821,26 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- liderlik cədvəli ----
+       abtr_results cədvələ köçəndən sonra başqalarının sətirləri yığcam
+       gəlirdi: ad və qrup yox idi, ona görə cədvəldə YALNIZ oxucunun özü
+       görünürdü və qrup süzgəci boş qalırdı. ---- */
+    {
+      const P = require('path');
+      const res = require('fs').readFileSync(P.join(__dirname, 'results.js'), 'utf8');
+      ok('yığcam sətirlərə ad və qrup hesabdan əlavə olunur',
+        res.indexOf('function withIdentity') >= 0
+        && res.indexOf('withIdentity(board)') >= 0);
+
+      const stu = require('fs').readFileSync(P.join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('«sənin yerin» sətri e-poçta görə tapılır (ad mətninə görə yox)',
+        stu.indexOf('_ranked.findIndex(s => s.email === _meEm)') >= 0);
+      ok('ad müqayisəsi boşluqlara həssas deyil',
+        stu.indexOf("_nm = (x) => String(x||'')") >= 0);
+      ok('cədvəl sətirləri e-poçtu daşıyır',
+        stu.indexOf("if (!by[nm].email && r.user) by[nm].email") >= 0);
+    }
+
     /* ---- trend qrafiki: qrup ortası HƏQİQİ olmalıdır ----
        Əvvəl qrup seriyası tələbənin öz seriyasının surəti idi, ona görə
        «Qrupdan fərq» həmişə +0 çıxırdı və qrup xətti görünmürdü. ---- */

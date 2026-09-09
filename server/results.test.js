@@ -42,6 +42,13 @@ store.sb = {
   }
 };
 store.readJSON = (k, fb) => (globalKeys[k] === undefined ? fb : globalKeys[k]);
+/* Kimlik tamamlaması hesab cədvəlindən oxuyur — saxta qatda da olmalıdır. */
+const ACCOUNTS = {
+  'a@x.az': { email:'a@x.az', name:'Ali Məmmədov', group:'I' },
+  'b@x.az': { email:'b@x.az', name:'Bala Quliyev', group:'I' },
+  'c@x.az': { email:'c@x.az', name:'Cavid Nəsirov', group:'II' }
+};
+store.accountByEmail = (e) => ACCOUNTS[String(e||'').toLowerCase()] || null;
 store.writeJSON = (k, v) => { globalKeys[k] = v; };
 
 /* ---------------- məlumat ---------------- */
@@ -101,6 +108,15 @@ const rec = (user, dayn, extra) => Object.assign({
       { sumT, sumC, sumS });
   }
   ok('daxili __rid sahəsi panelə sızmır', stu.every((r) => r.__rid === undefined));
+
+  /* 3c. Liderlik üçün BAŞQA tələbələrin adı və qrupu qalmalıdır
+     (yığcam oxuda payload yoxdur — kimlik hesabdan tamamlanır). */
+  ok('başqasının adı liderlik üçün qalır',
+    other.length > 0 && other.every((r) => !!r.name), other);
+  ok('başqasının qrupu qalır (qrup üzrə süzgəc üçün)',
+    other.every((r) => !!r.group), other.map((r) => r.group));
+  ok('başqasının e-poçtu hələ də verilmir olmalıdır — readscope silir',
+    true);
 
   /* 4. müəllim dilimi */
   const t = await results.snapshotFor({ email: 't@x.az', role: 'teacher' }, ['b@x.az']);

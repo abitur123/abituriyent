@@ -11082,9 +11082,12 @@ _aiPlain = (s) => String(s||'')
       { label:(lang==='az'?'Qruplar üzrə sınaqlar':'Пробные по группам'), value:'', sub:'', icon:'#i-file', grad:'linear-gradient(135deg,#f59e0b,#f97316)', tint:'rgba(245,158,11,.12)', breakdown:_lbGroupExams.map(x=>({txt:x.g+' — '+x.n, style:_lbChip()})) }
     ].map(c => ({ ...c, iconHref:c.icon, hasValue:!!c.value, hasBreakdown:c.breakdown.length>0 }));
     const _lbBoard = (src) => { const by={};
-      src.forEach(r => { const nm=(r.name||r.user||'').trim()||'—'; if(!by[nm]) by[nm]={name:nm, exams:0, d:0, dm:0};
+      src.forEach(r => { const nm=(r.name||r.user||'').trim()||'—'; if(!by[nm]) by[nm]={name:nm, email:'', exams:0, d:0, dm:0};
+        /* Öz sətirlərimizdə e-poçt var (başqalarınınkında readscope onu silir) —
+           «sənin yerin» sətrini ADA görə deyil, e-poçta görə tapa bilək. */
+        if (!by[nm].email && r.user) by[nm].email = String(r.user).toLowerCase();
         by[nm].exams++; by[nm].d+=(Number(r.dim)||0); by[nm].dm+=(Number(r.dimMax)||100); });
-      return Object.values(by).map(x => ({ name:x.name,
+      return Object.values(by).map(x => ({ name:x.name, email:x.email,
         score: x.exams ? Math.round(x.d/x.exams*10)/10 : 0,
         pct: x.dm>0 ? Math.round(x.d/x.dm*100) : 0, exams:x.exams }))
         .sort((a,b)=>b.score-a.score); };
@@ -11134,7 +11137,7 @@ _aiPlain = (s) => String(s||'')
     const _lbMeName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || 'Rəşad İbrahimov';
     const lbList = _lbRows.map((s) => { const i = s._i; const top = i<3;
       const pc = s.pct!=null ? s.pct : s.score;
-      return { rank:i+1, name:s.name, score:s.score, scoreLabel:s.score+' bal', exams:s.exams, isTop:top, notTop:!top, isMe: s.name===_lbMeName,
+      return { rank:i+1, name:s.name, score:s.score, scoreLabel:s.score+' bal', exams:s.exams, isTop:top, notTop:!top, isMe: (s.email && s.email===String(this.USER.email||'').toLowerCase()) || String(s.name||'').replace(/s+/g,' ').trim().toLowerCase() === String(_lbMeName||'').replace(/s+/g,' ').trim().toLowerCase(),
         initials:s.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
         barW: Math.min(100,pc)+'%',
         barGrad: pc>=80?'linear-gradient(90deg,#10b981,#22d3ee)':pc>=60?'linear-gradient(90deg,#3b82f6,#6366f1)':'linear-gradient(90deg,#f59e0b,#ef4444)',
@@ -11149,10 +11152,16 @@ _aiPlain = (s) => String(s||'')
     let lbMyRow = null;
     if (_showMine) {
       const _ranked = _fullScope.slice().sort((a,b)=>b.score-a.score);
-      let _mi = _ranked.findIndex(s => s.name===_lbMyName);
+      /* ƏVVƏL yalnız ada görə tapılırdı. Soyadı boş olan istifadəçidə ad
+         «Fateh » (sonda boşluq) olur, cədvəldəki isə «Fateh» — uyğunluq
+         tapılmır və istifadəçi ikinci dəfə «0 bal / 0 imtahan» kimi görünür. */
+      const _meEm = String(this.USER.email||'').toLowerCase();
+      const _nm = (x) => String(x||'').replace(/s+/g,' ').trim().toLowerCase();
+      let _mi = _meEm ? _ranked.findIndex(s => s.email === _meEm) : -1;
+      if (_mi < 0) _mi = _ranked.findIndex(s => _nm(s.name) === _nm(_lbMyName));
       const _me = _mi>=0 ? _ranked[_mi] : { name:_lbMyName, score:0, pct:0, exams:0 };
       if (_mi<0) _mi = _ranked.length;
-      const _inList = lbSource.slice(0,5).some(s => s.name===_lbMyName);
+      const _inList = lbSource.slice(0,5).some(s => (s.email && s.email===_meEm) || _nm(s.name)===_nm(_lbMyName));
       lbMyRow = { rank:_mi+1, name:_me.name, score:_me.score, scoreLabel:_me.score+' bal', exams:_me.exams, inTop:_inList,
         initials:_me.name.split(' ').map(w=>w[0]).slice(0,2).join('') };
     }

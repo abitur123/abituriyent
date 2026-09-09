@@ -8064,7 +8064,13 @@ class Component extends DCLogic {
   setAqAiTopic = (e) => this.setState({ aqAiTopic:e.target.value });
   setAqAiCount = (e) => this.setState({ aqAiCount:e.target.value.replace(/[^0-9]/g,'') });
   setAqAiDiff = (d) => this.setState({ aqAiDiff:d });
-  setAqAiGroup = (g) => this.setState({ aqAiGroup:g });
+  setAqAiGroup = (g) => this.setState({ aqAiGroup:g }, () => {
+    /* Seçili fənn yeni qrupa aid deyilsə, ilk icazəliyə keçirik —
+       yoxsa gizli qalan fənnə sual yaradıla bilərdi. */
+    const allow = this._aqAllowedSubs();
+    const cur = (this.state.qDraft || {}).subj;
+    if (cur && allow.indexOf(cur) < 0) this.setQDraft({ subj: allow[0] });
+  });
   setAqAiLang = (l) => this.setState({ aqAiLang:l });
   setAqFillImage = (e) => { const f=e.target.files&&e.target.files[0]; if(!f){ this.setState({ aqFillImg:'', aqFillName:'', aqFillErr:'' }); return; }
     const r=new FileReader(); r.onload=()=>this.setState({ aqFillImg:r.result, aqFillName:f.name, aqFillErr:'' }); r.readAsDataURL(f); };
@@ -8263,6 +8269,10 @@ class Component extends DCLogic {
     const topic = (s.aqAiTopic||'').trim() || (fromImg ? 'Şəkildəki məsələ' : subjName);
     const grpMap = {all:'Bütün qruplar', I:'Qrup I', II:'Qrup II', III:'Qrup III', IV:'Qrup IV'};
     const group = grpMap[s.aqAiGroup]||'Bütün qruplar';
+    /* AI-nın kənar fənnə sual yazmaması üçün icazəli fənləri prompta veririk. */
+    const _allowIds = this._aqAllowedSubs();
+    const allowNames = (this.EXAM_SUBJECTS || []).filter(x => _allowIds.indexOf(x.id) >= 0)
+      .map(x => x.az).join(', ');
     const diffLbl = {easy:'asan', medium:'orta', hard:'çətin'}[s.aqAiDiff]||'orta';
     const langName = {az:'Azərbaycan', en:'ingilis', ru:'rus'}[s.aqAiLang]||'Azərbaycan';
 
@@ -8277,7 +8287,7 @@ class Component extends DCLogic {
     if (!(window.claude && typeof window.claude.complete === 'function')) { this.setState({ aqAiErr:'AI hazırda əlçatan deyil — bir azdan yenidən cəhd edin.' }); return; }
     this.setState({ aqAiLoading:true, aqAiErr:'' });
     const imgNote = fromImg ? `Sual bir şəklə əsaslanır (şəkil sistemdə saxlanılır və şagirdə göstəriləcək). Şəkil mövzusu/başlığı: "${topic}". Şəkildəki tipik "${subjName}" məsələsinə uyğun` : `"${subjName}" fənnindən "${topic}" mövzusu üzrə`;
-    const prompt = `Sən universitetə hazırlıq platforması üçün imtahan sualları yazan mütəxəssissən. ${imgNote} ${n} ədəd çoxvariantlı (A–E, 5 variant) test sualı yarat. Çətinlik: ${diffLbl}. Sualları ${langName} dilində yaz. YALNIZ etibarlı JSON qaytar, markdown olmadan, bu formatda:\n{"questions":[{"q":"sualın mətni","topic":"bu sualın konkret alt-mövzusu","imageUrl":null,"svgCode":null,"options":["A variantı mətni","B","C","D","E"],"correctIndex":0,"explain":"düzgün cavabın qısa izahı"}]}\nHər sualın 5 variantı, düzgün cavab indeksi (0-4) və qısa izahı olsun. HƏR sual üçün "topic" sahəsində həmin sualın konkret alt-mövzusunu yaz (məs. "Üzvi birləşmələr — Lipidlər", "Kvadrat tənliklər", "Present Perfect") — fənn adını yox, dəqiq mövzunu; səhv analizi bu sahəyə görə qruplaşdırılır. Variantlar mənalı və konkret olsun, "Variant A" kimi boş yazma.\nQrafik/diaqram tələb edən suallar üçün (funksiya qrafiki, həndəsi fiqur, sxem, cədvəl və s.) svgCode sahəsinə tam <svg> kodu yaz: <svg viewBox='0 0 400 300' xmlns='http://www.w3.org/2000/svg'> ilə başlasın, bəyaz fon (<rect width='400' height='300' fill='white'/>), dəqiq oxunaqlı xətlər, ox işarələri və yazılar olsun. Şəkil tələb etməyən suallarda svgCode null qalsın. imageUrl həmişə null qalsın.`;
+    const prompt = `Sən universitetə hazırlıq platforması üçün imtahan sualları yazan mütəxəssissən. ${imgNote} ${n} ədəd çoxvariantlı (A–E, 5 variant) test sualı yarat. Çətinlik: ${diffLbl}. Sualları ${langName} dilində yaz. Suallar YALNIZ «${subjName}» fənninə aid olsun; bu qrupun imtahan fənləri: ${allowNames}. Başqa fənnə aid sual YAZMA. YALNIZ etibarlı JSON qaytar, markdown olmadan, bu formatda:\n{"questions":[{"q":"sualın mətni","topic":"bu sualın konkret alt-mövzusu","imageUrl":null,"svgCode":null,"options":["A variantı mətni","B","C","D","E"],"correctIndex":0,"explain":"düzgün cavabın qısa izahı"}]}\nHər sualın 5 variantı, düzgün cavab indeksi (0-4) və qısa izahı olsun. HƏR sual üçün "topic" sahəsində həmin sualın konkret alt-mövzusunu yaz (məs. "Üzvi birləşmələr — Lipidlər", "Kvadrat tənliklər", "Present Perfect") — fənn adını yox, dəqiq mövzunu; səhv analizi bu sahəyə görə qruplaşdırılır. Variantlar mənalı və konkret olsun, "Variant A" kimi boş yazma.\nQrafik/diaqram tələb edən suallar üçün (funksiya qrafiki, həndəsi fiqur, sxem, cədvəl və s.) svgCode sahəsinə tam <svg> kodu yaz: <svg viewBox='0 0 400 300' xmlns='http://www.w3.org/2000/svg'> ilə başlasın, bəyaz fon (<rect width='400' height='300' fill='white'/>), dəqiq oxunaqlı xətlər, ox işarələri və yazılar olsun. Şəkil tələb etməyən suallarda svgCode null qalsın. imageUrl həmişə null qalsın.`;
     Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }, { feature:'QUESTION_GENERATION' }))
       .then(txt => {
         let parsed=null;
@@ -8441,6 +8451,35 @@ class Component extends DCLogic {
     };
   }
   setPkgMode = (m) => this.setState({ pkgMode:m });
+  /* Sual yaradılarkən seçilə bilən fənlər. Mənbə DƏYİŞMİR — EXAM_GROUPS
+     onsuz da hər qrupun buraxılış + blok fənlərinin birləşməsini saxlayır
+     (subs), paket seçilibsə isə onun öz subjIds-i daha dəqiqdir.
+     Məqsəd: I qrupa Coğrafiya, III qrupa Fizika sualı yazıla bilməsin. */
+  _aqAllowedSubs = () => {
+    const all = (this.EXAM_SUBJECTS || []).map(x => x.id);
+    const tid = this.state.qTargetPkg;
+    if (tid && tid !== 'bank') {
+      const p = (this.state.admPkgs || []).find(x => x.id === tid);
+      if (p && Array.isArray(p.subjIds) && p.subjIds.length) return p.subjIds.slice();
+    }
+    /* Qrup iki yerdə saxlanılır: AI rejimində aqAiGroup, əl ilə rejimində
+       qDraft.group. Aktiv rejimin qrupunu götürürük — əks halda əl ilə
+       yaradılan sualda bütün fənlər açıq qalırdı. */
+    const g = (this.state.aqMode === 'ai')
+      ? this.state.aqAiGroup
+      : ((this.state.qDraft || {}).group || this.state.aqAiGroup);
+    if (!g || g === 'all') return all;
+    const rec = (this.EXAM_GROUPS || []).find(x => x.id === g);
+    return (rec && Array.isArray(rec.subs) && rec.subs.length) ? rec.subs.slice() : all;
+  };
+  _aqSubsAllowed = (id) => this._aqAllowedSubs().indexOf(id) >= 0;
+  /* Əl ilə rejimdə qrup dəyişəndə də seçili fənn qrupa uyğunlaşdırılır. */
+  _setQGroup = (gid) => this.setState(s => ({ qDraft:{ ...s.qDraft, group:gid } }), () => {
+    const allow = this._aqAllowedSubs();
+    const cur = (this.state.qDraft || {}).subj;
+    if (cur && allow.indexOf(cur) < 0) this.setQDraft({ subj: allow[0] });
+  });
+
   _shellSubs = (group, part) => { const g = this.EXAM_GROUPS.find(x=>x.id===group) || this.EXAM_GROUPS[0];
     return part==='blok' ? this.BLOK_SUBS.slice() : ((g.main||[]).length ? g.main.slice() : (g.subs||[]).filter(x=>!this.BLOK_SUBS.includes(x))); };
   setShellD = (k, v) => this.setState(s => {
@@ -12082,7 +12121,10 @@ class Component extends DCLogic {
     // create question draft
     const qd = this.state.qDraft;
     const _aqChip = (selq) => 'padding:7px 12px; border-radius:9px; border:1px solid '+(selq?'transparent':'var(--border)')+'; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; '+(selq?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);');
-    const qdSubjects = this.EXAM_SUBJECTS.map(s => ({ id:s.id, name:nm(s), sel:qd.subj===s.id, style:_aqChip(qd.subj===s.id), pick:() => this.setQDraft({subj:s.id}) }));
+    /* Yalnız seçilmiş qrupun (və ya hədəf paketin) fənləri göstərilir. */
+    const _aqAllow = this._aqAllowedSubs();
+    const qdSubjects = this.EXAM_SUBJECTS.filter(s => _aqAllow.indexOf(s.id) >= 0)
+      .map(s => ({ id:s.id, name:nm(s), sel:qd.subj===s.id, style:_aqChip(qd.subj===s.id), pick:() => this.setQDraft({subj:s.id}) }));
     const qdDiff = ['easy','medium','hard'].map(d => ({ v:d, label:{easy:(lang==='az'?'Asan':'Лёгкий'),medium:(lang==='az'?'Orta':'Средний'),hard:(lang==='az'?'Çətin':'Сложный')}[d], sel:qd.diff===d, style:'flex:1; padding:9px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:600; border:1px solid '+(qd.diff===d?'transparent':'var(--border)')+'; '+(qd.diff===d?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);'), pick:() => this.setQDraft({diff:d}) }));
     const qdOpts = qd.opts.map((o,i) => ({ i, val:o, label:['A','B','C','D','E'][i], correct:qd.correct===i,
       set:(e) => this.setQOpt(i, e.target.value), pickCorrect:() => this.setQDraft({correct:i}) }));
@@ -12096,7 +12138,7 @@ class Component extends DCLogic {
     const aqAiGroupOpts = _aqGrps.map(g => ({ id:g.id, label:g.label, pick:()=>this.setAqAiGroup(g.id),
       style:'padding:9px 14px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:600; border:1px solid '+(this.state.aqAiGroup===g.id?'transparent':'var(--border)')+'; '+(this.state.aqAiGroup===g.id?'background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
     const _aqTabStyle = (act) => 'flex:1; padding:11px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:14px; font-weight:700; '+(act?'background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff;':'background:transparent; color:var(--muted);');
-    const qdGroupOpts = _aqGrps.map(g => ({ id:g.id, label:g.label, pick:()=>this.setQDraft({group:g.id}),
+    const qdGroupOpts = _aqGrps.map(g => ({ id:g.id, label:g.label, pick:()=>this._setQGroup(g.id),
       style:'padding:8px 13px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; border:1px solid '+(qd.group===g.id?'transparent':'var(--border)')+'; '+(qd.group===g.id?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
     const _aqLangs = [{id:'az',label:'Azərbaycan'},{id:'en',label:'İngilis'},{id:'ru',label:'Rus'}];
     const aqAiLangOpts = _aqLangs.map(l => ({ id:l.id, label:l.label, pick:()=>this.setAqAiLang(l.id),
@@ -12427,7 +12469,7 @@ class Component extends DCLogic {
             + (q.subj !== this.state.qDraft.subj
                ? 'color:#b45309; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.34);'
                : 'color:#0891b2; background:rgba(8,145,178,.12); border:1px solid rgba(8,145,178,.24);'),
-          subjOpts: this.EXAM_SUBJECTS.map(sx => ({ id:sx.id, label:sx.az })),
+          subjOpts: this.EXAM_SUBJECTS.filter(sx => this._aqSubsAllowed(sx.id)).map(sx => ({ id:sx.id, label:sx.az })),
           subjVal: q.subj,
           setSubj: (ev) => this.setAqQSubj(mi, qi, ev.target.value),
           addLabel: (() => { const tid=this.state.qTargetPkg||'bank';
@@ -12486,8 +12528,12 @@ class Component extends DCLogic {
         { label:'Asanlaşdır', t:'Sualı bir pillə asan et' }
       ].map(p => ({ label:p.label, use:() => this.setState({ eqInput:p.t }) })),
       qdSubjLocked: !!this.state.qFromPkg,
+      /* Bu açar obyektdə İKİNCİ dəfə təyin olunur və sonuncu qalib gəlir —
+         süzgəc məhz burada tətbiq olunmalıdır. Yalnız seçilmiş qrupun
+         (və ya hədəf paketin) fənləri göstərilir. */
       qdSubjects: (() => { const locked = !!this.state.qFromPkg; const cur=(this.state.qDraft||{}).subj;
-        return this.EXAM_SUBJECTS.map(s => { const on = cur===s.id;
+        const allow = this._aqAllowedSubs();
+        return this.EXAM_SUBJECTS.filter(s => allow.indexOf(s.id) >= 0).map(s => { const on = cur===s.id;
           return { name:(lang==='az'?s.az:s.ru),
             pick: locked ? (()=>{}) : (() => this.setQDraft({subj:s.id})),
             style:'font-family:inherit; font-size:12px; font-weight:700; padding:8px 13px; border-radius:10px; white-space:nowrap; transition:all .18s; '

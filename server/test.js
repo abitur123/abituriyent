@@ -821,6 +821,50 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- sual yaradarkən fənn seçimi qrupla məhdudlaşır ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'Admin.dc.html'), 'utf8');
+
+      ok('icazəli fənn siyahısı mövcuddur',
+        src.indexOf('_aqAllowedSubs = () =>') >= 0
+        && src.indexOf('_aqSubsAllowed = (id) =>') >= 0);
+
+      /* qdSubjects obyektdə İKİ dəfə təyin olunur; sonuncu qalib gəlir,
+         ona görə HƏR İKİSİ süzülməlidir — əks halda süzgəc üzərinə yazılır. */
+      const defs = src.split('qdSubjects').length - 1;
+      const filtered = src.split('allow.indexOf(s.id) >= 0').length - 1
+        + src.split('_aqAllow.indexOf(s.id) >= 0').length - 1;
+      ok('qdSubjects-in HƏR təyini süzülür (sonuncu təyin üzərinə yazmasın)',
+        filtered >= 2, { defs, filtered });
+
+      ok('AI-nın yaratdığı sualın fənn siyahısı da süzülür',
+        src.indexOf('this.EXAM_SUBJECTS.filter(sx => this._aqSubsAllowed(sx.id))') >= 0);
+
+      ok('AI promptu kənar fənni qadağan edir',
+        src.indexOf('Başqa fənnə aid sual YAZMA') >= 0
+        && src.indexOf('allowNames') >= 0);
+
+      /* DİM qrup–fənn xəritəsi DONDURULUB — dəyişsə imtahan strukturu pozulur */
+      const want = {
+        I: 'az,math,eng,phys,chem',
+        II: 'az,math,eng,geo,hist',
+        III: 'az,math,eng,lit,hist',
+        IV: 'az,math,eng,bio,phys,chem'
+      };
+      const bad = [];
+      Object.keys(want).forEach((g) => {
+        const start = src.indexOf("{id:'" + g + "'");
+        const seg = start < 0 ? '' : src.slice(start, src.indexOf('}', start));
+        const k = seg.indexOf('subs:[');
+        const m = k < 0 ? null : [null, seg.slice(k + 6, seg.indexOf(']', k))];
+
+        const got = m ? m[1].split(',').map((x) => x.split(String.fromCharCode(39)).join('').trim()).join(',') : '(tapılmadı)';
+        if (got !== want[g]) bad.push({ qrup: g, gozlenilen: want[g], var: got });
+      });
+      ok('DİM qrup–fənn xəritəsi dəyişməyib', bad.length === 0, bad);
+    }
+
     /* ---- ana səhifədəki dəqiqlik faizi ----
        Əvvəl YALNIZ son imtahanın birinci fənn diliminə baxırdı: fənn
        sınağında (subjects boş) həmişə «0 %» çıxırdı. ---- */

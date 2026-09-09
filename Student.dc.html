@@ -7609,8 +7609,18 @@ class Component extends DCLogic {
     if (!liveQ.length) return;
     const examMin = Math.max(20, Math.round(liveQ.length*2));
     const _pidStr = String(pid);
-    const _stg = /-blok-/.test(_pidStr) ? 'blok' : /-main-/.test(_pidStr) ? 'main' : 'single';
-    this.setState({ examMode:(_stg==='single'?'single':'group'), selectedSubjects:[subj], examStage:_stg, examGroupId:null, liveQ, examMin,
+    /* Mərhələ ƏVVƏL yalnız paket id-sinin MƏTNİNDƏN təxmin edilirdi:
+         /-blok-/ və ya /-main-/ varmı?
+       Avtomatik generator id-ni «ap-I-main-…» kimi qurur, ona görə işləyirdi.
+       Əl ilə və boş qabıq paketlərin id-si isə «mp-…» / «sp-…»-dir — mərhələ
+       yoxdur, nəticədə QRUP imtahanı «tək fənn» kimi yazılırdı.
+       İndi mənbə paketin ÖZ part sahəsidir; id yalnız ehtiyat yoldur. */
+    const _pkgRec = (this.state.admPkgs||[]).concat(this.state.tchPkgs||[])
+      .find(p => p && p.id===pid) || null;
+    const _stg = (_pkgRec && (_pkgRec.part==='blok' || _pkgRec.part==='main')) ? _pkgRec.part
+      : (/-blok-/.test(_pidStr) ? 'blok' : /-main-/.test(_pidStr) ? 'main' : 'single');
+    const _grpId = _stg==='single' ? null : ((_pkgRec && _pkgRec.group) || null);
+    this.setState({ examMode:(_stg==='single'?'single':'group'), selectedSubjects:[subj], examStage:_stg, examGroupId:_grpId, liveQ, examMin,
       ownedPkgs: (this.state.ownedPkgs||[]).includes(pid) ? this.state.ownedPkgs : (this.state.ownedPkgs||[]).concat([pid]),
       pkgProgress: { ...(this.state.pkgProgress||{}), [pid]: { attempts:(((this.state.pkgProgress||{})[pid]||{}).attempts||0)+1, best:(((this.state.pkgProgress||{})[pid]||{}).best||0), comp:0, last:'bu gün' } },
       examPkgId:pid, examPkgName:(title||''), examPkgNo:(pkgNo || ('#'+String(pid).replace(/\D/g,'').slice(-3).padStart(3,'0'))), examPkgHours:(pkgHours || Math.max(1, Math.round(liveQ.length*2/60))),
@@ -10483,7 +10493,14 @@ _aiPlain = (s) => String(s||'')
       return (this.state.admPkgs||[]).concat(this.state.tchPkgs||[]).find(p => String(p.name||'').trim().toLowerCase()===k) || null; };
     const _ehLive = this.MY_RESULTS.map((r,ix) => {
       const d = new Date(r.date);
-      const _stage = /-blok-/.test(String(r.pkgId||'')) ? 'blok' : /-main-/.test(String(r.pkgId||'')) ? 'main' : (r.stage||null);
+      /* Mərhələ: əvvəl qeydin ÖZ stage sahəsi, sonra paketin part-ı,
+         ən sonda id mətni. Əvvəl id mətni birinci idi. */
+      const _ehPkgAll = (this.state.admPkgs||[]).concat(this.state.tchPkgs||[]);
+      const _ehPkgRec = r.pkgId ? (_ehPkgAll.find(p => p && p.id===r.pkgId) || null) : null;
+      const _stage = (r.stage==='blok' || r.stage==='main' || r.stage==='single') ? r.stage
+        : (_ehPkgRec && (_ehPkgRec.part==='blok' || _ehPkgRec.part==='main')) ? _ehPkgRec.part
+        : (/-blok-/.test(String(r.pkgId||'')) ? 'blok'
+        : /-main-/.test(String(r.pkgId||'')) ? 'main' : (r.stage||null));
       const _allP = (this.state.admPkgs||[]).concat(this.state.tchPkgs||[]);
       const _resolved = r.pkgId ? (_allP.find(p=>p.id===r.pkgId)||null) : _ehPkgByName(r.pkg);
       const _key = (_resolved && _resolved.id) || r.pkgId || ((_stage||'exam')+'|'+(r.group||'-')+'|'+String(r.pkg||'').trim().toLowerCase());

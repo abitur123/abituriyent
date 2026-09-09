@@ -821,6 +821,23 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- imtahan mərhələsi paketdən oxunmalıdır ----
+       Mərhələ paket id-sinin MƏTNİNDƏN təxmin edilirdi (/-blok-/, /-main-/).
+       Avtomatik generator id-ni «ap-I-main-…» qurduğu üçün işləyirdi, əl ilə
+       və boş qabıq paketlərin id-si isə «mp-…»/«sp-…»-dir: qrup imtahanı
+       «tək fənn» kimi yazılırdı. ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('imtahan başlayanda mərhələ paketin part sahəsindən götürülür',
+        src.indexOf("(_pkgRec && (_pkgRec.part==='blok' || _pkgRec.part==='main')) ? _pkgRec.part") >= 0);
+      ok('qrup imtahanında paketin qrupu da yazılır',
+        src.indexOf("const _grpId = _stg==='single' ? null : ((_pkgRec && _pkgRec.group) || null);") >= 0);
+      ok('nəticə siyahısında əvvəl qeydin stage-i, sonra paketin part-ı oxunur',
+        src.indexOf("(r.stage==='blok' || r.stage==='main' || r.stage==='single') ? r.stage") >= 0
+        && src.indexOf("(_ehPkgRec && (_ehPkgRec.part==='blok' || _ehPkgRec.part==='main')) ? _ehPkgRec.part") >= 0);
+    }
+
     /* ---- liderlik cədvəli ----
        abtr_results cədvələ köçəndən sonra başqalarının sətirləri yığcam
        gəlirdi: ad və qrup yox idi, ona görə cədvəldə YALNIZ oxucunun özü

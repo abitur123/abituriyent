@@ -821,6 +821,26 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- 700-lük bal DİM qaydası ilə hesablanmalıdır ----
+       Buraxılış maks. 300, Blok maks. 400, CƏMİ 700 (CLAUDE.md — dondurulub).
+       Əvvəl hər nəticə öz mərhələsindən 700-ə uzadılırdı: yalnız Buraxılış
+       verən 240/300-lük tələbə hədəf kartında 560/700 görünürdü. ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('mərhələ balı 700-ə uzadılmır',
+        src.indexOf('r.dim / r.dimMax * 700') < 0);
+      ok('700-luk cəm mərhələlərin toplamıdır (300 + 400)',
+        src.indexOf('const _lvS1 = _lvStage(300)') >= 0
+        && src.indexOf('const _lvS2 = _lvStage(400)') >= 0
+        && src.indexOf('(_lvS1 || 0) + (_lvS2 || 0)') >= 0);
+      ok('hədəf kartı və 700-luk göstəricilər cəmə baxır',
+        src.indexOf('const avgScore = (_lvTotal!==null?_lvTotal:0)') >= 0
+        && src.indexOf('(1 - _lvTotal/700)') >= 0);
+      ok('mərhələ maksimumları 300 / 400 olaraq qalır',
+        src.indexOf("stg==='blok' ? 300 : stg==='main' ? 400") >= 0);
+    }
+
     /* ---- nəticə toplamaları NaN verməməlidir ----
        Bir qeyddə total/correct/secs çatmasa `a + r.total` NaN olur və kart
        «NaN / NaN» göstərir. Bu, üç ayrı kartda təkrarlandı. ---- */

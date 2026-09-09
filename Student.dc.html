@@ -9521,7 +9521,24 @@ _aiPlain = (s) => String(s||'')
     const _lvRes = this.MY_RESULTS;
     const _lvLast = _lvRes.length ? _lvRes[_lvRes.length-1] : null;
     const _lvSubjAggTot = (sid) => _lvRes.reduce((a,r)=>a+((r.subjects&&r.subjects[sid])?r.subjects[sid].t:0),0);
-    const _lvScores = _lvRes.filter(r => r.dim!==undefined && r.dimMax).map(r => Math.round(r.dim / r.dimMax * 700));
+    /* DİM şkalası: Buraxılış maks. 300, Blok maks. 400, CƏMİ 700.
+       Əvvəl hər nəticə öz mərhələsindən 700-ə uzadılırdı:
+         hər nəticə: dim ÷ dimMax × 700
+       yəni 300-lük Buraxılış balı 700-lük şkalada göstərilirdi. Bu, həm
+       hədəflə (650) müqayisəni, həm «neçə bal qalıb» hesabını pozurdu.
+       İndi 700-lük cəm HƏQİQİ qaydadadır: ən yaxşı Buraxılış + ən yaxşı Blok. */
+    const _lvStage = (mx) => {
+      const v = _lvRes.filter(r => (+r.dimMax || 0) === mx && r.dim !== undefined)
+        .map(r => Math.round(+r.dim || 0));
+      return v.length ? Math.max.apply(null, v) : null;
+    };
+    const _lvS1 = _lvStage(300);            /* Buraxılış */
+    const _lvS2 = _lvStage(400);            /* Blok */
+    const _lvHasDim = _lvS1 !== null || _lvS2 !== null;
+    const _lvTotal = _lvHasDim ? ((_lvS1 || 0) + (_lvS2 || 0)) : null;
+    /* Qrafiklər üçün sıra: hər nəticə ÖZ şkalasında qalır (uzadılmır). */
+    const _lvScores = _lvRes.filter(r => r.dim!==undefined && (+r.dimMax||0) > 0)
+      .map(r => Math.round(+r.dim || 0));
     const _lvLastScore = _lvScores.length ? _lvScores[_lvScores.length-1] : null;
     const _lvAvgScore = _lvScores.length ? Math.round(_lvScores.reduce((a,b)=>a+b,0)/_lvScores.length) : null;
     const _lvBest = _lvScores.length ? Math.max(..._lvScores) : null;
@@ -9668,7 +9685,8 @@ _aiPlain = (s) => String(s||'')
     const per1Style = 'font-size:12px; cursor:pointer; padding:6px 14px; border-radius:9999px; font-family:inherit; font-weight:600; border:1px solid var(--border-soft); '+(chartPeriod==='1m'?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; border-color:transparent;':'background:var(--surface-2); color:var(--muted);');
 
     // goal ring — DİM balı (max 700), hədəf 500
-    const avgScore = (_lvAvgScore!==null?_lvAvgScore:0), targetScore = 500, maxScore = 700;
+    /* Hədəf 700-lük şkaladadır, ona görə müqayisə də cəmlə aparılır. */
+    const avgScore = (_lvTotal!==null?_lvTotal:0), targetScore = 500, maxScore = 700;
     const goalPct = Math.round(avgScore/maxScore*100);
     const r230 = 60, c230 = 2*Math.PI*r230;
     const goalRing = { pct:goalPct, score:avgScore, target:targetScore, dash230:(c230*goalPct/100).toFixed(1), gap230:(c230*(1-goalPct/100)).toFixed(1) };
@@ -9682,7 +9700,7 @@ _aiPlain = (s) => String(s||'')
     const _gPct = Math.min(100, Math.round(_gCur/_gTarget*100));
     const _gArc = 258;
     const _gGap = Math.max(0, _gTarget - _gCur);
-    const _gProb = _lvAvgScore===null ? null : Math.max(4, Math.min(97, Math.round(_gPct>=100 ? 92 : (_gPct-55)*2.1)));
+    const _gProb = _lvTotal===null ? null : Math.max(4, Math.min(97, Math.round(_gPct>=100 ? 92 : (_gPct-55)*2.1)));
     const goalCard = {
       kicker: lang==='az' ? 'HƏDƏFİM' : 'МОЯ ЦЕЛЬ',
       uni: (_gp.targetUni || (lang==='az'?'Hədəf universitet təyin edilməyib':'Вуз не указан')),
@@ -9746,7 +9764,8 @@ _aiPlain = (s) => String(s||'')
     const _lvPeerBetter = (subset) => { const me=_lvAvgScore; if(me===null) return 0;
       const by={}; subset.forEach(r => { const nm=(r.name||r.user||''); if(nm===(this.USER.firstName+' '+this.USER.lastName)) return; if(typeof r.dim==='number'){ if(!by[nm]) by[nm]=[]; by[nm].push(r.dim); } });
       return Object.keys(by).filter(nm => (by[nm].reduce((a,b)=>a+b,0)/by[nm].length) > me).length; };
-    const _lvPctile = _lvAvgScore!==null ? Math.max(1, Math.min(99, Math.round((1 - _lvAvgScore/700) * 100))) : null;
+    /* Faiz göstəricisi 700-lük şkalaya baxır → cəmlə hesablanır. */
+    const _lvPctile = _lvTotal!==null ? Math.max(1, Math.min(99, Math.round((1 - _lvTotal/700) * 100))) : null;
     const _lvPlatRank = _lvAvgScore!==null ? (_lvPeerBetter(_rkRes) + 1) : null;
     const _lvGrpRank = _lvAvgScore!==null ? (_lvPeerBetter(_rkRes.filter(r=>_rkGid(r)===_lvMyGroup)) + 1) : null;
         const _rankHist = (subset) => { const me=(this.USER.firstName+' '+this.USER.lastName);
@@ -9774,7 +9793,7 @@ _aiPlain = (s) => String(s||'')
         { label:(az?'Platforma reytinqi':'Рейтинг платформы'), accent:'#3b82f6', pctLabel:'—', bars:[], fromLabel:(az?'Hələ sınaq verilməyib':'Экзаменов пока нет'), nowLabel:'' },
         { label:(az?'Qrup reytinqi':'Рейтинг группы'), accent:'#a855f7', pctLabel:'—', bars:[], fromLabel:(az?'Hələ sınaq verilməyib':'Экзаменов пока нет'), nowLabel:'' }
       ];
-      const _p9 = Math.max(1, Math.min(99, Math.round((1 - _lvAvgScore/700) * 100)));
+      const _p9 = Math.max(1, Math.min(99, Math.round((1 - (_lvTotal||0)/700) * 100)));
       const _histOf = (cur) => Array.from({length:8},(_,i)=>Math.max(1,Math.round(cur*(3 - 2*i/7))));
       return [
         mk(az?'Platforma reytinqi':'Рейтинг платформы', _rankHist(_rkRes), _lvAllStu, '#3b82f6', 'rgba(59,130,246,.28)'),
@@ -9892,7 +9911,9 @@ _aiPlain = (s) => String(s||'')
     const _pfLevelName = lang==='az' ? 'Səviyyə '+_pfLevel+' • Başlanğıc' : 'Уровень '+_pfLevel+' • Новичок';
     const _pfStats = [
       { label:(lang==='az'?'Verilən sınaq':'Экзаменов'), value:String(_lvRes.length), sub:(lang==='az'?'ümumi':'всего'), icon:'#i-file', color:'#0891b2', tint:'rgba(8,145,178,.12)' },
-      { label:(lang==='az'?'Orta bal':'Средний балл'), value:(_lvAvgScore!==null?String(_lvAvgScore):'—'), sub:'/ 700', icon:'#i-target', color:'#7c3aed', tint:'rgba(124,58,237,.12)' },
+      /* «/ 700» yazıldığına görə burada da cəm göstərilir — mərhələ balının
+         700-lük şkalada ortalaması mənasızdır. */
+      { label:(lang==='az'?'Orta bal':'Средний балл'), value:(_lvTotal!==null?String(_lvTotal):'—'), sub:'/ 700', icon:'#i-target', color:'#7c3aed', tint:'rgba(124,58,237,.12)' },
       { label:(lang==='az'?'Qrup reytinqi':'Рейтинг'), value:'#1', sub:(lang==='az'?'/ 1 tələbə':'/ 1'), icon:'#i-trophy', color:'#ea580c', tint:'rgba(234,88,12,.12)' },
       { label:(lang==='az'?'Ardıcıl gün':'Серия'), value:'0', sub:(lang==='az'?'aktiv seriya':'активно'), icon:'#i-flame', color:'#dc2626', tint:'rgba(220,38,38,.12)' },
       { label:(lang==='az'?'Çalışma vaxtı':'Время учёбы'), value:'0 s', sub:(lang==='az'?'ümumi':'всего'), icon:'#i-timer', color:'#16a34a', tint:'rgba(22,163,74,.12)' },
@@ -9918,8 +9939,8 @@ _aiPlain = (s) => String(s||'')
       knobStyle:'position:absolute; top:3px; left:'+(_pp[p.k]?'23px':'3px')+'; width:18px; height:18px; border-radius:9999px; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3);' }));
     const _pfTimeline = [];
     const _pfTarget = Number(_pfd.targetScore)||650;
-    const _pfGoalPct = Math.min(100, Math.round((_lvAvgScore||0)/_pfTarget*100));
-    const _pfGoalLabel = (_lvAvgScore!==null?_lvAvgScore:0)+' / '+_pfTarget;
+    const _pfGoalPct = Math.min(100, Math.round((_lvTotal||0)/_pfTarget*100));
+    const _pfGoalLabel = (_lvTotal!==null?_lvTotal:0)+' / '+_pfTarget;
     const _tc = { ...(this.state.tcodes || this.TCODE_DEF) };
     let _remByT = false, _banByT = false, _pendReqSubj = {};
     try { const _tst = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'{}');

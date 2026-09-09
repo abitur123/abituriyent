@@ -64,7 +64,10 @@ const SERVER_ONLY = new Set([
      istənilən tələbəni özünə yazıb onun məlumatını və AI analizini
      aça bilirdi. Bağlanma yalnız /api/teacher/join və qeydiyyatdan. */
   'abtr_stuTeacher',
-  'abtr_myTeacher'   /* tələbənin öz müəllimi — serverdə qurulur */
+  'abtr_myTeacher'   /* tələbənin öz müəllimi — serverdə qurulur */,
+  /* Qoşulma sorğuları: tələbə uydura, müəllim isə özünə əlavə edə
+     bilməsin — yalnız /api/teacher/join və join-decide yazır. */
+  'abtr_joinReqs'
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -120,7 +123,7 @@ function canWrite(key, role) {
 /* Hamıya açıq ORTAQ siyahılar: yazıçı yalnız ÖZ yazısını dəyişə/silə
    bilər, başqasınınkına toxuna bilmir. Tam əvəzləmə yalnız adminə. */
 const SHARED_LIST = new Set([
-  'abtr_regs', 'abtr_joinReqs', 'abtr_qReports', 'abtr_supportThreads'
+  'abtr_regs', 'abtr_qReports', 'abtr_supportThreads'
 ]);
 function isSharedList(key) { return SHARED_LIST.has(key); }
 

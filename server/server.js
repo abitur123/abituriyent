@@ -29,6 +29,7 @@ const aiusage = require('./aiusage');
 const aianalyze = require('./aianalyze');
 const mergelist = require('./mergelist');
 const results = require('./results');
+const JOIN_KEY = 'abtr_joinReqs';
 const ledger = require('./ledger');
 const subs = require('./subs');
 const uploads = require('./uploads');
@@ -194,13 +195,25 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const r = auth.register(b);
     if (!r.ok) return json(res, 400, r);
-    /* müəllim kodu ilə qeydiyyat → tələbə-müəllim bağlantısı + komissiya */
+    /* Qeydiyyatda müəllim kodu ARTIQ soruşulmur (Landing-dən çıxarıldı).
+       Köhnə client-dən kod gəlsə də bağlantı QURULMUR: tələbə kodu
+       profilində yazır, müəllim təsdiqləyəndən sonra bağlanır.
+       Kod yalnız sorğu kimi qeyd olunur ki, müəllim onu görsün. */
     if (r.account.role === 'student' && r.account.teacherCode) {
-      const tCode = r.account.teacherCode;
+      const tCode = String(r.account.teacherCode).toUpperCase();
       const acc = Object.values(store.accounts()).find(
         (a) => a.role === 'teacher' && String(a.teacherCode || '').toUpperCase() === tCode
       );
-      if (acc) billing.linkStudent(r.account.email, acc.email);
+      if (acc) {
+        const reqs = store.readJSON(JOIN_KEY, [], null, false);
+        const list = Array.isArray(reqs) ? reqs : [];
+        list.unshift({ id: 'jr_' + Date.now().toString(36),
+          email: String(r.account.email).toLowerCase(),
+          name: r.account.name || r.account.email,
+          teacher: String(acc.email).toLowerCase(), code: tCode, subj: '',
+          status: 'pending', at: new Date().toISOString() });
+        store.writeJSON(JOIN_KEY, list.slice(0, 500), null, false);
+      }
     }
     seed.syncUsersKey();
     broadcast('users', { at: Date.now() });
@@ -721,11 +734,54 @@ async function api(req, res, url) {
     );
     if (!acc) return json(res, 404, { ok: false, err: 'bad_code' });
 
-    billing.linkStudent(me.email, acc.email);
-    billing.audit(me.email, acc.email, 'student_join_by_code', null, { code: code });
+    /* Kod düzgündür, amma bağlantı DƏRHAL qurulmur: müəllim təsdiqləməlidir.
+       Sorğu serverdə yazılır ki, tələbə onu dəyişdirə/uydura bilməsin. */
+    const reqs = store.readJSON(JOIN_KEY, [], null, false);
+    const list = Array.isArray(reqs) ? reqs : [];
+    const em = String(me.email).toLowerCase();
+    const tEm = String(acc.email).toLowerCase();
+    const subj = String(b.subject || '').trim();
+    const idx = list.findIndex((r) => r && String(r.email || '').toLowerCase() === em
+      && String(r.teacher || '').toLowerCase() === tEm && String(r.subj || '') === subj);
+    const rec = {
+      id: (idx >= 0 && list[idx].id) || ('jr_' + Date.now().toString(36)),
+      email: em, name: me.account.name || em, teacher: tEm, code: code, subj: subj,
+      status: 'pending', at: new Date().toISOString()
+    };
+    if (idx >= 0) list[idx] = rec; else list.unshift(rec);
+    store.writeJSON(JOIN_KEY, list.slice(0, 500), null, false);
+    billing.audit(me.email, acc.email, 'student_join_request', null, { code: code, subj: subj });
     await settle();
-    broadcast('state', { keys: ['abtr_stuTeacher'] });
-    return json(res, 200, { ok: true, teacher: { name: acc.name || acc.email, subject: acc.subject || '' } });
+    broadcast('state', { keys: [JOIN_KEY] });
+    return json(res, 200, { ok: true, pending: true,
+      teacher: { name: acc.name || acc.email, subject: acc.subject || '' } });
+  }
+
+  /* Müəllim sorğunu təsdiqləyir və ya rədd edir. Bağlantı MƏHZ burada
+     qurulur — abtr_stuTeacher SERVER_ONLY-dir, client ona yaza bilmir. */
+  if (p === '/api/teacher/join-decide' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (me.role !== 'teacher') return json(res, 403, { ok: false, err: 'teachers_only' });
+    const b = await readBody(req);
+    const sEm = auth.normalizeEmail(b.email);
+    const approve = b.approve !== false;
+    if (!sEm) return json(res, 400, { ok: false, err: 'no_email' });
+
+    const reqs = store.readJSON(JOIN_KEY, [], null, false);
+    const list = Array.isArray(reqs) ? reqs : [];
+    const tEm = String(me.email).toLowerCase();
+    const hit = list.filter((r) => r && String(r.email || '').toLowerCase() === sEm
+      && String(r.teacher || '').toLowerCase() === tEm);
+    if (!hit.length) return json(res, 404, { ok: false, err: 'no_request' });
+
+    hit.forEach((r) => { r.status = approve ? 'accepted' : 'rejected';
+      r.decidedAt = new Date().toISOString(); });
+    store.writeJSON(JOIN_KEY, list, null, false);
+    if (approve) billing.linkStudent(sEm, me.email);
+    billing.audit(me.email, sEm, approve ? 'join_approved' : 'join_rejected', null, null);
+    await settle();
+    broadcast('state', { keys: [JOIN_KEY, 'abtr_stuTeacher'] });
+    return json(res, 200, { ok: true, status: approve ? 'accepted' : 'rejected' });
   }
 
   if (p === '/api/admin/pending') {

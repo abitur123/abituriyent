@@ -86,6 +86,14 @@ function publicResults(raw, email) {
   }));
 }
 
+function ownJoinReqs(raw, email, role) {
+  const all = parse(raw, []);
+  if (!Array.isArray(all)) return raw;
+  const me = low(email);
+  const field = role === 'teacher' ? 'teacher' : 'email';
+  return JSON.stringify(all.filter((x) => low(x && x[field]) === me));
+}
+
 /* Sual reportları: yalnız özününkü */
 function ownReports(raw, email) {
   const all = parse(raw, []);
@@ -181,6 +189,9 @@ function scopeSnapshot(snap, user) {
       /* AI istifadəsi: hər kəs yalnız öz sayğacını görür (admin hamısını) */
       case 'abtr_aiUsage': out[key] = ownSubs(snap[key], email); break;
       case 'abtr_qReports': out[key] = ownReports(snap[key], email); break;
+      /* Qoşulma sorğuları: tələbə öz sorğularını, müəllim isə YALNIZ
+         özünə ünvanlananları görür. */
+      case 'abtr_joinReqs': out[key] = ownJoinReqs(snap[key], email, role); break;
 
       /* Müəllim yalnız öz tələbələrini görür; tələbə üçün liderlik
          cədvəli lazım olduğuna görə siyahı qalır, şəxsi məlumat silinir. */

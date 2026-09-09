@@ -8323,7 +8323,16 @@ class Component extends DCLogic {
       _extJoin = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_joinReqs')||'[]')
         .filter(r => r.status==='pending' && (r.code||'').toUpperCase()===String(myCode).toUpperCase())
         .map(r => ({ id:r.id, name:r.name||r.email, email:r.email, group:'', note:('Profil kodu ilə — '+(r.subj||'')),
-          accept:()=>{ try { const K='abtr_joinReqs'; const arr=JSON.parse((window.AbtrDB||localStorage).getItem(K)||'[]');
+          /* Təsdiq SERVERDƏ olur: yalnız orada bağlantı qurula bilər.
+             Əvvəl yalnız lokal siyahı yenilənirdi, bağlantı yaranmırdı. */
+          accept:()=>{ const _D=window.AbtrJoinDecide;
+            if (_D) { _D.decide(r.email, true).then((rr) => {
+              const T=window.AbtrToast;
+              if (rr && rr.ok) { if(T) T((r.name||r.email)+' — təsdiqləndi ✓', true);
+                const B2=window.AbtrBackend; if(B2&&B2.refresh) B2.refresh(['abtr_joinReqs','abtr_stuTeacher']); }
+              else if (T) T('Təsdiq alınmadı, yenidən cəhd edin.', false);
+            }); }
+            try { const K='abtr_joinReqs'; const arr=JSON.parse((window.AbtrDB||localStorage).getItem(K)||'[]');
             (window.AbtrDB||localStorage).setItem(K, JSON.stringify(arr.map(x=>x.id===r.id?{...x,status:'accepted'}:x))); } catch(e){}
             // yenidən qəbul: çıxarılma/blok siyahısından təmizlə
             const _em = String(r.email||'').toLowerCase();

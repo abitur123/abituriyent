@@ -758,10 +758,38 @@ async function main() {
       cookie = '';
       await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
       let j = await call('POST', '/api/teacher/join', { code: code1 });
-      ok('tələbə YENİ kodla qoşulur', j.body.ok && j.body.teacher.name === 'Aygün Səlimova', j.body);
+      ok('kod düzgündürsə sorğu yaranır, bağlantı DƏRHAL qurulmur',
+        j.body.ok && j.body.pending === true && j.body.teacher.name === 'Aygün Səlimova', j.body);
+
 
       j = await call('POST', '/api/teacher/join', { code: code0 });
       ok('köhnə kod artıq işləmir', !j.body.ok && j.body.err === 'bad_code', j.body);
+
+      /* Təsdiqdən ƏVVƏL bağlantı olmamalıdır */
+      {
+        const savedX = cookie; cookie = '';
+        await call('POST', '/api/auth/login', { email: tEm, password: 'Test12345!' });
+        let ts = await call('GET', '/api/state');
+        let map = {};
+        try { map = JSON.parse(ts.body.state.abtr_stuTeacher || '{}'); } catch (e) { map = {}; }
+        ok('təsdiqdən əvvəl tələbə müəllimə bağlanmır',
+          Object.keys(map).length === 0, map);
+
+        let reqs = [];
+        try { reqs = JSON.parse(ts.body.state.abtr_joinReqs || '[]'); } catch (e) { reqs = []; }
+        ok('müəllim gözləyən sorğunu görür',
+          reqs.some((x) => x.email === 'abituriyent@abituriyent.az' && x.status === 'pending'), reqs);
+
+        const dec = await call('POST', '/api/teacher/join-decide',
+          { email: 'abituriyent@abituriyent.az', approve: true });
+        ok('müəllim sorğunu təsdiqləyir', dec.body.ok && dec.body.status === 'accepted', dec.body);
+
+        ts = await call('GET', '/api/state');
+        try { map = JSON.parse(ts.body.state.abtr_stuTeacher || '{}'); } catch (e) { map = {}; }
+        ok('təsdiqdən SONRA bağlantı qurulur',
+          String(map['abituriyent@abituriyent.az'] || '').toLowerCase() === tEm, map);
+        cookie = savedX;
+      }
 
       /* Müəllim tələbəni ÖZ siyahısında görməlidir: panel siyahını
          abtr_stuTeacher + adminUsers-dən qurur (əvvəl yalnız client-dəki
@@ -821,6 +849,30 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- qeydiyyatda müəllim kodu soruşulmur ---- */
+    {
+      const P = require('path');
+      const lp = require('fs').readFileSync(P.join(__dirname, '..', 'Landing Page.dc.html'), 'utf8');
+      ok('qeydiyyat formasında müəllim kodu xanası yoxdur',
+        lp.indexOf('{{ tr.tcodeLabel }}') < 0 && lp.indexOf('{{ regTCode }}') < 0);
+
+      const sv = require('fs').readFileSync(P.join(__dirname, 'server.js'), 'utf8');
+      ok('qeydiyyat bağlantı QURMUR, yalnız sorğu yazır',
+        sv.indexOf("if (acc) billing.linkStudent(r.account.email, acc.email);") < 0);
+      ok('bağlantı yalnız müəllim təsdiqində qurulur',
+        sv.indexOf("if (approve) billing.linkStudent(sEm, me.email);") >= 0);
+      ok('/api/teacher/join yalnız sorğu yaradır',
+        sv.indexOf('ok: true, pending: true,') >= 0);
+
+      const K = require('./keys');
+      ok('qoşulma sorğularını client yaza bilmir',
+        !K.canWrite('abtr_joinReqs', 'student') && !K.canWrite('abtr_joinReqs', 'teacher'));
+
+      const tc = require('fs').readFileSync(P.join(__dirname, '..', 'Teacher.dc.html'), 'utf8');
+      ok('müəllim panelində təsdiq serverə gedir',
+        tc.indexOf('AbtrJoinDecide') >= 0 && tc.indexOf('_D.decide(r.email, true)') >= 0);
+    }
+
     /* ---- profildə müəllim kodu ----
        «Kod tapılmadı» yazısı SERVERDƏN gəlmirdi: panel müəllimin adını
        yalnız abtr_myTeacher yeniləndikdən sonra tanıyırdı, ona qədər xana
@@ -836,7 +888,12 @@ async function main() {
       ok('qoşulmadan sonra abtr_myTeacher yenilənir',
         src.indexOf("B2.refresh(['abtr_myTeacher','abtr_stuTeacher'])") >= 0);
       ok('yarımçıq yazılan kod «tapılmadı» kimi göstərilmir',
-        src.indexOf('const bad = _full && !linked;') >= 0);
+        src.indexOf('const bad = _full && !linked && !pending;') >= 0);
+      ok('təsdiq gözləyən kod ayrıca vəziyyətdir (nə yaşıl, nə qırmızı)',
+        src.indexOf('const pending = !linked && _full && _pendHere;') >= 0
+        && src.indexOf('təsdiq gözlənilir') >= 0);
+      ok('«bağlı» yalnız müəllim təsdiqləyəndən sonra sayılır',
+        src.indexOf("String(_mtNow.code||'').toUpperCase() === _codeUp") >= 0);
       ok('ad seçimi yaddaşda qalır (səhifə yenilənəndə itmir)',
         src.indexOf('"tcodes","tcodeNames"') >= 0);
     }

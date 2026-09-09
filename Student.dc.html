@@ -6579,7 +6579,7 @@ class Component extends DCLogic {
     });
   }
   ADMIN_KEYS = ['admPkgs','adminUsers','adminMats','adminTeam','leadTeam','facultyTeam','adminBlog','adminNews','adminContact','landingVideo'];
-  USER_PERSIST_KEYS = ["pf","tcodes","tcodeNames","pfPrefs","theme","lang","aiMsgs","aiMode","aiFocus","ownedPkgs","pkgProgress","myPkgTab","stHwDone","stHwSeen","taskDone","stExamDone","examHistory"];
+  USER_PERSIST_KEYS = ["pf","tcodes","tcodeNames","tcodePend","pfPrefs","theme","lang","aiMsgs","aiMode","aiFocus","ownedPkgs","pkgProgress","myPkgTab","stHwDone","stHwSeen","taskDone","stExamDone","examHistory"];
   _saveUserState = () => { if (this.state.adminView) return; try {
     const out = {};
     this.USER_PERSIST_KEYS.forEach(k => { if (this.state[k] !== undefined) out[k] = this.state[k]; });
@@ -6863,7 +6863,8 @@ class Component extends DCLogic {
              SONRA bilirdi — ona qədər xana qırmızı «Kod tapılmadı» yazırdı,
              yəni istifadəçi eyni anda həm yaşıl «qoşuldunuz», həm qırmızı
              «tapılmadı» görürdü. İndi ad dərhal yadda saxlanılır. */
-          this.setState(st => ({ tcodeNames: { ...(st.tcodeNames||{}), [v]: _nm } }));
+          this.setState(st => ({ tcodeNames: { ...(st.tcodeNames||{}), [v]: _nm },
+            tcodePend: { ...(st.tcodePend||{}), [v]: (r.pending !== false) } }));
           try { const B2 = window.AbtrBackend;
             if (B2 && B2.refresh) B2.refresh(['abtr_myTeacher','abtr_stuTeacher']); } catch (e) {}
         } else if (T) {
@@ -10058,19 +10059,30 @@ _aiPlain = (s) => String(s||'')
     const _pfSubjCodes = this.EXAM_SUBJECTS.map(s => {
       const code = (_tc[s.id]||'').trim();
       const teacher0 = this._teacherByCode(code);
-      const teacher = (teacher0 && (_remByT||_banByT)) ? '' : teacher0;
-      const linked = !!teacher;
-      /* «Kod tapılmadı» yalnız TAM formatlı kod üçün göstərilir. Əvvəl
-         istifadəçi hərfi yazan kimi xana qırmızı olurdu. */
-      const _full = /^[A-ZƏÜÖĞŞÇI]{3}-d{4}$/.test(code.toUpperCase());
-      const bad = _full && !linked;
+      const teacherNm = (teacher0 && (_remByT||_banByT)) ? '' : teacher0;
+      /* ÜÇ vəziyyət var və onlar qarışdırılmamalıdır:
+         bağlı  — müəllim təsdiqləyib (abtr_myTeacher bunu deyir),
+         gözləyir — sorğu göndərilib, təsdiq gözlənilir,
+         tapılmadı — tam formatlı kod serverdə yoxdur.
+         Əvvəl sorğu göndərilən kimi «bağlı» sayılırdı, yəni tələbə
+         təsdiqlənmədən müəllimin adını görürdü. */
+      const _mtNow = this._myTeacher();
+      const _codeUp = code.toUpperCase();
+      const linked = !!teacherNm && !!_mtNow
+        && String(_mtNow.code||'').toUpperCase() === _codeUp;
+      const teacher = linked ? teacherNm : '';
+      const _pendHere = !!_pendReqSubj[s.id]
+        || (this.state.tcodePend||{})[_codeUp] === true;
+      const _full = /^[A-ZƏÜÖĞŞÇI]{3}-d{4}$/.test(_codeUp);
+      const pending = !linked && _full && _pendHere;
+      const bad = _full && !linked && !pending;
       const kicked = !!teacher0 && (_remByT||_banByT);
       return { id:s.id, name:(lang==='az' ? s.az : s.ru), iconHref:s.icon, grad:s.grad, code, teacher, linked, bad, empty:code.length===0,
         onInput:this.setTcode(s.id), clear:this.clearTcode(s.id),
         rowStyle:'display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:12px 14px; border-radius:13px; background:var(--surface-2); border:1px solid '+(linked?'rgba(22,163,74,.35)':(bad?'rgba(220,38,38,.35)':'var(--border-soft)'))+';',
         inputStyle:'flex:0 1 112px; min-width:92px; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface); border:1px solid '+(linked?'rgba(22,163,74,.5)':(bad?'rgba(220,38,38,.5)':'var(--border)'))+'; color:var(--ink); font-size:13px; font-weight:700; letter-spacing:.03em; outline:none; text-align:center;',
-        statusText: linked ? teacher : (kicked ? (_banByT?'Müəllim tərəfindən bloklanıb':(_pendReqSubj[s.id]?'Sorğu göndərilib — təsdiq gözlənilir':'Müəllim siyahısından çıxarılıb')) : (bad ? 'Kod tapılmadı' : 'Müəllim kodu gözlənilir')),
-        statusColor: linked ? '#16a34a' : (kicked ? (_pendReqSubj[s.id]?'#d97706':'#dc2626') : (bad ? '#dc2626' : 'var(--muted)')) };
+        statusText: linked ? teacher : (pending ? ((teacherNm ? teacherNm + ' — ' : '') + 'təsdiq gözlənilir') : (kicked ? (_banByT?'Müəllim tərəfindən bloklanıb':(_pendReqSubj[s.id]?'Sorğu göndərilib — təsdiq gözlənilir':'Müəllim siyahısından çıxarılıb')) : (bad ? 'Kod tapılmadı' : 'Müəllim kodu gözlənilir'))),
+        statusColor: linked ? '#16a34a' : (pending ? '#d97706' : (kicked ? (_pendReqSubj[s.id]?'#d97706':'#dc2626') : (bad ? '#dc2626' : 'var(--muted)'))) };
     });
     const _pfLinkedCount = _pfSubjCodes.filter(x=>x.linked).length;
     const _pfDaysLeft = Math.max(0, Math.ceil((new Date('2027-06-20T10:00:00').getTime()-Date.now())/86400000));

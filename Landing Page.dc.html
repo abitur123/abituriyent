@@ -228,9 +228,9 @@
                   </div>
                   <label style="display:block; font-size:13px; color:var(--lp-muted); margin-bottom:6px;">{{ tr.gradeLabel }}</label>
                   <input type="text" value="{{ regGrade }}" onInput="{{ setRegGrade }}" onChange="{{ setRegGrade }}" placeholder="{{ tr.gradePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none;" style-focus="border-color:#22d3ee;">
-                  <label style="display:block; font-size:13px; color:var(--lp-muted); margin:14px 0 6px;">{{ tr.tcodeLabel }}</label>
-                  <input type="text" value="{{ regTCode }}" onInput="{{ setRegTCode }}" onChange="{{ setRegTCode }}" placeholder="{{ tr.tcodePh }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:10px; background:var(--lp-s1); border:1px solid var(--lp-b2); color:var(--lp-ink); font-family:inherit; font-size:15px; outline:none; letter-spacing:.06em; text-transform:uppercase;" style-focus="border-color:#22d3ee;">
-                  <p style="font-size:11.5px; color:var(--lp-muted); opacity:.7; line-height:1.5; margin:6px 0 0;">{{ tr.tcodeHint }}</p>
+                  <!-- Müəllim kodu qeydiyyatda SORUŞULMUR: tələbə qeydiyyatdan
+                       sonra profilində fənn üzrə kodu yazır, müəllim təsdiqləyəndən
+                       sonra onun siyahısına düşür. -->
                 </div>
               </sc-if>
             </sc-if>

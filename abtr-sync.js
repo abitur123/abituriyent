@@ -572,6 +572,16 @@
     }
   };
 
+  /* Müəllim qoşulma sorğusunu təsdiqləyir / rədd edir. Bağlantı serverdə
+     qurulur — abtr_stuTeacher SERVER_ONLY-dir. */
+  window.AbtrJoinDecide = {
+    decide: function (email, approve) {
+      return post('/teacher/join-decide', { email: email, approve: !!approve })
+        .then(function (r) { return r || { ok: false, err: 'network' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    }
+  };
+
   /* Tələbə müəllim koduna görə qoşulur (profil xanası). */
   window.AbtrJoin = {
     byCode: function (code) {

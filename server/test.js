@@ -821,6 +821,25 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- yazı xətası udulmamalıdır ----
+       fetch 4xx/5xx-də rədd etmir. Status yoxlanmasa 413/500/503 «uğur»
+       sayılır və patch atılır: istifadəçi bir şey yaradır, səhifəni
+       yeniləyəndə hər şey köhnə vəziyyətə qayıdır — xətasız. ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'abtr-backend.js'), 'utf8');
+      ok('yazı cavabında HTTP statusu yoxlanılır',
+        src.indexOf('if (!r.ok) {') >= 0 && src.indexOf("'http_' + r.status") >= 0);
+      ok('ok:false cavabı da uğur sayılmır',
+        src.indexOf('if (!r || r.ok === false) throw new Error') >= 0);
+      ok('uğursuz yazı növbəyə qaytarılır və istifadəçiyə deyilir',
+        src.indexOf('requeue(patch);') >= 0
+        && src.indexOf('failStreak') >= 0
+        && src.indexOf('serverə yazılmır') >= 0);
+      ok('rədd edilən açarlar yalnız server_only üçün deyil, HAMISI geri oxunur',
+        src.indexOf("r.rejected.forEach(function (x) { refreshKeys([x.key]); });") >= 0);
+    }
+
     /* ---- yeni paket dərc edilməmiş yaranır ----
        Tələbə süzgəci published===true tələb edir; admin «yaratdım» deyib
        dayanırsa paket heç kimə görünmür. Ona görə yaradıcı hər üç yolda

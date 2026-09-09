@@ -123,6 +123,15 @@
   var KEEPALIVE_MAX = 60000;
   var retryTimer = null;
 
+  var failStreak = 0;
+  /* Yazı problemi SƏSSİZ qalmamalıdır — istifadəçi işini itirməzdən əvvəl bilsin. */
+  function warn(msg) {
+    try {
+      if (window.AbtrToast) window.AbtrToast(msg, false);
+      else console.warn('[abtr]', msg);
+    } catch (e) { /* toast yoxdursa səssiz */ }
+  }
+
   function requeue(patch) {
     var keys = Object.keys(patch);
     for (var i = 0; i < keys.length; i++) {
@@ -153,15 +162,38 @@
       if (onUnload && body.length < KEEPALIVE_MAX) opts.keepalive = true;
 
       return fetch(API + '/state', opts)
-        .then(function (r) { return r.json(); }).then(function (r) {
-          state.online = true;
-          if (r && r.rejected && r.rejected.length) {
-            /* server rədd edən açarları geri oxu — client saxta dəyər saxlamasın */
-            r.rejected.forEach(function (x) {
-              if (x.why === 'server_only') refreshKeys([x.key]);
-            });
+        .then(function (r) {
+          /* fetch 4xx/5xx-də RƏDD ETMİR. Status yoxlanmadığı üçün 413/500/503
+             cavabı «uğur» sayılır və patch atılırdı: istifadəçi bir şey yaradır,
+             səhifəni yeniləyəndə isə hər şey köhnə vəziyyətə qayıdır — heç bir
+             xəta görünmədən. İndi status yoxlanılır və yazı növbəyə qaytarılır. */
+          if (!r.ok) {
+            var err = new Error('http_' + r.status);
+            err.status = r.status;
+            throw err;
           }
-        })['catch'](function () { state.online = false; requeue(patch); });
+          return r.json();
+        }).then(function (r) {
+          if (!r || r.ok === false) throw new Error((r && r.err) || 'write_failed');
+          state.online = true;
+          failStreak = 0;
+          if (r.rejected && r.rejected.length) {
+            /* server rədd edən açarları geri oxu — client saxta dəyər saxlamasın */
+            r.rejected.forEach(function (x) { refreshKeys([x.key]); });
+            /* Səbəbi susdurmuruq: admin məzmunu rədd olunubsa bilməlidir. */
+            warn('Bəzi dəyişikliklər server tərəfindən qəbul edilmədi: '
+              + r.rejected.map(function (x) { return x.key; }).join(', '));
+          }
+        })['catch'](function (e) {
+          state.online = false;
+          state.lastWriteError = (e && e.message) || 'network';
+          failStreak++;
+          if (failStreak === 3) {
+            warn('Dəyişikliklər serverə yazılmır (' + state.lastWriteError
+              + '). Səhifəni yeniləməyin — yenidən cəhd edilir.');
+          }
+          requeue(patch);
+        });
     } catch (e) { state.online = false; requeue(patch); return Promise.resolve(); }
   }
 
@@ -214,6 +246,23 @@
     cache[k] = s;
     Local.setItem(k, s);
   };
+  /* Diaqnostika: hansı açar nə qədər yer tutur və növbədə nə qalıb.
+     Yazı problemi olanda konsolda AbtrBackend.diag() ilə baxmaq üçün. */
+  state.diag = function () {
+    var rows = [];
+    for (var k in cache) if (Object.prototype.hasOwnProperty.call(cache, k)) {
+      rows.push({ key: k, kb: Math.round(String(cache[k]).length / 1024 * 10) / 10 });
+    }
+    rows.sort(function (a, b) { return b.kb - a.kb; });
+    return {
+      mode: state.mode, online: state.online,
+      lastWriteError: state.lastWriteError || null,
+      pending: Object.keys(pending),
+      totalKb: Math.round(rows.reduce(function (a, r) { return a + r.kb; }, 0) * 10) / 10,
+      keys: rows.slice(0, 12)
+    };
+  };
+
   state.getLocal = function (k) { var v = cache[k]; return v === undefined ? null : v; };
 
   /* ---------- serverdən yeniləmə ---------- */

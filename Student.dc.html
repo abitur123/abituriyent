@@ -7186,6 +7186,28 @@ class Component extends DCLogic {
       teacherTitle:'Панель учителя', teacherDesc:'Отправляйте вопросы и следите за студентами', myStudents:'Мои студенты', submitQuestion:'Отправить вопрос', pendingQuestionsLabel:'Ожидающие вопросы' }
   };
 
+  /* AI demək olar həmişə düzgün cavabı A variantına qoyur (modellər ilk
+     indeksə meyllidir). Modeldən «təsadüfi et» xahiş etmək etibarsızdır,
+     ona görə variantları BİZ qarışdırırıq — düzgün cavabın yeni yeri
+     dəqiq izlənilir, boş/«—» yerlər isə sonda qalır. */
+  _shuffleQ = (opts, ci) => {
+    const list = (opts || []).slice();
+    const real = [];
+    for (let i = 0; i < list.length; i++) {
+      const v = String(list[i] == null ? '' : list[i]).trim();
+      if (v && v !== '—') real.push(i);
+    }
+    if (real.length < 2 || real.indexOf(ci) < 0) return { opts: list, correct: ci };
+    const pairs = real.map((i) => ({ v: list[i], was: i }));
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = pairs[i]; pairs[i] = pairs[j]; pairs[j] = t;
+    }
+    let out = ci;
+    real.forEach((pos, k) => { list[pos] = pairs[k].v; if (pairs[k].was === ci) out = pos; });
+    return { opts: list, correct: out };
+  };
+
   ROLE_PARAM = 'student';
   USERS = {
     admin:   { firstName:'Rəşad',  lastName:'İbrahimov', email:'admin@abituriyent.az',       initials:'Rİ', role:'admin' },
@@ -7816,6 +7838,7 @@ class Component extends DCLogic {
         if (!p || !p.q) { this.setState({ aqFillLoading:false, aqFillErr:'Sual yaradıla bilmədi, yenidən cəhd edin.' }); return; }
         let opts=(p.options||[]).map(String); while(opts.length<5)opts.push(''); opts=opts.slice(0,5);
         let ci=Number(p.correctIndex); if(!(ci>=0&&ci<5))ci=0;
+        { const _sh = this._shuffleQ(opts, ci); opts = _sh.opts; ci = _sh.correct; }
         this.setState(st => ({ qDraft:{...st.qDraft, type:'image', imageName:st.aqFillName, qAz:String(p.q), opts, correct:ci, explain:String(p.explain||'')}, aqFillLoading:false }));
       })
       .catch(() => this.setState({ aqFillLoading:false, aqFillErr:'Xəta baş verdi, yenidən cəhd edin.' }));
@@ -7863,6 +7886,7 @@ class Component extends DCLogic {
         const list = qs.slice(0,n).map(q => { let opts=(q.options||[]).map(String).filter(x=>x.trim());
           while(opts.length<5) opts.push('—'); opts=opts.slice(0,5);
           let ci = Number(q.correctIndex); if (!(ci>=0 && ci<opts.length)) ci=0;
+          { const _sh = this._shuffleQ(opts, ci); opts = _sh.opts; ci = _sh.correct; }
           return { subj:s.qDraft.subj, qAz:String(q.q||topic), qRu:String(q.q||topic), topic,
             type:'closed', opts, correct:ci, explain:String(q.explain||''), author:'AI', status:'approved', group, diff:s.aqAiDiff, points:1, image: fromImg?img:'' }; });
         commit(list);

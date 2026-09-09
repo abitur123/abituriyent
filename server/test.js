@@ -821,6 +821,30 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- yeni paket dərc edilməmiş yaranır ----
+       Tələbə süzgəci published===true tələb edir; admin «yaratdım» deyib
+       dayanırsa paket heç kimə görünmür. Ona görə yaradıcı hər üç yolda
+       növbəti addımı açıq deməlidir. ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'Admin.dc.html'), 'utf8');
+      const lines = src.split(String.fromCharCode(10));
+      const missing = [];
+      lines.forEach((l, i) => {
+        if (l.indexOf('published:false') < 0) return;
+        /* Yalnız YARADILAN paket: obyektdə created: sahəsi olur.
+           Ləğv/arxiv əməliyyatları da published:false qoyur — onlar sayılmır. */
+        const blockAfter = lines.slice(i, i + 3).join(' ');
+        if (blockAfter.indexOf('created:') < 0) return;
+        const near = lines.slice(Math.max(0, i - 30), i + 12).join(' ');
+        if (near.indexOf('_pkgMadeHint') < 0) missing.push(i + 1);
+      });
+      ok('paket yaradan hər yol dərc addımını xatırladır',
+        missing.length === 0, { sətirlər: missing });
+      ok('xatırlatma mətni «Platformaya yerləşdir» addımını adlandırır',
+        src.indexOf('Platformaya yerləşdir» düyməsini basın') >= 0);
+    }
+
     /* ---- sual yaradarkən fənn seçimi qrupla məhdudlaşır ---- */
     {
       const src = require('fs').readFileSync(

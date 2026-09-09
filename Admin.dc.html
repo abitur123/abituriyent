@@ -8527,9 +8527,21 @@ class Component extends DCLogic {
       easy:0, med:0, hard:0, price:d.free?0:(parseInt(d.price)||0), isFree:!!d.free,
       status:'draft', published:false, active:false,
       created:new Date().toISOString().slice(0,10), source:'Əl ilə (sual bankından doldurulur)' };
+    this._pkgMadeHint(pkg);
     return { admPkgs:[pkg, ...(s.admPkgs||[])], shellDraft:{ ...d, name:'', perSubj:{} }, qTargetPkg:pkg.id };
   });
   finalizePkg = (id) => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, status:'ready' })) }));
+  /* Yeni paket published:false yaranır. Admin «yaratdım» deyir, tələbə
+     tərəfdə isə heç nə görünmür — ona görə növbəti addımı açıq deyirik. */
+  _pkgMadeHint = (pkg) => {
+    const part = (pkg && pkg.part === 'blok') ? 'Buraxılış' : 'Blok';
+    const draft = pkg && pkg.status === 'draft';
+    const msg = draft
+      ? (part + ' paketi yaradıldı, amma sual sayı çatmır — tərkibini doldurun, sonra «Platformaya yerləşdir».')
+      : (part + ' paketi hazırdır. Tələbələrə görünməsi üçün «İmtahan paketləri» bölməsində «Platformaya yerləşdir» düyməsini basın.');
+    setTimeout(() => { try { if (window.AbtrToast) window.AbtrToast(msg, !draft); } catch (e) {} }, 0);
+  };
+
   togglePublishPkg = (id) => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, published:!p.published, active:!p.published })) }));
   togglePkgTier = (id, tier) => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(p => { if (p.id!==id) return p;
     if (tier==='silver') return { ...p, silverAccess: !(p.silverAccess===true) };
@@ -8628,6 +8640,7 @@ class Component extends DCLogic {
       subjIds, price: d.free ? 0 : (parseInt(d.price)||0), isFree:!!d.free, premiumOnly:!!d.premium,
       status:'ready', published:false, active:false,
       created:new Date().toISOString().slice(0,10), source:'Əl ilə seçilmiş' };
+    this._pkgMadeHint(pkg);
     return { admPkgs:[pkg, ...s.admPkgs], mpSel:[], mpDraft:{ ...d, name:'', desc:'' } };
   });
   setPkgD = (k, v) => this.setState(s => ({ pkgDraft: { ...s.pkgDraft, [k]:v } }));
@@ -8674,6 +8687,7 @@ class Component extends DCLogic {
       price: d.free ? 0 : (parseInt(d.price)||0), isFree: !!d.free,
       status: _full ? 'ready' : 'draft', published:false, active:false,
       created: new Date().toISOString().slice(0,10), source: _full ? 'Sual bankı (avtomatik)' : 'Bankda kifayət qədər sual yoxdur — əl ilə doldurun' };
+    this._pkgMadeHint(pkg);
     return { admPkgs: [pkg, ...s.admPkgs], pkgDraft: { ...d, name:'' } };
   });
   editPkgQuestion = (qid) => { const i = (this.state.adminQList||[]).findIndex(x=>x.id===qid); if (i<0) return;

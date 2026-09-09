@@ -9628,11 +9628,73 @@ _aiPlain = (s) => String(s||'')
     // progress chart — hər imtahanın balı (maksimum 700)
     // ===== dual-line chart: my trend vs group average =====
     const chartPeriod = this.state.chartPeriod || '7m';
-    const _lvS7 = _lvScores.length>=2 ? _lvScores.slice(-7) : null;
-    const myData7 = _lvS7 || [0,0,0,0,0,0,0];
-    const grpData7 = _lvS7 ? _lvS7.slice() : [0,0,0,0,0,0,0];
-    const myData1 = _lvS7 ? myData7 : [0,0,0,0,0,0,0];
-    const grpData1 = _lvS7 ? grpData7 : [0,0,0,0,0,0,0];
+    /* ƏVVƏL «qrup ortası» tələbənin ÖZ seriyasının surəti idi:
+         qrup seriyası öz seriyanın surəti kimi qurulurdu
+       ona görə «Qrupdan fərq» həmişə +0 olurdu və qrup xətti öz xəttinin
+       altında gizlənirdi. Üstəlik 7 ay / 1 ay düyməsi eyni məlumatı
+       göstərirdi. İndi hər iki seriya HƏQİQİ məlumatdan qurulur.
+
+       Nöqtənin dəyəri — həmin ana qədərki 700-lük vəziyyət:
+       ən yaxşı Buraxılış (300) + ən yaxşı Blok (400). Beləliklə xətt
+       DİM şkalasında oxunur və oxun 0–700 bölgüsü ilə uyğun gəlir. */
+    const _trRows = (() => { try {
+      return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]')
+        .filter(r => r && r.role==='student');
+    } catch(e) { return []; } })();
+    const _trGid = (r) => ({g1:'I',g2:'II',g3:'III',g4:'IV'})[r.group] || r.group || 'I';
+    const _trMe = String(this.USER.email||'').toLowerCase();
+    const _trMyGrp = (() => {
+      const mine = _trRows.filter(r => String(r.user||'').toLowerCase()===_trMe);
+      return mine.length ? _trGid(mine[mine.length-1]) : (this.state.profileGroup || 'I');
+    })();
+    /* Verilmiş ana qədər bir tələbənin 700-lük vəziyyəti */
+    const _trStanding = (rows, tMs) => {
+      const upto = rows.filter(r => new Date(r.date).getTime() <= tMs);
+      const best = (mx) => { const v = upto.filter(r => (+r.dimMax||0)===mx).map(r => +r.dim||0);
+        return v.length ? Math.max.apply(null, v) : 0; };
+      return best(300) + best(400);
+    };
+    const _trMineRows = _trRows.filter(r => String(r.user||'').toLowerCase()===_trMe);
+    const _trPeers = (() => {
+      const by = {};
+      _trRows.forEach(r => {
+        const u = String(r.user||r.name||'').toLowerCase();
+        if (!u || u === _trMe) return;
+        if (_trGid(r) !== _trMyGrp) return;
+        (by[u] = by[u] || []).push(r);
+      });
+      return Object.keys(by).map(k => by[k]);
+    })();
+    /* Bucket sonları: 7 ay → hər ayın sonu, 1 ay → son 7 gün */
+    const _trEdges = (mode) => {
+      const out = []; const now = new Date();
+      if (mode === '7m') {
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59);
+          out.push(d);
+        }
+      } else {
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now.getTime() - i*864e5); d.setHours(23,59,59,0);
+          out.push(d);
+        }
+      }
+      return out;
+    };
+    const _trSeries = (mode) => {
+      const edges = _trEdges(mode);
+      const mine = edges.map(d => _trStanding(_trMineRows, d.getTime()));
+      const grp = edges.map(d => {
+        if (!_trPeers.length) return 0;
+        const vals = _trPeers.map(rows => _trStanding(rows, d.getTime())).filter(v => v > 0);
+        return vals.length ? Math.round(vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
+      });
+      return { mine: mine, grp: grp, edges: edges };
+    };
+    const _tr7 = _trSeries('7m'); const _tr1 = _trSeries('1m');
+    const myData7 = _tr7.mine, grpData7 = _tr7.grp;
+    const myData1 = _tr1.mine, grpData1 = _tr1.grp;
+    const _trHasGrp = (chartPeriod==='7m' ? grpData7 : grpData1).some(v => v > 0);
     const mySeries = chartPeriod==='7m' ? myData7 : myData1;
     const grpSeries = chartPeriod==='7m' ? grpData7 : grpData1;
     const CMAX = 700;
@@ -9648,7 +9710,14 @@ _aiPlain = (s) => String(s||'')
     const daysRu = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
     const monAz = ['Yan','Fev','Mar','Apr','May','İyn','İyl'];
     const monRu = ['Янв','Фев','Мар','Апр','Май','Июн','Июл'];
-    const _xNames = chartPeriod==='7m' ? (lang==='az'?monAz:monRu) : (lang==='az'?daysAz:daysRu);
+    /* Ay adları SABİT «Yan…İyl» idi — sentyabrda da yanvar yazırdı.
+       İndi etiketlər həqiqi bucket tarixlərindən gəlir. */
+    const _MONA = ['Yan','Fev','Mar','Apr','May','İyn','İyl','Avq','Sen','Okt','Noy','Dek'];
+    const _MONR = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+    const _trEdgesNow = (chartPeriod==='7m' ? _tr7.edges : _tr1.edges);
+    const _xNames = _trEdgesNow.map(d => chartPeriod==='7m'
+      ? (lang==='az' ? _MONA[d.getMonth()] : _MONR[d.getMonth()])
+      : (lang==='az' ? daysAz[(d.getDay()+6)%7] : daysRu[(d.getDay()+6)%7]));
     const xLabels = mySeries.map((v,i) => ({x:cpx(i).toFixed(1), label:_xNames[i]}));
     const yTicks = [0,175,350,525,700].map(v => ({y:cpy(v).toFixed(1), label:String(v)}));
     // grouped bars (my score vs group avg) — same series, columns

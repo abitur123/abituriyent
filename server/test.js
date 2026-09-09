@@ -821,6 +821,25 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- trend qrafiki: qrup ortası HƏQİQİ olmalıdır ----
+       Əvvəl qrup seriyası tələbənin öz seriyasının surəti idi, ona görə
+       «Qrupdan fərq» həmişə +0 çıxırdı və qrup xətti görünmürdü. ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('qrup seriyası öz seriyasının surəti deyil',
+        src.indexOf('grpData7 = _lvS7 ? _lvS7.slice()') < 0
+        && src.indexOf('const _trPeers') >= 0);
+      ok('qrup ortası eyni qrupdakı DİGƏR tələbələrdən hesablanır',
+        src.indexOf('if (!u || u === _trMe) return;') >= 0
+        && src.indexOf('if (_trGid(r) !== _trMyGrp) return;') >= 0);
+      ok('7 ay və 1 ay fərqli məlumat verir',
+        src.indexOf("_trSeries('7m')") >= 0 && src.indexOf("_trSeries('1m')") >= 0);
+      ok('ox etiketləri sabit ay adları deyil, həqiqi tarixlərdəndir',
+        src.indexOf("const monAz = ['Yan','Fev','Mar','Apr','May','İyn','İyl'];") < 0
+        || src.indexOf('_trEdgesNow.map(d =>') >= 0);
+    }
+
     /* ---- 700-lük bal DİM qaydası ilə hesablanmalıdır ----
        Buraxılış maks. 300, Blok maks. 400, CƏMİ 700 (CLAUDE.md — dondurulub).
        Əvvəl hər nəticə öz mərhələsindən 700-ə uzadılırdı: yalnız Buraxılış

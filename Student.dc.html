@@ -9348,7 +9348,10 @@ _aiPlain = (s) => String(s||'')
     const lang=this.state.lang||'az'; const az=lang==='az';
     const u=this.USER||{}; const em=(u.email||'').toLowerCase();
     const DB=(window.AbtrDB||localStorage); const now=new Date();
-    let res=[]; try { res=JSON.parse(DB.getItem('abtr_results')||'[]').filter(r=>(r.user||'').toLowerCase()===em || (r.name||'')===((u.firstName||'')+' '+(u.lastName||''))); } catch(e){}
+    /* MY_RESULTS ilə EYNİ mənbə: e-poçta görə, dublikatsız. Əvvəl burada
+       ada görə də uyğunlaşdırma vardı — eyniadlı başqa tələbənin nəticəsi
+       qarışa bilərdi. */
+    let res = (this.MY_RESULTS || []).slice();
     res.sort((a,b)=>new Date(b.date)-new Date(a.date));
     const myName=(u.firstName||'')+' '+(u.lastName||'');
     const mySt=(this.TEACHER_STUDENTS||[]).find(s=>(s.first+' '+s.last)===myName)||{id:'s6',group:'I'};
@@ -9384,7 +9387,25 @@ _aiPlain = (s) => String(s||'')
     else { tipText=az?'Həftədə 2–3 qısa sınaq formanı qoruyur. Bu gün birini ver.':'2–3 коротких пробника в неделю держат форму.'; tipCta=az?'Başla':'Начать'; tipGo=goSetup({examMode:'single', selectedSubjects:[]}); }
     // continue: topic & pct
     const lastSubjKey = last ? Object.keys(last.subjects||{})[0] : null;
-    const contPct = (()=>{ if(!(last && lastSubjKey)) return 0; const s=last.subjects[lastSubjKey]; const tot=s.t||((s.c||0)+(s.w||0)); return tot?Math.round((s.c||0)/tot*100):0; })();
+    /* Dəqiqlik: əvvəl YALNIZ son imtahanın birinci fənninin diliminə baxırdı.
+       Həmin dilim boş olanda (fənn sınağı, köhnə yazı, natamam qeyd) kart
+       həmişə «0 %» göstərirdi. İndi pilləli: fənn dilimi → son imtahanın
+       ümumi nəticəsi → bütün imtahanlar üzrə dəqiqlik. */
+    const _hn = (v)=>{ const x=Number(v); return isFinite(x)?x:0; };
+    const contPct = (()=>{
+      if (last && lastSubjKey && last.subjects && last.subjects[lastSubjKey]) {
+        const s = last.subjects[lastSubjKey];
+        const tot = _hn(s.t) || (_hn(s.c) + _hn(s.w));
+        if (tot > 0) return Math.round(_hn(s.c) / tot * 100);
+      }
+      if (last) {
+        const tot = _hn(last.correct) + _hn(last.wrong);
+        if (tot > 0) return Math.round(_hn(last.correct) / tot * 100);
+      }
+      let c = 0, w = 0;
+      res.forEach((r) => { c += _hn(r.correct); w += _hn(r.wrong); });
+      return (c + w) > 0 ? Math.round(c / (c + w) * 100) : 0;
+    })();
     const contTopic = (()=>{ if(!last) return az?'Fənn seç və başla':'Выбери предмет'; const tm=(last.topicMiss||[]).find(x=>x.subj===lastSubjKey); return tm ? tm.topic : (az?'Ümumi təkrar':'Общее повторение'); })();
     const tipSubj = weak ? ((az?sjOf(weak.id).az:sjOf(weak.id).ru)||weak.id) : (az?'Ümumi':'Общее');
     // week strip: visit days (login) from abtr_visits_<email>; streak = consecutive visit days

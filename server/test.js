@@ -821,6 +821,21 @@ async function main() {
         && src.indexOf('await store.pushChanges()') >= 0);
     }
 
+    /* ---- ana səhifədəki dəqiqlik faizi ----
+       Əvvəl YALNIZ son imtahanın birinci fənn diliminə baxırdı: fənn
+       sınağında (subjects boş) həmişə «0 %» çıxırdı. ---- */
+    {
+      const src = require('fs').readFileSync(
+        require('path').join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('ana səhifə nəticələri MY_RESULTS-dan alır (ada görə uyğunlaşdırma yox)',
+        src.indexOf('let res = (this.MY_RESULTS || []).slice();') >= 0
+        && src.indexOf("(r.name||'')===((u.firstName||'')") < 0);
+      ok('dəqiqlik faizi pilləli geri-dönüşə malikdir (0 % ilişib qalmır)',
+        src.indexOf('if (tot > 0) return Math.round(_hn(s.c) / tot * 100);') >= 0
+        && src.indexOf('_hn(last.correct) + _hn(last.wrong)') >= 0
+        && src.indexOf("res.forEach((r) => { c += _hn(r.correct); w += _hn(r.wrong); });") >= 0);
+    }
+
     /* ---- bitmiş imtahan «yarımçıq» görünməməlidir ----
        Autosave hər saniyə işləyir; submitExam açarı silir, amma setState
        asinxron olduğu üçün screen hələ «exam» qalır və autosave açarı geri

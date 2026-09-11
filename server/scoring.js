@@ -128,6 +128,25 @@ const MAIN_W = {
   IV:  { bio: 1.5, chem: 1.5, phys: 1 }
 };
 
+/* tc sayğacları CLIENT-DƏN gəlir. Əvvəl onlara hədd qoyulmurdu: tələbə
+   tc:{math:{c:9999,k:9999,w:9999}} göndərib dim=257550 ala bilirdi (dimMax=400).
+   Bu, liderlik cədvəlini, hədəf kartını və bütün reytinqi saxtalaşdırırdı.
+   DİM formulları DƏYİŞMİR — sadəcə onların giriş sahəsi (sual sayları)
+   dondurulmuş struktura görə tətbiq olunur. */
+function clampTc(stage, id, t) {
+  const n = (v) => { const x = Math.floor(Number(v)); return isFinite(x) && x > 0 ? x : 0; };
+  const lim = (stage === 'blok')
+    ? (STAGE1[id] || { closed: 0, coded: 0, written: 0 })
+    : { closed: STAGE2.closed, coded: STAGE2.coded, written: STAGE2.written };
+  let c = Math.min(n(t && t.c), lim.closed);
+  const k = Math.min(n(t && t.k), lim.coded);
+  const w = Math.min(n(t && t.w), lim.written);
+  let y = Math.min(n(t && t.y), lim.closed);
+  /* düz + səhv qapalı sual sayı qapalı sual limitini keçə bilməz */
+  if (c + y > lim.closed) y = Math.max(0, lim.closed - c);
+  return { c: c, k: k, w: w, y: y };
+}
+
 function verifyRecord(rec) {
   const tc = (rec && rec.tc) || {};
   const stage = rec && rec.stage;
@@ -135,25 +154,30 @@ function verifyRecord(rec) {
 
   if (stage === 'blok') {
     BLOK_SUBS.forEach((id) => {
-      const t = tc[id] || { c: 0, k: 0, w: 0 };
-      dim += nbStage1(id, t.c || 0, t.k || 0, t.w || 0);
+      const t = clampTc('blok', id, tc[id]);
+      dim += nbStage1(id, t.c, t.k, t.w);
     });
   } else if (stage === 'main') {
     const w = MAIN_W[rec.group] || null;
-    Object.keys(tc).forEach((id) => {
-      const t = tc[id] || { c: 0, k: 0, w: 0, y: 0 };
+    /* Qrup bəllidirsə YALNIZ onun fənləri sayılır — əks halda uydurma
+       fən adları əlavə edib balı istənilən qədər böyütmək olurdu. */
+    const ids = w ? Object.keys(w) : Object.keys(tc).slice(0, 3);
+    ids.forEach((id) => {
+      const t = clampTc('main', id, tc[id]);
       const wg = (w && w[id]) || 1;
-      dim += nbStage2(t.c || 0, t.y || 0, t.k || 0, t.w || 0) * wg;
+      dim += nbStage2(t.c, t.y, t.k, t.w) * wg;
     });
   } else {
-    Object.keys(tc).forEach((id) => {
-      const t = tc[id] || { c: 0, k: 0, w: 0, y: 0 };
-      dim += nbStage2(t.c || 0, t.y || 0, t.k || 0, t.w || 0);
+    Object.keys(tc).slice(0, 3).forEach((id) => {
+      const t = clampTc('single', id, tc[id]);
+      dim += nbStage2(t.c, t.y, t.k, t.w);
     });
   }
 
-  dim = round1(dim);
-  const dimMax = stage === 'blok' ? 300 : stage === 'main' ? 400 : Math.max(100, Object.keys(tc).length * 100);
+  const dimMax = stage === 'blok' ? 300 : stage === 'main' ? 400
+    : Math.max(100, Math.min(3, Object.keys(tc).length) * 100);
+  /* Son qoruma: bal heç bir halda mərhələ maksimumunu keçə bilməz. */
+  dim = round1(Math.max(0, Math.min(dim, dimMax)));
   const claimed = Number(rec && rec.dim);
   return { dim, dimMax, tampered: !(Math.abs(claimed - dim) < 0.05), claimed };
 }

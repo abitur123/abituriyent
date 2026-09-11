@@ -114,12 +114,33 @@ function normalizeEmail(v) {
   return String(v == null ? '' : v).trim().replace(/^<+|>+$/g, '').trim().toLowerCase();
 }
 
+
+/* SERVER DAXİLİ hesab yaradıcısı — rolu sərbəst təyin edir (seed, admin).
+   HTTP marşrutundan ÇAĞIRILMIR: /api/auth/register yalnız register()-i işlədir. */
+function createAccount(input, role) {
+  const r = register(Object.assign({}, input, { role: 'student' }));
+  if (!r.ok) return r;
+  const want = ['student', 'teacher', 'admin'].includes(role) ? role : 'student';
+  if (want !== r.account.role) {
+    r.account.role = want;
+    if (want === 'teacher' && !r.account.teacherCode) r.account.teacherCode = makeTeacherCode(r.account);
+    store.putAccount(r.account);
+  }
+  return r;
+}
+
 function register(input) {
   /* Email tez-tez yer tutucu ilə birlikdə kopyalanır: <ad@domen.az>.
      Bucaqlı mötərizələri və artıq boşluqları təmizləyirik. */
   const email = normalizeEmail(input.email);
   const password = String(input.password || '');
-  const role = ['student', 'teacher', 'admin'].includes(input.role) ? input.role : 'student';
+  /* TƏHLÜKƏSİZLİK: rol client-dən GƏLMİR.
+     Əvvəl `input.role` olduğu kimi qəbul edilirdi — istənilən şəxs
+     {"role":"admin"} göndərib ADMIN hesabı yarada bilirdi (tam platforma
+     ələ keçirmə). Açıq qeydiyyatda yalnız tələbə və müəllim ola bilər.
+     Server daxili çağırışlar (seed) createAccount() işlədir. */
+  const asked = String(input.role || '').trim();
+  const role = ['student', 'teacher'].includes(asked) ? asked : 'student';
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, err: 'invalid_email' };
   if (password.length < 6) return { ok: false, err: 'weak_password' };
@@ -170,7 +191,7 @@ function setPassword(acc, password) {
 }
 
 module.exports = {
-  SESSION_TTL, COOKIE, normalizeEmail, makeTeacherCode,
+  SESSION_TTL, COOKIE, normalizeEmail, makeTeacherCode, createAccount,
   hashPassword, verifyPassword, newToken, newId,
   parseCookies, sessionCookie, clearCookie,
   currentUser, publicAccount, register, login, setPassword

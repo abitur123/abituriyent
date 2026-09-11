@@ -1,0 +1,21 @@
+{
+  "total": 22,
+  "failed": 3,
+  "failures": [
+    {
+      "name": "pozuq JSON serveri çökdürmür",
+      "pass": false,
+      "extra": {
+        "st": 500
+      }
+    },
+    {
+      "name": "saxta cookie ilə giriş yoxdur",
+      "pass": false
+    },
+    {
+      "name": "çıxışdan SONRA sessiya etibarsızdır",
+      "pass": false
+    }
+  ]
+}

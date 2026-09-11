@@ -1015,6 +1015,65 @@ async function main() {
         && stu.indexOf('out.push(this._normRes(r));') >= 0);
     }
 
+    /* ---- KRİTİK: route() API promise-ini qaytarmalıdır ----
+       Qaytarmasa handler-dəki `await route(...)` heç nə gözləmir və done()
+       (flushWrites/ledger/subs/pushChanges) sorğu hələ icradaykən işləyir;
+       settle() çağırmayan endpointlərin yazıları Vercel-də itir. ---- */
+    {
+      const sv = require('fs').readFileSync(require('path').join(__dirname, 'server.js'), 'utf8');
+      ok('route() API budağı promise qaytarır',
+        sv.indexOf('return api(req, res, url).catch') >= 0
+        && sv.indexOf('    api(req, res, url).catch') < 0);
+      ok('handler route()-u gözləyir və sonra done() çağırır',
+        sv.indexOf("typeof out.then === " + String.fromCharCode(39) + "function" + String.fromCharCode(39)) >= 0
+        && sv.indexOf('await done();') >= 0);
+    }
+
+    /* ---- KRİTİK: açıq qeydiyyatla admin YARADILA BİLMƏZ ---- */
+    {
+      const savedC2 = cookie; cookie = '';
+      const em = 'esc' + Date.now() + '@test.az';
+      let r2 = await call('POST', '/api/auth/register',
+        { email: em, password: 'Test12345!', name: 'Esc', role: 'admin' });
+      ok('qeydiyyatda role=admin QƏBUL EDİLMİR',
+        r2.body.ok && r2.body.user && r2.body.user.role === 'student',
+        r2.body.user && r2.body.user.role);
+      const em3 = 'esc3' + Date.now() + '@test.az';
+      r2 = await call('POST', '/api/auth/register',
+        { email: em3, password: 'Test12345!', name: 'Esc3', role: 'teacher' });
+      ok('müəllim rolu isə qəbul olunur (qanuni hal)',
+        r2.body.ok && r2.body.user.role === 'teacher', r2.body.user && r2.body.user.role);
+      cookie = savedC2;
+
+      const av = require('fs').readFileSync(require('path').join(__dirname, 'verify.js'), 'utf8');
+      ok('admin e-poçt təsdiqini yalnız KONFİQURASİYADAKI admin keçir',
+        av.indexOf("config.ADMIN_EMAIL") >= 0
+        && av.indexOf("if (acc.role === 'admin') return true;") < 0);
+    }
+
+    /* ---- KRİTİK: client tc sayğacları ilə balı şişirdə bilməz ---- */
+    {
+      const sc = require('./scoring');
+      const blown = sc.verifyRecord({ stage: 'main', group: 'I', dim: 400,
+        tc: { math: { c: 9999, k: 9999, w: 9999, y: 0 }, phys: { c: 9999 }, chem: { c: 9999 }, uydurma: { c: 9999 } } });
+      ok('şişirdilmiş tc balı mərhələ maksimumunu keçmir',
+        blown.dim <= blown.dimMax && blown.dim >= 0, blown);
+      ok('uydurma fən adı bala əlavə olunmur',
+        blown.dim <= 400, blown.dim);
+
+      const b1 = sc.verifyRecord({ stage: 'blok', dim: 0,
+        tc: { az: { c: 999, k: 999, w: 999 }, math: { c: 999, k: 999, w: 999 }, eng: { c: 999, k: 999, w: 999 } } });
+      ok('buraxılışda da hədd tətbiq olunur', b1.dim <= 300, b1);
+
+      /* DİM formulları DƏYİŞMƏYİB: qanuni maksimumlar */
+      const full2 = sc.verifyRecord({ stage: 'main', group: 'I', dim: 0,
+        tc: { math: { c: 22, k: 5, w: 3, y: 0 }, phys: { c: 22, k: 5, w: 3, y: 0 }, chem: { c: 22, k: 5, w: 3, y: 0 } } });
+      ok('qanuni tam nəticə 400 bal verir (formul dəyişməyib)', full2.dim === 400, full2.dim);
+      const full1 = sc.verifyRecord({ stage: 'blok', dim: 0,
+        tc: { az: { c: 20, k: 0, w: 10 }, math: { c: 13, k: 5, w: 7 }, eng: { c: 22, k: 0, w: 7 } } });
+      ok('buraxılışda qanuni maksimum 277.3-dür (kəsilmə yoxdur)', full1.dim === 277.3, full1.dim);
+    }
+
     /* ---- panellərdə uydurma şəxs məlumatı qalmamalıdır ----
        Analitika kartları 23 saxta tələbə və saxta ballar göstərirdi;
        «vaxt/dəqiqlik» də həmin saxta baldan düsturla hesablanırdı. ---- */

@@ -78,7 +78,12 @@ function consume(token) {
 function isVerified(acc) {
   /* Admin hesabı seed ilə yaranır — onun üçün təsdiq tələb olunmur */
   if (!acc) return false;
-  if (acc.role === 'admin') return true;
+  /* ƏVVƏL admin e-poçt təsdiqini tamamilə keçirdi. Qeydiyyatda rol
+     seçilə bildiyi üçün bu, təsdiqsiz admin girişi demək idi.
+     İndi yalnız KONFİQURASİYADAKI admin (env) istisnadır — o, seed ilə
+     yaradılır və e-poçt təsdiqi gözləyə bilməz. */
+  if (acc.role === 'admin' && String(acc.email || '').toLowerCase()
+      === String(config.ADMIN_EMAIL || '').toLowerCase()) return true;
   return acc.emailVerified === true;
 }
 

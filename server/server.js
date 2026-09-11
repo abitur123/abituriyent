@@ -1333,12 +1333,15 @@ function route(req, res, url) {
           { 'Retry-After': String(lim.retryAfter) });
       }
     }
-    api(req, res, url).catch((e) => {
+    /* Promise QAYTARILIR: əks halda handler-dəki `await route(...)` heç nə
+       gözləmir və done() (flushWrites/ledger/subs/pushChanges) sorğu HƏLƏ
+       icradaykən işləyir — settle() çağırmayan endpointlərin, ən əsası
+       POST /api/state-in yazıları Vercel-də İTİR. */
+    return api(req, res, url).catch((e) => {
       const msg = e && e.message === 'payload_too_large' ? 'payload_too_large' : 'server_error';
       if (msg === 'server_error') console.error('[api]', e);
       json(res, msg === 'payload_too_large' ? 413 : 500, { ok: false, err: msg });
     });
-    return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   serveStatic(req, res, url.pathname);

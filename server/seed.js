@@ -184,9 +184,9 @@ function ensure() {
       let pw = config.ADMIN_PASSWORD;
       let generated = false;
       if (!pw) { pw = crypto.randomBytes(15).toString('base64url'); generated = true; }
-      const r = auth.register({
-        email: config.ADMIN_EMAIL, password: pw, role: 'admin', name: 'Administrator'
-      });
+      const r = auth.createAccount({
+        email: config.ADMIN_EMAIL, password: pw, name: 'Administrator'
+      }, 'admin');
       if (r.ok) {
         r.account.emailVerified = true;
         store.putAccount(r.account);
@@ -206,7 +206,7 @@ function ensure() {
   if (SEED_DEMO) {
     for (const d of DEMO) {
       if (store.accountByEmail(d.email)) continue;
-      const r = auth.register(Object.assign({}, d, { password: DEMO_PASSWORD }));
+      const r = auth.createAccount(Object.assign({}, d, { password: DEMO_PASSWORD }), d.role);
       if (r.ok) {
         /* Seed hesabları özümüz yaradırıq — e-poçt təsdiqi tələb olunmur */
         r.account.emailVerified = true;

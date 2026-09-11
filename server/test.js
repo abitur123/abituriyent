@@ -1015,6 +1015,35 @@ async function main() {
         && stu.indexOf('out.push(this._normRes(r));') >= 0);
     }
 
+    /* ---- client server açarlarını seed etməməlidir ----
+       data-layer hər yüklənmədə abtr_commTiers / abtr_commSettings /
+       abtr_stuTeacher seed edirdi; server haqlı olaraq rədd edirdi və
+       istifadəçi qırmızı «qəbul edilmədi» bildirişi görürdü. ---- */
+    {
+      const P = require('path');
+      const dl = require('fs').readFileSync(P.join(__dirname, '..', 'data-layer.js'), 'utf8');
+      ok('seed yalnız offline rejimdə işləyir',
+        dl.indexOf("var REMOTE = (typeof window !== 'undefined' && window.__ABTR_REMOTE === true);") >= 0
+        && dl.indexOf('if (!REMOTE) {') >= 0);
+
+      /* Seed sətirləri REMOTE yoxlamasının İÇİNDƏ olmalıdır */
+      const i = dl.indexOf('if (!REMOTE) {');
+      const j = dl.indexOf('window.AbtrEarn', i);
+      const blockTxt = i >= 0 && j > i ? dl.slice(i, j) : '';
+      ok('üç server açarının seed-i həmin blokun içindədir',
+        blockTxt.indexOf('wr(K.tiers, DEF_TIERS)') >= 0
+        && blockTxt.indexOf('wr(K.set, DEF_SET)') >= 0
+        && blockTxt.indexOf("wr(K.map, { 'abituriyent@abituriyent.az'") >= 0);
+
+      const bk = require('fs').readFileSync(P.join(__dirname, '..', 'abtr-backend.js'), 'utf8');
+      ok('gözlənilən rədd cavabı istifadəçiyə qırmızı bildiriş çıxarmır',
+        bk.indexOf("x.why === 'bad_shape'") >= 0
+        && bk.indexOf('Bəzi dəyişikliklər server tərəfindən qəbul edilmədi') < 0);
+      ok('rədd edilən açarlar yenə geri oxunur və konsola yazılır',
+        bk.indexOf('r.rejected.forEach(function (x) { refreshKeys([x.key]); });') >= 0
+        && bk.indexOf('rədd edilən açarlar:') >= 0);
+    }
+
     /* ---- yazı xətası udulmamalıdır ----
        fetch 4xx/5xx-də rədd etmir. Status yoxlanmasa 413/500/503 «uğur»
        sayılır və patch atılır: istifadəçi bir şey yaradır, səhifəni

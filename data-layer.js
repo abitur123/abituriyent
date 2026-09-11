@@ -382,10 +382,20 @@ window.AbtrMod = (function(){
     { id:'elite',   name:'Elite',   min:100, max:null, pct:25, active:true, sort:5 }
   ];
   var DEF_SET = { holdDays:14, minPayout:20, eligible:{ subscription:true, exam:true } };
-  if (!rd(K.tiers, null)) wr(K.tiers, DEF_TIERS);
-  if (!rd(K.set, null)) wr(K.set, DEF_SET);
-  /* tələbə→müəllim bağlantısı (referral/kodla qeydiyyat). Seed: Xəzər → Məcid */
-  if (!rd(K.map, null)) wr(K.map, { 'abituriyent@abituriyent.az':'muellim@abituriyent.az' });
+  /* Bu açarlar SERVER rejimində serverə aiddir:
+       abtr_commTiers / abtr_commSettings — yalnız admin yaza bilər,
+       abtr_stuTeacher — yalnız server yazır (təsdiq axını).
+     Hər panel yüklənəndə onları seed etməyə çalışırdıq; server haqlı olaraq
+     rədd edirdi və istifadəçi «Bəzi dəyişikliklər qəbul edilmədi…» görürdü.
+     Üstəlik seed sabit demo bağlantısını (Xəzər → Məcid) canlı bazaya
+     yazmağa cəhd edirdi. Seed yalnız OFFLINE/demo rejimdə qalır. */
+  var REMOTE = (typeof window !== 'undefined' && window.__ABTR_REMOTE === true);
+  if (!REMOTE) {
+    if (!rd(K.tiers, null)) wr(K.tiers, DEF_TIERS);
+    if (!rd(K.set, null)) wr(K.set, DEF_SET);
+    /* tələbə→müəllim bağlantısı (referral/kodla qeydiyyat). Seed: Xəzər → Məcid */
+    if (!rd(K.map, null)) wr(K.map, { 'abituriyent@abituriyent.az':'muellim@abituriyent.az' });
+  }
 
   window.AbtrEarn = {
     tiers: function(){ return rd(K.tiers, DEF_TIERS).filter(function(t){return t.active!==false;}).sort(function(a,b){return a.sort-b.sort;}); },

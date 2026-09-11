@@ -178,11 +178,23 @@
           state.online = true;
           failStreak = 0;
           if (r.rejected && r.rejected.length) {
-            /* server rədd edən açarları geri oxu — client saxta dəyər saxlamasın */
+            /* Server rədd edən açarları geri oxuyuruq — client saxta dəyər
+               saxlamasın. */
             r.rejected.forEach(function (x) { refreshKeys([x.key]); });
-            /* Səbəbi susdurmuruq: admin məzmunu rədd olunubsa bilməlidir. */
-            warn('Bəzi dəyişikliklər server tərəfindən qəbul edilmədi: '
-              + r.rejected.map(function (x) { return x.key; }).join(', '));
+            /* «forbidden» / «server_only» NORMALDIR: həmin açar serverə
+               aiddir və client onu dəyişə bilməz — istifadəçiyə qırmızı
+               xəbərdarlıq göstərmək yanlış təəssürat yaradır. Yalnız
+               məzmun formasının səhv olduğu hal (bad_shape) bildirilir;
+               qalanı konsola yazılır. */
+            var loud = r.rejected.filter(function (x) { return x.why === 'bad_shape'; });
+            if (loud.length) {
+              warn('Bəzi dəyişikliklər saxlanmadı: '
+                + loud.map(function (x) { return x.key; }).join(', '));
+            }
+            try {
+              console.warn('[abtr] rədd edilən açarlar:',
+                r.rejected.map(function (x) { return x.key + ' (' + x.why + ')'; }).join(', '));
+            } catch (e) {}
           }
         })['catch'](function (e) {
           state.online = false;

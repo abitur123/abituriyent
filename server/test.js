@@ -1015,6 +1015,32 @@ async function main() {
         && stu.indexOf('out.push(this._normRes(r));') >= 0);
     }
 
+    /* ---- panellərdə uydurma şəxs məlumatı qalmamalıdır ----
+       Analitika kartları 23 saxta tələbə və saxta ballar göstərirdi;
+       «vaxt/dəqiqlik» də həmin saxta baldan düsturla hesablanırdı. ---- */
+    {
+      const P = require('path');
+      const FAKE = ['Nərmin Əliyeva', 'Rəşad Hüseynov', 'Kamran Quliyev',
+        'Leyla Səfərova', 'Tural Bağırov', 'Günel Rzayeva', 'Elvin Kərimov'];
+      const bad = [];
+      ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
+        const src = require('fs').readFileSync(P.join(__dirname, '..', f), 'utf8');
+        FAKE.forEach((nm) => { if (src.indexOf(nm) >= 0) bad.push(f + ': ' + nm); });
+      });
+      ok('uydurma tələbə adları panellərdə yoxdur', bad.length === 0, bad.slice(0, 5));
+
+      const stu = require('fs').readFileSync(P.join(__dirname, '..', 'Student.dc.html'), 'utf8');
+      ok('müqayisə siyahısı həqiqi nəticələrdən qurulur',
+        stu.indexOf('const pdRoster = (() => {') >= 0
+        && stu.indexOf("if (mx === 300) by[nm].s1 = Math.max(by[nm].s1, d);") >= 0);
+      ok('vaxt/dəqiqlik göstəriciləri düsturla uydurulmur',
+        stu.indexOf('38 + ((i*7+r[1])%34)') < 0
+        && stu.indexOf('((i*13+r[1])%60) - 22') < 0);
+      ok('liderlik ehtiyat siyahıları boşdur (sabit ad yoxdur)',
+        stu.indexOf("LB_GROUPS = { g1:[], g2:[], g3:[], g4:[] };") >= 0
+        && stu.indexOf('const _lbSubjPool = [];') >= 0);
+    }
+
     /* ---- client server açarlarını seed etməməlidir ----
        data-layer hər yüklənmədə abtr_commTiers / abtr_commSettings /
        abtr_stuTeacher seed edirdi; server haqlı olaraq rədd edirdi və

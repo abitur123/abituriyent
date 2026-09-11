@@ -7977,7 +7977,8 @@ class Component extends DCLogic {
       {id:'n1', tag:'YENİ', color:'#22d3ee', textAz:'Kimya fənninə 120 yeni sual əlavə olundu', textRu:'Добавлено 120 новых вопросов по химии'},
       {id:'n2', tag:'İMTAHAN', color:'#a855f7', textAz:'Yay buraxılış sınağı 20 İyul saat 10:00-da başlayır', textRu:'Летний пробный экзамен 20 июля в 10:00'},
       {id:'n3', tag:'ENDİRİM', color:'#f59e0b', textAz:'Premium abunəliyə 30% endirim — iyul ayı boyunca', textRu:'Скидка 30% на Premium — весь июль'},
-      {id:'n4', tag:'LİDER', color:'#22c55e', textAz:'Xəzər Bağırlı bu həftə platforma lideridir 🏆', textRu:'Хазар Багирлы — лидер недели 🏆'},
+      /* «Lider» xəbəri sabit ad daşıyırdı — çıxarıldı; liderlik
+         cədvəli onsuz da canlı məlumatla işləyir. */
       {id:'n5', tag:'YENİLİK', color:'#3b82f6', textAz:'Səhv analizi bölməsi yeniləndi', textRu:'Обновлён раздел анализа ошибок'}
     ],
     newsDraft: { tag:'', textAz:'', color:'#22d3ee' },
@@ -9013,13 +9014,13 @@ class Component extends DCLogic {
   };
 
   LEADERBOARD = [
-    {name:'Xəzər Bağırlı', score:0, exams:0}
+    /* boş — real nəticələrdən qurulur, uydurma ad saxlamırıq */
   ];
 
-  LB_GROUPS = { g1:[{name:'Xəzər Bağırlı', score:0, exams:0}], g2:[], g3:[], g4:[] };
+  LB_GROUPS = { g1:[], g2:[], g3:[], g4:[] };
 
   STUDENTS = [
-    {name:'Xəzər Bağırlı', group:'I', avg:0, exams:0}
+    /* boş — siyahı real hesablardan gəlir */
   ];
 
   ADMIN_Q = [

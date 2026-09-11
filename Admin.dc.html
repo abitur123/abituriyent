@@ -6853,13 +6853,15 @@ class Component extends DCLogic {
     blogDraft: { tagAz:'', tagRu:'', accent:'#22d3ee', titleAz:'', titleRu:'', excerptAz:'', excerptRu:'', bodyAz:'', bodyRu:'', date:'', min:5, mediaType:'text', fileName:'' },
     landingVideo: {name:'intro-abituriyent.mp4', size:'24.8 MB', plays:1284},
     supportThreads: [
-      {id:'me', name:'Xəzər Bağırlı', email:'abituriyent@abituriyent.az', phone:'+994 50 111 22 33', group:'Qrup I', student:true, unread:0, msgs:[{me:true,text:'Salam! Dəstək komandasıdır — sualınızı yazın, kömək edək.'}]}
+      /* Demo dəstək yazışması çıxarıldı — real yazışmalar
+         abtr_supportThreads açarından gəlir. */
     ],
     adminNews: [
       {id:'n1', tag:'YENİ', color:'#22d3ee', textAz:'Platforma yeni tədris ilinə hazırdır', textRu:'Платформа готова к новому учебному году'},
       {id:'n2', tag:'İMTAHAN', color:'#a855f7', textAz:'Yay buraxılış sınağı 20 İyul saat 10:00-da başlayır', textRu:'Летний пробный экзамен 20 июля в 10:00'},
       {id:'n3', tag:'ENDİRİM', color:'#f59e0b', textAz:'Premium abunəliyə 30% endirim — iyul ayı boyunca', textRu:'Скидка 30% на Premium — весь июль'},
-      {id:'n4', tag:'LİDER', color:'#22c55e', textAz:'Xəzər Bağırlı bu həftə platforma lideridir 🏆', textRu:'Хазар Багирлы — лидер недели 🏆'},
+      /* «Lider» xəbəri sabit ad daşıyırdı — çıxarıldı; liderlik
+         cədvəli onsuz da canlı məlumatla işləyir. */
       {id:'n5', tag:'YENİLİK', color:'#3b82f6', textAz:'Səhv analizi bölməsi yeniləndi', textRu:'Обновлён раздел анализа ошибок'}
     ],
     newsDraft: { tag:'', textAz:'', color:'#22d3ee' },
@@ -7943,13 +7945,13 @@ class Component extends DCLogic {
   };
 
   LEADERBOARD = [
-    {name:'Xəzər Bağırlı', score:0, exams:0}
+    /* boş — real nəticələrdən qurulur, uydurma ad saxlamırıq */
   ];
 
-  LB_GROUPS = { g1:[{name:'Xəzər Bağırlı', score:0, exams:0}], g2:[], g3:[], g4:[] };
+  LB_GROUPS = { g1:[], g2:[], g3:[], g4:[] };
 
   STUDENTS = [
-    {name:'Xəzər Bağırlı', group:'I', avg:0, exams:0}
+    /* boş — siyahı real hesablardan gəlir */
   ];
 
   ADMIN_Q = [
@@ -9837,14 +9839,25 @@ class Component extends DCLogic {
     const pdCardStudents = { total:pdTotalStudents, above:pdAboveTarget, below:pdBelowTarget,
       abovePct:Math.round(pdAboveTarget/pdTotalStudents*100), belowPct:Math.round((pdTotalStudents-pdAboveTarget)/pdTotalStudents*100) };
     const pdTarget = 500;
-    const pdRoster = [
-      ['Nərmin Əliyeva',685],['Rəşad Hüseynov',642],['Xəzər Bağırlı',598],['Kamran Quliyev',571],
-      ['Leyla Səfərova',560],['Tural Bağırov',548],['Günel Rzayeva',536],['Elvin Kərimov',529],
-      ['Zəhra Nəbiyeva',518],['Orxan Vəliyev',511],['Sevil Abbasova',505],['Ramil Cəfərov',500],
-      ['Aytən Hacıyeva',503],['Murad İsmayılov',522],['Nigar Süleymanova',541],
-      ['Fərid Məmmədli',494],['Aylin Qasımova',482],['Cavid Əhmədov',471],['Sənan Mirzəyev',458],
-      ['Ülkər Bayramova',445],['Elçin Tağıyev',432],['Nərgiz Əsgərova',418],['Vüsal Novruzov',399],['Röya Hüseynli',376]
-    ];
+    /* ƏVVƏL burada 23 UYDURMA tələbə və bal vardı. İndi siyahı həqiqi
+       nəticələrdən qurulur (DİM: ən yaxşı Buraxılış 300 + ən yaxşı Blok 400);
+       məlumat yoxdursa siyahı BOŞ qalır. */
+    const pdRoster = (() => {
+      let rows = [];
+      try { rows = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]')
+        .filter(r => r && r.role === 'student'); } catch (e) { rows = []; }
+      const by = {};
+      rows.forEach((r) => {
+        const nm = String(r.name || r.user || '').trim();
+        if (!nm) return;
+        const mx = +r.dimMax || 0; const d = +r.dim || 0;
+        if (!by[nm]) by[nm] = { s1: 0, s2: 0 };
+        if (mx === 300) by[nm].s1 = Math.max(by[nm].s1, d);
+        else if (mx === 400) by[nm].s2 = Math.max(by[nm].s2, d);
+      });
+      return Object.keys(by).map(nm => [nm, Math.round(by[nm].s1 + by[nm].s2)])
+        .filter(x => x[1] > 0);
+    })();
     const pdSortRoster = pdRoster.slice().sort((a,b)=>b[1]-a[1]);
     const mkStudent = (r)=>{ const up=r[1]>=pdTarget; const init=r[0].split(' ').map(w=>w[0]).join('').slice(0,2);
       return { name:r[0], score:r[1], initials:init, up, diff:(up?'+':'')+(r[1]-pdTarget),
@@ -9961,11 +9974,16 @@ class Component extends DCLogic {
     }
 
     const pdExamMax = 700;
-    const pdExamBars = [
-      {name:'Nərmin Əliyeva', value:685, grad:'linear-gradient(180deg,#4ade80,#22c55e)', accent:'#16a34a'},
-      {name:'Rəşad Hüseynov', value:642, grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', accent:'#2563eb'},
-      {name:'Xəzər Bağırlı', value:598, grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', accent:'#d97706'}
-    ].map((b,i) => ({ name:b.name, rank:i+1, valLabel:b.value, grad:b.grad, accent:b.accent, heightPct:Math.round(b.value/pdExamMax*100) }));
+    /* İlk üçlük həqiqi nəticələrdən — sabit ad və bal saxlamırıq. */
+    const _pdBarSkin = [
+      { grad:'linear-gradient(180deg,#4ade80,#22c55e)', accent:'#16a34a' },
+      { grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', accent:'#2563eb' },
+      { grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', accent:'#d97706' }
+    ];
+    const pdExamBars = pdSortRoster.slice(0,3).map((r,i) => ({
+      name:r[0], rank:i+1, valLabel:r[1],
+      grad:_pdBarSkin[i].grad, accent:_pdBarSkin[i].accent,
+      heightPct:Math.round(r[1]/pdExamMax*100) }));
     const pdExamGrid = [700,525,350].map(v => ({ label:v, bottomPct:Math.round(v/pdExamMax*100) }));
 
     // Qrup ortalaması vs. müəllimin təyin etdiyi hədəf (bal, maks. 700)

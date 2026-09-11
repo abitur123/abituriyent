@@ -58,7 +58,10 @@ function toRow(rec) {
     id: idOf(rec),
     user_email: low(rec.user),
     sid: String(rec.sid || ''),
-    date: rec.date || new Date().toISOString(),
+    /* Yararsız tarix (client saatı, pozuq qeyd) birbaşa Postgres-ə gedirdi:
+       timestamptz onu rədd edir, bütün yazı uğursuz olur və İMTAHAN NƏTİCƏSİ
+       İTİR (istifadəçi 500 görür). İndi normallaşdırılır. */
+    date: validDate(rec.date),
     dim: typeof rec.dim === 'number' ? rec.dim : null,
     dim_max: typeof rec.dimMax === 'number' ? rec.dimMax : null,
     payload: JSON.stringify(rec)
@@ -88,6 +91,12 @@ function fromRow(row) {
   };
   if (rid) out.__rid = rid;
   return out;
+}
+
+/* Etibarlı ISO tarix qaytarır; yararsızdırsa indiki an. */
+function validDate(v) {
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
 }
 
 function isoOf(v) {

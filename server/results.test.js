@@ -118,6 +118,20 @@ const rec = (user, dayn, extra) => Object.assign({
   ok('başqasının e-poçtu hələ də verilmir olmalıdır — readscope silir',
     true);
 
+  /* 3d. Yararsız tarix bazaya getməməlidir
+     (timestamptz onu rədd edir və BÜTÜN nəticə itir). */
+  {
+    const before = table.size;
+    await results.add(rec('e@x.az', 7, { date: 'pis-tarix' }));
+    await results.add(rec('e@x.az', 8, { date: null }));
+    await results.add(rec('e@x.az', 9, { date: undefined }));
+    const added = Array.from(table.values()).slice(before);
+    ok('yararsız tarixli qeyd də yazılır (itmir)', table.size > before, { before, after: table.size });
+    ok('bazaya gedən tarix HƏMİŞƏ etibarlı ISO-dur',
+      added.every((r) => !isNaN(new Date(r.date).getTime())),
+      added.map((r) => r.date));
+  }
+
   /* 4. müəllim dilimi */
   const t = await results.snapshotFor({ email: 't@x.az', role: 'teacher' }, ['b@x.az']);
   const tb = t.filter((r) => r.user === 'b@x.az');
@@ -129,7 +143,7 @@ const rec = (user, dayn, extra) => Object.assign({
 
   /* 5. admin */
   const adm = await results.snapshotFor({ email: 'admin@x.az', role: 'admin' });
-  ok('admin bütün cəhdləri görür', adm.length === 4, adm.length);
+  ok('admin bütün cəhdləri görür', adm.length === table.size, { gorunen: adm.length, cedvel: table.size });
 
   /* 6. giriş etməmiş */
   ok('qonaq heç nə görmür', (await results.snapshotFor(null)).length === 0);

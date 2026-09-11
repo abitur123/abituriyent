@@ -635,6 +635,11 @@ async function api(req, res, url) {
       return json(res, 400, { ok: false, err: 'no_payload' });
     }
 
+    /* Tarix client-dən gəlir və yararsız ola bilər — bazaya çatmazdan
+       əvvəl normallaşdırırıq ki, nəticə itməsin. */
+    { const _d = new Date(rec.date);
+      rec.date = isNaN(_d.getTime()) ? new Date().toISOString() : _d.toISOString(); }
+
     /* Hər cəhd AYRI sətirdir. Dublikat qoruması id ilə (istifadəçi+tarix),
        ona görə oxu-dəyiş-yaz yoxdur və paralel göndərişlər itmir. */
     await results.add(rec);

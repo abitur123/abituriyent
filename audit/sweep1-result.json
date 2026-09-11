@@ -1,0 +1,13 @@
+{
+  "total": 41,
+  "failed": 1,
+  "failures": [
+    {
+      "name": "tələbə abtr_aiUsage GÖRMÜR",
+      "pass": false,
+      "extra": {
+        "deyer": "{}"
+      }
+    }
+  ]
+}

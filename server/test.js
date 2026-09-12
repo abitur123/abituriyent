@@ -200,6 +200,26 @@ async function main() {
           .every((k) => app.indexOf(k) < 0), app);
     }
 
+    /* QLOBAL müəllim xəritəsinin məhvi (AUDIT) — bir müəllim
+       abtr_teacher: "123" göndərib bütün müəllimlərin sual bankını,
+       paketlərini, tapşırıqlarını silə bilirdi: obyekt olmayan dəyər
+       birləşdirmə blokunu atlayıb açarı bütövlükdə əvəz edirdi. */
+    {
+      await call('POST', '/api/state', { patch: { abtr_teacher:
+        JSON.stringify({ 'muellim@abituriyent.az': { tQBank: [{ q: 'qanuni sual' }] } }) } });
+      let wiped = [];
+      for (const bad of ['[]', 'null', '"metn"', '123', 'true']) {
+        const rb = await call('POST', '/api/state', { patch: { abtr_teacher: bad } });
+        if (((rb.body && rb.body.applied) || []).indexOf('abtr_teacher') >= 0) wiped.push(bad);
+      }
+      ok('obyekt olmayan abtr_teacher dəyəri rədd olunur', wiped.length === 0, wiped);
+      const rt = await call('GET', '/api/state');
+      let tm = null;
+      try { tm = JSON.parse(rt.body.state.abtr_teacher || 'null'); } catch (e) { tm = null; }
+      ok('qlobal müəllim xəritəsi sağ qalır (məlumat məhv olmur)',
+        !!tm && typeof tm === 'object' && !Array.isArray(tm)
+        && !!(tm.tQBank || (tm['muellim@abituriyent.az'] || {}).tQBank), tm);
+    }
     /* ortaq siyahı: başqasının yazısı silinə bilmir */
     r = await call('POST', '/api/state', { patch: { abtr_supportThreads:
       JSON.stringify([{ id: 'abituriyent@abituriyent.az', msgs: [{ text: 'tələbənin yazısı' }] }]) } });

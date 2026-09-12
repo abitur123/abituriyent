@@ -416,6 +416,14 @@ async function api(req, res, url) {
       if (k === 'abtr_teacher' && me && me.email) {
         let incoming = null;
         try { incoming = JSON.parse(patch[k]); } catch (e) { incoming = null; }
+        /* Obyekt OLMAYAN dəyər (massiv, mətn, rəqəm, null) əvvəl bu bloku
+           atlayıb aşağıdakı QLOBAL tam yazıya düşürdü: bir müəllim
+           `abtr_teacher: "123"` göndərib BÜTÜN müəllimlərin sual bankını,
+           paketlərini və tapşırıqlarını silə bilirdi. İndi açıq rədd edilir. */
+        if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+          rejected.push({ key: k, why: 'bad_shape' });
+          continue;
+        }
         if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
           const em = String(me.email).toLowerCase();
           const slot = (incoming[em] && typeof incoming[em] === 'object') ? incoming[em] : incoming;

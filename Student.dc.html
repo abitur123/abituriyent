@@ -6499,11 +6499,14 @@ class Component extends DCLogic {
     blogModalOpen: false, editBlogId: null,
     blogDraft: { tagAz:'', tagRu:'', accent:'#22d3ee', titleAz:'', titleRu:'', excerptAz:'', excerptRu:'', bodyAz:'', bodyRu:'', date:'', min:5, mediaType:'text', fileName:'' },
     landingVideo: {name:'intro-abituriyent.mp4', size:'24.8 MB', plays:1284},
+    /* Burada dörd UYDURMA yazışma vardı — Rəşad İbrahimov (saxta e-poçt
+       və telefonla), Elvin Həsənov, Günel Həsənova, Kamran Rzayev.
+       Tələbə dəstək ekranını açanda platformada olmayan adamların
+       yazışmalarını görürdü. Yeganə həqiqi yazışma istifadəçinin özünün
+       «me» sapıdır və o, _supSync ilə serverdən doldurulur. */
     supportThreads: [
-      {id:'me', name:'Rəşad İbrahimov', email:'resad.ibrahimov@gmail.com', phone:'+994 55 812 34 56', group:'Qrup II', student:true, unread:0, msgs:[{me:true,text:'Salam! Dəstək komandasıdır — sualınızı yazın, kömək edək.'}]},
-      {id:'t1', name:'Elvin Həsənov', unread:2, msgs:[{me:false,text:'Salam, abunəliyi necə aktivləşdirim?'},{me:false,text:'Kart işləmir'}]},
-      {id:'t2', name:'Günel Həsənova', unread:0, msgs:[{me:false,text:'Test zamanı xəta çıxdı'},{me:true,text:'Salam, hansı fəndə baş verdi?'}]},
-      {id:'t3', name:'Kamran Rzayev', unread:0, msgs:[{me:false,text:'Problem həll oldu, təşəkkür!'}]}
+      { id:'me', name:'', email:'', phone:'', group:'', student:true, unread:0,
+        msgs:[{ me:true, text:'Salam! Dəstək komandasıdır — sualınızı yazın, kömək edək.' }] }
     ],
     adminNews: [
       {id:'n1', tag:'YENİ', color:'#22d3ee', textAz:'Kimya fənninə 120 yeni sual əlavə olundu', textRu:'Добавлено 120 новых вопросов по химии'},
@@ -8627,9 +8630,20 @@ class Component extends DCLogic {
     ].map(i => ({ text:i.text, iconHref:i.icon, chipStyle:'width:38px; height:38px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; background:'+i.grad+';' }));
 
     // heatmap
-    const heatDefs = [{t:'Loqarifmalar',v:92},{t:'Ehtimal nəzəriyyəsi',v:78},{t:'Triqonometriya',v:71},{t:'Həndəsə',v:58},{t:'Funksiyalar',v:44},{t:'Vektorlar',v:33}];
-    const tHeat = heatDefs.map(h => { const c = h.v>=75?'#f87171':h.v>=55?'#fbbf24':'#4ade80';
-      return { topic:h.t, pctLabel:h.v+'%', barStyle:'height:100%; width:'+h.v+'%; border-radius:9999px; background:linear-gradient(90deg,'+c+'aa,'+c+');' }; });
+    /* Sabit 6 riyaziyyat mövzusu (Loqarifmalar 92% …) uydurma idi —
+       tələbə heç riyaziyyat imtahanı verməsə də eyni kart görünürdü.
+       İndi ən çox səhv edilən mövzular öz nəticələrindən gəlir. */
+    const _shMiss = {};
+    (this.MY_RESULTS||[]).forEach(r => (r.topicMiss||[]).forEach(m => { if (!m.topic) return;
+      _shMiss[m.topic] = (_shMiss[m.topic]||0) + 1; }));
+    const _shTop = Object.keys(_shMiss).map(t => ({ t:t, n:_shMiss[t] }))
+      .sort((x,y) => y.n - x.n).slice(0, 6);
+    const _shMax = _shTop.length ? _shTop[0].n : 0;
+    const tHeat = _shTop.map(h => {
+      const v = _shMax ? Math.round(h.n / _shMax * 100) : 0;
+      const c = v>=75?'#f87171':v>=55?'#fbbf24':'#4ade80';
+      return { topic:h.t, pctLabel:h.n+' səhv',
+        barStyle:'height:100%; width:'+Math.max(4,v)+'%; border-radius:9999px; background:linear-gradient(90deg,'+c+'aa,'+c+');' }; });
 
     // alerts
     const tAlerts = [
@@ -11525,7 +11539,11 @@ _aiPlain = (s) => String(s||'')
     const supportThreads = this.state.supportThreads
       .filter(t => !_spQ || (t.name+' '+(t.email||'')).toLowerCase().includes(_spQ))
       .map(t => ({ id:t.id, name:t.name, unread:t.unread,
-      last: t.msgs[t.msgs.length-1].text, initials:t.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      /* Mesajsız sapda `t.msgs[-1].text` istisna atırdı və BÜTÜN panel
+         «Cannot read properties of undefined» ilə dayanırdı. Adsız sapda
+         isə inisiallar `undefined` olurdu. Hər ikisi qorunur. */
+      last: ((t.msgs || []).length ? (t.msgs[t.msgs.length-1].text || '') : ''),
+      initials: (String(t.name || '').trim().split(/\s+/).map(w => w[0] || '').filter(Boolean).slice(0,2).join('').toUpperCase() || '—'),
       isStudent:!!t.student, roleLabel: t.student ? (lang==='az'?'Tələbə':'Студент') : (lang==='az'?'İstifadəçi':'Пользователь'),
       resolved:!!t.resolved,
       active: t.id===this.state.supportSel,

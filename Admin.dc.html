@@ -9464,7 +9464,22 @@ class Component extends DCLogic {
     const scoreColor = (v) => v>=80?'#4ade80':v>=65?'#facc15':'#f87171';
     const sub = this.state.tSub || 'mypanel';
     const _tRemoved = this.state.tRemoved||[]; const _tBanned = this.state.tBanned||[];
-    const students = this.TEACHER_STUDENTS.filter(s => !_tRemoved.includes(s.id));
+    /* Əvvəl `students` TEACHER_STUDENTS-dən olduğu kimi götürülürdü, orada
+       isə bütün göstəricilər SIFIRDIR (avg:0, hwTotal:0, exams:0). Nəticədə
+       «Orta bal 0%», «Ev tapşırığı NaN%» çıxırdı və kartlar uydurma delta
+       mətnləri ilə doldurulmuşdu. İndi göstəricilər real abtr_results-dan
+       hesablanır — Müəllim panelindəki eyni məntiqlə. */
+    let _resAllA = []; try { _resAllA = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r=>r.role==='student'); } catch(e){}
+    const _sMatchA = (s) => { const em=String(s.email||'').toLowerCase(), fn=((s.first||'')+' '+(s.last||'')).trim().toLowerCase();
+      return _resAllA.filter(r => (em && String(r.user||'').toLowerCase()===em) || (fn && String(r.name||'').toLowerCase()===fn)); };
+    const _accArrA = (rs) => { const c=rs.reduce((a,r)=>a+(r.correct||0),0), w=rs.reduce((a,r)=>a+(r.wrong||0),0); return (c+w)>0?Math.round(c/(c+w)*100):0; };
+    const students = this.TEACHER_STUDENTS.filter(s => !_tRemoved.includes(s.id)).map(s => { const rs=_sMatchA(s);
+      const acc=_accArrA(rs); const last=rs.length?rs[rs.length-1]:null;
+      const lp=last&&((last.correct+last.wrong)>0)?Math.round(last.correct/(last.correct+last.wrong)*100):0;
+      const days=last?Math.max(0,Math.floor((Date.now()-new Date(last.date).getTime())/86400000)):null;
+      return { ...s, avg:acc, accuracy:acc, prog:(rs.length>1?(lp-acc):0), examCount:rs.length, _days:days,
+        lastAct:(last?(days===0?'bu gün':days+' gün əvvəl'):'hələ imtahan yoxdur'),
+        risk:(rs.length===0?'med':acc<50?'high':acc<70?'med':'low') }; });
     const bannedStudentsUI = this.TEACHER_STUDENTS.filter(s => _tBanned.includes(s.id)).map(s => ({ id:s.id, name:s.first+' '+s.last, initials:(s.first[0]+s.last[0]), group:'Qrup '+s.group, unban:()=>this.unbanStudent(s.id) }));
     const removedOnlyUI = this.TEACHER_STUDENTS.filter(s => _tRemoved.includes(s.id) && !_tBanned.includes(s.id)).map(s => ({ id:s.id, name:s.first+' '+s.last, initials:(s.first[0]+s.last[0]), group:'Qrup '+s.group, restore:()=>this.restoreStudent(s.id) }));
 
@@ -9480,44 +9495,90 @@ class Component extends DCLogic {
     const tSubnav = subDefs.map(d => ({ id:d.id, label:d.label, iconHref:d.icon, pick:() => this.setTSub(d.id),
       style:'flex-shrink:0; display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:all .18s; white-space:nowrap; '+(sub===d.id?'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff; border:0; box-shadow:0 10px 26px -8px rgba(139,92,246,.6);':'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }));
 
-    // dashboard widgets
+    // dashboard widgets — HAMISI canlı nəticələrdən
     const atRisk = students.filter(s => s.risk==='high').length;
-    const improving = students.filter(s => s.prog>0).length;
-    const avg = Math.round(students.reduce((a,s)=>a+s.avg,0)/students.length);
-    const hwRate = Math.round(students.reduce((a,s)=>a+s.hwDone/s.hwTotal,0)/students.length*100);
+    const improving = students.filter(s => s.examCount>0 && s.prog>0).length;
+    const _activeA = students.filter(s => s.examCount>0);
+    const avg = _activeA.length ? Math.round(_activeA.reduce((a,s)=>a+s.avg,0)/_activeA.length) : 0;
+    /* hwTotal 0 olanda 0/0 = NaN çıxırdı və kartda «NaN%» görünürdü */
+    const _hwWith = students.filter(s => (s.hwTotal||0) > 0);
+    const hwRate = _hwWith.length
+      ? Math.round(_hwWith.reduce((a,s)=>a+s.hwDone/s.hwTotal,0)/_hwWith.length*100) : 0;
+    const _todayA = new Date().toISOString().slice(0,10);
+    const _examsToday = _resAllA.filter(r => String(r.date||'').slice(0,10)===_todayA).length;
+    const _mNowA = new Date().getMonth();
+    const _inMonA = (r,off) => { const d=new Date(r.date); return !isNaN(d) && d.getMonth()===((_mNowA-off+12)%12); };
+    const _thisMA = _accArrA(_resAllA.filter(r=>_inMonA(r,0)));
+    const _prevMA = _accArrA(_resAllA.filter(r=>_inMonA(r,1)));
+    const _hasPrevA = _resAllA.some(r=>_inMonA(r,1));
+    const _growA = _hasPrevA ? (_thisMA - _prevMA) : 0;
+    const _ansTotA = _resAllA.reduce((a,r)=>a+(r.answered!=null?r.answered:((r.correct||0)+(r.wrong||0))),0);
+    const _qTotA = _resAllA.reduce((a,r)=>a+(r.total||0),0);
+    const _compRateA = _qTotA ? Math.round(_ansTotA/_qTotA*100) : 0;
+    const _newThisMonth = this._accounts().filter(u => u && u.role==='student'
+      && u.createdAt && new Date(u.createdAt).getMonth()===_mNowA).length;
     const widgetDefs = [
-      {label:'Aktiv tələbələr', value:students.length, grad:G.cyan, icon:'#i-users', delta:'+2 bu ay', up:true},
-      {label:'Bugünkü imtahanlar', value:4, grad:G.blue, icon:'#i-file', delta:'2 davam edir', up:true},
-      {label:'Orta bal', value:avg+'%', grad:G.green, icon:'#i-trend', delta:'+3% həftəlik', up:true},
-      {label:'Risk altında', value:atRisk, grad:G.red, icon:'#i-alert', delta:'diqqət lazımdır', up:false},
-      {label:'Həftəlik irəliləyiş', value:improving+'/'+students.length, grad:G.purple, icon:'#i-trendup', delta:'yüksəlişdə', up:true},
-      {label:'Tamamlanmış ev tapşırığı', value:hwRate+'%', grad:G.pink, icon:'#i-check', delta:'+5% keçən həftə', up:true},
-      {label:'Aylıq inkişaf', value:'+7%', grad:G.amber, icon:'#i-trendup', delta:'orta artım', up:true},
-      {label:'Tamamlama dərəcəsi', value:'82%', grad:G.cyan, icon:'#i-target', delta:'sabit', up:true}
+      {label:'Aktiv tələbələr', value:_activeA.length+'/'+students.length, grad:G.cyan, icon:'#i-users',
+        delta:(_newThisMonth?('+'+_newThisMonth+' bu ay'):'bu ay yeni yoxdur'), up:_newThisMonth>0},
+      {label:'Bugünkü imtahanlar', value:_examsToday, grad:G.blue, icon:'#i-file',
+        delta:(_examsToday?'bu gün verilib':'bu gün yoxdur'), up:_examsToday>0},
+      {label:'Orta dəqiqlik', value:avg+'%', grad:G.green, icon:'#i-trend',
+        delta:(_activeA.length?(_activeA.length+' tələbə üzrə'):'məlumat yoxdur'), up:avg>=60},
+      {label:'Risk altında', value:atRisk, grad:G.red, icon:'#i-alert',
+        delta:(atRisk?'diqqət lazımdır':'risk yoxdur'), up:atRisk===0},
+      {label:'İrəliləyən tələbə', value:improving+'/'+_activeA.length, grad:G.purple, icon:'#i-trendup',
+        delta:(_activeA.length?'son imtahana görə':'imtahan yoxdur'), up:improving>0},
+      {label:'Tamamlanmış ev tapşırığı', value:(_hwWith.length?hwRate+'%':'—'), grad:G.pink, icon:'#i-check',
+        delta:(_hwWith.length?(_hwWith.length+' tələbə üzrə'):'tapşırıq təyin edilməyib'), up:hwRate>=60},
+      {label:'Aylıq inkişaf', value:(_hasPrevA?((_growA>0?'+':'')+_growA+'%'):'—'), grad:G.amber, icon:'#i-trendup',
+        delta:(_hasPrevA?'keçən aya nisbətən':'müqayisə üçün keçmiş ay yoxdur'), up:_growA>=0},
+      {label:'Cavablandırma dərəcəsi', value:(_qTotA?_compRateA+'%':'—'), grad:G.cyan, icon:'#i-target',
+        delta:(_qTotA?'bütün imtahanlar üzrə':'imtahan yoxdur'), up:_compRateA>=70}
     ];
     const tWidgets = widgetDefs.map(w => ({ label:w.label, value:w.value, grad:w.grad, iconHref:w.icon, delta:w.delta,
       deltaStyle:'font-size:12px; font-weight:600; color:'+(w.up?'#4ade80':'#f87171')+';', deltaIcon:w.up?'#i-arrowup':'#i-arrowdown' }));
 
     // AI class overview
-    const tAiInsights = [
-      {text:'Bu həftə tələbələrin 64%-i loqarifmalarda çətinlik çəkdi. Növbəti dərsdə bu mövzuya 40 dəqiqə ayırmaq tövsiyə olunur.', icon:'#i-alert', grad:G.amber},
-      {text:'Qrup II-nin performansı son 2 imtahanda 8% aşağı düşüb. Motivasiya və zəif mövzu təkrarı lazımdır.', icon:'#i-trenddown', grad:G.red},
-      {text:'Triqonometriya növbəti sınaq imtahanından əvvəl mütləq təkrar edilməlidir — sinif ortalaması 58%.', icon:'#i-book', grad:G.purple},
-      {text:'Tələbələr bilik səhvindən çox vaxt idarəetmə səhvi edir. İmtahan strategiyası üzərində işləmək faydalı olar.', icon:'#i-timer', grad:G.cyan}
-    ].map(i => ({ text:i.text, iconHref:i.icon, chipStyle:'width:38px; height:38px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; background:'+i.grad+';' }));
+    /* Bu dörd «AI müşahidəsi» SABİT MƏTN idi — loqarifmalar, Qrup II-nin
+       8% düşüşü, triqonometriya 58% — heç biri real məlumatdan gəlmirdi.
+       İndi imtahanların topicMiss yazılarından qurulur; məlumat yoxdursa
+       kart uydurmaq əvəzinə boş qalır. */
+    const _missA = {};
+    _resAllA.forEach(r => (r.topicMiss||[]).forEach(m => {
+      const k = (m.subj||'') + '|' + (m.topic||'');
+      if (!m.topic) return; _missA[k] = (_missA[k]||0) + 1; }));
+    const _topMissAll = Object.keys(_missA).map(k => ({ subj:k.split('|')[0], topic:k.split('|').slice(1).join('|'), n:_missA[k] }))
+      .sort((a,b) => b.n - a.n);
+    const _topMissA = _topMissAll
+      .slice(0, 4);
+    const _insGrads = [G.amber, G.red, G.purple, G.cyan];
+    const tAiInsights = _topMissA.map((m,i) => ({
+      text: nmSub(m.subj) + ' — «' + m.topic + '» mövzusunda ' + m.n + ' səhv qeydə alınıb. Növbəti dərsdə təkrar tövsiyə olunur.',
+      icon:'#i-alert', grad:_insGrads[i % _insGrads.length] }))
 
     // heatmap
-    const heatDefs = [{t:'Loqarifmalar',v:92},{t:'Ehtimal nəzəriyyəsi',v:78},{t:'Triqonometriya',v:71},{t:'Həndəsə',v:58},{t:'Funksiyalar',v:44},{t:'Vektorlar',v:33}];
-    const tHeat = heatDefs.map(h => { const c = h.v>=75?'#f87171':h.v>=55?'#fbbf24':'#4ade80';
-      return { topic:h.t, pctLabel:h.v+'%', barStyle:'height:100%; width:'+h.v+'%; border-radius:9999px; background:linear-gradient(90deg,'+c+'aa,'+c+');' }; });
+    /* Sabit 6 riyaziyyat mövzusu (Loqarifmalar 92% …) uydurma idi.
+       İndi ən çox səhv edilən mövzular real nəticələrdən gəlir. */
+    const _heatTot = _topMissAll.reduce((a,m) => a + m.n, 0);
+    const tHeat = _topMissAll.slice(0, 6).map(m => {
+      const v = _heatTot ? Math.round(m.n / _heatTot * 100) : 0;
+      const c = v>=75?'#f87171':v>=55?'#fbbf24':'#4ade80';
+      return { topic:m.topic, pctLabel:m.n+' səhv',
+        barStyle:'height:100%; width:'+Math.max(4,v)+'%; border-radius:9999px; background:linear-gradient(90deg,'+c+'aa,'+c+');' }; });
 
     // alerts
-    const tAlerts = [
-      {name:'Tural Süleymanov', text:'11 gündür aktiv deyil', grad:G.red, icon:'#i-alert'},
-      {name:'Elvin Həsənov', text:'Son 3 imtahanda balı düşür', grad:G.amber, icon:'#i-trenddown'},
-      {name:'Kamran Rzayev', text:'Ev tapşırıqlarının 78%-i tamamlanmayıb', grad:G.amber, icon:'#i-file'},
-      {name:'Rəşad İbrahimov', text:'İrəli səviyyəyə hazırdır', grad:G.green, icon:'#i-award'}
-    ].map(a => ({ name:a.name, text:a.text, iconHref:a.icon, chipStyle:'width:40px; height:40px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; background:'+a.grad+';' }));
+    /* Bu dörd ad — Tural Süleymanov, Elvin Həsənov, Kamran Rzayev,
+       Rəşad İbrahimov — platformada MÖVCUD OLMAYAN uydurma tələbələr idi.
+       İndi xəbərdarlıqlar real hesablardan qurulur. */
+    const _alertDefs = [];
+    students.forEach(st => {
+      const nm = ((st.first||'') + ' ' + (st.last||'')).trim() || st.email || '—';
+      if (st.examCount === 0) { _alertDefs.push({ name:nm, text:'hələ imtahan verməyib', grad:G.amber, icon:'#i-alert' }); return; }
+      if (st._days !== null && st._days >= 10) { _alertDefs.push({ name:nm, text:st._days+' gündür aktiv deyil', grad:G.red, icon:'#i-alert' }); return; }
+      if (st.prog < -5) { _alertDefs.push({ name:nm, text:'son imtahanda balı '+Math.abs(st.prog)+'% düşüb', grad:G.amber, icon:'#i-trenddown' }); return; }
+      if (st.avg >= 85) { _alertDefs.push({ name:nm, text:'irəli səviyyəyə hazırdır ('+st.avg+'%)', grad:G.green, icon:'#i-award' }); }
+    });
+    const tAlerts = _alertDefs.slice(0, 6)
 
     // students table (filtered)
     const gf = this.state.tGroup||'all', rf = this.state.tRisk||'all', q = (this.state.tQuery||'').toLowerCase().trim();
@@ -10306,27 +10367,44 @@ class Component extends DCLogic {
 
     // ===== Bottom grid =====
     // 1. Son sınaq imtahanı — qrup üzrə 6 fənn (düz/səhv sual sayı)
-    const lastExamGroupTitle = lang==='az'?'Qrup I':'Группа I';
-    const lastExamSubjects = [
-      {id:'math', total:30, correct:24, color:'#3b82f6'},
-      {id:'phys', total:25, correct:18, color:'#a855f7'},
-      {id:'chem', total:25, correct:20, color:'#22c55e'},
-      {id:'bio', total:20, correct:12, color:'#06b6d4'},
-      {id:'az', total:15, correct:13, color:'#ef4444'},
-      {id:'eng', total:15, correct:9, color:'#eab308'}
-    ].map(s => { const subj = this.EXAM_SUBJECTS.find(x => x.id===s.id);
-      return { name: subj?(lang==='az'?subj.az:subj.ru):s.id, iconHref: subj?subj.icon:'#i-book',
-        total:s.total, correct:s.correct, wrong:s.total-s.correct, color:s.color,
-        correctPct: Math.round(s.correct/s.total*100),
-        open:() => this.setState({ screen:'mistakes', mistakeSubject:s.id }, () => window.scrollTo({top:0})) }; });
+    let _aRes = []; try { _aRes = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r => r.role==='student'); } catch(e){}
+    /* Əvvəl bu iki kart TAM SABİT idi: fənlər üzrə 24/30, 18/25 … və
+       «Sənin balın 575», «Sınaq ortalaması 438», «Qrup ortalaması 492»,
+       «Ən yüksək 685». Heç biri həqiqi nəticə deyildi — panel imtahan
+       verilməsə də dolu görünürdü. İndi hamısı canlı nəticələrdəndir. */
+    const _leColors = {math:'#3b82f6',phys:'#a855f7',chem:'#22c55e',bio:'#06b6d4',az:'#ef4444',eng:'#eab308',geo:'#14b8a6',hist:'#f97316',lit:'#6366f1',rus:'#0ea5e9',inf:'#8b5cf6'};
+    const _leSorted = [..._aRes].sort((x,y) => new Date(x.date) - new Date(y.date));
+    const _leLast = _leSorted.length ? _leSorted[_leSorted.length - 1] : null;
+    const _leGrp = (_leLast && _leLast.group ? this.EXAM_GROUPS.find(g => g.id===_leLast.group) : null)
+      || this.EXAM_GROUPS[0];
+    const lastExamGroupTitle = _leLast ? (lang==='az' ? _leGrp.az : _leGrp.ru)
+      : (lang==='az' ? 'imtahan yoxdur' : 'нет экзаменов');
+    const _leSubIds = _leLast && _leLast.subjects ? Object.keys(_leLast.subjects) : [];
+    const lastExamSubjects = _leSubIds.map(id => {
+      const sj = _leLast.subjects[id] || {};
+      const subj = this.EXAM_SUBJECTS.find(x => x.id===id);
+      const total = sj.t || 0, correct = sj.c || 0;
+      return { name: subj?(lang==='az'?subj.az:subj.ru):id, iconHref: subj?subj.icon:'#i-book',
+        total:total, correct:correct, wrong:(sj.w!==undefined?sj.w:Math.max(0,total-correct)),
+        color:_leColors[id]||'#3b82f6',
+        correctPct: Math.round(correct/Math.max(1,total)*100),
+        open:() => this.setState({ screen:'mistakes', mistakeSubject:id }, () => window.scrollTo({top:0})) }; });
 
-    // 2. Last mock exam comparison (score out of 700)
+    // Bal müqayisəsi (maks 700) — canlı
     const ecMax = 700;
+    const _leDims = _aRes.filter(r => typeof r.dim === 'number').map(r => r.dim);
+    const _leLastDim = _leLast && typeof _leLast.dim === 'number' ? Math.round(_leLast.dim) : 0;
+    const _leAvg = _leDims.length ? Math.round(_leDims.reduce((p,c)=>p+c,0)/_leDims.length) : 0;
+    const _leBest = _leDims.length ? Math.round(Math.max.apply(null, _leDims)) : 0;
+    const _leGid = (r) => String(r.group || '');
+    const _leMyG = _leLast ? _leGid(_leLast) : '';
+    const _leGrpDims = _aRes.filter(r => typeof r.dim === 'number' && _leGid(r)===_leMyG).map(r => r.dim);
+    const _leGrpAvg = _leGrpDims.length ? Math.round(_leGrpDims.reduce((p,c)=>p+c,0)/_leGrpDims.length) : 0;
     const examCompare = [
-      { key:'me', value:575, label: lang==='az'?'Sənin balın':'Твой балл', accent:'#3b82f6', grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', glow:'rgba(59,130,246,.35)' },
-      { key:'avg', value:438, label: lang==='az'?'Sınaq ortalaması':'Ср. экзамена', accent:'#a855f7', grad:'linear-gradient(180deg,#c084fc,#a855f7)', glow:'rgba(168,85,247,.3)' },
-      { key:'grp', value:492, label: lang==='az'?'Qrup ortalaması':'Ср. группы', accent:'#f59e0b', grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', glow:'rgba(245,158,11,.3)' },
-      { key:'top', value:685, label: lang==='az'?'Ən yüksək':'Максимум', accent:'#10b981', grad:'linear-gradient(180deg,#34d399,#10b981)', glow:'rgba(16,185,129,.3)' }
+      { key:'me', value:_leLastDim, label: lang==='az'?'Son nəticə':'Последний балл', accent:'#3b82f6', grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', glow:'rgba(59,130,246,.35)' },
+      { key:'avg', value:_leAvg, label: lang==='az'?'Sınaq ortalaması':'Ср. экзамена', accent:'#a855f7', grad:'linear-gradient(180deg,#c084fc,#a855f7)', glow:'rgba(168,85,247,.3)' },
+      { key:'grp', value:_leGrpAvg, label: lang==='az'?'Qrup ortalaması':'Ср. группы', accent:'#f59e0b', grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', glow:'rgba(245,158,11,.3)' },
+      { key:'top', value:_leBest, label: lang==='az'?'Ən yüksək':'Максимум', accent:'#10b981', grad:'linear-gradient(180deg,#34d399,#10b981)', glow:'rgba(16,185,129,.3)' }
     ].map(b => ({ ...b, heightPct: Math.round(b.value/ecMax*100) }));
     const examGridLines = [700,525,350,175,0].map(v => ({ label:v, bottomPct: Math.round(v/ecMax*100) }));
 
@@ -11190,7 +11268,7 @@ class Component extends DCLogic {
         medalColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
         rowBg: top ? 'linear-gradient(90deg,rgba(234,179,8,.18),rgba(249,115,22,.12))' : 'var(--surface-2)',
         rowBorder: top ? '1px solid rgba(234,179,8,.3)' : '1px solid var(--surface)' }; });
-    const _lbMyName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || 'Rəşad İbrahimov';
+    const _lbMyName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || '';
     const _myGroup = 'g1';
     const _fullScope = (lbScope==='global' ? this.LEADERBOARD : this.LB_GROUPS[lbScope]) || [];
     const _showMine = lbScope==='global' || lbScope===_myGroup;

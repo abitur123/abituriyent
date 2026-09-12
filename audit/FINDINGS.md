@@ -41,3 +41,38 @@ Coğrafiya istiqamətli (III TC) üçün eyni vəziyyət.
 EXAM_GROUPS + mövcud hesablar üçün birdəfəlik miqrasiya + paket seçicisi.
 Ağırlığı (mainW) kanonik `dim-scoring.js`-dən götürülməlidir — orada
 artıq düzgün yazılıb.
+
+## AÇIQ — qərar gözləyir: landing səhifəsində SAXTA liderlik cədvəli
+
+**Status:** Kod DƏYİŞDİRİLMƏYİB (12.09.2026). Qərar sizindir.
+
+`Landing Page.dc.html`-də `LB` massivi — **on uydurma tələbə adı və balı**:
+Aysel Məmmədova 98, Elvin Həsənov 96, Nigar Əliyeva 94, Rəşad İbrahimov 92,
+Leyla Quliyeva 90, Tural Əhmədov 89, Səbinə Mustafayeva 88, Kamran Rzayev 87,
+Günel Həsənova 86, Əli Məmmədov 85.
+
+İlk beşi ictimai səhifədə «liderlik cədvəli» kimi hər ziyarətçiyə göstərilir
+(`leaderboard`, sətir ~827, şablon sətir 446). Bu, mövcud olmayan
+istifadəçilərlə qurulmuş **saxta sosial sübutdur**.
+
+**Niyə avtomatik real datadan qurula BİLMƏZ.** Giriş etməmiş ziyarətçi üçün
+server `abtr_results`-u ümumiyyətlə göndərmir (`results.snapshotFor(null)`
+boş massiv qaytarır) — yəni landing-də real nəticə yoxdur. Üstəlik real
+tələbə adlarını və ballarını ictimai səhifədə dərc etmək **məxfilik
+məsələsidir**: bunun üçün həmin tələbələrin razılığı lazımdır.
+
+**Mümkün variantlar:**
+1. Bölməni tamamilə çıxarmaq (ən təmizi — saxta məlumat qalmır).
+2. Adları maskalamaq (məs. «A. M.») və serverdə yalnız qonaqlar üçün
+   nəzərdə tutulmuş, razılıq verilmiş yığcam siyahı hazırlamaq.
+3. Adların yerinə anonim statistika göstərmək («ən yüksək bal 685»).
+4. Olduğu kimi saxlamaq — bu halda ən azı «nümunə məlumat» qeydi lazımdır.
+
+## KİÇİK — şablon yer tutucuları 404 sorğusu doğurur
+
+Panel açılanda brauzer `<use href="{{ nav.iconHref }}">` kimi hələ bağlanmamış
+şablon yer tutucularını ünvan kimi qəbul edib sorğu göndərir: Admin panelində
+bir yüklənmədə **51 ədəd 404**. İkonlar sonra düzgün görünür, yəni funksional
+pozuntu yoxdur — sadəcə lüzumsuz şəbəkə yükü və konsol səs-küyü.
+Düzəlişi şablon markup-una toxunmağı tələb edir (dizayn dondurulub), ona görə
+qeyd kimi saxlanılır.

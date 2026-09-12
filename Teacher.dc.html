@@ -13297,7 +13297,15 @@ _aiPlain = (s) => String(s||'')
     // sidebar widgets
     const wsDaysAz = ['B.e','Ç.a','Çər','C.a','Cüm','Şən','Baz'];
     const wsDaysRu = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-    const wsDone = [true,true,true,false,true,false,false];
+    /* Həftəlik seriya SABİT massiv idi — kim baxırsa baxsın eyni beş gün
+       «tamamlandı» görünürdü. İndi həmin günlərdə real imtahan olub-olmadığı
+       yoxlanılır. */
+    const _wkStart = (() => { const d = new Date(); d.setHours(0,0,0,0);
+      d.setDate(d.getDate() - ((d.getDay()+6)%7)); return d.getTime(); })();
+    const wsDone = [0,1,2,3,4,5,6].map(i => {
+      const from = _wkStart + i*86400000, to = from + 86400000;
+      return _tRes.some(r => { const t = new Date(r.date).getTime();
+        return !isNaN(t) && t >= from && t < to; }); });
     const jsDow = (new Date().getDay()+6)%7;
     const weekStreak = (lang==='az'?wsDaysAz:wsDaysRu).map((lb,i) => ({ label:lb, done:wsDone[i],
       style: wsDone[i] ? 'background:linear-gradient(135deg,#f97316,#ef4444);' : (i===jsDow ? 'background:var(--surface); border:1.5px solid #f97316;' : 'background:var(--surface); border:1px solid var(--border-soft);') }));
@@ -13311,15 +13319,26 @@ _aiPlain = (s) => String(s||'')
       { v: cdPad(cdDiff%60), label: lang==='az'?'san':'сек' }
     ];
     // AI advice — son sınaq üzrə zəif mövzular
-    const adviceTopics = [
-      {subj:'geo', topicAz:'İqlim tipləri və atmosfer', topicRu:'Типы климата и атмосфера', acc:35, tipAz:'Xəritə üzərində iqlim qurşaqlarını təkrarla, 2 saat ayır.', tipRu:'Повтори климатические пояса по карте, удели 2 часа.'},
-      {subj:'bio', topicAz:'Genetika — çarpazlaşma məsələləri', topicRu:'Генетика — задачи на скрещивание', acc:42, tipAz:'Monohibrid və dihibrid çarpazlaşmaya 15 məsələ həll et.', tipRu:'Реши 15 задач на моно- и дигибридное скрещивание.'},
-      {subj:'eng', topicAz:'Conditionals (şərt cümlələri)', topicRu:'Conditionals (условные)', acc:48, tipAz:'Type 1-2-3 fərqini qrammatika ilə möhkəmləndir.', tipRu:'Закрепи разницу Type 1-2-3 грамматикой.'},
-      {subj:'chem', topicAz:'Üzvi kimya — funksional qruplar', topicRu:'Органика — функциональные группы', acc:55, tipAz:'Funksional qrupların reaksiyalarını cədvəllə təkrarla.', tipRu:'Повтори реакции функциональных групп таблицей.'}
-    ].map(a => { const subj = this.EXAM_SUBJECTS.find(x => x.id===a.subj);
+    /* Bu dörd mövzu (coğrafiya iqlim tipləri, genetika, conditionals,
+       üzvi kimya) SABİT idi — tələbənin həqiqətən nədə səhv etdiyindən
+       asılı deyildi. İndi real topicMiss yazılarından qurulur. */
+    const _advMiss = {};
+    _tRes.forEach(r => (r.topicMiss||[]).forEach(m => { if (!m.topic) return;
+      const k = (m.subj||'') + '|' + m.topic; _advMiss[k] = (_advMiss[k]||0) + 1; }));
+    const _advTot = {};
+    _tRes.forEach(r => Object.keys(r.subjects||{}).forEach(sid => {
+      const sj = r.subjects[sid]; _advTot[sid] = (_advTot[sid]||0) + ((sj && sj.t) || 0); }));
+    const adviceTopics = Object.keys(_advMiss)
+      .map(k => ({ subj:k.split('|')[0], topic:k.split('|').slice(1).join('|'), n:_advMiss[k] }))
+      .sort((a,b) => b.n - a.n).slice(0, 4)
+      .map(a => { const subj = this.EXAM_SUBJECTS.find(x => x.id===a.subj);
       const subjName = subj?(lang==='az'?subj.az:subj.ru):a.subj;
-      const topicName = lang==='az'?a.topicAz:a.topicRu;
-      const tipText = lang==='az'?a.tipAz:a.tipRu;
+      const topicName = a.topic;
+      /* dəqiqlik: həmin fəndə ümumi sual sayına görə */
+      const _tot = _advTot[a.subj] || 0;
+      a.acc = _tot ? Math.max(0, Math.round((1 - a.n/_tot) * 100)) : 0;
+      const tipText = topicName + ' mövzusunu təkrarlayın — bu mövzuda '
+        + a.n + ' səhv qeydə alınıb.';
       return { subject: subjName, iconHref: subj?subj.icon:'#i-book',
         grad: subj?subj.grad:'linear-gradient(135deg,#64748b,#475569)',
         topic: topicName, acc:a.acc, wrong:100-a.acc,
@@ -13330,27 +13349,43 @@ _aiPlain = (s) => String(s||'')
 
     // ===== Bottom grid =====
     // 1. Son sınaq imtahanı — qrup üzrə 6 fənn (düz/səhv sual sayı)
-    const lastExamGroupTitle = lang==='az'?'Qrup I':'Группа I';
-    const lastExamSubjects = [
-      {id:'math', total:30, correct:24, color:'#3b82f6'},
-      {id:'phys', total:25, correct:18, color:'#a855f7'},
-      {id:'chem', total:25, correct:20, color:'#22c55e'},
-      {id:'bio', total:20, correct:12, color:'#06b6d4'},
-      {id:'az', total:15, correct:13, color:'#ef4444'},
-      {id:'eng', total:15, correct:9, color:'#eab308'}
-    ].map(s => { const subj = this.EXAM_SUBJECTS.find(x => x.id===s.id);
-      return { name: subj?(lang==='az'?subj.az:subj.ru):s.id, iconHref: subj?subj.icon:'#i-book',
-        total:s.total, correct:s.correct, wrong:s.total-s.correct, color:s.color,
-        correctPct: Math.round(s.correct/s.total*100),
-        open:() => this.setState({ screen:'mistakes', mistakeSubject:s.id }, () => window.scrollTo({top:0})) }; });
+    /* Əvvəl bu iki kart TAM SABİT idi: fənlər üzrə 24/30, 18/25 … və
+       «Sənin balın 575», «Sınaq ortalaması 438», «Qrup ortalaması 492»,
+       «Ən yüksək 685». Heç biri həqiqi nəticə deyildi — panel imtahan
+       verilməsə də dolu görünürdü. İndi hamısı canlı nəticələrdəndir. */
+    const _leColors = {math:'#3b82f6',phys:'#a855f7',chem:'#22c55e',bio:'#06b6d4',az:'#ef4444',eng:'#eab308',geo:'#14b8a6',hist:'#f97316',lit:'#6366f1',rus:'#0ea5e9',inf:'#8b5cf6'};
+    const _leSorted = [..._tRes].sort((x,y) => new Date(x.date) - new Date(y.date));
+    const _leLast = _leSorted.length ? _leSorted[_leSorted.length - 1] : null;
+    const _leGrp = (_leLast && _leLast.group ? this.EXAM_GROUPS.find(g => g.id===_leLast.group) : null)
+      || this.EXAM_GROUPS[0];
+    const lastExamGroupTitle = _leLast ? (lang==='az' ? _leGrp.az : _leGrp.ru)
+      : (lang==='az' ? 'imtahan yoxdur' : 'нет экзаменов');
+    const _leSubIds = _leLast && _leLast.subjects ? Object.keys(_leLast.subjects) : [];
+    const lastExamSubjects = _leSubIds.map(id => {
+      const sj = _leLast.subjects[id] || {};
+      const subj = this.EXAM_SUBJECTS.find(x => x.id===id);
+      const total = sj.t || 0, correct = sj.c || 0;
+      return { name: subj?(lang==='az'?subj.az:subj.ru):id, iconHref: subj?subj.icon:'#i-book',
+        total:total, correct:correct, wrong:(sj.w!==undefined?sj.w:Math.max(0,total-correct)),
+        color:_leColors[id]||'#3b82f6',
+        correctPct: Math.round(correct/Math.max(1,total)*100),
+        open:() => this.setState({ screen:'mistakes', mistakeSubject:id }, () => window.scrollTo({top:0})) }; });
 
-    // 2. Last mock exam comparison (score out of 700)
+    // Bal müqayisəsi (maks 700) — canlı
     const ecMax = 700;
+    const _leDims = _tRes.filter(r => typeof r.dim === 'number').map(r => r.dim);
+    const _leLastDim = _leLast && typeof _leLast.dim === 'number' ? Math.round(_leLast.dim) : 0;
+    const _leAvg = _leDims.length ? Math.round(_leDims.reduce((p,c)=>p+c,0)/_leDims.length) : 0;
+    const _leBest = _leDims.length ? Math.round(Math.max.apply(null, _leDims)) : 0;
+    const _leGid = (r) => String(r.group || '');
+    const _leMyG = _leLast ? _leGid(_leLast) : '';
+    const _leGrpDims = _tRes.filter(r => typeof r.dim === 'number' && _leGid(r)===_leMyG).map(r => r.dim);
+    const _leGrpAvg = _leGrpDims.length ? Math.round(_leGrpDims.reduce((p,c)=>p+c,0)/_leGrpDims.length) : 0;
     const examCompare = [
-      { key:'me', value:575, label: lang==='az'?'Sənin balın':'Твой балл', accent:'#3b82f6', grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', glow:'rgba(59,130,246,.35)' },
-      { key:'avg', value:438, label: lang==='az'?'Sınaq ortalaması':'Ср. экзамена', accent:'#a855f7', grad:'linear-gradient(180deg,#c084fc,#a855f7)', glow:'rgba(168,85,247,.3)' },
-      { key:'grp', value:492, label: lang==='az'?'Qrup ortalaması':'Ср. группы', accent:'#f59e0b', grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', glow:'rgba(245,158,11,.3)' },
-      { key:'top', value:685, label: lang==='az'?'Ən yüksək':'Максимум', accent:'#10b981', grad:'linear-gradient(180deg,#34d399,#10b981)', glow:'rgba(16,185,129,.3)' }
+      { key:'me', value:_leLastDim, label: lang==='az'?'Son nəticə':'Последний балл', accent:'#3b82f6', grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', glow:'rgba(59,130,246,.35)' },
+      { key:'avg', value:_leAvg, label: lang==='az'?'Sınaq ortalaması':'Ср. экзамена', accent:'#a855f7', grad:'linear-gradient(180deg,#c084fc,#a855f7)', glow:'rgba(168,85,247,.3)' },
+      { key:'grp', value:_leGrpAvg, label: lang==='az'?'Qrup ortalaması':'Ср. группы', accent:'#f59e0b', grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', glow:'rgba(245,158,11,.3)' },
+      { key:'top', value:_leBest, label: lang==='az'?'Ən yüksək':'Максимум', accent:'#10b981', grad:'linear-gradient(180deg,#34d399,#10b981)', glow:'rgba(16,185,129,.3)' }
     ].map(b => ({ ...b, heightPct: Math.round(b.value/ecMax*100) }));
     const examGridLines = [700,525,350,175,0].map(v => ({ label:v, bottomPct: Math.round(v/ecMax*100) }));
 

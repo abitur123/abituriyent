@@ -1435,8 +1435,17 @@ async function main() {
     {
       const dl = fs.readFileSync(path.join(__dirname, '..', 'data-layer.js'), 'utf8');
       ok('AbtrSafeSVG təmizləyicisi mövcuddur', dl.indexOf('window.AbtrSafeSVG') >= 0);
-      ok('təhlükəli teqlər siyahısı script və foreignObject-i əhatə edir',
-        dl.indexOf("'script'") >= 0 && dl.indexOf("'foreignobject'") >= 0);
+      /* Təmizləyici artıq QARA deyil, AĞ siyahı ilə işləyir: yalnız tanınan
+         SVG teqləri və atributları saxlanılır, qalanı atılır. Ad fəzası
+         prefiksi kəsilir (x:script kimi yan keçmə bağlanıb) və nəticə sətir
+         yox, DOM düyünü kimi yerləşdirilir (mXSS pəncərəsi bağlanıb). */
+      ok('təmizləyici AĞ siyahı ilə işləyir',
+        dl.indexOf('OK_TAGS') >= 0 && dl.indexOf('OK_ATTRS') >= 0);
+      ok('icazəli teqlərdə script/foreignObject YOXDUR',
+        dl.indexOf("'script'") < 0 && dl.indexOf("'foreignobject'") < 0);
+      ok('nəticə DOM düyünü kimi yerləşdirilir (sətir kimi yox)',
+        dl.indexOf('document.importNode(root, true)') >= 0);
+      ok('style atributu süzülür', dl.indexOf('function safeStyle') >= 0);
 
       /* Panellərdə XAM innerHTML təyini ÜMUMİYYƏTLƏ qadağandır.
          İcazəli istisna: sağ tərəfi sabit sətir olan hallar. */

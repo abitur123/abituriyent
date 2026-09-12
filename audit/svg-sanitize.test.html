@@ -54,6 +54,26 @@ ok('qanuni SVG-de path/circle/text qalir',
   cl.indexOf('path') >= 0 && cl.indexOf('circle') >= 0 && cl.indexOf('y=x') >= 0, cl);
 ok('viewBox qalir', cl.indexOf('viewBox') >= 0 || cl.indexOf('viewbox') >= 0, cl);
 
+/* 10. AĞ SİYAHI: ad fəzası prefiksi ilə yan keçmə */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg" xmlns:x="http://www.w3.org/1999/xhtml"><x:script>window.__pwn9=1</x:script><circle r="3"/></svg>');
+ok('prefiksli x:script atilir', host.innerHTML.toLowerCase().indexOf('script') < 0, host.innerHTML);
+
+/* 11. style ATRİBUTUNDA xarici resurs */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:red;background-image:url(https://kenar.example/px)" width="9" height="9"/></svg>');
+ok('style atributunda url() temizlenir', host.innerHTML.indexOf('kenar.example') < 0, host.innerHTML);
+
+/* 12. tanınmayan atribut atılır */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><circle r="5" onmouseover="x" formaction="y" xlink:href="#z"/></svg>');
+ok('tanınmayan/təhlükəli atributlar atilir',
+  host.innerHTML.indexOf('onmouseover') < 0 && host.innerHTML.indexOf('formaction') < 0
+  && host.innerHTML.indexOf('href') < 0, host.innerHTML);
+
+/* 13. DOM düyünü kimi yerləşdirilir (sətir kimi yox) */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>');
+ok('SVG həqiqi SVG elementi kimi yerləşir',
+  host.firstChild && String(host.firstChild.namespaceURI||'').indexOf('svg') >= 0,
+  host.firstChild && host.firstChild.namespaceURI);
+
 out.push('');
 out.push(fail ? (pass + ' kecdi, ' + fail + ' UGURSUZ') : ('HAMISI KECDI (' + pass + ')'));
 document.getElementById('out').textContent = out.join('\n');

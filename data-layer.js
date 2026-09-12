@@ -531,54 +531,102 @@ window.AbtrMod = (function(){
      • <style> içindəki @import / url(...)
    ========================================================================= */
 window.AbtrSafeSVG = (function () {
-  var BAD_TAGS = ['script','foreignobject','iframe','object','embed','use',
-    'set','handler','animate','animatetransform','animatemotion','image'];
+  /* AĞ SİYAHI — sual şəkillərində həqiqətən işlənən SVG elementləri */
+  var OK_TAGS = ['svg','g','defs','title','desc','symbol','marker','clippath','mask',
+    'path','rect','circle','ellipse','line','polyline','polygon',
+    'text','tspan','textpath','tref',
+    'lineargradient','radialgradient','stop','pattern','filter',
+    'fegaussianblur','feoffset','feblend','femerge','femergenode','fedropshadow',
+    'switch','style'];
+
+  /* AĞ SİYAHI — atributlar. Hadisə (on*) və keçid (href/src) yoxdur. */
+  var OK_ATTRS = ['id','class','d','fill','fill-opacity','fill-rule','stroke',
+    'stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray',
+    'stroke-dashoffset','stroke-opacity','stroke-miterlimit',
+    'x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','width','height',
+    'viewbox','preserveaspectratio','transform','points','opacity','visibility',
+    'font-family','font-size','font-weight','font-style','text-anchor',
+    'dominant-baseline','letter-spacing','dx','dy','rotate',
+    'offset','stop-color','stop-opacity','gradientunits','gradienttransform',
+    'patternunits','clip-path','clip-rule','mask','marker-end','marker-start',
+    'stddeviation','result','in','in2','mode','flood-color','flood-opacity',
+    'xmlns','version','style'];
+
+  /* Ad fəzası prefiksini kəsirik: XML-də tagName «x:script» ola bilər və
+     qara siyahıda tapılmırdı. */
+  function localName(el) {
+    var t = String(el.localName || el.tagName || '').toLowerCase();
+    var i = t.indexOf(':');
+    return i >= 0 ? t.slice(i + 1) : t;
+  }
+
+  function safeStyle(v) {
+    var lc = String(v || '').toLowerCase();
+    if (lc.indexOf('url(') >= 0 || lc.indexOf('@import') >= 0
+      || lc.indexOf('expression') >= 0 || lc.indexOf('javascript:') >= 0) return '';
+    return v;
+  }
+
   function clean(node) {
     var kids = Array.prototype.slice.call(node.children || []);
     kids.forEach(function (el) {
-      var tag = String(el.tagName || '').toLowerCase();
-      if (BAD_TAGS.indexOf(tag) >= 0) { el.parentNode.removeChild(el); return; }
+      var tag = localName(el);
+      if (OK_TAGS.indexOf(tag) < 0) { el.parentNode.removeChild(el); return; }
       if (tag === 'style') {
-        var css = String(el.textContent || '');
-        var lc = css.toLowerCase();
-        if (lc.indexOf('@import') >= 0 || lc.indexOf('url(') >= 0) el.textContent = '';
+        el.textContent = safeStyle(String(el.textContent || ''));
       }
-      Array.prototype.slice.call(el.attributes || []).forEach(function (a) {
-        var n = String(a.name || '').toLowerCase();
-        var v = String(a.value || '');
-        if (n.indexOf('on') === 0) { el.removeAttribute(a.name); return; }
-        if (n === 'href' || n === 'xlink:href' || n === 'src' || n === 'from' || n === 'to' || n === 'values') {
-          if (v.charAt(0) !== '#') el.removeAttribute(a.name);
-          return;
+      Array.prototype.slice.call(el.attributes || []).forEach(function (at) {
+        var n = String(at.name || '').toLowerCase();
+        var i = n.indexOf(':');
+        var base = i >= 0 ? n.slice(i + 1) : n;
+        if (OK_ATTRS.indexOf(base) < 0) { el.removeAttribute(at.name); return; }
+        if (base === 'style') {
+          var sv = safeStyle(at.value);
+          if (sv) el.setAttribute(at.name, sv); else el.removeAttribute(at.name);
         }
-        if (/javascript:/i.test(v)) el.removeAttribute(a.name);
       });
       clean(el);
     });
   }
+
+  function parse(svg) {
+    var src = String(svg == null ? '' : svg);
+    if (!src.trim()) return null;
+    var doc;
+    try { doc = new DOMParser().parseFromString(src, 'image/svg+xml'); }
+    catch (e) { return null; }
+    if (!doc || !doc.documentElement) return null;
+    if (doc.getElementsByTagName('parsererror').length) return null;
+    var root = doc.documentElement;
+    if (localName(root) !== 'svg') return null;
+    Array.prototype.slice.call(root.attributes || []).forEach(function (at) {
+      var n = String(at.name || '').toLowerCase();
+      var i = n.indexOf(':');
+      var base = i >= 0 ? n.slice(i + 1) : n;
+      if (OK_ATTRS.indexOf(base) < 0) root.removeAttribute(at.name);
+    });
+    clean(root);
+    return root;
+  }
+
   return {
-    /* Təmizlənmiş SVG mətni qaytarır (uğursuzluqda boş sətir) */
+    /* Təmizlənmiş SVG mətni (uğursuzluqda boş sətir) */
     sanitize: function (svg) {
-      var src = String(svg == null ? '' : svg);
-      if (!src.trim()) return '';
-      var doc;
-      try { doc = new DOMParser().parseFromString(src, 'image/svg+xml'); }
-      catch (e) { return ''; }
-      if (!doc || !doc.documentElement) return '';
-      if (doc.getElementsByTagName('parsererror').length) return '';
-      var root = doc.documentElement;
-      if (String(root.tagName || '').toLowerCase() !== 'svg') return '';
-      Array.prototype.slice.call(root.attributes || []).forEach(function (a) {
-        if (String(a.name || '').toLowerCase().indexOf('on') === 0) root.removeAttribute(a.name);
-      });
-      clean(root);
+      var root = parse(svg);
+      if (!root) return '';
       try { return new XMLSerializer().serializeToString(root); }
       catch (e) { return ''; }
     },
-    /* el.innerHTML = svg əvəzinə BUNU çağırın */
+    /* el.innerHTML = svg ƏVƏZİNƏ bunu çağırın.
+       Sətir yox, DOM DÜYÜNÜ yerləşdirilir: sənəd `image/svg+xml` kimi
+       parse olunub HTML kimi geri yazılanda mXSS pəncərəsi açılırdı. */
     set: function (el, svg) {
       if (!el) return;
-      try { el.innerHTML = this.sanitize(svg); } catch (e) { el.textContent = ''; }
+      try {
+        var root = parse(svg);
+        while (el.firstChild) el.removeChild(el.firstChild);
+        if (root) el.appendChild(document.importNode(root, true));
+      } catch (e) { try { el.textContent = ''; } catch (e2) {} }
     }
   };
 })();

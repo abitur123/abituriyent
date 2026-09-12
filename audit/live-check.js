@@ -41,7 +41,11 @@ async function call(path, { method = 'GET', body = null, raw = null, useCookie =
   const h = await call('/api/health');
   ok('server cavab verir', h.status === 200 && h.body && h.body.ok, h.status);
   ok('istehsalat rejimindədir', h.body && h.body.env === 'production', h.body && h.body.env);
-  ok('baza əlçatandır (dbError yoxdur)', !(h.body && h.body.dbError), h.body && h.body.dbError);
+  ok('baza əlçatandır', h.body && h.body.db !== false, h.body);
+  /* health artıq qonağa təfərrüat vermir — admin e-poçtu, parol vəziyyəti,
+     istifadəçi sayı və baza xətası sızırdı. */
+  ok('health qonağa admin təfərrüatı VERMİR',
+    !(h.body && (h.body.admin || h.body.users !== undefined || h.body.dbError)), Object.keys(h.body||{}));
   ok('storage supabase-dir', h.body && h.body.storage === 'supabase', h.body && h.body.storage);
 
   /* --- 2. ödəniş provayderi --- */

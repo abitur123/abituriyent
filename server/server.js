@@ -692,6 +692,10 @@ async function api(req, res, url) {
          dəqiqlik faizini və liderliyi saxtalaşdırırdı. Bal onsuz da
          serverdə hesablanır — indi statistik sahələr də təmizlənir. */
       Object.assign(rec, scoring.sanitizeCounts(src));
+      /* Mətn sahələri də təmizlənir: topicMiss/subjects AI prompt-una,
+         qa[] isə müəllimin brauzerinə düşür. Əvvəl hər ikisi client-dən
+         gəldiyi kimi saxlanılırdı. */
+      Object.assign(rec, scoring.sanitizeRecord(src));
       if (v.tampered) {
         rec.clientDim = v.claimed;
         billing.audit('system', me.email, 'exam_score_corrected', { dim: v.claimed }, { dim: v.dim });
@@ -1138,10 +1142,18 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/diag') {
-    /* diag yalnız admin üçün — konfiqurasiya detalları ictimai olmasın.
-       (Baza əlçatmaz olanda admin girişi də mümkün olmur, ona görə
-        hydrate xətası varsa istisna edilir — problemi görmək lazımdır.) */
-    if (!req.__dbError && (!me || me.role !== 'admin')) {
+    /* diag YALNIZ admin üçün — şərtsiz.
+       ƏVVƏL burada arxa qapı vardı: `!req.__dbError &&` şərti səbəbindən
+       baza nasazlığı zamanı yoxlama tam atlanırdı və endpoint hər kəsə
+       açılırdı — cavabda isə Supabase açarının prefiksi, layihə ref-i,
+       AI açarının prefiksi, admin parolunun uzunluğu və canlı Supabase
+       cavabı var. Baza nasazlığı məhz hücumçunun yoxlayacağı andır.
+       Baza olmadan diaqnostika lazımdırsa, ayrıca DIAG_TOKEN başlığı
+       ilə açılmalıdır (env-də verilmirsə, bağlıdır). */
+    const diagTok = String(process.env.ABTR_DIAG_TOKEN || '');
+    const hdrTok = String(req.headers['x-diag-token'] || '');
+    const byToken = diagTok.length >= 16 && hdrTok === diagTok;
+    if (!byToken && (!me || me.role !== 'admin')) {
       return json(res, 403, { ok: false, err: 'forbidden' });
     }
     const sbUrl = process.env.SUPABASE_URL || '';
@@ -1219,6 +1231,21 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/health') {
+    /* Qonağa YALNIZ «işləyirmi» bilgisi. Əvvəl bu endpoint tamamilə açıq
+       idi və admin e-poçtunu, admin parolunun vəziyyətini (qoyulubmu,
+       qısadırmı), sıfırlama bayrağını, istifadəçi sayını və baza xətasını
+       qaytarırdı — kimlik hücumu üçün hazır hədəf məlumatı. */
+    const full = me && me.role === 'admin';
+    if (!full) {
+      /* Monitorinq üçün bazanın əlçatanlığı lazımdır — amma yalnız
+         BOOLEAN kimi, xəta mətni olmadan (mətn daxili detal sızdırır). */
+      return json(res, 200, {
+        ok: !req.__dbError,
+        db: !req.__dbError,
+        env: config.PROD ? 'production' : 'development',
+        storage: store.isRemote() ? 'supabase' : 'file'
+      });
+    }
     return json(res, 200, {
       ok: true,
       users: Object.keys(store.accounts()).length,

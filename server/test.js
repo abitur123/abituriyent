@@ -60,7 +60,12 @@ async function main() {
     /* ---- 1. sağlamlıq + seed ---- */
     let r = await call('GET', '/api/health');
     ok('server qalxdı', r.status === 200 && r.body.ok, r.body);
-    ok('demo hesablar seed olundu (3)', r.body && r.body.users === 3, r.body);
+    /* /api/health artıq qonağa TƏFƏRRÜAT vermir (admin e-poçtu, parol
+       vəziyyəti, istifadəçi sayı sızırdı). Seed sayı admin sessiyası ilə
+       yoxlanılır — aşağıda, admin girişindən sonra. */
+    ok('qonağa health yalnız sağlamlıq qaytarır',
+      r.body && r.body.ok === true && r.body.users === undefined
+      && r.body.admin === undefined && r.body.dbError === undefined, r.body);
 
     /* ---- 2. auth ---- */
     r = await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'wrong-password' });
@@ -283,6 +288,14 @@ async function main() {
     }
 
     cookie = ''; await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+
+    /* /api/health artıq rola görə fərqli cavab verir: qonağa yalnız
+       sağlamlıq, adminə tam təfərrüat. */
+    {
+      const h = await call('GET', '/api/health');
+      ok('admin health-də tam təfərrüat görür', h.body && h.body.users >= 3, h.body && h.body.users);
+      ok('admin health-də admin bloku var', !!(h.body && h.body.admin));
+    }
     r = await call('POST', '/api/state', { patch: { abtr_supportThreads: '[]' } });
     r = await call('GET', '/api/state');
     {

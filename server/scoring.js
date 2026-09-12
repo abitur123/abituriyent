@@ -169,6 +169,51 @@ const MAX_SECS = 24 * 60 * 60;
 
 /* Sayğacları mənalı aralığa salır. Bal hesablanmasına TOXUNMUR —
    yalnız qeydin statistik sahələrini təmizləyir. */
+/* Mətn sahələrini forma və uzunluq üzrə təmizləyir.
+   Əvvəl yalnız rəqəmlər yoxlanılırdı; topicMiss/subjects/qa client-dən
+   gəldiyi kimi bazaya düşür və oradan AI prompt-una keçirdi. */
+function clipStr(v, n) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n);
+}
+
+function sanitizeRecord(rec) {
+  const out = {};
+  /* səhv mövzuları: ən çox 60 yazı, hər sahə hədlənir */
+  if (Array.isArray(rec && rec.topicMiss)) {
+    out.topicMiss = rec.topicMiss.slice(0, 60).map((m) => ({
+      topic: clipStr(m && m.topic, 60),
+      subj: clipStr(m && m.subj, 24)
+    })).filter((m) => m.topic);
+  }
+  /* fənn dilimləri: açar adı da client-dəndir */
+  if (rec && rec.subjects && typeof rec.subjects === 'object' && !Array.isArray(rec.subjects)) {
+    const sj = {};
+    Object.keys(rec.subjects).slice(0, 12).forEach((k) => {
+      const key = clipStr(k, 24);
+      if (!key) return;
+      const v = rec.subjects[k] || {};
+      const n = (x) => { const y = Math.floor(Number(x)); return isFinite(y) && y > 0 ? Math.min(y, 500) : 0; };
+      sj[key] = { c: n(v.c), w: n(v.w), t: n(v.t) };
+    });
+    out.subjects = sj;
+  }
+  /* cavab jurnalı: mətnlər hədlənir, SVG isə tamamilə ATILIR —
+     müəllim onu öz brauzerində açır, yəni bu, hücum vektoru idi. */
+  if (Array.isArray(rec && rec.qa)) {
+    out.qa = rec.qa.slice(0, 300).map((q) => ({
+      n: Math.max(0, Math.floor(Number(q && q.n)) || 0),
+      subj: clipStr(q && q.subj, 24),
+      topic: clipStr(q && q.topic, 60),
+      q: clipStr(q && q.q, 400),
+      your: clipStr(q && q.your, 200),
+      right: clipStr(q && q.right, 200),
+      ok: !!(q && q.ok),
+      answered: !!(q && q.answered)
+    }));
+  }
+  return out;
+}
+
 function sanitizeCounts(rec) {
   const n = (v, max) => {
     const x = Math.floor(Number(v));
@@ -235,7 +280,7 @@ function stripAnswers(questions) {
 }
 
 module.exports = {
-  round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, mainMax, sanitizeCounts,
+  round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, mainMax, sanitizeCounts, sanitizeRecord,
   nbStage1, nbStage2, gradeOne, scoreAttempt, stripAnswers,
   verifyRecord, BLOK_SUBS, MAIN_W
 };

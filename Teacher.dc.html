@@ -7375,6 +7375,7 @@
                     </div>
                     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px;">
                       <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Qapalı düz (maks 22)</label><input type="number" value="{{ r.dq }}" onInput="{{ r.onDq }}" onChange="{{ r.onDq }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
+                      <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Qapalı səhv (−1/4)</label><input type="number" value="{{ r.yq }}" onInput="{{ r.onYq }}" onChange="{{ r.onYq }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid rgba(239,68,68,.35); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
                       <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Kod açıq düz (maks 5)</label><input type="number" value="{{ r.dkod }}" onInput="{{ r.onDkod }}" onChange="{{ r.onDkod }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
                       <div><label style="display:block; font-size:12px; color:var(--muted); margin-bottom:5px;">Yazılı bal (maks 3)</label><input type="number" step="0.5" value="{{ r.dw }}" onInput="{{ r.onDw }}" onChange="{{ r.onDw }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;"></div>
                     </div>
@@ -9343,7 +9344,7 @@ class Component extends DCLogic {
   setCalcBlok = (subj, field, val) => this.setState(s => { const v=Math.max(0, Number(val)||0);
     return { scoreCalc:{...s.scoreCalc, blok:{...s.scoreCalc.blok, [subj]:{...s.scoreCalc.blok[subj], [field]:v}}} }; });
   setCalcMain = (subj, field, val) => this.setState(s => { const v=Math.max(0, Number(val)||0);
-    const cur = s.scoreCalc.main[subj] || {dq:22,dkod:5,dw:3};
+    const cur = s.scoreCalc.main[subj] || {dq:22,yq:0,dkod:5,dw:3};
     return { scoreCalc:{...s.scoreCalc, main:{...s.scoreCalc.main, [subj]:{...cur, [field]:v}}} }; });
   uploadVideo = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; const mb=(f.size/1048576).toFixed(1)+' MB'; this.setState({ landingVideo:{ name:f.name, size:mb, plays:0 } }); };
   deleteVideo = () => this.setState({ landingVideo:null });
@@ -14597,11 +14598,11 @@ _aiPlain = (s) => String(s||'')
     const blokTotal = this.round1(blokRows.reduce((a,r)=>a+r.nb,0));
     // Əsas kalkulyatoru — seçilmiş qrup
     const scGroup = this.EXAM_GROUPS.find(g=>g.id===sc.group) || this.EXAM_GROUPS[0];
-    const mainRows = (scGroup.main||[]).map(id => { const inp=sc.main[id]||{dq:22,dkod:5,dw:3};
-      const w=(scGroup.mainW&&scGroup.mainW[id])||1; const nb=this.nbMain(inp.dq, inp.dkod, inp.dw); const weighted=this.round1(nb*w);
+    const mainRows = (scGroup.main||[]).map(id => { const inp=sc.main[id]||{dq:22,yq:0,dkod:5,dw:3};
+      const w=(scGroup.mainW&&scGroup.mainW[id])||1; const nb=this.nbMain(inp.dq, inp.dkod, inp.dw, (inp.yq!==undefined?inp.yq:0)); const weighted=this.round1(nb*w);
       return { id, name:scSubjName(id), grad:scSubjGrad(id), weight:w,
-        dq:inp.dq, dkod:inp.dkod, dw:inp.dw, nb, weighted,
-        onDq:(e)=>this.setCalcMain(id,'dq',e.target.value), onDkod:(e)=>this.setCalcMain(id,'dkod',e.target.value), onDw:(e)=>this.setCalcMain(id,'dw',e.target.value) }; });
+        dq:inp.dq, yq:(inp.yq||0), dkod:inp.dkod, dw:inp.dw, nb, weighted,
+        onDq:(e)=>this.setCalcMain(id,'dq',e.target.value), onYq:(e)=>this.setCalcMain(id,'yq',e.target.value), onDkod:(e)=>this.setCalcMain(id,'dkod',e.target.value), onDw:(e)=>this.setCalcMain(id,'dw',e.target.value) }; });
     const mainTotal = this.round1(mainRows.reduce((a,r)=>a+r.weighted,0));
     const scGroupTabs = this.EXAM_GROUPS.map(g => ({ id:g.id, name:(lang==='az'?g.az:g.ru), sel:sc.group===g.id, pick:()=>this.setCalcGroup(g.id),
       style:'padding:8px 16px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; border:1px solid var(--border); transition:all .2s; '+(sc.group===g.id?'background:'+g.grad+'; color:#fff; border-color:transparent;':'background:var(--surface-2); color:var(--muted);') }));

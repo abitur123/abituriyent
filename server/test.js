@@ -45,7 +45,7 @@ async function main() {
   try { fs.mkdirSync(DATA, { recursive: true }); } catch (e) {}
 
   const srv = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
-    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', ABTR_DATA_DIR: DATA, NODE_ENV: 'development', SEED_DEMO: '1' }),
+    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', ABTR_DATA_DIR: DATA, NODE_ENV: 'development', SEED_DEMO: '1', PAYMENT_PROVIDER: 'manual' }),
     stdio: ['ignore', 'pipe', 'pipe']
   });
   srv.stderr.on('data', (d) => process.stderr.write('[server] ' + d));
@@ -92,6 +92,35 @@ async function main() {
     r = await call('GET', '/api/admin/users');
     ok('tələbə admin endpoint-inə 403 alır', r.status === 403, r.body);
 
+    /* Ödənişsiz abunəlik yolu (AUDIT): /api/sub/subscribe və /api/sub/buy
+       provayder təsdiqini atlayırdı. Panellər onları çağırmır; indi yalnız
+       inkişaf rejimində (manual) açıqdır. */
+    {
+      const pc = await call('GET', '/api/pay/config');
+      ok('test mühiti manual provayderdədir',
+        pc.body && pc.body.provider === 'manual', pc.body);
+      const K = require('./keys');
+      const src = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+      ok('köhnə ödənişsiz yollar provayder qoruması ilə bağlanıb',
+        (src.match(/use_pay_start/g) || []).length >= 2,
+        (src.match(/use_pay_start/g) || []).length);
+      ok('panellər ödənişsiz yolu çağırmır (yalnız /pay/start)',
+        ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html', '../abtr-sync.js']
+          .every((f) => fs.readFileSync(path.join(__dirname, '..',
+            f.replace('../', '')), 'utf8').indexOf('sub/subscribe') < 0));
+    }
+    /* Limitsiz sessiya sətri (AUDIT): /api/exam/questions hər çağırışda
+       `exam_session_<uuid>` yaradırdı və təhvil olmasa silinmirdi. */
+    {
+      const q = await call('POST', '/api/exam/questions',
+        { spec: [{ subj: 'math', closed: 5 }] });
+      ok('köhnə /api/exam/questions marşrutu yoxdur', q.status === 404, q.status);
+      const srv = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+      ok('server artıq exam_session_ sətri yaratmır',
+        srv.indexOf("store.writeJSON('exam_session_") < 0);
+      const syn = fs.readFileSync(path.join(__dirname, '..', 'abtr-sync.js'), 'utf8');
+      ok('client köməkçisi də silinib', syn.indexOf("'/exam/questions'") < 0);
+    }
     /* ---- 5. abunəlik: qiymət serverdən ---- */
     r = await call('POST', '/api/sub/subscribe', { planCode: 'student_gold', price: 1 });
     ok('abunəlik yaradıldı', r.body.ok, r.body);

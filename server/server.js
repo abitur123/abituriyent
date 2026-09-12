@@ -481,8 +481,15 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, plans: billing.plans(url.searchParams.get('role') || null) });
   }
 
+  /* ÖDƏNİŞSİZ ABUNƏLİK YOLU (AUDIT) — bu iki endpoint billing-i BİRBAŞA
+     çağırırdı, yəni provayder təsdiqi olmadan premium açılır və real
+     komissiya jurnala yazılırdı. Heç bir panel onları çağırmır (panellər
+     /api/pay/start işlədir) — ona görə yalnız inkişaf rejimində (manual
+     provayder) qalırlar, istehsalatda bağlıdır. */
+  const devPayOnly = () => payments.providerName() === 'manual';
   if (p === '/api/sub/subscribe' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (!devPayOnly()) return json(res, 403, { ok: false, err: 'use_pay_start' });
     const b = await readBody(req);
     /* qiymət client-dən QƏBUL EDİLMİR — plandan götürülür */
     const r = billing.subscribe(me.email, b.planCode, b.idemKey);
@@ -494,6 +501,7 @@ async function api(req, res, url) {
 
   if (p === '/api/sub/buy' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (!devPayOnly()) return json(res, 403, { ok: false, err: 'use_pay_start' });
     const b = await readBody(req);
     const r = billing.buyPackage(me.email, b.pkgId, b.idemKey);
     if (!r.ok) return json(res, 400, r);
@@ -577,54 +585,22 @@ async function api(req, res, url) {
   }
 
   /* ---- imtahan (server-side scoring, AUDIT-004) ---- */
-  if (p === '/api/exam/questions' && method === 'POST') {
-    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
-    const b = await readBody(req);
-    const admin = store.readJSON('abtr_admin', {}, null, false) || {};
-    const _qb = store.readJSON('abtr_qbank', [], null, false);
-    const bank = (Array.isArray(_qb) && _qb.length) ? _qb : (admin.adminQList || []);
-    const spec = Array.isArray(b.spec) ? b.spec : [];
-    let out = [];
-    spec.forEach((s) => {
-      ['closed', 'coded', 'written'].forEach((type) => {
-        const n = s[type] || 0;
-        if (!n) return;
-        const pool = bank.filter((q) => q.subj === s.subj && (q.type || 'closed') === type);
-        out = out.concat(pool.slice(0, Math.min(n, pool.length)));
-      });
-    });
-    const sid = crypto.randomUUID();
-    /* düzgün cavablar serverdə saxlanılır, client-ə GETMİR */
-    store.writeJSON('exam_session_' + sid, { uid: me.id, at: Date.now(), questions: out }, null, false);
-    return json(res, 200, { ok: true, sessionId: sid, questions: scoring.stripAnswers(out) });
-  }
+  /* /api/exam/questions SİLİNDİ (AUDIT). Səbəb:
+       • heç bir panel onu çağırmırdı — canlı axın /api/exam/begin +
+         /api/exam/key (examkey.js) üzərindən gedir;
+       • hər çağırış `exam_session_<uuid>` adlı YENİ sətir yaradırdı və
+         təhvil verilməsə heç vaxt silinmirdi → istənilən tələbə hesabı
+         dövrə salıb `abtr_state` cədvəlini limitsiz şişirdə bilirdi.
+     Qiymətləndirmə `record` rejimində onsuz da serverdə aparılır. */
 
-  /* İki rejim:
-     A) sessionId  → tam server qiymətləndirməsi (düzgün cavablar client-ə getməyib)
-     B) record     → panelin mövcud axını: bal SERVERDƏ yenidən hesablanır  */
+  /* Nəticə `record` kimi gəlir, bal isə SERVERDƏ yenidən hesablanır —
+     client-in yazdığı bal qəbul edilmir, uyğunsuzluq audit jurnalına düşür. */
   if (p === '/api/exam/submit' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);
     let rec;
 
-    if (b.sessionId) {
-      const sess = store.readJSON('exam_session_' + b.sessionId, null, null, false);
-      if (!sess || sess.uid !== me.id) return json(res, 400, { ok: false, err: 'bad_session' });
-      const r = scoring.scoreAttempt({
-        questions: sess.questions, answers: b.answers || {},
-        stage: b.stage === 'blok' ? 'stage1' : 'stage2', groupId: b.groupId || null
-      });
-      rec = {
-        user: me.email, name: me.account.name || '', sid: me.id, role: me.role,
-        group: me.account.group || '', stage: b.stage || 'main',
-        pkg: b.pkg || '', pkgId: b.pkgId || null, secs: Number(b.secs) || 0,
-        subjects: r.subjects, dim: r.dim, dimMax: r.dimMax,
-        total: r.total, correct: r.correct, wrong: r.wrong, answered: r.answered,
-        topicMiss: r.detail.filter((d) => !d.correct && d.topic).map((d) => ({ topic: d.topic, subj: d.subj })),
-        date: new Date().toISOString(), scoredBy: 'server'
-      };
-      store.writeKey(null, 'exam_session_' + b.sessionId, null, false);
-    } else if (b.record && typeof b.record === 'object') {
+    if (b.record && typeof b.record === 'object') {
       const src = b.record;
       const v = scoring.verifyRecord(src);
       /* istifadəçi kimliyi client-dən DEYİL, sessiyadan */

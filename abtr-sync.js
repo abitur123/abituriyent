@@ -198,10 +198,9 @@
      açarına client yazısını qəbul etmir (server_only), ona görə nəticəni
      buradan submit edirik — server yenidən hesablayır və özü yazır. */
   window.AbtrExam = {
-    /* İmtahan sualları — düzgün cavablar client-ə göndərilmir */
-    fetch: function (spec) {
-      return post('/exam/questions', { spec: spec });
-    },
+    /* AbtrExam.fetch SİLİNDİ (AUDIT) — heç bir panel işlətmirdi və
+       arxadakı /api/exam/questions limitsiz sessiya sətri yaradırdı.
+       Suallar /api/state ilə (cavabsız) gəlir, açar isə examkey axını ilə. */
     /* Cavabları serverdə qiymətləndir */
     submit: function (payload) {
       return post('/exam/submit', payload).then(function (r) {

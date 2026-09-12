@@ -316,9 +316,26 @@ async function dropSession(token) {
 }
 
 async function pruneSessions() {
+  /* 1) vaxtı bitmişlər */
   await rest('/abtr_sessions?exp=lt.' + Date.now(), {
     method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
   });
+  /* 2) SAHİBSİZ sətirlər — hesab silinəndə sessiyası qalırdı.
+     Giriş vermir (hesab tapılmır), amma cədvəldə aylarla qalırdı. */
+  try {
+    const ses = await rest('/abtr_sessions?select=token,uid&limit=1000', { headers: headers() });
+    if (!ses || !ses.length) return;
+    const accs = await loadAccounts();
+    const list = Array.isArray(accs) ? accs : Object.values(accs || {});
+    if (!list.length) return;                 /* ehtiyat: hesablar oxunmadısa heç nə silmə */
+    const ids = new Set(list.map((a) => a && a.id));
+    const orphan = ses.filter((x) => x && !ids.has(x.uid)).map((x) => x.token);
+    if (!orphan.length) return;
+    const inList = '(' + orphan.map((t) => '"' + String(t).replace(/"/g, '') + '"').join(',') + ')';
+    await rest('/abtr_sessions?token=in.' + inList, {
+      method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
+    });
+  } catch (e) { /* təmizlik kritik deyil — sorğuları bloklamamalıdır */ }
 }
 
 /* ---------------- Storage (şəkil/audio) ---------------- */

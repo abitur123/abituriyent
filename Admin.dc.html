@@ -8263,7 +8263,11 @@ class Component extends DCLogic {
       { const _sh = this._shuffleQ(opts, ci); opts = _sh.opts; ci = _sh.correct; }
       const _hint = [q.subject, q.q, q.topic, txt].filter(Boolean).join(' ');
       const _sid = this._detectSubj(_hint, subj);
-      const _svg = (typeof q.svgCode==='string' && q.svgCode.trim().indexOf('<svg')===0) ? q.svgCode.trim() : '';
+      /* AI çıxışı ETİBARSIZDIR: əvvəl yeganə yoxlama «<svg ilə başlayır» idi və
+         xam model mətni bankda q.svg kimi saxlanılırdı. Render vaxtı təmizləmə
+         var, amma məlumat MƏNBƏDƏ də təmiz olmalıdır. */
+      const _svgRaw = (typeof q.svgCode==='string' && q.svgCode.trim().indexOf('<svg')===0) ? q.svgCode.trim() : '';
+      const _svg = (_svgRaw && window.AbtrSafeSVG) ? window.AbtrSafeSVG.sanitize(_svgRaw) : '';
       return { q:String(q.q||txt||subjName), opts, correct:ci, explain:String(q.explain||''),
         topic:String(q.topic||txt||subjName).slice(0,60), subj:_sid, diff:String(q.difficulty||s.aqAiDiff||'medium'),
         group:s.aqAiGroup||'all', image:img, svg:_svg, added:false }; };
@@ -8327,8 +8331,13 @@ class Component extends DCLogic {
           while(opts.length<5) opts.push('—'); opts=opts.slice(0,5);
           let ci = Number(q.correctIndex); if (!(ci>=0 && ci<opts.length)) ci=0;
           { const _sh = this._shuffleQ(opts, ci); opts = _sh.opts; ci = _sh.correct; }
-          const _svg = (typeof q.svgCode==='string' && q.svgCode.trim().indexOf('<svg')===0) ? q.svgCode.trim() : '';
-          const _imgUrl = (typeof q.imageUrl==='string' && /^(data:image|https?:)/.test(q.imageUrl)) ? q.imageUrl : '';
+          /* AI çıxışı ETİBARSIZDIR: əvvəl yeganə yoxlama «<svg ilə başlayır» idi və
+         xam model mətni bankda q.svg kimi saxlanılırdı. Render vaxtı təmizləmə
+         var, amma məlumat MƏNBƏDƏ də təmiz olmalıdır. */
+      const _svgRaw = (typeof q.svgCode==='string' && q.svgCode.trim().indexOf('<svg')===0) ? q.svgCode.trim() : '';
+      const _svg = (_svgRaw && window.AbtrSafeSVG) ? window.AbtrSafeSVG.sanitize(_svgRaw) : '';
+          /* Kənar ünvan tələbənin IP/brauzer/imtahan vaxtını üçüncü tərəfə sızdırır */
+          const _imgUrl = (typeof q.imageUrl==='string' && window.AbtrSafeImg) ? window.AbtrSafeImg(q.imageUrl) : '';
           return { subj:s.qDraft.subj, qAz:String(q.q||topic), qRu:String(q.q||topic), topic:(String(q.topic||'').trim()||topic),
             type:'closed', opts, correct:ci, explain:String(q.explain||''), author:'AI', status:'approved', group, diff:s.aqAiDiff, points:1, image: fromImg?img:_imgUrl, svg:_svg }; });
         commit(list);

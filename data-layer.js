@@ -611,3 +611,28 @@ window.AbtrEsc = function (v) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 };
+
+/* =========================================================================
+   AbtrSafeImg — sual şəklinin ünvanı
+   -------------------------------------------------------------------------
+   AI-nın (və ya sual yazanın) verdiyi ünvan olduğu kimi <img src> olurdu.
+   Kənar ünvan skript işlətmir, LAKİN həmin sualı açan HƏR tələbənin IP-si,
+   brauzeri və imtahan vaxtı üçüncü tərəfə gedir. Yalnız daxili mənbələrə
+   icazə verilir.
+   ========================================================================= */
+window.AbtrSafeImg = function (u) {
+  var s = String(u == null ? '' : u).trim();
+  if (!s) return '';
+  if (s.indexOf('data:image/') === 0) return s;      /* daxili, yerləşdirilmiş */
+  /* DİQQƏT: '//host/...' protokolsuz ünvandır və KƏNAR host-a gedir —
+     sadəcə '/' ilə başlamasına baxmaq boşluq idi. */
+  if (s.indexOf('//') === 0) return '';
+  if (s.charAt(0) === '/') return s;                 /* öz origin-imiz */
+  try {
+    var u2 = new URL(s, location.origin);
+    if (u2.origin === location.origin) return s;     /* öz saytımız */
+    /* Supabase Storage — fayllarımız orada saxlanılır */
+    if (/.supabase.co$/i.test(u2.hostname) && u2.protocol === 'https:') return s;
+  } catch (e) { return ''; }
+  return '';
+};

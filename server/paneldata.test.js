@@ -108,6 +108,25 @@ const FAKE_DELTAS = ["'+2 bu ay'", "'+3% həftəlik'", "'+5% keçən həftə'",
       src.indexOf("<title>'+title+'</title>") < 0, 'xam +title+ qalıb');
   });
 }
+/* AI çıxışı ETİBARSIZDIR (AUDIT): model SVG-si və şəkil ünvanı bankda
+   xam saxlanılırdı. SVG yalnız render vaxtı təmizlənirdi; şəkil ünvanı
+   isə kənar ola bilirdi və hər tələbənin IP/brauzer/imtahan vaxtını
+   üçüncü tərəfə sızdırırdı. */
+{
+  const dl = read('data-layer.js');
+  ok('AbtrSafeImg ünvan yoxlayıcısı var', dl.indexOf('window.AbtrSafeImg') >= 0);
+  ok('protokolsuz //host ünvanı rədd olunur', dl.indexOf("s.indexOf('//') === 0") >= 0);
+
+  ['Admin.dc.html', 'Teacher.dc.html'].forEach((f) => {
+    const src = read(f);
+    if (src.indexOf('svgCode') < 0) return;
+    ok(f.replace('.dc.html','') + ': AI SVG-si QƏBULDA təmizlənir',
+      src.indexOf('AbtrSafeSVG.sanitize(_svgRaw)') >= 0);
+    if (src.indexOf('imageUrl') < 0) return;
+    ok(f.replace('.dc.html','') + ': AI şəkil ünvanı yoxlanılır',
+      src.indexOf('AbtrSafeImg(q.imageUrl)') >= 0);
+  });
+}
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

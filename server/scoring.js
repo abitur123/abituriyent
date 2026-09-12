@@ -162,6 +162,31 @@ function clampTc(stage, id, t) {
   return { c: c, k: k, w: w, y: y };
 }
 
+/* Ən çox mümkün sual sayı: Buraxılış 3 fənn × 40, Blok 3 × 30 — geniş
+   götürülüb ki, paket quruluşu dəyişsə də mane olmasın. */
+const MAX_Q = 500;
+const MAX_SECS = 24 * 60 * 60;
+
+/* Sayğacları mənalı aralığa salır. Bal hesablanmasına TOXUNMUR —
+   yalnız qeydin statistik sahələrini təmizləyir. */
+function sanitizeCounts(rec) {
+  const n = (v, max) => {
+    const x = Math.floor(Number(v));
+    if (!isFinite(x) || x <= 0) return 0;
+    return Math.min(x, max);
+  };
+  const total = n(rec.total, MAX_Q);
+  let correct = Math.min(n(rec.correct, MAX_Q), total);
+  let wrong = Math.min(n(rec.wrong, MAX_Q), total);
+  if (correct + wrong > total) wrong = Math.max(0, total - correct);
+  let answered = rec.answered == null ? (correct + wrong) : n(rec.answered, MAX_Q);
+  answered = Math.min(Math.max(answered, correct + wrong), total);
+  return {
+    total: total, correct: correct, wrong: wrong, answered: answered,
+    secs: n(rec.secs, MAX_SECS)
+  };
+}
+
 function verifyRecord(rec) {
   const tc = (rec && rec.tc) || {};
   const stage = rec && rec.stage;
@@ -210,7 +235,7 @@ function stripAnswers(questions) {
 }
 
 module.exports = {
-  round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, mainMax,
+  round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, mainMax, sanitizeCounts,
   nbStage1, nbStage2, gradeOne, scoreAttempt, stripAnswers,
   verifyRecord, BLOK_SUBS, MAIN_W
 };

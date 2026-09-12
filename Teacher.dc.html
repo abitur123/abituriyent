@@ -11904,7 +11904,7 @@ class Component extends DCLogic {
         return { name: st.first+' '+st.last, value: last ? pct : 0 }; })
       .sort((a,b)=>b.value-a.value).slice(0,3)
       .map((x,i) => ({ ...x, ..._pdTop3Grads[i] }));
-    const pdExamBars = _pdTop3.map((b,i) => { const p = b.name.split(' ');
+    const pdExamBars = _pdTop3.map((b,i) => { const p = String(b.name || '').trim().split(/\s+/).filter(Boolean);
       return { name: p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''), fullName:b.name, rank:i+1, valLabel:b.value, grad:b.grad, accent:b.accent, heightPct:Math.round(b.value/pdExamMax*100) }; });
     const pdExamGrid = [100,75,50].map(v => ({ label:v, bottomPct:Math.round(v/pdExamMax*100) }));
 
@@ -14485,7 +14485,7 @@ _aiPlain = (s) => String(s||'')
     const lbSource = (lbScope==='global' ? this.LEADERBOARD.slice(0,5) : this.LB_GROUPS[lbScope]) || [];
     const lbScopeTitle = lbScope==='global' ? (lang==='az'?'Platforma üzrə Top 5':'Топ 5 по платформе') : ({g1:(lang==='az'?'I Qrup liderləri':'Лидеры I группы'),g2:(lang==='az'?'II Qrup liderləri':'Лидеры II группы'),g3:(lang==='az'?'III Qrup liderləri':'Лидеры III группы'),g4:(lang==='az'?'IV Qrup liderləri':'Лидеры IV группы')}[lbScope]);
     const podium = lbSource.slice(0,3).map((s,i) => ({ name:s.name, score:s.score, exams:s.exams, rank:i+1,
-      initials:s.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      initials:window.AbtrInitials(s.name),
       ringColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
       medalColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
       barGrad: i===0?'linear-gradient(180deg,#fde047,#f59e0b)':i===1?'linear-gradient(180deg,#67e8f9,#3b82f6)':'linear-gradient(180deg,#fb923c,#ec4899)',
@@ -14493,7 +14493,7 @@ _aiPlain = (s) => String(s||'')
       h: i===0?170:i===1?134:104, order:i===0?2:i===1?1:3 }));
     const lbList = lbSource.map((s,i) => { const top = i<3;
       return { rank:i+1, name:s.name, score:s.score, exams:s.exams, isTop:top, notTop:!top,
-        initials:s.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+        initials:window.AbtrInitials(s.name),
         medalColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
         rowBg: top ? 'linear-gradient(90deg,rgba(234,179,8,.18),rgba(249,115,22,.12))' : 'var(--surface-2)',
         rowBorder: top ? '1px solid rgba(234,179,8,.3)' : '1px solid var(--surface)' }; });
@@ -14509,7 +14509,7 @@ _aiPlain = (s) => String(s||'')
       if (_mi<0) _mi = _ranked.length;
       const _inList = lbSource.slice(0,5).some(s => s.name===_lbMyName);
       lbMyRow = { rank:_mi+1, name:_me.name, score:_me.score, exams:_me.exams, inTop:_inList,
-        initials:_me.name.split(' ').map(w=>w[0]).slice(0,2).join('') };
+        initials:window.AbtrInitials(_me.name) };
     }
 
     // ===== SUBSCRIBE =====
@@ -14611,7 +14611,7 @@ _aiPlain = (s) => String(s||'')
 
     // ===== TEACHER =====
     const studentsUI = this.STUDENTS.map(s => ({ name:s.name, group:s.group, avg:s.avg, exams:s.exams,
-      initials:s.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      initials:window.AbtrInitials(s.name),
       color: s.avg>=80?'#4ade80':s.avg>=65?'#facc15':'#fb923c' }));
 
     // ===== ADMIN =====
@@ -14793,12 +14793,12 @@ _aiPlain = (s) => String(s||'')
     const supportResolveColor = supportActiveResolved ? '#16a34a' : 'var(--muted)';
     const supportResolveBorder = supportActiveResolved ? 'rgba(34,197,94,.4)' : 'var(--border)';
     const supportActiveProfile = supportActive ? {
-      name: supportActive.name, initials: supportActive.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      name: supportActive.name, initials: window.AbtrInitials(supportActive.name),
       email: supportActive.email||'', phone: supportActive.phone||'', group: supportActive.group||'',
       isStudent: !!supportActive.student, roleLabel: supportActive.student ? (lang==='az'?'Tələbə':'Студент') : (lang==='az'?'İstifadəçi':'Пользователь'),
       hasEmail: !!supportActive.email, hasPhone: !!supportActive.phone, hasGroup: !!supportActive.group } : null;
     const supportMsgs = supportActive ? supportActive.msgs.map((m,i) => ({ me:m.me, text:m.text, at:m.at||'', hasAt:!!m.at,
-      initials: m.me ? 'D' : (supportActive.name.split(' ').map(w=>w[0]).slice(0,2).join('')),
+      initials: m.me ? 'D' : (window.AbtrInitials(supportActive.name)),
       rowStyle:'display:flex; align-items:flex-end; gap:9px; '+(m.me?'flex-direction:row-reverse;':'flex-direction:row;'),
       avatarStyle:'width:30px; height:30px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#fff; '+(m.me?'background:linear-gradient(135deg,#06b6d4,#3b82f6);':'background:linear-gradient(135deg,#a855f7,#ec4899);'),
       colStyle:'display:flex; flex-direction:column; max-width:72%; '+(m.me?'align-items:flex-end;':'align-items:flex-start;'),

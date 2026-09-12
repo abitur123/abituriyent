@@ -11261,7 +11261,7 @@ class Component extends DCLogic {
     const lbSource = (lbScope==='global' ? this.LEADERBOARD.slice(0,5) : this.LB_GROUPS[lbScope]) || [];
     const lbScopeTitle = lbScope==='global' ? (lang==='az'?'Platforma üzrə Top 5':'Топ 5 по платформе') : ({g1:(lang==='az'?'I Qrup liderləri':'Лидеры I группы'),g2:(lang==='az'?'II Qrup liderləri':'Лидеры II группы'),g3:(lang==='az'?'III Qrup liderləri':'Лидеры III группы'),g4:(lang==='az'?'IV Qrup liderləri':'Лидеры IV группы')}[lbScope]);
     const podium = lbSource.slice(0,3).map((s,i) => ({ name:s.name, score:s.score, exams:s.exams, rank:i+1,
-      initials:s.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      initials:window.AbtrInitials(s.name),
       ringColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
       medalColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
       barGrad: i===0?'linear-gradient(180deg,#fde047,#f59e0b)':i===1?'linear-gradient(180deg,#67e8f9,#3b82f6)':'linear-gradient(180deg,#fb923c,#ec4899)',
@@ -11269,7 +11269,7 @@ class Component extends DCLogic {
       h: i===0?170:i===1?134:104, order:i===0?2:i===1?1:3 }));
     const lbList = lbSource.map((s,i) => { const top = i<3;
       return { rank:i+1, name:s.name, score:s.score, exams:s.exams, isTop:top, notTop:!top,
-        initials:s.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+        initials:window.AbtrInitials(s.name),
         medalColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
         rowBg: top ? 'linear-gradient(90deg,rgba(234,179,8,.18),rgba(249,115,22,.12))' : 'var(--surface-2)',
         rowBorder: top ? '1px solid rgba(234,179,8,.3)' : '1px solid var(--surface)' }; });
@@ -11285,7 +11285,7 @@ class Component extends DCLogic {
       if (_mi<0) _mi = _ranked.length;
       const _inList = lbSource.slice(0,5).some(s => s.name===_lbMyName);
       lbMyRow = { rank:_mi+1, name:_me.name, score:_me.score, exams:_me.exams, inTop:_inList,
-        initials:_me.name.split(' ').map(w=>w[0]).slice(0,2).join('') };
+        initials:window.AbtrInitials(_me.name) };
     }
 
     // ===== SUBSCRIBE =====
@@ -11299,7 +11299,7 @@ class Component extends DCLogic {
 
     // ===== TEACHER =====
     const studentsUI = this.STUDENTS.map(s => ({ name:s.name, group:s.group, avg:s.avg, exams:s.exams,
-      initials:s.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      initials:window.AbtrInitials(s.name),
       color: s.avg>=80?'#4ade80':s.avg>=65?'#facc15':'#fb923c' }));
 
     // ===== ADMIN MGMT (SaaS panel) =====
@@ -11374,7 +11374,7 @@ class Component extends DCLogic {
       style:'padding:8px 15px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; border:1px solid '+(_admFilter===f.id?'transparent':'var(--border)')+'; '+(_admFilter===f.id?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
     const admStudents = _stuBase.filter(s => !s._gone).filter(s => !_admQ || s.name.toLowerCase().includes(_admQ) || s.email.includes(_admQ)).map(s => {
       const editing = this.state.admStuEdit === s.id;
-      return { id:s.id, name:s.name, email:s.email, group:'Qrup '+s.group, score:s.avg+'%', init:(s.name.split(' ').map(w=>w[0]).join('').slice(0,2)),
+      return { id:s.id, name:s.name, email:s.email, group:'Qrup '+s.group, score:s.avg+'%', init:(window.AbtrInitials(s.name)),
         ..._subCtl(s.id, s.premium?'active':'free', s.premium?999:3),
         subPanelOpen: this.state.admSubPanel === s.id,
         toggleSubPanel: () => this.setState(st => ({ admSubPanel: st.admSubPanel===s.id?null:s.id })),
@@ -11765,7 +11765,7 @@ class Component extends DCLogic {
           note:'Bu əməliyyat audit jurnalına düşür.', okLabel:'Bəli, geri ödə',
           onOk: () => { try { const r = window.AbtrSub.refund(p.id, 'Admin tərəfindən', 'admin');
             if (!r || !r.ok) console.warn('refund failed', r); } catch(err){ console.error(err); } this.forceUpdate(); } }) }; });
-    const admNewUsers = _stuAll.slice(0,4).map(s => ({ name:s.name, email:s.email, init:s.name.split(' ').map(w=>w[0]).join('').slice(0,2), when:s.lastLogin }));
+    const admNewUsers = _stuAll.slice(0,4).map(s => ({ name:s.name, email:s.email, init:window.AbtrInitials(s.name), when:s.lastLogin }));
     const admSubjects = this.EXAM_SUBJECTS.map(s => { const cnt = (this.state.adminQList||[]).filter(q=>q.subj===s.id).length;
       return { name:(lang==='az'?s.az:s.ru), icon:s.icon, grad:s.grad, count:cnt+' sual', teachers: admTeachers.filter(t => (t.subject||'')===s.az).length }; });
     const admGroups = this.EXAM_GROUPS.map(g => ({ name:(lang==='az'?g.az:g.ru), grad:g.grad, subs:g.subs.map(id=>{const x=this.EXAM_SUBJECTS.find(y=>y.id===id); return x?(lang==='az'?x.az:x.ru):id;}).join(' • '),
@@ -11954,7 +11954,7 @@ class Component extends DCLogic {
     ];
     const _regPeople = _stuBase.map((s,i) => ({ name:s.name, email:s.email, cat:'Tələbə', when:['bugün 09:12','bugün 11:40','dünən 16:05','bu həftə','bu həftə','bu ay','bu ay','bu ay','bu ay'][i%9],
       bucket: i%9<2 ? 'today' : (i%9<5 ? 'week' : 'month'), paid: i%3!==2,
-      init:(s.name.split(' ').map(w=>w[0]).join('').slice(0,2)), grad: i%3===0?'linear-gradient(135deg,#22d3ee,#3b82f6)':i%3===1?'linear-gradient(135deg,#a855f7,#ec4899)':'linear-gradient(135deg,#22c55e,#10b981)' }))
+      init:(window.AbtrInitials(s.name)), grad: i%3===0?'linear-gradient(135deg,#22d3ee,#3b82f6)':i%3===1?'linear-gradient(135deg,#a855f7,#ec4899)':'linear-gradient(135deg,#22c55e,#10b981)' }))
       .concat(admTeachers.slice(0,4).map((t,i) => ({ name:t.name, email:'', cat:'Müəllim', when:i?'bu ay':'bugün 10:22', bucket:i?'month':'today', paid:t.sub==='Premium',
         init:t.init, grad:'linear-gradient(135deg,#f59e0b,#f97316)' })));
     const _regKey = this.state.admRegModal || null;
@@ -12076,7 +12076,8 @@ class Component extends DCLogic {
     const openExpModal = () => this.setState({ admExpModal:true });
     const closeExpModal = () => this.setState({ admExpModal:false });
     const admFinSummary = { gross:_finFmt(_grossMonth), costs:_finFmt(_costTotal), net:_finFmt(_netMonth), margin:_margin+'%',
-      costPct: Math.round(_costTotal/_grossMonth*100)+'%',
+      /* Gəlir hələ sıfırdırsa 0/0 = NaN çıxırdı və kartda «NaN% gəlirin» */
+      costPct: (_grossMonth > 0 ? Math.round(_costTotal/_grossMonth*100) + '%' : '—'),
       netBarStyle:'height:100%; width:'+_margin+'%; border-radius:9999px 0 0 9999px; background:linear-gradient(90deg,#22c55e,#10b981);',
       costBarStyle:'height:100%; width:'+(100-_margin)+'%; background:linear-gradient(90deg,#f97316,#ef4444);' };
 
@@ -12091,12 +12092,26 @@ class Component extends DCLogic {
     const _tchRev = _mrrTch + Math.round(_yearMo*0.18);
     const _revAll = _stuRev + _tchRev;
     const admRevAudience = [
-      { label:'Tələbələrdən', value:_finFmt(_stuRev), pct:Math.round(_stuRev/_revAll*100)+'%', sub:FIN.premStu+' premium tələbə', grad:'linear-gradient(90deg,#22d3ee,#3b82f6)',
-        barStyle:'height:9px; border-radius:9999px; background:linear-gradient(90deg,#22d3ee,#3b82f6); width:'+Math.round(_stuRev/_revAll*100)+'%;' },
-      { label:'Müəllimlərdən', value:_finFmt(_tchRev), pct:Math.round(_tchRev/_revAll*100)+'%', sub:FIN.proTch+' Müəllim Pro', grad:'linear-gradient(90deg,#a855f7,#ec4899)',
-        barStyle:'height:9px; border-radius:9999px; background:linear-gradient(90deg,#a855f7,#ec4899); width:'+Math.round(_tchRev/_revAll*100)+'%;' }
+      /* Gəlir hələ sıfırdırsa 0/0 = NaN çıxırdı («NaN%») */
+      { label:'Tələbələrdən', value:_finFmt(_stuRev), pct:(_revAll > 0 ? Math.round(_stuRev/_revAll*100) : 0)+'%', sub:FIN.premStu+' premium tələbə', grad:'linear-gradient(90deg,#22d3ee,#3b82f6)',
+        barStyle:'height:9px; border-radius:9999px; background:linear-gradient(90deg,#22d3ee,#3b82f6); width:'+(_revAll > 0 ? Math.round(_stuRev/_revAll*100) : 0)+'%;' },
+      { label:'Müəllimlərdən', value:_finFmt(_tchRev), pct:(_revAll > 0 ? Math.round(_tchRev/_revAll*100) : 0)+'%', sub:FIN.proTch+' Müəllim Pro', grad:'linear-gradient(90deg,#a855f7,#ec4899)',
+        barStyle:'height:9px; border-radius:9999px; background:linear-gradient(90deg,#a855f7,#ec4899); width:'+(_revAll > 0 ? Math.round(_tchRev/_revAll*100) : 0)+'%;' }
     ];
-    const _expMonths = ['Avq 2025','Sen 2025','Okt 2025','Noy 2025','Dek 2025','Yan 2026','Fev 2026','Mar 2026','Apr 2026','May 2026','İyn 2026','İyl 2026'];
+    /* Ay sütunları SABİT siyahı idi (Avq 2025 … İyl 2026) — 2027-də
+       hesabat bir il köhnə aylarla çıxacaqdı. İndi son 12 ay cari
+       tarixdən qurulur. */
+    const _MON_AZ = ['Yan','Fev','Mar','Apr','May','İyn','İyl','Avq','Sen','Okt','Noy','Dek'];
+    const _expMonthKeys = [];
+    const _expMonths = (() => {
+      const out = []; const now = new Date();
+      for (let k = 11; k >= 0; k--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - k, 1);
+        out.push(_MON_AZ[d.getMonth()] + ' ' + d.getFullYear());
+        _expMonthKeys.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+      }
+      return out;
+    })();
     const _csvScope = this.state.finCsvScope || 'all';
     const admCsvScopeOpts = [{id:'all',l:'Hamısı'},{id:'students',l:'Tələbələr'},{id:'teachers',l:'Müəllimlər'}].map(o => ({ label:o.l, pick:()=>this.setState({finCsvScope:o.id}),
       style:'padding:8px 15px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; border:1px solid '+(_csvScope===o.id?'transparent':'var(--border)')+'; '+(_csvScope===o.id?'background:linear-gradient(90deg,#22c55e,#10b981); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
@@ -12112,6 +12127,25 @@ class Component extends DCLogic {
       return rows;
     };
     const admCsvRowCount = _csvRows().length;
+    /* e-poçt → { "YYYY-MM": məbləğ } — real ödəniş jurnalından */
+    const _csvPayIndex = (() => {
+      const idx = {};
+      let list = [];
+      try { list = (window.AbtrSub && window.AbtrSub.payments()) || []; } catch (e) { list = []; }
+      list.forEach((p) => {
+        const amt = Number(p && p.amount);
+        if (!isFinite(amt) || amt <= 0) return;            /* geri qaytarma mənfi olur */
+        if (p.status && p.status !== 'ok') return;
+        const d = new Date(p.date);
+        if (isNaN(d.getTime())) return;
+        const em = String(p.user || '').toLowerCase();
+        const mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        if (!idx[em]) idx[em] = {};
+        idx[em][mk] = (idx[em][mk] || 0) + amt;
+      });
+      return idx;
+    })();
+
     const exportUsersCsv = () => {
       const rows = _csvRows();
       const head = ['Kateqoriya','Ad Soyad','E-poçt','Qrup / Fənn','Abunə paketi','Status'].concat(_expMonths).concat(['Cəmi (₼)']);
@@ -12119,7 +12153,14 @@ class Component extends DCLogic {
       const body = rows.map((r,ri) => {
         const cells = [r.cat, r.name, r.email, r.extra, r.plan, r.status];
         let total = 0;
-        _expMonths.forEach((m,mi) => { const paid = r.monthly>0 && ((ri+mi)%7!==0) ? r.monthly : (r.monthly>0 && mi>8 ? r.monthly : 0); total += paid; cells.push(paid); });
+        /* Əvvəl ödəniş faktı sətrin İNDEKSİNDƏN uydurulurdu:
+           `((ri+mi)%7!==0)`. İxrac edilən fayl mühasibat üçün yararsız,
+           daha doğrusu YANLIŞ idi. İndi real ödəniş jurnalından yığılır. */
+        const _em = String(r.email || '').toLowerCase();
+        _expMonthKeys.forEach((mk) => {
+          const paid = (_csvPayIndex[_em] && _csvPayIndex[_em][mk]) || 0;
+          total += paid; cells.push(paid);
+        });
         cells.push(total);
         return cells.map(esc).join(';');
       });
@@ -12354,9 +12395,12 @@ class Component extends DCLogic {
     // support
     const _spQ = (this.state.supportSearch||'').trim().toLowerCase();
     const supportThreads = this.state.supportThreads
-      .filter(t => !_spQ || (t.name+' '+(t.email||'')).toLowerCase().includes(_spQ))
-      .map(t => ({ id:t.id, name:t.name, unread:t.unread,
-      last: t.msgs[t.msgs.length-1].text, initials:t.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      .filter(t => !_spQ || ((t.name||'')+' '+(t.email||'')).toLowerCase().includes(_spQ))
+      .map(t => ({ id:t.id, name:(t.name || t.email || t.id || '—'), unread:t.unread,
+      /* Ortaq siyahıdakı natamam sap (mesajsız və ya adsız) əvvəl BÜTÜN
+         admin panelini dayandırırdı — hər ikisi qorunur. */
+      last: ((t.msgs || []).length ? (t.msgs[t.msgs.length-1].text || '') : ''),
+      initials: (String(t.name || '').trim().split(/\s+/).map(w => w[0] || '').filter(Boolean).slice(0,2).join('').toUpperCase() || '—'),
       isStudent:!!t.student, roleLabel: t.student ? (lang==='az'?'Tələbə':'Студент') : (lang==='az'?'İstifadəçi':'Пользователь'),
       resolved:!!t.resolved,
       active: t.id===this.state.supportSel,
@@ -12373,12 +12417,12 @@ class Component extends DCLogic {
     const supportResolveColor = supportActiveResolved ? '#16a34a' : 'var(--muted)';
     const supportResolveBorder = supportActiveResolved ? 'rgba(34,197,94,.4)' : 'var(--border)';
     const supportActiveProfile = supportActive ? {
-      name: supportActive.name, initials: supportActive.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      name: supportActive.name, initials: window.AbtrInitials(supportActive.name),
       email: supportActive.email||'', phone: supportActive.phone||'', group: supportActive.group||'',
       isStudent: !!supportActive.student, roleLabel: supportActive.student ? (lang==='az'?'Tələbə':'Студент') : (lang==='az'?'İstifadəçi':'Пользователь'),
       hasEmail: !!supportActive.email, hasPhone: !!supportActive.phone, hasGroup: !!supportActive.group } : null;
     const supportMsgs = supportActive ? supportActive.msgs.map((m,i) => ({ me:m.me, text:m.text, at:m.at||'', hasAt:!!m.at,
-      initials: m.me ? 'D' : (supportActive.name.split(' ').map(w=>w[0]).slice(0,2).join('')),
+      initials: m.me ? 'D' : (window.AbtrInitials(supportActive.name)),
       rowStyle:'display:flex; align-items:flex-end; gap:9px; '+(m.me?'flex-direction:row-reverse;':'flex-direction:row;'),
       avatarStyle:'width:30px; height:30px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#fff; '+(m.me?'background:linear-gradient(135deg,#06b6d4,#3b82f6);':'background:linear-gradient(135deg,#a855f7,#ec4899);'),
       colStyle:'display:flex; flex-direction:column; max-width:72%; '+(m.me?'align-items:flex-end;':'align-items:flex-start;'),
@@ -12756,9 +12800,14 @@ class Component extends DCLogic {
         const _mNow=new Date(); const _isThisMonth=(d0)=>{ const d=new Date(d0); return !isNaN(d)&&d.getMonth()===_mNow.getMonth()&&d.getFullYear()===_mNow.getFullYear(); };
         const _grpM = grp.filter(r=>_isThisMonth(r.date));
         const _partSet = {}; _grpM.forEach(r=>{ _partSet[(r.name||r.user||'').trim()]=norm(r.group); });
-        const _gCount={I:0,II:0,III:0,IV:0}; Object.keys(_partSet).forEach(k=>{ if(_gCount[_partSet[k]]!=null) _gCount[_partSet[k]]++; });
-        const _eCount={I:0,II:0,III:0,IV:0}; _grpM.forEach(r=>{ const g=norm(r.group); if(_eCount[g]!=null) _eCount[g]++; });
-        const _bd=(o)=>this.EXAM_GROUPS.map(g=>g.id).map(g=>({ txt:g+' — '+o[g], style:'font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border); color:var(--muted);' }));
+        /* Sayğac SABİT dörd qrupdan ibarət idi; DİM variantları (I-Ri,
+           III-Tc) əlavə olunanda onların xanası olmurdu və cədvəldə
+           «I-Ri — undefined» görünürdü. İndi qrup siyahısından qurulur. */
+        const _gCount={}, _eCount={};
+        this.EXAM_GROUPS.forEach(g=>{ _gCount[g.id]=0; _eCount[g.id]=0; });
+        Object.keys(_partSet).forEach(k=>{ if(_gCount[_partSet[k]]!=null) _gCount[_partSet[k]]++; });
+        _grpM.forEach(r=>{ const g=norm(r.group); if(_eCount[g]!=null) _eCount[g]++; });
+        const _bd=(o)=>this.EXAM_GROUPS.map(g=>g.id).map(g=>({ txt:g+' — '+((o && o[g]) || 0), style:'font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border); color:var(--muted);' }));
         const admLbStats=[
           { label:'Ay ərzində iştirak edən tələbə', value:String(Object.keys(_partSet).length), sub:'bu ay', icon:'#i-users', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)', tint:'rgba(34,211,238,.12)', breakdown:[] },
           { label:'Qruplar üzrə iştirak', value:'', sub:'', icon:'#i-user', grad:'linear-gradient(135deg,#c084fc,#a855f7)', tint:'rgba(168,85,247,.12)', breakdown:_bd(_gCount) },

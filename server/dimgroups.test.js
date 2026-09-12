@@ -154,6 +154,26 @@ PANELS.forEach((f) => {
     src.indexOf("['I','II','III','IV']") < 0);
 });
 
+/* Nəticə sayğaclarının təmizlənməsi (fuzz tapıntısı): bal serverdə
+   hesablanırdı, amma total/correct/wrong client-dən gəldiyi kimi bazaya
+   düşürdü — total:1e9, correct:-5 kimi sətirlər ortalamaları saxtalaşdırırdı. */
+{
+  const sc = require("./scoring.js");
+  const c = sc.sanitizeCounts({ total: 1e9, correct: -5, wrong: 999999915, secs: 99999999 });
+  ok('absurd sayğaclar mənalı aralığa salınır',
+    c.total <= 500 && c.correct >= 0 && c.wrong <= c.total && c.secs <= 86400, c);
+  ok('düz+səhv ümumi sual sayını keçmir',
+    c.correct + c.wrong <= c.total, c);
+  const ok2 = sc.sanitizeCounts({ total: 85, correct: 60, wrong: 25, answered: 85, secs: 3600 });
+  ok('qanuni qeyd DƏYİŞMİR',
+    ok2.total === 85 && ok2.correct === 60 && ok2.wrong === 25 && ok2.answered === 85 && ok2.secs === 3600, ok2);
+  const junk = sc.sanitizeCounts({ total: "abc", correct: NaN, wrong: Infinity, secs: "x" });
+  ok('yararsız tip sıfıra düşür (NaN qalmır)',
+    Object.values(junk).every((v) => typeof v === "number" && isFinite(v)), junk);
+  const srv = fs.readFileSync(path.join(__dirname, "server.js"), "utf8");
+  ok('submit yolunda təmizləyici işlədilir',
+    srv.indexOf("scoring.sanitizeCounts(src)") >= 0);
+}
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

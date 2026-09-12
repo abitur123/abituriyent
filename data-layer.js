@@ -582,3 +582,17 @@ window.AbtrSafeSVG = (function () {
     }
   };
 })();
+
+/* =========================================================================
+   AbtrInitials — addan inisiallar, adsız/pozuq qeyddə ÇÖKMÜR
+   -------------------------------------------------------------------------
+   Əvvəl panellərdə 22 yerdə `x.name.split(' ')` qorumasız idi; adı olmayan
+   bir qeyd bütün paneli dayandırırdı. Bu funksiya həmişə sətir qaytarır.
+   ========================================================================= */
+window.AbtrInitials = function (name, fallback) {
+  var s = String(name == null ? '' : name).trim();
+  if (!s) return fallback === undefined ? '—' : fallback;
+  var parts = s.split(/\s+/).filter(Boolean);
+  var out = parts.slice(0, 2).map(function (w) { return w.charAt(0); }).join('');
+  return out ? out.toUpperCase() : (fallback === undefined ? '—' : fallback);
+};

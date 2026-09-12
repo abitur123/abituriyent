@@ -620,6 +620,11 @@ async function api(req, res, url) {
         scoredBy: 'server'
       });
       delete rec.__synced;
+      /* Sayğaclar client-dən gəldiyi kimi bazaya düşürdü: fuzz zamanı
+         total:1e9, correct:-5 kimi sətirlər yarandı və bütün ortalamaları,
+         dəqiqlik faizini və liderliyi saxtalaşdırırdı. Bal onsuz da
+         serverdə hesablanır — indi statistik sahələr də təmizlənir. */
+      Object.assign(rec, scoring.sanitizeCounts(src));
       if (v.tampered) {
         rec.clientDim = v.claimed;
         billing.audit('system', me.email, 'exam_score_corrected', { dim: v.claimed }, { dim: v.dim });

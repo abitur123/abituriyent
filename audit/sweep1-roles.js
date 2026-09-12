@@ -79,6 +79,24 @@ const PW = process.env.QA_PW;
   const fakeSub = await teacher('/api/admin/set-sub', { method: 'POST', body: { email: 'qa.student@abituriyent.test', planCode: 'student_gold', action: 'grant' } });
   P.check('müəllim abunəlik verə bilmir', fakeSub.status === 403, fakeSub.body);
 
+  /* QONAQ ortaq siyahılara yaza bilirdi (AUDIT): dəstək yazışması və sual
+     şikayəti giriş olmadan əlavə edilirdi — anonim məzmun admin/müəllim
+     panelində görünürdü, üstəlik 500-lük hədd doldurulub qanuni qeydlər
+     sıxışdırıla bilirdi. */
+  {
+    const bad = [];
+    for (const k of ['abtr_qReports', 'abtr_supportThreads']) {
+      const r = await guest('/api/state', { method: 'POST',
+        body: { patch: { [k]: JSON.stringify([{ id: 'qonaq', msgs: [{ text: 'x' }] }]) } } });
+      if (((r.body && r.body.applied) || []).indexOf(k) >= 0) bad.push(k);
+    }
+    P.check('qonaq ortaq siyahılara YAZA BİLMİR', bad.length === 0, bad);
+    const reg = await guest('/api/state', { method: 'POST',
+      body: { patch: { abtr_regs: JSON.stringify([{ id: 'qeydiyyat-sorgusu' }]) } } });
+    P.check('landing qeydiyyat sorğusu qonaqdan qəbul olunur',
+      reg.status === 200 || reg.status === 429, { st: reg.status });
+  }
+
   const out = P.summary('SÜPÜRGƏ 1');
   require('fs').writeFileSync(__dirname + '/sweep1-result.json', JSON.stringify(out, null, 2));
 })();

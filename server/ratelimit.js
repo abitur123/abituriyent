@@ -63,6 +63,11 @@ function ipOf(req) {
   return (s && (s.remoteAddress || '')) || 'unknown';
 }
 
+/* Qonağın ortaq siyahıya yazısı (yalnız abtr_regs) — anonim axın
+   siyahı həddini doldurub qanuni qeydiyyatları sıxışdıra bilməsin. */
+const guestWrite = (req) =>
+  hit('gw:' + ipOf(req), Number(process.env.RL_GUEST_WRITE_MAX || 10), 60 * 1000, 0);
+
 const api = (req) => hit('api:' + ipOf(req), config.RL_API_MAX, config.RL_API_WINDOW_MS, 0);
 
 const loginIp = (req) =>
@@ -89,4 +94,5 @@ setInterval(() => {
   }
 }, 10 * 60 * 1000).unref();
 
-module.exports = { hit, reset, ipOf, api, loginIp, loginEmail, loginOk, ai, upload, _buckets: buckets };
+module.exports = {
+  guestWrite, hit, reset, ipOf, api, loginIp, loginEmail, loginOk, ai, upload, _buckets: buckets };

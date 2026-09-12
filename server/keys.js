@@ -102,6 +102,10 @@ function isTeacherMapLike(o) {
   return ks.every((k) => k.indexOf('@') > 0);
 }
 
+/* Giriş ETMƏDƏN yazıla bilən YEGANƏ ortaq siyahı: landing səhifəsindəki
+   qeydiyyat/əlaqə sorğusu. Qalan ortaq siyahılar sessiya tələb edir. */
+const GUEST_WRITABLE = new Set(['abtr_regs']);
+
 function isServerOnly(key) { return SERVER_ONLY.has(key); }
 function isAdminWrite(key) { return ADMIN_WRITE.has(key); }
 
@@ -116,7 +120,15 @@ function canWrite(key, role) {
      tanınan hər açar hamıya açıq qalırdı və siyahıya yeni açar əlavə
      edən hər kəs onu bilmədən hamıya yazıla bilən edirdi. */
   if (isPerUser(key)) return true;          /* öz nüsxəsi */
-  if (isSharedList(key)) return true;       /* ortaq siyahı — birləşdirilir */
+  /* Ortaq siyahılar: QONAQ yaza bilməz. Əvvəl rola baxılmırdı və giriş
+     etməmiş hər kəs dəstək yazışması, sual şikayəti və qeydiyyat sorğusu
+     əlavə edə bilirdi — həm anonim məzmun, həm də 500-lük həddi doldurub
+     qanuni qeydləri sıxışdırma yolu. GUEST_WRITABLE istisnadır:
+     landing-dən qeydiyyat sorğusu giriş etmədən göndərilir. */
+  if (isSharedList(key)) {
+    if (role === 'guest' || !role) return GUEST_WRITABLE.has(key);
+    return true;
+  }
   return false;
 }
 

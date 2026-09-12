@@ -479,6 +479,15 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const patch = b && b.patch ? b.patch : {};
     const role = me ? me.role : 'guest';
+    /* Qonaq yazısı sürət həddinə tabedir: anonim axın ortaq siyahının
+       500-lük həddini doldurub qanuni qeydləri sıxışdıra bilməsin. */
+    if (!me) {
+      const gl = rl.guestWrite(req);
+      if (!gl.ok) {
+        return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: gl.retryAfter },
+          { 'Retry-After': String(gl.retryAfter) });
+      }
+    }
     const applied = []; const rejected = [];
     for (const k of Object.keys(patch)) {
       if (keys.isServerOnly(k)) { rejected.push({ key: k, why: 'server_only' }); continue; }

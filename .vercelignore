@@ -5,3 +5,7 @@ design_handoff_abituriyent/
 .image-slots.state.json
 .thumbnail
 AUDIT.md
+audit/
+*.md
+.env*
+supabase/

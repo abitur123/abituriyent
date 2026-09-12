@@ -45,7 +45,17 @@ async function issue(account, req) {
   const r = await mailer.sendVerification(account, url);
 
   /* Provayder yoxdursa linki loga yaz — inkişaf/sınaq üçün */
-  if (!r.ok) console.log('[verify] təsdiq linki (' + account.email + '):', url);
+  /* Token PAROL/HESAB ələ keçirmək üçün kifayətdir — istehsalat
+     jurnalına YAZILMIR. Jurnala girişi olan (və ya jurnalı toplayan
+     xarici sistem) əks halda istənilən hesabı ələ keçirə bilərdi. */
+  if (!r.ok) {
+    if (require('./config').config.PROD) {
+      console.log('[verify] təsdiq linki göndərilə bilmədi:', account.email,
+        '(' + (r.err || 'naməlum') + ') — link jurnala yazılmır');
+    } else {
+      console.log('[verify] təsdiq linki (' + account.email + '):', url);
+    }
+  }
 
   return { ok: r.ok, err: r.err, mailed: r.ok, url: url };
 }

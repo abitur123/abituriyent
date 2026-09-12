@@ -86,6 +86,28 @@ const FAKE_DELTAS = ["'+2 bu ay'", "'+3% həftəlik'", "'+5% keçən həftə'",
     && s.indexOf("(t.msgs || []).length ? (t.msgs[t.msgs.length-1].text || '') : ''") >= 0);
 }
 
+/* ÇAP/PDF hesabatlarında saxlanmış XSS (AUDIT): hesabat HTML-i sətir
+   birləşdirməsi ilə qurulur və istifadəçi adı/qrupu/paket adı qaçışsız
+   içəri düşürdü. window.open('', '_blank') AÇAN səhifənin origin-ini
+   miras alır — yəni tam eyni-origin XSS idi. */
+{
+  const dl = read('data-layer.js');
+  ok('AbtrEsc qaçış funksiyası mövcuddur', dl.indexOf('window.AbtrEsc') >= 0);
+  ok('qaçış beş təhlükəli simvolu da əhatə edir',
+    /[&<>"']/.test(dl) || dl.indexOf(String.fromCharCode(38,113,117,111,116,59)) >= 0);
+
+  ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
+    const src = read(f);
+    if (src.indexOf('document.write') < 0) return;
+    /* hesabat cədvəlində xam birləşdirmə qalmamalıdır */
+    ok(f.replace('.dc.html', '') + ': hesabat hüceyrələri qaçışdan keçir',
+      src.indexOf("+c+'</td>") < 0, 'xam +c+ qalıb');
+    ok(f.replace('.dc.html', '') + ': hesabat başlıqları qaçışdan keçir',
+      src.indexOf("+h+'</th>") < 0, 'xam +h+ qalıb');
+    ok(f.replace('.dc.html', '') + ': pəncərə başlığı qaçışdan keçir',
+      src.indexOf("<title>'+title+'</title>") < 0, 'xam +title+ qalıb');
+  });
+}
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

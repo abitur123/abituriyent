@@ -187,15 +187,45 @@ function serveUpload(req, res, urlPath) {
 }
 
 /* ---------------- statik ---------------- */
+
+const DENY = 'Not found';
+/* Brauzerin həqiqətən istədiyi uzantılar — İCAZƏ siyahısı.
+   Siyahıda olmayan hər şey (.env, .json, .md, .sql, .lock, .yml, .sh …)
+   verilmir. Yeni fayl tipi lazım olsa, şüurlu şəkildə bura əlavə edilir. */
+const SERVABLE = new Set([
+  '.html', '.htm', '.js', '.mjs', '.css', '.map',
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.svg', '.ico',
+  '.woff', '.woff2', '.ttf', '.otf', '.eot',
+  '.mp3', '.mp4', '.webm', '.ogg', '.wav',
+  '.pdf', '.txt', '.webmanifest'
+]);
 function serveStatic(req, res, urlPath) {
   let rel = decodeURIComponent(urlPath);
   if (rel === '/' || rel === '') rel = '/Landing Page.dc.html';
   const full = path.join(ROOT, rel);
-  /* path traversal qoruması */
-  if (!full.startsWith(ROOT)) return send(res, 403, 'Forbidden');
-  /* server qovluğu və baza faylı ictimai deyil */
+
+  /* Qovluqdan kənara çıxış. `startsWith(ROOT)` tək başına bəs deyil:
+     «…/Abituriyent new-backup» kimi QARDAŞ qovluq da prefiksə uyğun
+     gəlirdi. Ayırıcı ilə yoxlanılır. */
+  if (full !== ROOT && !full.startsWith(ROOT + path.sep)) return send(res, 404, DENY);
+
+  /* NÖQTƏ ilə başlayan seqmentlər — .env, .env.local, .git, .vercel …
+     Yerli sınaqda GET /.env.local 200 qaytarırdı və içində Supabase
+     SERVICE-ROLE açarı vardı. */
+  if (rel.split(/[\\/]/).some((seg) => seg.startsWith('.') && seg !== '' && seg !== '.')) {
+    return send(res, 404, DENY);
+  }
+
+  /* Yalnız brauzerə lazım olan uzantılar. Əvvəl naməlum uzantı
+     `application/octet-stream` kimi olduğu kimi axıdılırdı — .json, .md,
+     .js audit skriptləri, .sql sxemi, lock faylları hamısı açıq idi. */
+  const ext0 = path.extname(full).toLowerCase();
+  if (!SERVABLE.has(ext0)) return send(res, 404, DENY);
+
+  /* server qovluğu (baza faylı, konfiqurasiya) ictimai deyil */
   const norm = full.toLowerCase();
-  if (norm.includes(path.join(ROOT, 'server').toLowerCase())) return send(res, 403, 'Forbidden');
+  if (norm.includes(path.join(ROOT, 'server').toLowerCase())) return send(res, 404, DENY);
+  if (norm.includes(path.join(ROOT, 'audit').toLowerCase())) return send(res, 404, DENY);
 
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Not found');
@@ -388,11 +418,28 @@ async function api(req, res, url) {
     }
     if (String(b.next || '').length < 6) return json(res, 400, { ok: false, err: 'weak_password' });
     auth.setPassword(me.account, b.next);
+
+    /* Parol dəyişimi TƏHLÜKƏSİZLİK hərəkətidir: oğurlanmış sessiya ondan
+       sonra da işləməməlidir. Əvvəl yalnız unudulmuş-parol axını (pwreset)
+       sessiyaları bağlayırdı, bu yol isə yox — qurban parolu dəyişib özünü
+       qorunmuş sanırdı, hücumçunun sessiyası isə TTL bitənə qədər sağ
+       qalırdı. İndi HAMISI bağlanır, sorğunu edən cihaza dərhal yeni
+       sessiya verilir ki, istifadəçi öz panelindən çıxarılmasın. */
+    let killed = 0;
+    {
+      const sess = store.sessions();
+      for (const t of Object.keys(sess)) {
+        if (sess[t] && sess[t].uid === me.account.id) { store.dropSession(t); killed++; }
+      }
+    }
+    const fresh = auth.newSession(me.account.id);
+
     if (store.isRemote()) {
       try { await store.flushWrites(); }
       catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
     }
-    return json(res, 200, { ok: true });
+    return json(res, 200, { ok: true, sessionsClosed: killed },
+      { 'Set-Cookie': auth.sessionCookie(fresh) });
   }
 
   /* ---- state ---- */

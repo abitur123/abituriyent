@@ -8490,7 +8490,7 @@ class Component extends DCLogic {
     const tid = this.state.qTargetPkg;
     if (tid && tid !== 'bank') {
       const p = (this.state.admPkgs || []).find(x => x.id === tid);
-      if (p && Array.isArray(p.subjIds) && p.subjIds.length) return p.subjIds.slice();
+      if (p && Array.isArray(p.subjIds) && (p.subjIds||[]).length) return (p.subjIds||[]).slice();
     }
     /* Qrup iki yerdə saxlanılır: AI rejimində aqAiGroup, əl ilə rejimində
        qDraft.group. Aktiv rejimin qrupunu götürürük — əks halda əl ilə
@@ -9113,9 +9113,12 @@ class Component extends DCLogic {
       return;
     }
     // pdf / print → printable window
-    const th = head.map(h=>'<th style="text-align:left;padding:10px 12px;border-bottom:2px solid #6366f1;font-size:12px;color:#475569;">'+h+'</th>').join('');
-    const trs = rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'+c+'</td>').join('')+'</tr>').join('');
-    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">Abituriyent — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
+    /* İstifadəçi məzmunu (ad, qrup, e-poçt, paket adı) qaçışsız HTML-ə
+       düşürdü; çap pəncərəsi eyni origin-dədir, yəni bu saxlanmış XSS idi. */
+    const _e = (v) => (window.AbtrEsc ? window.AbtrEsc(v) : String(v == null ? '' : v));
+    const th = head.map(h=>'<th style="text-align:left;padding:10px 12px;border-bottom:2px solid #6366f1;font-size:12px;color:#475569;">'+_e(h)+'</th>').join('');
+    const trs = rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'+_e(c)+'</td>').join('')+'</tr>').join('');
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+_e(title)+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">Abituriyent — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
     const w = window.open('', '_blank');
     if (!w) return;
     w.document.write(html); w.document.close(); w.focus();
@@ -12861,7 +12864,7 @@ class Component extends DCLogic {
           groupLabel: (this.EXAM_GROUPS.find(g=>g.id===p.group)||{}).az || ('Qrup '+p.group),
           partLabel: p.part==='blok'?'Buraxılış İmtahanı':'Blok İmtahanı',
           coverGrad: p.part==='blok'?'linear-gradient(120deg,#0e7490,#0891b2 45%,#3b82f6)':'linear-gradient(120deg,#7c3aed,#a855f7 46%,#ec4899)',
-          subjLabel: p.subjIds.map(nmS).join(' • '),
+          subjLabel: (p.subjIds||[]).map(nmS).join(' • '),
           metaLabel: p.questions+' sual • '+p.hours+' saat • '+p.points+' bal',
           diffLabel: 'Asan '+p.easy+'% · Orta '+p.med+'% · Çətin '+p.hard+'%',
           easyW:p.easy+'%', medW:p.med+'%', hardW:p.hard+'%',
@@ -12893,7 +12896,7 @@ class Component extends DCLogic {
             ? 'border:1px solid transparent; background:linear-gradient(90deg,#f59e0b,#ec4899); color:#fff;'
             : 'border:1px solid var(--border); background:var(--surface-2); color:var(--muted);'),
           qCount: String(p.questions), hoursLabel: p.hours+' saat', pointsLabel: String(p.points),
-          subjChips: p.subjIds.map(nmS),
+          subjChips: (p.subjIds||[]).map(nmS),
           toggle: () => this.toggleAdmPkg(p.id), remove: () => this.delAdmPkg(p.id),
           isCancelled: p.status==='cancelled', isArchived: p.status==='archived',
           isLive: p.status!=='cancelled' && p.status!=='archived',

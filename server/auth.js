@@ -41,6 +41,14 @@ function parseCookies(req) {
   return out;
 }
 
+/* Mövcud hesab üçün yeni sessiya açır (parol dəyişimindən sonra
+   köhnələr bağlanır, cari cihaz isə panelində qalır). */
+function newSession(uid) {
+  const token = newToken();
+  store.putSession(token, uid, SESSION_TTL);
+  return token;
+}
+
 function sessionCookie(token, maxAgeMs) {
   const parts = [
     COOKIE + '=' + token,
@@ -220,6 +228,7 @@ function setPassword(acc, password) {
 }
 
 module.exports = {
+  newSession,
   SESSION_TTL, COOKIE, normalizeEmail, makeTeacherCode, createAccount,
   hashPassword, verifyPassword, newToken, newId,
   parseCookies, sessionCookie, clearCookie,

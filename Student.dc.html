@@ -8244,9 +8244,12 @@ class Component extends DCLogic {
       return;
     }
     // pdf / print → printable window
-    const th = head.map(h=>'<th style="text-align:left;padding:10px 12px;border-bottom:2px solid #6366f1;font-size:12px;color:#475569;">'+h+'</th>').join('');
-    const trs = rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'+c+'</td>').join('')+'</tr>').join('');
-    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">Abituriyent — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
+    /* İstifadəçi məzmunu (ad, qrup, e-poçt, paket adı) qaçışsız HTML-ə
+       düşürdü; çap pəncərəsi eyni origin-dədir, yəni bu saxlanmış XSS idi. */
+    const _e = (v) => (window.AbtrEsc ? window.AbtrEsc(v) : String(v == null ? '' : v));
+    const th = head.map(h=>'<th style="text-align:left;padding:10px 12px;border-bottom:2px solid #6366f1;font-size:12px;color:#475569;">'+_e(h)+'</th>').join('');
+    const trs = rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'+_e(c)+'</td>').join('')+'</tr>').join('');
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+_e(title)+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">Abituriyent — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
     const w = window.open('', '_blank');
     if (!w) return;
     w.document.write(html); w.document.close(); w.focus();
@@ -10796,7 +10799,7 @@ _aiPlain = (s) => String(s||'')
             hasVisual: !!(x.svg || x.image), visImg: !!x.image,
             visImgRef: ((src)=>(el)=>{ if (el && src && el.getAttribute('src')!==src) el.setAttribute('src', src); })(x.image),
             visSvg: !!x.svg && !x.image,
-            visRef: ((sv)=> (el) => { if (el && sv && el.__svgFor!==sv) { el.innerHTML=sv; el.__svgFor=sv; const s0=el.querySelector('svg'); if(s0){ s0.style.maxWidth='100%'; s0.style.height='auto'; } } })(x.svg),
+            visRef: ((sv)=> (el) => { if (el && sv && el.__svgFor!==sv) { window.AbtrSafeSVG.set(el, sv); el.__svgFor=sv; const s0=el.querySelector('svg'); if(s0){ s0.style.maxWidth='100%'; s0.style.height='auto'; } } })(x.svg),
             unanswered: !answered, unansweredText: lang==='az'?'Cavablanmayıb':'Без ответа',
             repOpen: this.state.qrepIdx === idx,
             repToggle: () => this.setState(s => ({ qrepIdx: s.qrepIdx===idx?null:idx, qrepDoneIdx:null, qrepReason:null, qrepNote:'' })),
@@ -10857,7 +10860,7 @@ _aiPlain = (s) => String(s||'')
           visImg: !!q.image,
           visImgRef: ((src)=>(el)=>{ if (el && src && el.getAttribute('src')!==src) el.setAttribute('src', src); })(q.image),
           visSvg: !!q.svg && !q.image,
-          visRef: ((sv)=> (el) => { if (el && sv && el.__svgFor!==sv) { el.innerHTML=sv; el.__svgFor=sv; const s0=el.querySelector('svg'); if(s0){ s0.style.maxWidth='100%'; s0.style.height='auto'; } } })(q.svg),
+          visRef: ((sv)=> (el) => { if (el && sv && el.__svgFor!==sv) { window.AbtrSafeSVG.set(el, sv); el.__svgFor=sv; const s0=el.querySelector('svg'); if(s0){ s0.style.maxWidth='100%'; s0.style.height='auto'; } } })(q.svg),
           unanswered: !answered,
           unansweredText: lang==='az'?'Cavablanmayıb':'Без ответа',
           repOpen: this.state.qrepIdx === idx,
@@ -11706,7 +11709,7 @@ _aiPlain = (s) => String(s||'')
             diffLabel: diffOf(p), diffColor: diffCol(p),
             easyW: p.easy+'%', medW: p.med+'%', hardW: p.hard+'%',
             easyLabel: (az?'Asan ':'Легкие ')+p.easy+'%', medLabel: (az?'Orta ':'Средние ')+p.med+'%', hardLabel: (az?'Çətin ':'Сложные ')+p.hard+'%',
-            subjects: p.subjIds.map(nmS),
+            subjects: (p.subjIds||[]).map(nmS),
             dateLabel: p.month+' '+p.year, doneLabel: p.completed.toLocaleString('az-AZ')+' '+(az?'tələbə':'учеников'),
             avgScore: p.avg+'%', priceLabel: p.price ? ('₼'+p.price) : (az?'Pulsuz':'Бесплатно'),
             showPrice: !un, unlocked: un,
@@ -12388,8 +12391,8 @@ _aiPlain = (s) => String(s||'')
         const pf = this.state.pf||this.PF_DEF;
         const rows = this.MY_RESULTS.map(r => { const d=new Date(r.date);
           const t = r.stage==='blok'?'Buraxılış imtahanı':r.stage==='main'?'Blok imtahanı':'Tək fənn';
-          return '<tr><td>'+(isNaN(d)?'':d.toLocaleDateString('az-AZ'))+'</td><td>'+(r.pkg||t)+'</td><td>'+t+'</td><td style="text-align:right;">'+(r.score!=null?r.score:'—')+'</td><td style="text-align:right;">'+(r.correct||0)+' / '+(r.total||0)+'</td></tr>'; }).join('');
-        const html = '<!DOCTYPE html><html lang="az"><head><meta charset="utf-8"><title>Nəticələrim — '+ (pf.name||'') +'</title><style>body{font-family:Arial,sans-serif;color:#111;padding:32px;}h1{font-size:20px;margin:0 0 4px;}p{color:#555;margin:0 0 20px;font-size:13px;}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;}th{background:#f4f4f5;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}@media print{button{display:none}}</style></head><body><h1>İmtahan nəticələrim</h1><p>'+(pf.name||'')+' · '+(pf.group||'')+' · '+new Date().toLocaleDateString('az-AZ')+'</p><table><thead><tr><th>Tarix</th><th>İmtahan</th><th>Növ</th><th style="text-align:right;">Bal</th><th style="text-align:right;">Düzgün</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="5">Hələ nəticə yoxdur</td></tr>') +'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
+          return '<tr><td>'+(isNaN(d)?'':d.toLocaleDateString('az-AZ'))+'</td><td>'+(window.AbtrEsc?window.AbtrEsc(r.pkg||t):(r.pkg||t))+'</td><td>'+t+'</td><td style="text-align:right;">'+(r.score!=null?r.score:'—')+'</td><td style="text-align:right;">'+(r.correct||0)+' / '+(r.total||0)+'</td></tr>'; }).join('');
+        const html = '<!DOCTYPE html><html lang="az"><head><meta charset="utf-8"><title>Nəticələrim — '+ (window.AbtrEsc?window.AbtrEsc(pf.name||''):'') +'</title><style>body{font-family:Arial,sans-serif;color:#111;padding:32px;}h1{font-size:20px;margin:0 0 4px;}p{color:#555;margin:0 0 20px;font-size:13px;}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;}th{background:#f4f4f5;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}@media print{button{display:none}}</style></head><body><h1>İmtahan nəticələrim</h1><p>'+(pf.name||'')+' · '+(pf.group||'')+' · '+new Date().toLocaleDateString('az-AZ')+'</p><table><thead><tr><th>Tarix</th><th>İmtahan</th><th>Növ</th><th style="text-align:right;">Bal</th><th style="text-align:right;">Düzgün</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="5">Hələ nəticə yoxdur</td></tr>') +'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
         const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close(); }
       } catch(e){} },
       pfGroupOpts: this.EXAM_GROUPS.map(g=>g.id).map(g => { const cur = String((this.state.pf||this.PF_DEF).group||'').replace(/qrup/i,'').trim();

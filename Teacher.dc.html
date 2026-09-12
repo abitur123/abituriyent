@@ -8394,8 +8394,9 @@ class Component extends DCLogic {
           const rs = results.filter(r => (r.user||'').toLowerCase()===em && r.stage==='single');
           const avg = rs.length ? Math.round(rs.reduce((a,r)=>a+(Number(r.score)||0),0)/rs.length*10)/10 : null;
           const last = rs.length ? new Date(rs[rs.length-1].date) : null;
-          return '<tr><td>'+(st.name||'—')+'</td><td>'+(st.email||'—')+'</td><td style="text-align:right;">'+rs.length+'</td><td style="text-align:right;">'+(avg!=null?avg:'—')+'</td><td>'+(last&&!isNaN(last)?last.toLocaleDateString('az-AZ'):'—')+'</td></tr>'; }).join('');
-        const html = '<!DOCTYPE html><html lang="az"><head><meta charset="utf-8"><title>Tələbə hesabatı — '+(ts.name||'')+'</title><style>body{font-family:Arial,sans-serif;color:#111;padding:32px;}h1{font-size:20px;margin:0 0 4px;}p{color:#555;margin:0 0 20px;font-size:13px;}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;}th{background:#f4f4f5;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}</style></head><body><h1>Tələbə hesabatı</h1><p>'+(ts.name||'')+' · '+(ts.subject||'')+' · '+new Date().toLocaleDateString('az-AZ')+'</p><table><thead><tr><th>Tələbə</th><th>E-poçt</th><th style="text-align:right;">İmtahan sayı</th><th style="text-align:right;">Orta bal</th><th>Son imtahan</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">Hələ tələbə yoxdur</td></tr>')+'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
+          const _e = (v) => (window.AbtrEsc ? window.AbtrEsc(v) : String(v == null ? '' : v));
+          return '<tr><td>'+_e(st.name||'—')+'</td><td>'+_e(st.email||'—')+'</td><td style="text-align:right;">'+rs.length+'</td><td style="text-align:right;">'+(avg!=null?avg:'—')+'</td><td>'+(last&&!isNaN(last)?last.toLocaleDateString('az-AZ'):'—')+'</td></tr>'; }).join('');
+        const html = '<!DOCTYPE html><html lang="az"><head><meta charset="utf-8"><title>Tələbə hesabatı — '+(window.AbtrEsc?window.AbtrEsc(ts.name||''):'')+'</title><style>body{font-family:Arial,sans-serif;color:#111;padding:32px;}h1{font-size:20px;margin:0 0 4px;}p{color:#555;margin:0 0 20px;font-size:13px;}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;}th{background:#f4f4f5;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}</style></head><body><h1>Tələbə hesabatı</h1><p>'+(ts.name||'')+' · '+(ts.subject||'')+' · '+new Date().toLocaleDateString('az-AZ')+'</p><table><thead><tr><th>Tələbə</th><th>E-poçt</th><th style="text-align:right;">İmtahan sayı</th><th style="text-align:right;">Orta bal</th><th>Son imtahan</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5">Hələ tələbə yoxdur</td></tr>')+'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
         const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close(); }
       } catch(e){} } };
   }
@@ -10093,9 +10094,12 @@ class Component extends DCLogic {
       return;
     }
     // pdf / print → printable window
-    const th = head.map(h=>'<th style="text-align:left;padding:10px 12px;border-bottom:2px solid #6366f1;font-size:12px;color:#475569;">'+h+'</th>').join('');
-    const trs = rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'+c+'</td>').join('')+'</tr>').join('');
-    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">Abituriyent — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
+    /* İstifadəçi məzmunu (ad, qrup, e-poçt, paket adı) qaçışsız HTML-ə
+       düşürdü; çap pəncərəsi eyni origin-dədir, yəni bu saxlanmış XSS idi. */
+    const _e = (v) => (window.AbtrEsc ? window.AbtrEsc(v) : String(v == null ? '' : v));
+    const th = head.map(h=>'<th style="text-align:left;padding:10px 12px;border-bottom:2px solid #6366f1;font-size:12px;color:#475569;">'+_e(h)+'</th>').join('');
+    const trs = rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'+_e(c)+'</td>').join('')+'</tr>').join('');
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+_e(title)+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">Abituriyent — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
     const w = window.open('', '_blank');
     if (!w) return;
     w.document.write(html); w.document.close(); w.focus();
@@ -14032,7 +14036,7 @@ _aiPlain = (s) => String(s||'')
               visImg: !!x.image,
               visImgRef: ((src)=>(el)=>{ if (el && src && el.getAttribute('src')!==src) el.setAttribute('src', src); })(x.image),
               visSvg: !!x.svg && !x.image,
-              visRef: ((sv)=> (el) => { if (el && sv && el.__svgFor!==sv) { el.innerHTML=sv; el.__svgFor=sv; const s0=el.querySelector('svg'); if(s0){ s0.style.maxWidth='100%'; s0.style.height='auto'; } } })(x.svg),
+              visRef: ((sv)=> (el) => { if (el && sv && el.__svgFor!==sv) { window.AbtrSafeSVG.set(el, sv); el.__svgFor=sv; const s0=el.querySelector('svg'); if(s0){ s0.style.maxWidth='100%'; s0.style.height='auto'; } } })(x.svg),
             your:(x.answered ? x.your : 'Cavabsız'), right:x.right, ok:!!x.ok, wrong:(!x.ok && !!x.answered), blank:!x.answered,
             rowStyle:'border-radius:13px; padding:14px 16px; border:1px solid '+(x.ok?'rgba(16,185,129,.3)':(x.answered?'rgba(239,68,68,.3)':'var(--border-soft)'))+'; background:'+(x.ok?'rgba(16,185,129,.06)':(x.answered?'rgba(239,68,68,.05)':'var(--surface-2)'))+';',
             badgeStyle:'font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:9999px; white-space:nowrap; '+(x.ok?'color:#059669; background:rgba(16,185,129,.14);':(x.answered?'color:#dc2626; background:rgba(239,68,68,.12);':'color:var(--muted); background:var(--surface);')),
@@ -14986,7 +14990,7 @@ _aiPlain = (s) => String(s||'')
           groupLabel: ((this.EXAM_SUBJECTS.find(x=>x.id===(p.subj||(p.subjIds||[])[0]))||{}).az) || 'Fənn',
           partLabel: 'Tək fənn sınağı',
           coverGrad: ((this.EXAM_SUBJECTS.find(x=>x.id===(p.subj||(p.subjIds||[])[0]))||{}).grad) || 'linear-gradient(120deg,#7c3aed,#a855f7 46%,#ec4899)',
-          subjLabel: p.subjIds.map(nmS).join(' • '),
+          subjLabel: (p.subjIds||[]).map(nmS).join(' • '),
           metaLabel: p.questions+' sual • '+p.hours+' saat • '+p.points+' bal',
           diffLabel: 'Asan '+p.easy+'% · Orta '+p.med+'% · Çətin '+p.hard+'%',
           easyW:p.easy+'%', medW:p.med+'%', hardW:p.hard+'%',
@@ -15007,7 +15011,7 @@ _aiPlain = (s) => String(s||'')
           publishLabel: p.published ? 'Platformadan çıxar' : 'Platformaya yerləşdir',
           publish: () => this.togglePublishPkg(p.id),
           qCount: String(p.questions), hoursLabel: p.hours+' saat', pointsLabel: String(p.points),
-          subjChips: p.subjIds.map(nmS),
+          subjChips: (p.subjIds||[]).map(nmS),
           toggle: () => this.toggleAdmPkg(p.id), remove: () => this.delAdmPkg(p.id),
           editComp: () => this.openPkgEdit(p.id) }));
         return {

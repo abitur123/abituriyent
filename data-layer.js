@@ -596,3 +596,18 @@ window.AbtrInitials = function (name, fallback) {
   var out = parts.slice(0, 2).map(function (w) { return w.charAt(0); }).join('');
   return out ? out.toUpperCase() : (fallback === undefined ? '—' : fallback);
 };
+
+/* =========================================================================
+   AbtrEsc — HTML mətn qaçışı
+   -------------------------------------------------------------------------
+   Çap/PDF hesabatları HTML-i sətir birləşdirməsi ilə qurur. İstifadəçi
+   məzmunu (ad, qrup, e-poçt, paket adı) ora qaçışsız düşürdü və
+   window.open('', '_blank') açan səhifənin origin-ini miras aldığı üçün
+   bu, tam eyni-origin XSS idi. Bu funksiya yalnız mətni təhlükəsizləşdirir
+   — görünüşə təsir etmir.
+   ========================================================================= */
+window.AbtrEsc = function (v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+};

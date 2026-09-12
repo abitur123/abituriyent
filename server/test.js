@@ -1410,29 +1410,43 @@ async function main() {
       const h = await call('GET', '/api/health');
       ok('pozuq JSON-dan sonra server işləyir', h.status === 200, h.status);
     }
-    /* SVG XSS (AUDIT): sual şəkli `el.innerHTML = q.svg` ilə qoyulurdu.
-       SVG-dəki onload/onerror brauzerdə İŞLƏYİR — sual yaza bilən müəllim
-       tələbənin və ADMİNİN səhifəsində kod icra edə bilirdi. Real Chrome-da
-       sübut olundu; təmizləyicinin 15 yoxlaması audit/svg-sanitize.test.html
-       faylındadır. Burada yalnız «heç bir xam sink qalmayıb» qorunur. */
+    /* SVG XSS (AUDIT): sual şəkli xam innerHTML ilə qoyulurdu. SVG-dəki
+       onload/onerror brauzerdə İŞLƏYİR — sual yaza bilən müəllim tələbənin,
+       tələbə isə (öz cavab jurnalı vasitəsilə) MÜƏLLİMİN səhifəsində kod
+       icra edə bilirdi. Real Chrome-da sübut olundu.
+
+       DİQQƏT: bu testin ƏVVƏLKİ variantı sabit mətn axtarırdı
+       ('el.innerHTML = q.svg') və dəyəri `sv` bağlamasına alan ÜÇ həqiqi
+       sink-i görmürdü — yəni saxta keçid verirdi. İndi yoxlama dəyişən
+       adından asılı deyil. */
     {
       const dl = fs.readFileSync(path.join(__dirname, '..', 'data-layer.js'), 'utf8');
       ok('AbtrSafeSVG təmizləyicisi mövcuddur', dl.indexOf('window.AbtrSafeSVG') >= 0);
       ok('təhlükəli teqlər siyahısı script və foreignObject-i əhatə edir',
         dl.indexOf("'script'") >= 0 && dl.indexOf("'foreignobject'") >= 0);
+
+      /* Panellərdə XAM innerHTML təyini ÜMUMİYYƏTLƏ qadağandır.
+         İcazəli istisna: sağ tərəfi sabit sətir olan hallar. */
       const sinks = [];
-      ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
+      ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html', 'Landing Page.dc.html'].forEach((f) => {
         const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-        ['q.svg', 'qd.svg', 'cur.svg'].forEach((v) => {
-          ['el.innerHTML = ' + v, 'el.innerHTML=' + v].forEach((pat) => {
-            const n = src.split(pat).length - 1;
-            if (n) sinks.push(f + ': ' + pat + ' ×' + n);
-          });
-        });
-        if (src.indexOf('AbtrSafeSVG.set(') < 0) sinks.push(f + ': təmizləyici işlədilmir');
+        const re = /\.innerHTML\s*=\s*([^;]{0,60})/g;
+        let m;
+        while ((m = re.exec(src)) !== null) {
+          const rhs = m[1].trim();
+          const literal = rhs.charAt(0) === "'" || rhs.charAt(0) === '"' || rhs.charAt(0) === '`';
+          if (literal) continue;                 /* sabit mətn — təhlükəsiz */
+          const line = src.slice(0, m.index).split(String.fromCharCode(10)).length;
+          sinks.push(f + ':' + line + '  -> ' + rhs.slice(0, 40));
+        }
+        if (f !== 'Landing Page.dc.html' && src.indexOf('AbtrSafeSVG.set(') < 0) {
+          sinks.push(f + ': təmizləyici ümumiyyətlə işlədilmir');
+        }
       });
-      ok('heç bir paneldə xam innerHTML svg sink-i qalmayıb', sinks.length === 0, sinks);
+      ok('panellərdə XAM innerHTML təyini yoxdur (dəyişən adından asılı olmayan yoxlama)',
+        sinks.length === 0, sinks);
     }
+
     /* PAKET GİRİŞİ (AUDIT): «alınmış paketlər» siyahısı CLIENT-DƏN
        gəlirdi — tələbə purchasedIds: ['<id>'] yazıb istənilən pullu
        paketə ödənişsiz giriş alırdı. */

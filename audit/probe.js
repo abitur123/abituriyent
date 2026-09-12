@@ -2,11 +2,11 @@
 const http = require('http');
 const HOST = '127.0.0.1', PORT = Number(process.env.AUDIT_PORT || 5174);
 
-function raw(path, { method = 'GET', body = null, cookie = '' } = {}) {
+function raw(path, { method = 'GET', body = null, cookie = '', headers: extra = null } = {}) {
   return new Promise((resolve) => {
     const data = body == null ? null : JSON.stringify(body);
     const req = http.request({ host: HOST, port: PORT, path, method,
-      headers: Object.assign({ 'content-type': 'application/json' }, cookie ? { cookie } : {}) },
+      headers: Object.assign({ 'content-type': 'application/json' }, cookie ? { cookie } : {}, extra || {}) },
       (res) => { let b = ''; res.on('data', (c) => b += c);
         res.on('end', () => { let j = null; try { j = JSON.parse(b); } catch (e) {}
           resolve({ status: res.statusCode, body: j, text: b, setCookie: res.headers['set-cookie'] || [] }); }); });

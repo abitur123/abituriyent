@@ -1039,8 +1039,13 @@ async function main() {
       ok('hədəf kartı və 700-luk göstəricilər cəmə baxır',
         src.indexOf('const avgScore = (_lvTotal!==null?_lvTotal:0)') >= 0
         && src.indexOf('(1 - _lvTotal/700)') >= 0);
-      ok('mərhələ maksimumları 300 / 400 olaraq qalır',
-        src.indexOf("stg==='blok' ? 300 : stg==='main' ? 400") >= 0);
+      /* Buraxılış tavanı 300 olaraq qalır; blok tavanı isə artıq SABİT 400
+         deyil, qrupun ÖZ çəkilərindən hesablanır — çəkiləri 3.5 olan qrupda
+         (I Rİ, III TC) tam bal əvvəl «350 / 400» kimi görünürdü. */
+      ok('buraxılış tavanı 300 olaraq qalır',
+        src.indexOf("stg==='blok' ? 300") >= 0);
+      ok('blok tavanı qrupun çəkilərindən hesablanır (sabit 400 deyil)',
+        src.indexOf('_mainMax') >= 0 && src.indexOf("stg==='main' ? 400") < 0);
     }
 
     /* ---- nəticə toplamaları NaN verməməlidir ----

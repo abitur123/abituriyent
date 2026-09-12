@@ -7785,7 +7785,14 @@ class Component extends DCLogic {
       else if (stg==='main' && grp) { (grp.main||[]).forEach(id => { const t=tc[id]||{c:0,k:0,w:0,y:0}; const wg=(grp.mainW&&grp.mainW[id])||1; dim += this.nbMain(t.c, t.k, t.w, t.y)*wg; }); }
       else { Object.keys(tc).forEach(id => { const t=tc[id]; dim += this.nbMain(t.c, t.k, t.w, t.y); }); }
       dim = this.round1(dim);
-      const dimMax = stg==='blok' ? 300 : stg==='main' ? 400 : Math.max(100, Object.keys(tc).length*100);
+      /* Tavan qrupun ÖZ çəkilərindən: çəkilərin cəmi × 100. Sabit 400
+         olanda çəkiləri 3.5 olan qrupda (I Rİ, III TC) tam bal «350/400»
+         kimi görünürdü. Server də eyni hesablamanı aparır. */
+      const _gW = (this.EXAM_GROUPS.find(g => g.id === this.state.examGroupId) || {}).mainW || null;
+      const _mainMax = _gW
+        ? this.round1(Object.keys(_gW).reduce((a,k) => a + _gW[k], 0) * 100)
+        : 400;
+      const dimMax = stg==='blok' ? 300 : stg==='main' ? _mainMax : Math.max(100, Object.keys(tc).length*100);
       const _pkgObj = this.state.examPkgId ? ((this.state.admPkgs||[]).find(p=>p.id===this.state.examPkgId)||null) : null;
       const _prevAll = (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){ return []; } })();
       const _pkgKey = this.state.examPkgId || this.state.examPkgName || this.state.examPart || 'exam';
@@ -10558,7 +10565,7 @@ _aiPlain = (s) => String(s||'')
       dimRows = this.BLOK_SUBS.map(id => { const tc=typeCount[id]||{c:0,k:0,w:0}; const nb=this.nbBlok(id,tc.c,tc.k,tc.w);
         return { name:subjName(id), grad:(subjOf(id)||{}).grad, nb, weighted:nb }; });
       dimTotal = this.round1(dimRows.reduce((a,r)=>a+r.nb,0));
-    } else if (stage==='main' && scoreGroup) { dimActive=true; dimMax=400; dimStageLabel = lang==='az'?'Blok imtahanı':'Блок-экзамен';
+    } else if (stage==='main' && scoreGroup) { dimActive=true; /* tavan qrupun ÖZ çəkilərindən — sabit 400 çəkiləri 3.5 olan qrupda tam balı «350/400» göstərirdi */ dimMax=this.round1(Object.keys(scoreGroup.mainW||{}).reduce((a,k)=>a+scoreGroup.mainW[k],0)*100)||400; dimStageLabel = lang==='az'?'Blok imtahanı':'Блок-экзамен';
       dimRows = (scoreGroup.main||[]).map(id => { const tc=typeCount[id]||{c:0,k:0,w:0,y:0}; const nb=this.nbMain(tc.c,tc.k,tc.w,(tc.y||0));
         const w=(scoreGroup.mainW&&scoreGroup.mainW[id])||1; return { name:subjName(id), grad:(subjOf(id)||{}).grad, nb, weight:w, weighted:this.round1(nb*w) }; });
       dimTotal = this.round1(dimRows.reduce((a,r)=>a+r.weighted,0));

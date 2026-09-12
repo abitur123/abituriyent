@@ -85,7 +85,7 @@ function scoreAttempt({ questions, answers, stage, groupId }) {
     });
     dim = round1(Math.min(STAGE1_MAX, dim));
   } else {
-    dimMax = STAGE2.max;
+    dimMax = mainMax(groupId);
     const grp = GROUPS.find((g) => g.id === groupId) || null;
     Object.keys(bySubj).forEach((s) => {
       const b = bySubj[s];
@@ -139,6 +139,15 @@ const MAIN_W = {
    Bu, liderlik cədvəlini, hədəf kartını və bütün reytinqi saxtalaşdırırdı.
    DİM formulları DƏYİŞMİR — sadəcə onların giriş sahəsi (sual sayları)
    dondurulmuş struktura görə tətbiq olunur. */
+/* Qrupun tavanı = çəkilərin cəmi × 100 (hər fənnin maksimal NB-si 100).
+   Qrup tanınmırsa köhnə davranış — STAGE2.max. */
+function mainMax(groupId) {
+  const w = MAIN_W[groupId];
+  if (!w) return STAGE2.max;
+  const sum = Object.keys(w).reduce((a, k) => a + w[k], 0);
+  return round1(sum * 100);
+}
+
 function clampTc(stage, id, t) {
   const n = (v) => { const x = Math.floor(Number(v)); return isFinite(x) && x > 0 ? x : 0; };
   const lim = (stage === 'blok')
@@ -180,7 +189,8 @@ function verifyRecord(rec) {
     });
   }
 
-  const dimMax = stage === 'blok' ? 300 : stage === 'main' ? 400
+  const dimMax = stage === 'blok' ? STAGE1_MAX
+    : stage === 'main' ? mainMax(rec.group)
     : Math.max(100, Math.min(3, Object.keys(tc).length) * 100);
   /* Son qoruma: bal heç bir halda mərhələ maksimumunu keçə bilməz. */
   dim = round1(Math.max(0, Math.min(dim, dimMax)));
@@ -200,7 +210,7 @@ function stripAnswers(questions) {
 }
 
 module.exports = {
-  round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS,
+  round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, mainMax,
   nbStage1, nbStage2, gradeOne, scoreAttempt, stripAnswers,
   verifyRecord, BLOK_SUBS, MAIN_W
 };

@@ -126,6 +126,21 @@ PANELS.forEach((f) => {
   ok('server: I(Rİ) tam bal 350 verir (çəki cəmi 3.5)', Math.round(a.dim) === 350, a);
   const b = full('III-Tc', ['az', 'geo', 'hist']);
   ok('server: III(TC) tam bal 350 verir (çəki cəmi 3.5)', Math.round(b.dim) === 350, b);
+  /* TAVAN qrupun ÖZ çəkilərindən gəlməlidir: sabit 400 olanda çəkiləri
+     3.5 olan qrupda tam bal «350 / 400» kimi görünürdü, yəni tam bal yığan
+     tələbə 50 bal itirmiş sayılırdı. */
+  const MAXES = { I:400, "I-Ri":350, II:400, III:400, "III-Tc":350, IV:400 };
+  const SUBS = { I:["math","phys","chem"], "I-Ri":["math","inf","phys"],
+    II:["math","geo","hist"], III:["az","hist","lit"],
+    "III-Tc":["az","geo","hist"], IV:["bio","chem","phys"] };
+  IDS.forEach((id) => {
+    const r = full(id, SUBS[id]);
+    ok('server: ' + id + ' tavanı çəkilərdən hesablanır (' + MAXES[id] + ')',
+      Math.round(r.dimMax) === MAXES[id], { dimMax: r.dimMax, gozlenilen: MAXES[id] });
+    ok('server: ' + id + ' tam cavabda faiz 100% olur',
+      Math.round(r.dim / r.dimMax * 100) === 100, { dim: r.dim, dimMax: r.dimMax });
+  });
+
   const c = full('I', ['math', 'phys', 'chem']);
   ok('server: köhnə I qrupu hələ də 400 verir (geriyə uyğunluq)',
     Math.round(c.dim) === 400, c);

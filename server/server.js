@@ -1323,9 +1323,14 @@ function route(req, res, url) {
        icradaykən işləyir — settle() çağırmayan endpointlərin, ən əsası
        POST /api/state-in yazıları Vercel-də İTİR. */
     return api(req, res, url).catch((e) => {
-      const msg = e && e.message === 'payload_too_large' ? 'payload_too_large' : 'server_error';
-      if (msg === 'server_error') console.error('[api]', e);
-      json(res, msg === 'payload_too_large' ? 413 : 500, { ok: false, err: msg });
+      const em = (e && e.message) || '';
+      /* Pozuq JSON CLIENT səhvidir — əvvəl 500 «server_error» qaytarırdı,
+         yəni sınaq alətləri və loglar onu server nasazlığı kimi görürdü
+         (həm də daxili stack izi jurnala düşürdü). İndi 400-dür. */
+      const MAP = { payload_too_large: 413, bad_json: 400 };
+      const code = MAP[em] || 500;
+      if (code === 500) console.error('[api]', e);
+      json(res, code, { ok: false, err: code === 500 ? 'server_error' : em });
     });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');

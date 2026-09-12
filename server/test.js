@@ -1393,6 +1393,18 @@ async function main() {
     }
     ok('brute-force bloklanır (429)', blocked, { attempts });
 
+    /* Pozuq JSON (AUDIT): client səhvi 500 «server_error» qaytarırdı. */
+    {
+      const bad = await fetch(BASE + '/api/state', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: cookie },
+        body: '{ pozuq json,,, ' });
+      let bj = null; try { bj = await bad.json(); } catch (e) {}
+      ok('pozuq JSON 400 qaytarır (500 yox)', bad.status === 400, { s: bad.status, b: bj });
+      ok('cavabda daxili xəta mətni yoxdur', bj && bj.err === 'bad_json', bj);
+      /* server sağ qalmalıdır */
+      const h = await call('GET', '/api/health');
+      ok('pozuq JSON-dan sonra server işləyir', h.status === 200, h.status);
+    }
     /* SVG XSS (AUDIT): sual şəkli `el.innerHTML = q.svg` ilə qoyulurdu.
        SVG-dəki onload/onerror brauzerdə İŞLƏYİR — sual yaza bilən müəllim
        tələbənin və ADMİNİN səhifəsində kod icra edə bilirdi. Real Chrome-da

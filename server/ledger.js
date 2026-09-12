@@ -37,11 +37,22 @@ const baseline = Object.create(null);
 
 function keyOf(kind) { return KINDS[kind]; }
 
+/* Məzmundan sabit hash — massivdəki MÖVQEDƏN asılı olmamalıdır */
+function hash(str) {
+  let h = 5381;
+  for (let k = 0; k < str.length; k++) h = ((h * 33) ^ str.charCodeAt(k)) >>> 0;
+  return h.toString(36) + '_' + str.length.toString(36);
+}
+
 function idOf(item, i) {
   if (item && item.id != null && String(item.id) !== '') return String(item.id);
-  /* audit yazılarının id-si yoxdur — məzmundan sabit açar qururuq */
-  try { return 'h_' + JSON.stringify(item).length + '_' + low(item && item.at) + '_' + i; }
-  catch (e) { return 'h_' + i; }
+  /* Audit yazılarının öz id-si yoxdur. Əvvəl açara massiv İNDEKSİ də
+     qatılırdı — yeni yazı siyahının BAŞINA əlavə olunduğu üçün bütün
+     köhnə yazıların indeksi sürüşür, deməli hamısının id-si dəyişir və
+     hər dəfə YENİDƏN sətir kimi yazılırdı: N yazıdan sonra cədvəldə
+     ~N²/2 sətir yığılırdı. İndi açar yalnız MƏZMUNDAN qurulur. */
+  try { return 'h_' + hash(JSON.stringify(item) + '|' + low(item && item.at)); }
+  catch (e) { return 'h_i' + i; }
 }
 
 function ownerOf(item) {

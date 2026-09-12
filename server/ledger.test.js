@@ -106,6 +106,26 @@ const tx = (id, user, amount, day) => ({
   ok('audit yazısı id-siz olsa da sabit açar alır',
     Array.from(table.keys()).some((k) => k.indexOf('audit:') === 0), Array.from(table.keys()));
 
+  /* 7. AUDİT AÇARI MÖVQEDƏN ASILI OLMAMALIDIR
+     Audit yazısı siyahının BAŞINA əlavə olunur. Açara massiv indeksi
+     qatılanda hər yeni yazı bütün köhnələrin id-sini dəyişirdi və onlar
+     yenidən sətir kimi yazılırdı → N yazıdan sonra ~N²/2 sətir. */
+  {
+    table.clear();
+    globals['abtr_subAudit'] = JSON.stringify([]);
+    const list = [];
+    for (let n = 1; n <= 20; n++) {
+      await ledger.inject(null);
+      list.unshift({ admin: 'a', target: 'u' + n, action: 'block', at: '2026-09-' + String(n).padStart(2, '0') });
+      ledger.save('audit', list.slice());
+      await ledger.flush();
+    }
+    ok('20 audit yazısı cədvəldə 20 sətirdir (kvadratik artım yoxdur)',
+      table.size === 20, table.size);
+    const ids = Array.from(table.keys());
+    ok('bütün açarlar unikaldır', new Set(ids).size === ids.length);
+  }
+
   console.log('  ' + '─'.repeat(52));
   console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
   process.exit(fail ? 1 : 0);

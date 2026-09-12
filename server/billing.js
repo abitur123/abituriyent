@@ -101,7 +101,11 @@ function payments(email) {
 function pay(email, tx, idemKey) {
   const all = g(K.pays, []);
   if (idemKey) {
-    const dup = all.find((t) => t.idemKey === idemKey);
+    /* Axtarış QLOBAL idi: başqasının idemKey-ini bilən (və ya təsadüfən
+       eyni açar göndərən) istifadəçi cavabda YAD əməliyyatı alırdı —
+       e-poçt, məbləğ, paket adı sızırdı, üstəlik öz ödənişi yaranmırdı.
+       Eyniləşdirmə artıq istifadəçiyə bağlıdır. */
+    const dup = all.find((t) => t.idemKey === idemKey && low(t.user) === low(email));
     if (dup) return dup;
   }
   const rec = Object.assign(

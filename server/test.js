@@ -121,6 +121,13 @@ async function main() {
       const syn = fs.readFileSync(path.join(__dirname, '..', 'abtr-sync.js'), 'utf8');
       ok('client köməkçisi də silinib', syn.indexOf("'/exam/questions'") < 0);
     }
+    /* idemKey QLOBAL axtarılırdı (AUDIT): başqasının açarı ilə onun
+       əməliyyatı geri qayıdırdı — e-poçt/məbləğ sızırdı. */
+    {
+      const bil = fs.readFileSync(path.join(__dirname, 'billing.js'), 'utf8');
+      ok('idemKey eyniləşdirməsi istifadəçiyə bağlıdır',
+        bil.indexOf('t.idemKey === idemKey && low(t.user) === low(email)') > 0);
+    }
     /* ---- 5. abunəlik: qiymət serverdən ---- */
     r = await call('POST', '/api/sub/subscribe', { planCode: 'student_gold', price: 1 });
     ok('abunəlik yaradıldı', r.body.ok, r.body);
@@ -136,7 +143,20 @@ async function main() {
       a1.body.payment && a2.body.payment && a1.body.payment.id === a2.body.payment.id,
       { a: a1.body.payment && a1.body.payment.id, b: a2.body.payment && a2.body.payment.id });
 
-    /* ---- 6. komissiya ---- */
+    /* Eyni idemKey BAŞQA istifadəçidə yad əməliyyatı qaytarmamalıdır */
+    {
+      const keep = cookie; cookie = '';
+      await call('POST', '/api/auth/login',
+        { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+      const b1 = await call('POST', '/api/sub/subscribe',
+        { planCode: 'teacher_gold', idemKey: idk });
+      ok('başqa istifadəçi eyni idemKey ilə YAD əməliyyat almır',
+        b1.body.ok && b1.body.payment
+          && b1.body.payment.user === 'muellim@abituriyent.az'
+          && b1.body.payment.id !== (a1.body.payment && a1.body.payment.id),
+        b1.body.payment);
+      cookie = keep;
+    }
     const savedStudent = cookie;
     cookie = '';
     r = await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
@@ -1372,6 +1392,54 @@ async function main() {
       if (rr.status === 429) { blocked = true; break; }
     }
     ok('brute-force bloklanır (429)', blocked, { attempts });
+
+    /* BLOKLAMA (AUDIT): admin «Blokla» deyəndə yalnız brauzerdəki
+       `abtr_moderation` açarı dəyişirdi — server ona baxmırdı, yəni
+       bloklanmış adam normal giriş edib bütün API-dən istifadə edirdi.
+       Həm açıq sessiya, həm yeni giriş yoxlanılır. */
+    {
+      const victim = 'blok-test@test.az';
+      const keep = cookie;
+      cookie = '';
+      let v = await call('POST', '/api/auth/register',
+        { email: victim, password: 'Sinaq123456', name: 'Blok Telebe', group: 'II' });
+      const vAdminCookie = cookie;
+      /* admin təsdiqləsin */
+      cookie = '';
+      await call('POST', '/api/auth/login',
+        { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      const adm = cookie;
+      await call('POST', '/api/admin/verify-user', { email: victim });
+      cookie = '';
+      v = await call('POST', '/api/auth/login', { email: victim, password: 'Sinaq123456' });
+      ok('qurban hesabı bloklanmadan əvvəl girə bilir', v.body && v.body.ok, v.body);
+      const victimCookie = cookie;
+      /* admin bloklayır */
+      cookie = adm;
+      const mr = await call('POST', '/api/state', { patch: { abtr_moderation:
+        JSON.stringify({ stuBlocked: [victim] }) } });
+      ok('admin moderasiya açarını yaza bilir',
+        ((mr.body && mr.body.applied) || []).indexOf('abtr_moderation') >= 0, mr.body);
+      /* açıq sessiya dərhal ölməlidir */
+      cookie = victimCookie;
+      const me2 = await call('GET', '/api/auth/me');
+      ok('bloklanmış hesabın AÇIQ sessiyası dərhal ləğv olunur',
+        !(me2.body && me2.body.user), me2.body);
+      const st2 = await call('POST', '/api/state', { patch: { abtr_examDone: '{}' } });
+      ok('bloklanmış sessiya per-user açara yaza bilmir',
+        ((st2.body && st2.body.applied) || []).indexOf('abtr_examDone') < 0
+        && ((st2.body && st2.body.rejected) || []).some((x) => x.key === 'abtr_examDone'),
+        st2.body);
+      const lg = await call('POST', '/api/auth/login', { email: victim, password: 'Sinaq123456' });
+      ok('bloklanmış hesab yenidən girə bilmir', lg.status === 401, { s: lg.status, b: lg.body });
+      /* blok açılanda qayıtmalıdır */
+      cookie = adm;
+      await call('POST', '/api/state', { patch: { abtr_moderation: JSON.stringify({ stuBlocked: [] }) } });
+      cookie = '';
+      const lg2 = await call('POST', '/api/auth/login', { email: victim, password: 'Sinaq123456' });
+      ok('blok açılandan sonra giriş bərpa olunur', lg2.body && lg2.body.ok, lg2.body);
+      cookie = keep;
+    }
 
   } catch (e) {
     fail++;

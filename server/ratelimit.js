@@ -43,8 +43,19 @@ function reset(key) { buckets.delete(key); }
 /* İstifadəçinin real IP-si (reverse proxy arxasında X-Forwarded-For) */
 function ipOf(req) {
   if (config.TRUST_PROXY) {
+    /* Platformanın ÖZ başlığı — client onu qoya bilmir (proxy üzərinə yazır) */
+    const plat = req.headers['x-vercel-forwarded-for'] || req.headers['cf-connecting-ip'];
+    if (plat) return String(plat).split(',')[0].trim();
+    /* X-Forwarded-For zəncirində SOLDAKI dəyər client-in özünün
+       göndərdiyi ola bilər: `X-Forwarded-For: 1.2.3.4` yazan adam hər
+       sorğuda yeni «IP» uydurub giriş limitini (brute-force qoruması)
+       tamamilə atlayırdı. Zəncirə son dəyəri ƏN YAXIN etibarlı proxy
+       yazır — ona görə SAĞDAKINI götürürük. */
     const xf = req.headers['x-forwarded-for'];
-    if (xf) return String(xf).split(',')[0].trim();
+    if (xf) {
+      const parts = String(xf).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      if (parts.length) return parts[parts.length - 1];
+    }
     const xr = req.headers['x-real-ip'];
     if (xr) return String(xr).trim();
   }

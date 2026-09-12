@@ -59,6 +59,24 @@ function clearCookie() {
 }
 
 /* Sorğudan cari istifadəçi (yoxdursa null) */
+/* Bloklama/silinmə YALNIZ brauzerdə saxlanılırdı (`abtr_moderation`,
+   AbtrMod). Server ona heç vaxt baxmırdı, yəni admin «Blokla» düyməsini
+   basandan sonra da həmin adam normal giriş edir və bütün API-dən
+   istifadə edə bilirdi — blok sadəcə öz panelinin görünüşü idi.
+   İndi qərar SERVERDƏ verilir. Açar ADMIN_WRITE-dır, yəni yalnız admin
+   dəyişə bilər. */
+function moderationStatus(email) {
+  const em = String(email || '').trim().toLowerCase();
+  if (!em) return 'active';
+  let o = null;
+  try { o = store.readJSON('abtr_moderation', {}, null, false); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return 'active';
+  const has = (k) => Array.isArray(o[k]) && o[k].some((x) =>
+    String(x || '').trim().toLowerCase() === em);
+  if (has('stuDeleted') || has('tchDeleted')) return 'deleted';
+  if (has('stuBlocked') || has('tchBlocked')) return 'blocked';
+  return 'active';
+}
 function currentUser(req) {
   const cookies = parseCookies(req);
   let token = cookies[COOKIE];
@@ -71,6 +89,13 @@ function currentUser(req) {
   if (!sess) return null;
   const acc = store.accountById(sess.uid);
   if (!acc) return null;
+  /* Bloklama yalnız login-də yoxlanılırdı: admin hesabı bloklayandan sonra
+     həmin adamın AÇIQ sessiyası TTL bitənə qədər (günlərlə) tam səlahiyyətlə
+     işləməyə davam edirdi. İndi sessiya dərhal ləğv olunur. */
+  if (acc.status === 'blocked' || moderationStatus(acc.email) !== 'active') {
+    try { store.dropSession(token); } catch (e) {}
+    return null;
+  }
   return { token, id: acc.id, email: acc.email, role: acc.role, name: acc.name || '', account: acc };
 }
 
@@ -173,6 +198,10 @@ function login(email, password) {
   const acc = store.accountByEmail(normalizeEmail(email));
   if (!acc) return { ok: false, err: 'no_such_user' };
   if (acc.status === 'blocked') return { ok: false, err: 'blocked' };
+  {
+    const ms = moderationStatus(acc.email);
+    if (ms !== 'active') return { ok: false, err: ms };
+  }
   if (!verifyPassword(password, acc.salt, acc.hash)) return { ok: false, err: 'bad_password' };
   /* Parol düzgündür, amma e-poçt təsdiqlənməyib */
   if (!require('./verify').isVerified(acc)) {

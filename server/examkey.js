@@ -101,8 +101,31 @@ function sanitizeStateForStudent(state) {
 }
 
 /* ---------------- sessiyalar ---------------- */
-function sessions() { return store.readJSON(SESS_KEY, {}, null, false) || {}; }
-function saveSessions(s) { store.writeJSON(SESS_KEY, s, null, false); }
+/* PER-USER saxlama. Əvvəl bütün tələbələrin sessiyaları TƏK qlobal
+   sətirdə idi və «oxu → dəyiş → geri yaz» naxışı səbəbindən eyni anda
+   imtahana başlayan iki tələbədən birinin sessiyası itirdi — təhvildə
+   cavab açarı verilmirdi və BAL HESABLANMIRDI. İndi hər tələbənin öz
+   sətri var; paralel başlanğıclar bir-birinə toxunmur. */
+function ownSessions(uid) {
+  return store.readJSON(SESS_KEY, {}, uid, true) || {};
+}
+function saveOwn(uid, s) { store.writeJSON(SESS_KEY, s, uid, true); }
+
+/* Köhnə QLOBAL açar — yalnız OXUNUR (keçid dövründə davam edən
+   imtahanlar itməsin). Yeni yazı ora getmir. */
+function legacySessions() { return store.readJSON(SESS_KEY, {}, null, false) || {}; }
+
+/* Sessiyanı tap: əvvəl öz sətrində, tapılmasa köhnə qlobalda. */
+function findSession(uid, id) {
+  const own = ownSessions(uid);
+  if (own[id]) return { rec: own[id], where: own, own: true };
+  const old = legacySessions();
+  if (old[id]) return { rec: old[id], where: old, own: false };
+  return null;
+}
+
+/* Köhnə imza saxlanılır — server.js snapshot təmizləməsində işlədir */
+function sessions() { return legacySessions(); }
 
 function prune(all) {
   const now = Date.now();
@@ -116,7 +139,7 @@ function prune(all) {
 /* İmtahan başlayır — client sualların KİMLİK SƏTİRLƏRİNİ göndərir.
    Sessiyada yalnız hash saxlanılır (yer qənaəti + gizlilik). */
 function begin(uid, ids, meta) {
-  const all = sessions();
+  const all = ownSessions(uid);          /* YALNIZ bu tələbənin sessiyaları */
   prune(all);
   const list = Array.isArray(ids) ? ids.slice(0, 500).map(String) : [];
   const id = 'es_' + crypto.randomBytes(12).toString('hex');
@@ -127,7 +150,7 @@ function begin(uid, ids, meta) {
     status: 'open',
     meta: meta || null
   };
-  saveSessions(all);
+  saveOwn(uid, all);
   return { ok: true, sessionId: id, count: list.length };
 }
 
@@ -135,14 +158,22 @@ function begin(uid, ids, meta) {
    Cavab client-in göndərdiyi KİMLİK SƏTİRLƏRİ ilə indekslənir ki,
    brauzerdə hash hesablamağa ehtiyac qalmasın. */
 function releaseKey(uid, sessionId, ids) {
-  const all = sessions();
-  const s = all[sessionId];
-  if (!s) return { ok: false, err: 'no_session' };
+  /* Əvvəl QLOBAL xəritədən oxunurdu; indi əvvəl öz sətri, sonra köhnə
+     qlobal (keçid dövrü üçün) yoxlanılır. */
+  const found = findSession(uid, sessionId);
+  if (!found) return { ok: false, err: 'no_session' };
+  const s = found.rec;
   if (s.uid !== uid) return { ok: false, err: 'forbidden' };
 
   s.status = 'submitted';
   s.submittedAt = Date.now();
-  saveSessions(all);
+  /* Yazı HƏMİŞƏ per-user açara gedir — köhnə qlobal sətir böyümür. */
+  if (found.own) { saveOwn(uid, found.where); }
+  else {
+    const own = ownSessions(uid);
+    own[sessionId] = s;
+    saveOwn(uid, own);
+  }
 
   const allowed = new Set(s.fps);
   const idx = bankIndex();

@@ -71,7 +71,12 @@ function merge(cur, inc, me) {
   /* yeni yazılar: sərbəst (qeydiyyat qonaq ikən gedir) */
   incArr.forEach((x) => { const k = idOf(x); if (!seen.has(k)) { seen.add(k); out.push(x); } });
 
-  return out.slice(0, MAX_ITEMS);
+  /* HƏDD: yeni yazılar SONA əlavə olunur, ona görə  məhz
+     YENİLƏRİ kəsirdi. Siyahı 500-ə çatandan sonra hər yeni qeydiyyat,
+     şikayət və dəstək müraciəti { ok: true } cavabı ilə SƏSSİZCƏ itirdi —
+     landing-dən gələn müraciətlər heç yerdə görünmürdü. İndi ən KÖHNƏ
+     yazılar kəsilir (server.js-dəki unshift+slice naxışı ilə eyni). */
+  return out.slice(-MAX_ITEMS);
 }
 
 module.exports = { merge, ownerOf, idOf, MAX_ITEMS };

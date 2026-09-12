@@ -33,7 +33,9 @@ const uniq = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4);
   /* ---- 1. admin sual bankına sual əlavə edir ---- */
   {
     const cur = (await admin('/api/state')).body.state || {};
-    let bank = []; try { bank = JSON.parse(cur.abtr_qbank || '[]'); } catch (e) { bank = []; }
+    /* abtr_qbank obyekt də ola bilər (köhnə format) — massiv olduğuna əmin ol */
+    let bank = [];
+    try { const v = JSON.parse(cur.abtr_qbank || '[]'); if (Array.isArray(v)) bank = v; } catch (e) { bank = []; }
     const add = [];
     ['math', 'phys', 'chem'].forEach((sj) => {
       for (let i = 0; i < 3; i++) {

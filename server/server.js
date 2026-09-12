@@ -242,6 +242,11 @@ function serveStatic(req, res, urlPath) {
   });
 }
 
+/* Bu açarlar təbiətcə böyükdür (sual bankı, admin məzmunu, müəllim
+   bankı) — onlara daha geniş hədd tətbiq olunur. */
+const HEAVY_STATE_KEYS = new Set(['abtr_qbank', 'abtr_admin', 'abtr_teacher',
+  'abtr_qbList', 'abtr_hwList', 'abtr_users']);
+
 /* ---------------- API ---------------- */
 async function api(req, res, url) {
   const p = url.pathname;
@@ -491,6 +496,19 @@ async function api(req, res, url) {
     const applied = []; const rejected = [];
     for (const k of Object.keys(patch)) {
       if (keys.isServerOnly(k)) { rejected.push({ key: k, why: 'server_only' }); continue; }
+      /* ÖLÇÜ HƏDDİ — əvvəl yox idi. Bir istifadəçi öz açarına 6 MB yazıb
+         hər /api/state sorğusunda geri alırdı: panel ağırlaşır, hər
+         sorğuda serializasiya və trafik, bazada limitsiz artım. */
+      {
+        const vlen = typeof patch[k] === 'string' ? patch[k].length
+          : JSON.stringify(patch[k] === undefined ? null : patch[k]).length;
+        const cap = HEAVY_STATE_KEYS.has(k)
+          ? config.STATE_VALUE_MAX_HEAVY : config.STATE_VALUE_MAX;
+        if (vlen > cap) {
+          rejected.push({ key: k, why: 'too_large', bytes: vlen, max: cap });
+          continue;
+        }
+      }
       if (!keys.canWrite(k, role)) { rejected.push({ key: k, why: 'forbidden' }); continue; }
       const perUser = keys.isPerUser(k);
       if (perUser && !me) { rejected.push({ key: k, why: 'auth_required' }); continue; }

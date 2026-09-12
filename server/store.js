@@ -290,7 +290,14 @@ let remoteUid = null;                 /* cari sorğunun istifadəçisi */
 const pendingWrites = [];
 function track(p) {
   if (p && typeof p.then === 'function') {
-    pendingWrites.push(p.catch((e) => console.error('[store] yazı xətası:', e.message)));
+    /* ƏVVƏL burada .catch() VARDI və PUSH OLUNAN promise MƏHZ O idi —
+       yəni saxlanan promise HƏMİŞƏ uğurla bitirdi və flushWrites() heç
+       vaxt xəta ata bilmirdi. Nəticədə sessiya/hesab yazısı bazaya
+       düşməsə belə giriş 200 + Set-Cookie qaytarırdı: isti nüsxə
+       istifadəçini yaddaşdan tanıyır, növbəti soyuq nüsxə isə YOX.
+       server.js-dəki dörd «catch → 503 db_write_failed» bloku ölü kod idi.
+       İndi xam promise saxlanılır, xətalar flushWrites-də yığılır. */
+    pendingWrites.push(p);
   }
   return p;
 }
@@ -344,7 +351,17 @@ async function flushWrites() {
   if (!pendingWrites.length) return 0;
   const list = pendingWrites.slice();
   pendingWrites.length = 0;
-  await Promise.all(list);
+  /* allSettled: BÜTÜN yazılar gözlənilir, sonra ilk xəta qaldırılır.
+     Promise.all olsaydı, ilk rədd digərlərini yarımçıq qoyardı. */
+  const res = await Promise.allSettled(list);
+  const bad = res.filter((x) => x.status === 'rejected');
+  if (bad.length) {
+    const msg = bad.map((x) => (x.reason && x.reason.message) || String(x.reason)).join('; ');
+    console.error('[store] yazı xətası:', msg);
+    const err = new Error('db_write_failed: ' + msg.slice(0, 200));
+    err.writeFailures = bad.length;
+    throw err;
+  }
   return list.length;
 }
 

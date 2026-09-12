@@ -141,5 +141,35 @@ const uniq = () => Date.now().toString(36) + Math.floor(Math.random() * 1e5);
     P.check('yükdən sonra server sağdır', h.status === 200 && h.body && h.body.ok, h.status);
   }
 
+  /* İMTAHAN SESSİYALARI (AUDIT): bütün tələbələrin sessiyaları TƏK qlobal
+     sətirdə idi və «oxu → dəyiş → geri yaz» naxışı ilə saxlanılırdı. İki
+     tələbə eyni anda başlayanda birinin sessiyası itirdi, təhvildə cavab
+     açarı verilmirdi və BAL HESABLANMIRDI. İndi per-user saxlanılır. */
+  {
+    const N = 6;
+    const kids = [];
+    for (let i = 0; i < N; i++) {
+      const em = 'qa.es' + uniq() + i + '@abituriyent.test';
+      await guest('/api/auth/register', { method: 'POST',
+        body: { email: em, password: PW, name: '[QA] Sess', group: 'I', grade: '11' } });
+      await admin('/api/admin/verify-user', { method: 'POST', body: { email: em } });
+      const s2 = await P.login(em, PW);
+      kids.push(P.as(s2.cookie));
+    }
+    const ids = Array.from({ length: 20 }, (_, i) => 'math|closed|sual ' + i);
+    const begins = await Promise.all(kids.map((c) => c('/api/exam/begin', { method: 'POST', body: { ids } })));
+    P.check(N + ' tələbə EYNİ ANDA imtahana başlaya bilir',
+      begins.every((r) => r.body && r.body.ok), begins.map((r) => r.status));
+    const keys = await Promise.all(kids.map((c, i) =>
+      c('/api/exam/key', { method: 'POST', body: { sessionId: begins[i].body.sessionId, ids } })));
+    P.check('paralel başlayanların HAMISI cavab açarı alır (sessiya itmir)',
+      keys.every((r) => r.body && r.body.ok),
+      keys.map((r, i) => (r.body && r.body.ok) ? null : { i: i, err: r.body && r.body.err }).filter(Boolean));
+    const steal = await kids[0]('/api/exam/key', { method: 'POST',
+      body: { sessionId: begins[1].body.sessionId, ids } });
+    P.check('başqasının sessiyası ilə cavab açarı alınmır',
+      !(steal.body && steal.body.ok), steal.body);
+  }
+
   P.summary('SÜPÜRGƏ 7');
 })();

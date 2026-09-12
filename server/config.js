@@ -54,6 +54,11 @@ const config = {
 
   /* Yükləmələr */
   UPLOAD_MAX_BYTES: Number(process.env.UPLOAD_MAX_BYTES || 8 * 1024 * 1024),
+  /* Bir state açarına yazıla bilən ən böyük dəyər.
+     Əvvəl hədd YOX idi: istifadəçi öz açarına 6 MB yazıb hər sorğuda
+     geri alırdı (yoxlanıldı). Ağır açarlar üçün ayrıca hədd var. */
+  STATE_VALUE_MAX: Number(process.env.ABTR_STATE_VALUE_MAX || 256 * 1024),
+  STATE_VALUE_MAX_HEAVY: Number(process.env.ABTR_STATE_VALUE_MAX_HEAVY || 4 * 1024 * 1024),
   BODY_MAX_BYTES: Number(process.env.BODY_MAX_BYTES || 12 * 1024 * 1024),
 
   /* AI proxy — açar YALNIZ serverdə qalır */

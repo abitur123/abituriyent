@@ -718,7 +718,11 @@ async function main() {
     const stuCookie = cookie;
     cookie = adminCookie;
     r = await call('POST', '/api/exam/key', { sessionId: sid, ids });
-    ok('başqasının sessiyasından açar alınmır', !r.body.ok && r.body.err === 'forbidden', r.body);
+    /* Sessiyalar artıq PER-USER saxlanılır, ona görə yad sessiya
+       ümumiyyətlə TAPILMIR ('no_session'). Bu, 'forbidden'-dən də
+       yaxşıdır: sessiyanın mövcudluğu belə ifşa olunmur. */
+    ok('başqasının sessiyasından açar alınmır',
+      !r.body.ok && (r.body.err === 'forbidden' || r.body.err === 'no_session'), r.body);
     cookie = stuCookie;
 
     /* ---- 14. AI proxy (6-cı bənd) ---- */
@@ -1379,7 +1383,34 @@ async function main() {
       const sv = require('fs').readFileSync(P.join(__dirname, 'server.js'), 'utf8');
       const hasFlush = st.indexOf('async function flushWrites') >= 0
         && st.indexOf('flushWrites,') >= 0
-        && st.indexOf('await Promise.all(list)') >= 0;
+        /* allSettled: bütün yazılar gözlənilir, sonra ilk xəta qaldırılır.
+           Əvvəl Promise.all idi — amma daha əsaslı problem o idi ki,
+           track() promise-ə .catch() taxırdı və flushWrites HEÇ VAXT
+           xəta ata bilmirdi (aşağıdakı yoxlamaya bax). */
+        && st.indexOf('await Promise.allSettled(list)') >= 0;
+      /* ƏN VACİBİ: track() promise-ə .catch() TAXMAMALIDIR. Əvvəl taxırdı
+         və PUSH OLUNAN promise məhz o idi — saxlanan promise həmişə uğurla
+         bitirdi, flushWrites() heç vaxt xəta ata bilmirdi. Nəticədə sessiya
+         yazısı bazaya düşməsə belə giriş 200 + Set-Cookie qaytarırdı və
+         server.js-dəki dörd «catch → 503» bloku ölü kod idi. */
+      ok('track() yazı xətasını UDMUR (flushWrites xəta ata bilir)',
+        st.indexOf('pendingWrites.push(p.catch(') < 0
+        && st.indexOf('pendingWrites.push(p);') >= 0,
+        st.indexOf('pendingWrites.push(p.catch(') >= 0 ? 'catch hələ var' : 'push(p) yoxdur');
+      ok('flushWrites uğursuz yazıda xəta qaldırır',
+        st.indexOf('db_write_failed') >= 0);
+      /* mergelist: hədd YENİ yazıları yox, KÖHNƏLƏRİ kəsməlidir */
+      {
+        const ml = fs.readFileSync(path.join(__dirname, 'mergelist.js'), 'utf8');
+        ok('siyahı həddi ən KÖHNƏ yazıları kəsir (yeniləri yox)',
+          ml.indexOf('out.slice(-MAX_ITEMS)') >= 0 && ml.indexOf('out.slice(0, MAX_ITEMS)') < 0);
+      }
+      /* imtahan sessiyaları per-user olmalıdır */
+      {
+        const ek = fs.readFileSync(path.join(__dirname, 'examkey.js'), 'utf8');
+        ok('imtahan sessiyaları PER-USER saxlanılır (tək qlobal sətir deyil)',
+          ek.indexOf('function ownSessions(uid)') >= 0 && ek.indexOf('saveOwn(uid') >= 0);
+      }
       const awaited = sv.indexOf('await store.flushWrites()') >= 0;
       const fireForget = sv.indexOf("res.on('finish', () => { done(); })") >= 0;
       ok('hesab/sessiya yazıları sorğu bitməzdən əvvəl gözlənilir',

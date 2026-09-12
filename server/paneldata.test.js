@@ -1,0 +1,91 @@
+'use strict';
+/* =========================================================================
+   Panellərdə uydurma məlumat və sabit kodlanmış il
+   -------------------------------------------------------------------------
+   Panellərin idarə ekranları demo mərhələsindən qalma SABİT məlumatla dolu
+   idi: mövcud olmayan tələbə/valideyn adları, uydurma faiz və deltalar,
+   sabit «2026» ili. Bu test onların qayıtmasının qarşısını alır.
+   ========================================================================= */
+
+const fs = require('fs');
+const path = require('path');
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); }
+}
+
+const PANELS = ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html', 'Landing Page.dc.html'];
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+console.log('\n  Panel məlumatı — uydurma data və sabit il\n  ' + '─'.repeat(52));
+
+/* 1. Mövcud olmayan şəxslər panel MƏNTİQİNDƏ görünməməlidir.
+      Landing Page istisnadır — ordakı saxta liderlik cədvəli açıq tapıntı
+      kimi qeydə alınıb (audit/FINDINGS.md) və qərar istifadəçidədir. */
+const GHOSTS = ['Tural Süleymanov', 'Elvin Həsənov', 'Kamran Rzayev',
+  'Rəşad İbrahimov', 'Günel Həsənova', 'Zaur bəy', 'Sevda xanım',
+  'Elşən bəy', 'Nərmin xanım', 'Kamal bəy', 'Aygün xanım', 'Ramin bəy'];
+
+PANELS.filter((f) => f !== 'Landing Page.dc.html').forEach((f) => {
+  const src = read(f);
+  /* «Rəna xanım» yalnız input placeholder-i kimi qalır — o, nümunə mətndir */
+  const found = GHOSTS.filter((g) => src.indexOf(g) >= 0);
+  ok(f.replace('.dc.html', '') + ': uydurma şəxs adları yoxdur', found.length === 0, found);
+});
+
+/* 2. Sabit kodlanmış il */
+PANELS.forEach((f) => {
+  const src = read(f);
+  const n = src.split('new Date(2026,').length - 1;
+  ok(f.replace('.dc.html', '') + ': tarix cari ildən qurulur (sabit 2026 yoxdur)', n === 0, n);
+});
+
+/* 3. Ödəniş seed-i boşdur */
+['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
+  const src = read(f);
+  ok(f.replace('.dc.html', '') + ': PAY_SEED boşdur', src.indexOf('PAY_SEED = {};') >= 0);
+  ok(f.replace('.dc.html', '') + ': PAY_TODAY həqiqi cari tarixdir',
+    src.indexOf('get PAY_TODAY()') >= 0);
+});
+
+/* 4. İdarə paneli kartlarında uydurma delta mətnləri */
+const FAKE_DELTAS = ["'+2 bu ay'", "'+3% həftəlik'", "'+5% keçən həftə'",
+  "value:'+7%'", "value:'82%'", "{label:'Bugünkü imtahanlar', value:4"];
+{
+  const src = read('Admin.dc.html');
+  const found = FAKE_DELTAS.filter((d) => src.indexOf(d) >= 0);
+  ok('Admin: idarə kartlarında uydurma delta mətni yoxdur', found.length === 0, found);
+}
+
+/* 5. Sabit analitika massivləri */
+{
+  const a = read('Admin.dc.html'), t = read('Teacher.dc.html'), s = read('Student.dc.html');
+  ok('Admin: heatmap sabit riyaziyyat mövzularından qurulmur',
+    a.indexOf("heatDefs = [{t:'Loqarifmalar'") < 0);
+  ok('Student: heatmap sabit riyaziyyat mövzularından qurulmur',
+    s.indexOf("heatDefs = [{t:'Loqarifmalar'") < 0);
+  ok('Teacher: həftəlik strayk sabit massiv deyil',
+    t.indexOf('wsDone = [true,true,true,false,true,false,false]') < 0);
+  ok('Admin: «Son sınaq» kartı canlı nəticədəndir',
+    a.indexOf("{id:'math', total:30, correct:24") < 0);
+  ok('Teacher: «Son sınaq» kartı canlı nəticədəndir',
+    t.indexOf("{id:'math', total:30, correct:24") < 0);
+  ok('Admin: bal müqayisəsi sabit 575/438/492/685 deyil',
+    a.indexOf('value:575') < 0 && a.indexOf('value:685') < 0);
+  ok('Teacher: bal müqayisəsi sabit 575/438/492/685 deyil',
+    t.indexOf('value:575') < 0 && t.indexOf('value:685') < 0);
+}
+
+/* 6. Mesajsız dəstək sapı paneli sındırmamalıdır */
+{
+  const s = read('Student.dc.html');
+  ok('Student: mesajsız dəstək sapı qorunub (panel dayanmır)',
+    s.indexOf('t.msgs[t.msgs.length-1].text,') < 0
+    && s.indexOf("(t.msgs || []).length ? (t.msgs[t.msgs.length-1].text || '') : ''") >= 0);
+}
+
+console.log('  ' + '─'.repeat(52));
+console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
+process.exit(fail ? 1 : 0);

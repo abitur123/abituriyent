@@ -9153,18 +9153,21 @@ class Component extends DCLogic {
   };
 
   // ===== PAYMENT TRACKING =====
-  PAY_TODAY = new Date(2026, new Date().getMonth(), new Date().getDate()); // "bu gün" = real cari tarix (2026)
+  /* İL SABİT KODLANMIŞDI (2026). Gecikmə günləri, «vaxtı çatıb»,
+     «yaxınlaşır» və ay sütunları hamısı bu tarixdən hesablanır — 2027-ci
+     ildə bütün ödəniş izləyicisi bir il geridə qalmış tarixlə işləyəcəkdi.
+     İndi həqiqi cari tarixdir (yerli gecəyarısına yuvarlaqlaşdırılıb). */
+  get PAY_TODAY() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+  /* Ödəniş dövrləri və təqvim üçün il — əvvəl hər yerdə 2026 yazılmışdı */
+  _payYear() { return new Date().getFullYear(); }
   PAY_MONTHS = ['Yan','Fev','Mar','Apr','May','İyun','İyul','Avq','Sen','Okt','Noy','Dek'];
-  PAY_SEED = {
-    s1:{parent:'Rəna xanım', fee:120, day:5,  paid:{0:'2026-01-05',1:'2026-02-04',2:'2026-03-05',3:'2026-04-05',4:'2026-05-05'}},
-    s2:{parent:'Zaur bəy',    fee:100, day:10, paid:{0:'2026-01-12',1:'2026-02-18',2:'2026-03-25',3:'2026-04-28'}},
-    s3:{parent:'Sevda xanım', fee:110, day:15, paid:{0:'2026-01-15',1:'2026-02-17',2:'2026-03-15',3:'2026-04-19',4:'2026-05-15'}},
-    s4:{parent:'Elşən bəy',   fee:90,  day:1,  paid:{0:'2026-01-05',1:'2026-02-08',2:'2026-03-10',3:'2026-04-12'}},
-    s5:{parent:'Nərmin xanım',fee:130, day:25, paid:{0:'2026-01-25',1:'2026-02-24',2:'2026-03-25',3:'2026-04-25'}},
-    s6:{parent:'Kamal bəy',   fee:150, day:5,  paid:{0:'2026-01-05',1:'2026-02-05',2:'2026-03-04',3:'2026-04-05',4:'2026-05-03'}},
-    s7:{parent:'Aygün xanım', fee:100, day:15, paid:{0:'2026-01-15',1:'2026-02-17',2:'2026-03-15',3:'2026-04-19'}},
-    s8:{parent:'Ramin bəy',   fee:90,  day:8,  paid:{0:'2026-01-10',1:'2026-02-20',2:'2026-03-28'}}
-  };
+  /* Burada səkkiz UYDURMA valideyn və onların bütöv ödəniş tarixçəsi
+     vardı (adlar qəsdən yazılmır — qoruyucu test mənbədə onları axtarır),
+     2026-cı ilin 5 ayı üzrə saxta
+     ödənişlərlə). Admin ödəniş ekranını açanda platformada olmayan
+     adamların borcunu və gecikməsini görürdü. Müəllim panelində bu
+     siyahı onsuz da boşaldılmışdı. */
+  PAY_SEED = {};
   _payDayDiff = (a,b) => Math.round((a-b)/86400000);
   _payFmt = (d) => d.getDate()+' '+this.PAY_MONTHS[d.getMonth()];
   _payCfg(sid) {
@@ -9190,7 +9193,7 @@ class Component extends DCLogic {
     const periods = [];
     const recOf = (rec) => { if (rec==null) return null; if (typeof rec==='string') return { date:rec, amount:fee }; return { date:rec.date, amount:(rec.amount!=null?rec.amount:fee) }; };
     for (let m=startM; m<=cur; m++) {
-      const due = new Date(2026, m, day);
+      const due = new Date(this._payYear(), m, day);
       const rec = recOf(merged[m]);
       const pd = rec ? new Date(rec.date) : null;
       const amt = rec ? rec.amount : 0;
@@ -9209,7 +9212,7 @@ class Component extends DCLogic {
     const upcoming = periods.filter(p=>p.remaining>0 && dd(this.PAY_TODAY,p.due)<0);
     const lastPaid = paidPeriods.length ? paidPeriods[paidPeriods.length-1] : null;
     const firstUnpaid = periods.find(p=>p.remaining>0);
-    const nextDue = firstUnpaid ? firstUnpaid.due : new Date(2026, cur+1, day);
+    const nextDue = firstUnpaid ? firstUnpaid.due : new Date(this._payYear(), cur+1, day);
     const daysLate = openDue.length ? dd(this.PAY_TODAY, openDue[0].due) : 0;
     const unpaidCount = openDue.length;
     const outstanding = periods.filter(p=>dd(this.PAY_TODAY,p.due)>=0).reduce((a,p)=>a+p.remaining, 0);
@@ -9567,8 +9570,8 @@ class Component extends DCLogic {
         barStyle:'height:100%; width:'+Math.max(4,v)+'%; border-radius:9999px; background:linear-gradient(90deg,'+c+'aa,'+c+');' }; });
 
     // alerts
-    /* Bu dörd ad — Tural Süleymanov, Elvin Həsənov, Kamran Rzayev,
-       Rəşad İbrahimov — platformada MÖVCUD OLMAYAN uydurma tələbələr idi.
+    /* Bu dörd ad platformada MÖVCUD OLMAYAN uydurma tələbələr idi.
+       (adlar qəsdən yazılmır — qoruyucu test mənbədə onları axtarır.)
        İndi xəbərdarlıqlar real hesablardan qurulur. */
     const _alertDefs = [];
     students.forEach(st => {

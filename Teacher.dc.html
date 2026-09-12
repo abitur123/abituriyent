@@ -7968,11 +7968,12 @@ class Component extends DCLogic {
     blogModalOpen: false, editBlogId: null,
     blogDraft: { tagAz:'', tagRu:'', accent:'#22d3ee', titleAz:'', titleRu:'', excerptAz:'', excerptRu:'', bodyAz:'', bodyRu:'', date:'', min:5, mediaType:'text', fileName:'' },
     landingVideo: {name:'intro-abituriyent.mp4', size:'24.8 MB', plays:1284},
+    /* Dörd UYDURMA dəstək yazışması silindi (biri saxta e-poçt və telefon
+       nömrəsi ilə). Yeganə həqiqi sap istifadəçinin öz «me» sapıdır və o,
+       _supSync ilə serverdən doldurulur. */
     supportThreads: [
-      {id:'me', name:'Rəşad İbrahimov', email:'resad.ibrahimov@gmail.com', phone:'+994 55 812 34 56', group:'Qrup II', student:true, unread:0, msgs:[{me:true,text:'Salam! Dəstək komandasıdır — sualınızı yazın, kömək edək.'}]},
-      {id:'t1', name:'Elvin Həsənov', unread:2, msgs:[{me:false,text:'Salam, abunəliyi necə aktivləşdirim?'},{me:false,text:'Kart işləmir'}]},
-      {id:'t2', name:'Günel Həsənova', unread:0, msgs:[{me:false,text:'Test zamanı xəta çıxdı'},{me:true,text:'Salam, hansı fəndə baş verdi?'}]},
-      {id:'t3', name:'Kamran Rzayev', unread:0, msgs:[{me:false,text:'Problem həll oldu, təşəkkür!'}]}
+      { id:'me', name:'', email:'', phone:'', group:'', student:true, unread:0,
+        msgs:[{ me:true, text:'Salam! Dəstək komandasıdır — sualınızı yazın, kömək edək.' }] }
     ],
     adminNews: [
       {id:'n1', tag:'YENİ', color:'#22d3ee', textAz:'Kimya fənninə 120 yeni sual əlavə olundu', textRu:'Добавлено 120 новых вопросов по химии'},
@@ -10147,7 +10148,13 @@ class Component extends DCLogic {
   };
 
   // ===== PAYMENT TRACKING =====
-  PAY_TODAY = new Date(2026, new Date().getMonth(), new Date().getDate()); // "bu gün" = real cari tarix (2026)
+  /* İL SABİT KODLANMIŞDI (2026). Gecikmə günləri, «vaxtı çatıb»,
+     «yaxınlaşır» və ay sütunları hamısı bu tarixdən hesablanır — 2027-ci
+     ildə bütün ödəniş izləyicisi bir il geridə qalmış tarixlə işləyəcəkdi.
+     İndi həqiqi cari tarixdir (yerli gecəyarısına yuvarlaqlaşdırılıb). */
+  get PAY_TODAY() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+  /* Ödəniş dövrləri və təqvim üçün il — əvvəl hər yerdə 2026 yazılmışdı */
+  _payYear() { return new Date().getFullYear(); }
   PAY_MONTHS = ['Yan','Fev','Mar','Apr','May','İyun','İyul','Avq','Sen','Okt','Noy','Dek'];
   PAY_SEED = {};
   _payDayDiff = (a,b) => Math.round((a-b)/86400000);
@@ -10182,7 +10189,7 @@ class Component extends DCLogic {
     const feeAt = (m) => { let ff=fee; feeHist.forEach(h => { if (m>=h.fromM) ff=h.fee; }); return ff; };
     for (let m=startM; m<=cur; m++) {
       if (frozen[m]) continue; // dondurulmuş ay — borc hesablanmır
-      const due = new Date(2026, m, day);
+      const due = new Date(this._payYear(), m, day);
       const rec = recOf(merged[m]);
       const pd = rec ? new Date(rec.date) : null;
       const amt = rec ? rec.amount : 0;
@@ -10202,7 +10209,7 @@ class Component extends DCLogic {
     const upcoming = periods.filter(p=>p.remaining>0 && dd(this.PAY_TODAY,p.due)<0);
     const lastPaid = paidPeriods.length ? paidPeriods[paidPeriods.length-1] : null;
     const firstUnpaid = periods.find(p=>p.remaining>0);
-    const nextDue = firstUnpaid ? firstUnpaid.due : new Date(2026, cur+1, day);
+    const nextDue = firstUnpaid ? firstUnpaid.due : new Date(this._payYear(), cur+1, day);
     const daysLate = openDue.length ? dd(this.PAY_TODAY, openDue[0].due) : 0;
     const unpaidCount = openDue.length;
     const outstanding = periods.filter(p=>dd(this.PAY_TODAY,p.due)>=0).reduce((a,p)=>a+p.remaining, 0);
@@ -10251,7 +10258,7 @@ class Component extends DCLogic {
     const onTime6 = last6.filter(p=>p.late<=2).length;
     const behavior = risk==='reliable'?'Etibarlı':(risk==='occ'?'Normal':(risk==='freq'?'Gecikməyə meylli':'Riskli'));
     const dueToday = periods.some(p=>p.remaining>0 && dd(this.PAY_TODAY,p.due)===0) || (day===this.PAY_TODAY.getDate() && !!curP && curP.remaining>0);
-    const next7 = (() => { const nd = firstUnpaid ? firstUnpaid.due : new Date(2026, cur+1, day); const dl = -dd(this.PAY_TODAY, nd); return dl>=0 && dl<=7; })();
+    const next7 = (() => { const nd = firstUnpaid ? firstUnpaid.due : new Date(this._payYear(), cur+1, day); const dl = -dd(this.PAY_TODAY, nd); return dl>=0 && dl<=7; })();
     const frozenMonths = Object.keys(frozen).filter(k=>frozen[k]).map(k=>parseInt(k));
     return { configured:true, sid, fee, day, parent, parentPhone, periods, periodByMonth, startM, paidPeriods, overdue, upcoming, lastPaid, nextDue, daysLate, unpaidCount,
       outstanding, totalPaid, thisMonthPaid, hasPartial, avgDelay, longest, paidThisMonth, risk, statusKey, curMonth:cur,
@@ -10692,11 +10699,11 @@ class Component extends DCLogic {
     const promised = active.filter(x=>x.c.promise && !x.c.promise.done);
     if (promised.length) payInsights.push(promised.length+' valideyn ödəniş sözü verib — cəmi '+money(promised.reduce((a,x)=>a+x.c.promise.amount,0))+'.');
     // Cashflow təqvimi (cari ay)
-    const daysInM = new Date(2026, curM+1, 0).getDate();
+    const daysInM = new Date(this._payYear(), curM+1, 0).getDate();
     const calMap = {};
     active.forEach(x => { const d0=Math.min(x.c.day, daysInM); (calMap[d0]=calMap[d0]||[]).push(x); });
     const payCal = [];
-    const firstWd = (new Date(2026, curM, 1).getDay()+6)%7; // B.e = 0
+    const firstWd = (new Date(this._payYear(), curM, 1).getDay()+6)%7; // B.e = 0
     for (let b=0; b<firstWd; b++) payCal.push({ d:'', n:'', sum:'', dot:false, dotColor:'', sumColor:'', numColor:'transparent', tip:'', style:'min-height:44px; border:0; background:transparent;', pick:null });
     for (let d0=1; d0<=daysInM; d0++) { const arr=calMap[d0]||[];
       const sum = arr.reduce((a,x)=>{ const p=x.c.periodByMonth[curM]; return a+(p?p.remaining:0); },0);
@@ -14487,7 +14494,7 @@ _aiPlain = (s) => String(s||'')
         medalColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
         rowBg: top ? 'linear-gradient(90deg,rgba(234,179,8,.18),rgba(249,115,22,.12))' : 'var(--surface-2)',
         rowBorder: top ? '1px solid rgba(234,179,8,.3)' : '1px solid var(--surface)' }; });
-    const _lbMyName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || 'Rəşad İbrahimov';
+    const _lbMyName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || '';
     const _myGroup = 'g1';
     const _fullScope = (lbScope==='global' ? this.LEADERBOARD : this.LB_GROUPS[lbScope]) || [];
     const _showMine = lbScope==='global' || lbScope===_myGroup;
@@ -14763,7 +14770,10 @@ _aiPlain = (s) => String(s||'')
     const supportThreads = this.state.supportThreads
       .filter(t => !_spQ || (t.name+' '+(t.email||'')).toLowerCase().includes(_spQ))
       .map(t => ({ id:t.id, name:t.name, unread:t.unread,
-      last: t.msgs[t.msgs.length-1].text, initials:t.name.split(' ').map(w=>w[0]).slice(0,2).join(''),
+      /* Mesajsız sapda `t.msgs[-1].text` istisna atıb bütün paneli
+         dayandırırdı; adsız sapda inisiallar `undefined` olurdu. */
+      last: ((t.msgs || []).length ? (t.msgs[t.msgs.length-1].text || '') : ''),
+      initials: (String(t.name || '').trim().split(/\s+/).map(w => w[0] || '').filter(Boolean).slice(0,2).join('').toUpperCase() || '—'),
       isStudent:!!t.student, roleLabel: t.student ? (lang==='az'?'Tələbə':'Студент') : (lang==='az'?'İstifadəçi':'Пользователь'),
       resolved:!!t.resolved,
       active: t.id===this.state.supportSel,

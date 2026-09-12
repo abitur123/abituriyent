@@ -6499,8 +6499,8 @@ class Component extends DCLogic {
     blogModalOpen: false, editBlogId: null,
     blogDraft: { tagAz:'', tagRu:'', accent:'#22d3ee', titleAz:'', titleRu:'', excerptAz:'', excerptRu:'', bodyAz:'', bodyRu:'', date:'', min:5, mediaType:'text', fileName:'' },
     landingVideo: {name:'intro-abituriyent.mp4', size:'24.8 MB', plays:1284},
-    /* Burada dörd UYDURMA yazışma vardı — Rəşad İbrahimov (saxta e-poçt
-       və telefonla), Elvin Həsənov, Günel Həsənova, Kamran Rzayev.
+    /* Burada dörd UYDURMA yazışma vardı — biri saxta e-poçt
+       və telefon nömrəsi ilə) və daha üç nəfər — hamısı uydurma idi.
        Tələbə dəstək ekranını açanda platformada olmayan adamların
        yazışmalarını görürdü. Yeganə həqiqi yazışma istifadəçinin özünün
        «me» sapıdır və o, _supSync ilə serverdən doldurulur. */
@@ -8276,18 +8276,15 @@ class Component extends DCLogic {
   };
 
   // ===== PAYMENT TRACKING =====
-  PAY_TODAY = new Date(2026, new Date().getMonth(), new Date().getDate()); // "bu gün" = real cari tarix (2026)
+  /* İL SABİT KODLANMIŞDI (2026) — 2027-də bütün ödəniş izləyicisi bir il
+     geridə qalmış tarixlə işləyəcəkdi. İndi həqiqi cari tarixdir. */
+  get PAY_TODAY() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+  /* Ödəniş dövrləri və təqvim üçün il — əvvəl hər yerdə 2026 yazılmışdı */
+  _payYear() { return new Date().getFullYear(); }
   PAY_MONTHS = ['Yan','Fev','Mar','Apr','May','İyun','İyul','Avq','Sen','Okt','Noy','Dek'];
-  PAY_SEED = {
-    s1:{parent:'Rəna xanım', fee:120, day:5,  paid:{0:'2026-01-05',1:'2026-02-04',2:'2026-03-05',3:'2026-04-05',4:'2026-05-05'}},
-    s2:{parent:'Zaur bəy',    fee:100, day:10, paid:{0:'2026-01-12',1:'2026-02-18',2:'2026-03-25',3:'2026-04-28'}},
-    s3:{parent:'Sevda xanım', fee:110, day:15, paid:{0:'2026-01-15',1:'2026-02-17',2:'2026-03-15',3:'2026-04-19',4:'2026-05-15'}},
-    s4:{parent:'Elşən bəy',   fee:90,  day:1,  paid:{0:'2026-01-05',1:'2026-02-08',2:'2026-03-10',3:'2026-04-12'}},
-    s5:{parent:'Nərmin xanım',fee:130, day:25, paid:{0:'2026-01-25',1:'2026-02-24',2:'2026-03-25',3:'2026-04-25'}},
-    s6:{parent:'Kamal bəy',   fee:150, day:5,  paid:{0:'2026-01-05',1:'2026-02-05',2:'2026-03-04',3:'2026-04-05',4:'2026-05-03'}},
-    s7:{parent:'Aygün xanım', fee:100, day:15, paid:{0:'2026-01-15',1:'2026-02-17',2:'2026-03-15',3:'2026-04-19'}},
-    s8:{parent:'Ramin bəy',   fee:90,  day:8,  paid:{0:'2026-01-10',1:'2026-02-20',2:'2026-03-28'}}
-  };
+  /* Səkkiz uydurma valideyn və onların bütöv 2026 ödəniş tarixçəsi
+     silindi — platformada belə adamlar yoxdur. */
+  PAY_SEED = {};
   _payDayDiff = (a,b) => Math.round((a-b)/86400000);
   _payFmt = (d) => d.getDate()+' '+this.PAY_MONTHS[d.getMonth()];
   _payCfg(sid) {
@@ -8313,7 +8310,7 @@ class Component extends DCLogic {
     const periods = [];
     const recOf = (rec) => { if (rec==null) return null; if (typeof rec==='string') return { date:rec, amount:fee }; return { date:rec.date, amount:(rec.amount!=null?rec.amount:fee) }; };
     for (let m=startM; m<=cur; m++) {
-      const due = new Date(2026, m, day);
+      const due = new Date(this._payYear(), m, day);
       const rec = recOf(merged[m]);
       const pd = rec ? new Date(rec.date) : null;
       const amt = rec ? rec.amount : 0;
@@ -8332,7 +8329,7 @@ class Component extends DCLogic {
     const upcoming = periods.filter(p=>p.remaining>0 && dd(this.PAY_TODAY,p.due)<0);
     const lastPaid = paidPeriods.length ? paidPeriods[paidPeriods.length-1] : null;
     const firstUnpaid = periods.find(p=>p.remaining>0);
-    const nextDue = firstUnpaid ? firstUnpaid.due : new Date(2026, cur+1, day);
+    const nextDue = firstUnpaid ? firstUnpaid.due : new Date(this._payYear(), cur+1, day);
     const daysLate = openDue.length ? dd(this.PAY_TODAY, openDue[0].due) : 0;
     const unpaidCount = openDue.length;
     const outstanding = periods.filter(p=>dd(this.PAY_TODAY,p.due)>=0).reduce((a,p)=>a+p.remaining, 0);
@@ -8646,12 +8643,22 @@ class Component extends DCLogic {
         barStyle:'height:100%; width:'+Math.max(4,v)+'%; border-radius:9999px; background:linear-gradient(90deg,'+c+'aa,'+c+');' }; });
 
     // alerts
-    const tAlerts = [
-      {name:'Tural Süleymanov', text:'11 gündür aktiv deyil', grad:G.red, icon:'#i-alert'},
-      {name:'Elvin Həsənov', text:'Son 3 imtahanda balı düşür', grad:G.amber, icon:'#i-trenddown'},
-      {name:'Kamran Rzayev', text:'Ev tapşırıqlarının 78%-i tamamlanmayıb', grad:G.amber, icon:'#i-file'},
-      {name:'Rəşad İbrahimov', text:'İrəli səviyyəyə hazırdır', grad:G.green, icon:'#i-award'}
-    ].map(a => ({ name:a.name, text:a.text, iconHref:a.icon, chipStyle:'width:40px; height:40px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; background:'+a.grad+';' }));
+    /* Burada dörd MÖVCUD OLMAYAN tələbənin adı sabit yazılmışdı.
+       Tələbə öz panelində tanımadığı adamların xəbərdarlıqlarını görürdü.
+       İndi xəbərdarlıqlar öz nəticələrindən qurulur. */
+    const _alRes = this.MY_RESULTS || [];
+    const _alLast = _alRes.length ? _alRes[_alRes.length-1] : null;
+    const _alDays = _alLast ? Math.max(0, Math.floor((Date.now()-new Date(_alLast.date).getTime())/86400000)) : null;
+    const _alAcc = (r) => { const c=(r.correct||0), w=(r.wrong||0); return (c+w)?Math.round(c/(c+w)*100):0; };
+    const _alAvg = _alRes.length ? Math.round(_alRes.reduce((p,r)=>p+_alAcc(r),0)/_alRes.length) : 0;
+    const _alDefs = [];
+    if (!_alRes.length) _alDefs.push({ name:'Başlanğıc', text:'hələ imtahan verməmisən — ilk sınağı ver', grad:G.amber, icon:'#i-alert' });
+    if (_alDays !== null && _alDays >= 7) _alDefs.push({ name:'Fasilə', text:_alDays+' gündür imtahan verməmisən', grad:G.red, icon:'#i-alert' });
+    if (_alLast && _alRes.length > 1 && _alAcc(_alLast) < _alAvg - 5)
+      _alDefs.push({ name:'Enmə', text:'son imtahanda dəqiqliyin ortalamandan '+(_alAvg-_alAcc(_alLast))+'% aşağıdır', grad:G.amber, icon:'#i-trenddown' });
+    if (_alAvg >= 85) _alDefs.push({ name:'Əla gedişat', text:'ortalama dəqiqliyin '+_alAvg+'% — irəli səviyyəyə hazırsan', grad:G.green, icon:'#i-award' });
+    const tAlerts = _alDefs
+      .map(a => ({ name:a.name, text:a.text, iconHref:a.icon, chipStyle:'width:40px; height:40px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; background:'+a.grad+';' }));
 
     // students table (filtered)
     const gf = this.state.tGroup||'all', rf = this.state.tRisk||'all', q = (this.state.tQuery||'').toLowerCase().trim();
@@ -11244,7 +11251,7 @@ _aiPlain = (s) => String(s||'')
       h: i===0?170:i===1?134:104, order:i===0?2:i===1?1:3 }));
     const _lbQ = (this.state.lbQuery||'').trim().toLowerCase();
     const _lbRows = lbSource.map((s,i)=>({ ...s, _i:i })).filter(s => !_lbQ || s.name.toLowerCase().includes(_lbQ));
-    const _lbMeName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || 'Rəşad İbrahimov';
+    const _lbMeName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || '';
     const lbList = _lbRows.map((s) => { const i = s._i; const top = i<3;
       const pc = s.pct!=null ? s.pct : s.score;
       return { rank:i+1, name:s.name, score:s.score, scoreLabel:s.score+' bal', exams:s.exams, isTop:top, notTop:!top, isMe: (s.email && s.email===String(this.USER.email||'').toLowerCase()) || String(s.name||'').replace(/s+/g,' ').trim().toLowerCase() === String(_lbMeName||'').replace(/s+/g,' ').trim().toLowerCase(),
@@ -11255,7 +11262,7 @@ _aiPlain = (s) => String(s||'')
         medalColor: i===0?'#facc15':i===1?'#d1d5db':'#fb923c',
         rowBg: top ? 'linear-gradient(90deg,rgba(234,179,8,.16),rgba(249,115,22,.1))' : 'var(--surface-2)',
         rowBorder: top ? '1px solid rgba(234,179,8,.3)' : '1px solid var(--border-soft)' }; });
-    const _lbMyName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || 'Rəşad İbrahimov';
+    const _lbMyName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || '';
     const _myGroup = 'g1';
     const _fullScope = (_lbIsSubj ? lbSource : (lbScope==='global' ? _lbAll : _lbGroupBoard(lbScope))) || [];
     const _showMine = _lbIsSubj || lbScope==='global' || lbScope===_myGroup;

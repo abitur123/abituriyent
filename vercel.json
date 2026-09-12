@@ -9,14 +9,6 @@
   },
   "rewrites": [
     {
-      "source": "/audit/(.*)",
-      "destination": "/api/index"
-    },
-    {
-      "source": "/server/(.*)",
-      "destination": "/api/index"
-    },
-    {
       "source": "/",
       "destination": "/Landing Page.dc.html"
     },
@@ -55,6 +47,23 @@
           "value": "public, max-age=604800, immutable"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/server/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/audit/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/supabase/:path*",
+      "destination": "/",
+      "permanent": false
     }
   ]
 }

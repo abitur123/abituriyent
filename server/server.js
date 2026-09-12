@@ -109,10 +109,20 @@ function json(res, code, obj, headers) {
 
 function readBody(req, limit = config.BODY_MAX_BYTES) {
   return new Promise((resolve, reject) => {
-    let size = 0; const chunks = [];
+    let size = 0; const chunks = []; let over = false;
     req.on('data', (c) => {
+      if (over) return;                 /* həddi aşıb — daha yığmırıq */
       size += c.length;
-      if (size > limit) { reject(new Error('payload_too_large')); req.destroy(); return; }
+      if (size > limit) {
+        /* ƏVVƏL burada req.destroy() vardı: soket dərhal bağlanır və 413
+           cavabı istifadəçiyə ÇATMIRDI — panel «fayl çox böyükdür» əvəzinə
+           şəbəkə xətası göstərirdi (sınaqda status 0 qayıtdı). İndi qalan
+           məlumat sadəcə atılır, soket cavab yazılana qədər açıq qalır. */
+        over = true;
+        req.__overflow = true;
+        reject(new Error('payload_too_large'));
+        return;
+      }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -128,10 +138,20 @@ function readBody(req, limit = config.BODY_MAX_BYTES) {
    JSON.parse/stringify dövrü imzanı pozardı. */
 function readRaw(req, limit = 1024 * 1024) {
   return new Promise((resolve, reject) => {
-    let size = 0; const chunks = [];
+    let size = 0; const chunks = []; let over = false;
     req.on('data', (c) => {
+      if (over) return;                 /* həddi aşıb — daha yığmırıq */
       size += c.length;
-      if (size > limit) { reject(new Error('payload_too_large')); req.destroy(); return; }
+      if (size > limit) {
+        /* ƏVVƏL burada req.destroy() vardı: soket dərhal bağlanır və 413
+           cavabı istifadəçiyə ÇATMIRDI — panel «fayl çox böyükdür» əvəzinə
+           şəbəkə xətası göstərirdi (sınaqda status 0 qayıtdı). İndi qalan
+           məlumat sadəcə atılır, soket cavab yazılana qədər açıq qalır. */
+        over = true;
+        req.__overflow = true;
+        reject(new Error('payload_too_large'));
+        return;
+      }
       chunks.push(c);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
@@ -1343,7 +1363,12 @@ function route(req, res, url) {
       const MAP = { payload_too_large: 413, bad_json: 400 };
       const code = MAP[em] || 500;
       if (code === 500) console.error('[api]', e);
-      json(res, code, { ok: false, err: code === 500 ? 'server_error' : em });
+      /* Gövdə həddi aşanda qalan axın oxunmur. Soketi ZORLA qırmaq olmaz:
+         keep-alive-da növbəti sorğu ölü soketə düşür və heç bir cavab
+         almır (sınaqda status 0). Ona görə cavabda Connection: close
+         göndəririk — bağlanma səliqəli, cavabdan sonra baş verir. */
+      const extra = req.__overflow ? { Connection: 'close' } : null;
+      json(res, code, { ok: false, err: code === 500 ? 'server_error' : em }, extra);
     });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');

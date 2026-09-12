@@ -306,11 +306,18 @@ function cancelNow(email) {
   return { ok: true, sub: s };
 }
 
+/* Bərpa YALNIZ planlaşdırılmış ləğvi geri alır. Abunəlik artıq bitibsə
+   (status 'cancelled' / 'expired') bayrağı götürmək HEÇ NƏ dəyişmir —
+   əvvəl bu halda da { ok: true } qaytarılırdı və istifadəçi bərpa
+   olunduğunu sanırdı, premium isə bağlı qalırdı. */
 function resume(email) {
   const s = getSub(email);
   if (!s) return { ok: false, err: 'no_sub' };
+  if (s.status !== 'active') return { ok: false, err: 'sub_ended', status: s.status };
+  if (!s.cancelAtPeriodEnd) return { ok: true, sub: s };      /* onsuz da aktivdir */
   s.cancelAtPeriodEnd = false; s.cancelledAt = null;
   putSub(email, s);
+  audit('system', low(email), 'resume', null, { at: iso(new Date()) });
   return { ok: true, sub: s };
 }
 

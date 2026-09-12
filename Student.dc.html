@@ -149,7 +149,7 @@
     <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"></path><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"></path><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"></path></symbol>
     <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"></path></symbol>
     <symbol id="i-grad" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path><path d="M22 10v6"></path><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></symbol>
-    <symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"></rect><line x1="8" x2="16" y1="6" y2="6"></line><line x1="16" x2="16" y1="14" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"></rect><line x1="8" x2="16" y1="6" y2="6"></line><line x1="16" x2="16" y1="14" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path></symbol>
     <symbol id="i-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"></circle><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path></symbol>
     <symbol id="i-flask" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path></symbol>
     <symbol id="i-dna" viewBox="0 0 24 24"><path d="m10 16 1.5 1.5"></path><path d="m14 8-1.5-1.5"></path><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"></path><path d="m16.5 10.5 1 1"></path><path d="m17 6-2.891-2.891"></path><path d="M2 15c6.667-6 13.333 0 20-6"></path><path d="m20 9 .891.891"></path><path d="M3.109 14.109 4 15"></path><path d="m6.5 12.5 1 1"></path><path d="m7 18 2.891 2.891"></path><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"></path></symbol>
@@ -7279,13 +7279,16 @@ class Component extends DCLogic {
     {id:'az', icon:'#i-bookmark', az:'Azərbaycan dili', ru:'Азерб. язык', grad:'linear-gradient(135deg,#ef4444,#ec4899)'},
     {id:'lit', icon:'#i-book', az:'Ədəbiyyat', ru:'Литература', grad:'linear-gradient(135deg,#6366f1,#a855f7)'},
     {id:'eng', icon:'#i-lang', az:'İngilis dili', ru:'Английский', grad:'linear-gradient(135deg,#eab308,#f97316)'},
+    {id:'inf', icon:'#i-code', az:'İnformatika', ru:'Информатика', grad:'linear-gradient(135deg,#8b5cf6,#6366f1)'},
     {id:'rus', icon:'#i-lang', az:'Rus dili', ru:'Русский язык', grad:'linear-gradient(135deg,#0ea5e9,#6366f1)'}
   ];
 
   EXAM_GROUPS = [
-    {id:'I', az:'Qrup I', ru:'Группа I', subs:['az','math','eng','phys','chem'], main:['math','phys','chem'], mainW:{math:1.5,phys:1.5,chem:1}, grad:'linear-gradient(135deg,#3b82f6,#06b6d4)'},
+    {id:'I', az:'Qrup I (RK)', ru:'Группа I (РХ)', subs:['az','math','eng','phys','chem'], main:['math','phys','chem'], mainW:{math:1.5,phys:1.5,chem:1}, grad:'linear-gradient(135deg,#3b82f6,#06b6d4)'},
+    {id:'I-Ri', az:'Qrup I (Rİ)', ru:'Группа I (РИ)', subs:['az','math','eng','inf','phys'], main:['math','inf','phys'], mainW:{math:1.5,inf:1,phys:1}, grad:'linear-gradient(135deg,#6366f1,#8b5cf6)'},
     {id:'II', az:'Qrup II', ru:'Группа II', subs:['az','math','eng','geo','hist'], main:['math','geo','hist'], mainW:{math:1.5,geo:1.5,hist:1}, grad:'linear-gradient(135deg,#22c55e,#10b981)'},
-    {id:'III', az:'Qrup III', ru:'Группа III', subs:['az','math','eng','lit','hist'], main:['az','hist','lit'], mainW:{az:1.5,hist:1.5,lit:1}, grad:'linear-gradient(135deg,#a855f7,#ec4899)'},
+    {id:'III', az:'Qrup III (DT)', ru:'Группа III (ДТ)', subs:['az','math','eng','lit','hist'], main:['az','hist','lit'], mainW:{az:1.5,hist:1.5,lit:1}, grad:'linear-gradient(135deg,#a855f7,#ec4899)'},
+    {id:'III-Tc', az:'Qrup III (TC)', ru:'Группа III (ТС)', subs:['az','math','eng','geo','hist'], main:['az','geo','hist'], mainW:{az:1.5,geo:1,hist:1}, grad:'linear-gradient(135deg,#ec4899,#f43f5e)'},
     {id:'IV', az:'Qrup IV', ru:'Группа IV', subs:['az','math','eng','bio','phys','chem'], main:['bio','chem','phys'], mainW:{bio:1.5,chem:1.5,phys:1}, grad:'linear-gradient(135deg,#f97316,#facc15)'}
   ];
 
@@ -8559,7 +8562,7 @@ class Component extends DCLogic {
           clear:((mm)=>(e)=>{ if(e&&e.stopPropagation) e.stopPropagation(); this.clearPayDraftPaid(mm); })(m) });
       }
       const isConfigured = isAdd ? null : this.payCompute(this.state.payEditId);
-      const groupOpts = ['I','II','III','IV'].map(g => ({ id:g, label:'Qrup '+g, on:(d.group||'I')===g, pick:()=>this.setPayDraft({group:g}),
+      const groupOpts = this.EXAM_GROUPS.map(g=>g.id).map(g => ({ id:g, label:(this.EXAM_GROUPS.find(x=>x.id===g)||{az:'Qrup '+g}).az, on:(d.group||'I')===g, pick:()=>this.setPayDraft({group:g}),
         style:'padding:9px 14px; border-radius:10px; border:1px solid '+((d.group||'I')===g?'transparent':'var(--border)')+'; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; '+((d.group||'I')===g?'color:#fff; background:linear-gradient(90deg,#06b6d4,#a855f7);':'color:var(--muted); background:var(--surface-2);') }));
       payEdit = { isAdd, name: st?(st.first+' '+st.last):'Yeni tələbə', initials: st?(st.first[0]+st.last[0]):'+', group: st?'Qrup '+st.group:'',
         first:d.first||'', last:d.last||'', groupOpts, fee:d.fee, day:d.day, parent:d.parent||'', months,
@@ -8777,7 +8780,7 @@ class Component extends DCLogic {
           progStyle:'font-size:11.5px; font-weight:700; color:'+(s.prog>0?'#16a34a':s.prog<0?'#e11d48':'var(--muted)')+';',
           riskLabel:rm.label, riskStyle:'font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:9999px; color:'+rm.c+'; background:'+rm.bg+';',
           open:() => this.setState({ tSub:'students', tGroupModalId:null, tStudentId:s.id }, () => window.scrollTo({top:0})) }; });
-      return { key:g, name:'Qrup '+g, count:gs.length+' tələbə', avg:gavg+'%', avgColor:scoreColor(gavg), risk:gs.filter(s=>s.risk==='high').length+' risk altında',
+      return { key:g, name:(this.EXAM_GROUPS.find(x=>x.id===g)||{az:'Qrup '+g}).az, count:gs.length+' tələbə', avg:gavg+'%', avgColor:scoreColor(gavg), risk:gs.filter(s=>s.risk==='high').length+' risk altında',
         grad: g==='I'?G.cyan:g==='II'?G.purple:G.amber, initials:'Q'+g,
         aboveCount:gs.filter(s=>s.avg>=Math.max(70,gavg)).length, riskCount:gs.filter(s=>s.risk==='high').length, members,
         open:() => this.setState({ tGroupModalId:g }),
@@ -11186,8 +11189,8 @@ _aiPlain = (s) => String(s||'')
     const _lbRes = (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r=>r.role==='student'); } catch(e){ return []; } })();
     const _lbNorm = (g) => ({g1:'I',g2:'II',g3:'III',g4:'IV'}[g] || g || 'I');
     const _lbGid = (r) => _lbNorm(r.group);
-    const _lbGroupPart = ['I','II','III','IV'].map(g => ({ g, n:new Set(_lbRes.filter(r=>_lbGid(r)===g).map(r=>r.user)).size }));
-    const _lbGroupExams = ['I','II','III','IV'].map(g => ({ g, n:_lbRes.filter(r=>_lbGid(r)===g).length }));
+    const _lbGroupPart = this.EXAM_GROUPS.map(g=>g.id).map(g => ({ g, n:new Set(_lbRes.filter(r=>_lbGid(r)===g).map(r=>r.user)).size }));
+    const _lbGroupExams = this.EXAM_GROUPS.map(g=>g.id).map(g => ({ g, n:_lbRes.filter(r=>_lbGid(r)===g).length }));
     const _lbPartTotal = _lbGroupPart.reduce((a,x)=>a+x.n,0);
     const _lbExamTotal = _lbGroupExams.reduce((a,x)=>a+x.n,0);
     const _lbChip = (c) => 'display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:9999px; font-size:11px; font-weight:700; background:var(--surface-2); color:var(--muted); border:1px solid var(--border-soft);';
@@ -12382,9 +12385,9 @@ _aiPlain = (s) => String(s||'')
         const html = '<!DOCTYPE html><html lang="az"><head><meta charset="utf-8"><title>Nəticələrim — '+ (pf.name||'') +'</title><style>body{font-family:Arial,sans-serif;color:#111;padding:32px;}h1{font-size:20px;margin:0 0 4px;}p{color:#555;margin:0 0 20px;font-size:13px;}table{width:100%;border-collapse:collapse;font-size:13px;}th,td{padding:8px 10px;border-bottom:1px solid #ddd;text-align:left;}th{background:#f4f4f5;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}@media print{button{display:none}}</style></head><body><h1>İmtahan nəticələrim</h1><p>'+(pf.name||'')+' · '+(pf.group||'')+' · '+new Date().toLocaleDateString('az-AZ')+'</p><table><thead><tr><th>Tarix</th><th>İmtahan</th><th>Növ</th><th style="text-align:right;">Bal</th><th style="text-align:right;">Düzgün</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="5">Hələ nəticə yoxdur</td></tr>') +'</tbody></table><script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>';
         const w = window.open('', '_blank'); if (w) { w.document.write(html); w.document.close(); }
       } catch(e){} },
-      pfGroupOpts: ['I','II','III','IV'].map(g => { const cur = String((this.state.pf||this.PF_DEF).group||'').replace(/qrup/i,'').trim();
+      pfGroupOpts: this.EXAM_GROUPS.map(g=>g.id).map(g => { const cur = String((this.state.pf||this.PF_DEF).group||'').replace(/qrup/i,'').trim();
         const on = cur===g;
-        return { label:'Qrup '+g, pick:()=>this.setState(st=>({ pf:{...(st.pf||this.PF_DEF), group:'Qrup '+g} })),
+        return { label:(this.EXAM_GROUPS.find(x=>x.id===g)||{az:'Qrup '+g}).az, pick:()=>this.setState(st=>({ pf:{...(st.pf||this.PF_DEF), group:'Qrup '+g} })),
           style:'flex:1; padding:10px 6px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap; transition:all .15s; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff;':'background:var(--surface-2); color:var(--muted);') }; }),
       setPfUni:this.setPf('targetUni'), setPfSpec:this.setPf('targetSpec'), setPfScore:this.setPf('targetScore'),
       profFullName: ((this.state.pf||this.PF_DEF).first+' '+(this.state.pf||this.PF_DEF).last),

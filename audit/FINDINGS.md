@@ -8,9 +8,10 @@
 | 4 | İmtahan / bal | **KRİTİK** | `verifyRecord()` client-in `tc` sayğaclarını hədsiz qəbul edirdi: `tc:{math:{c:9999,k:9999,w:9999}}` → **dim = 257550** (dimMax 400). Tələbə öz balını istənilən rəqəmə qaldıra, liderlik və reytinqi saxtalaşdıra bilirdi. Canlı bazada təkrarlandı. | server/scoring.js:131-160 | DÜZƏLDİLDİ |
 | 5 | Server / yazı | **KRİTİK** | `route()` API budağında promise qaytarmırdı, ona görə `handler`-dəki `await route(...)` heç nə gözləmirdi və `done()` (flushWrites/ledger/subs/pushChanges) sorğu HƏLƏ icradaykən işləyirdi. `settle()` çağırmayan endpointlərin, ən əsası `POST /api/state`-in yazıları Vercel-də itirdi. | server/server.js:1336 | DÜZƏLDİLDİ |
 
-## AÇIQ — qərar gözləyir: DİM qrupları I(Rİ) və III(TC) yoxdur
+## HƏLL OLUNDU — DİM qrupları I(Rİ) və III(TC) əlavə edildi (12.09.2026)
 
-**Status:** İSTİFADƏÇİ ARAŞDIRIR. Kod DƏYİŞDİRİLMƏYİB (12.09.2026).
+**Status:** DÜZƏLDİLDİ. Altı variantın hamısı qeydiyyatda və üç paneldədir.
+**Qalan sual:** dimMax — aşağıdakı «350 vs 400» bəndinə baxın.
 
 **Nə var, nə yoxdur.**
 
@@ -76,3 +77,39 @@ bir yüklənmədə **51 ədəd 404**. İkonlar sonra düzgün görünür, yəni 
 pozuntu yoxdur — sadəcə lüzumsuz şəbəkə yükü və konsol səs-küyü.
 Düzəlişi şablon markup-una toxunmağı tələb edir (dizayn dondurulub), ona görə
 qeyd kimi saxlanılır.
+
+## AÇIQ — qərar gözləyir: I(Rİ) və III(TC) üçün maksimal bal 350-dir, panel 400 göstərir
+
+**Status:** Kod DƏYİŞDİRİLMƏYİB. Qərar sizindir (DİM qaydası dondurulub).
+
+Dondurulmuş çəkilərin **cəmi qrupa görə fərqlidir**:
+
+| Qrup | Çəkilər | Cəm | Maksimal bal |
+|---|---|---|---|
+| I (RK) | 1.5 + 1.5 + 1 | 4.0 | **400** |
+| I (Rİ) | 1.5 + 1 + 1 | 3.5 | **350** |
+| II | 1.5 + 1.5 + 1 | 4.0 | **400** |
+| III (DT) | 1.5 + 1.5 + 1 | 4.0 | **400** |
+| III (TC) | 1.5 + 1 + 1 | 3.5 | **350** |
+| IV | 1.5 + 1.5 + 1 | 4.0 | **400** |
+
+Canlı yoxlama: I(Rİ) tələbəsi bütün sualları düz cavablandırdı →
+`dim: 350`, `dimMax: 400`.
+
+**Problem.** Tələbə **tam bal yığsa da** panelində «350 / 400» görür, yəni
+50 bal itirdiyini düşünür. Faiz hesablamaları, universitet hədəfi kartı və
+liderlik cədvəli də bu iki qrup üçün süni şəkildə aşağı çıxır.
+
+**Ziddiyyət mənbədədir.** CLAUDE.md həm «Stage II maks 400, cəmi 700»
+deyir, həm də I(Rİ) çəkilərini 1.5/1/1 (cəm 3.5 → 350) kimi sadalayır.
+İkisi eyni anda doğru ola bilməz.
+
+**İki yol:**
+1. **dimMax-ı qrupa görə hesablamaq** — `sum(mainW) × 100`. Onda I(Rİ)
+   tələbəsi «350 / 350» görür, faizlər düzgün olur. Düstur dəyişmir,
+   yalnız tavan dondurulmuş çəkilərdən çıxarılır.
+2. **Çəkiləri dəyişmək** — əgər DİM-də bu qrupların da tavanı 400-dürsə,
+   deməli çəkilər 1.5/1.5/1 olmalıdır. Bu, DONDURULMUŞ qaydaya toxunur,
+   ona görə yalnız sizin təsdiqinizlə.
+
+Hansının doğru olduğunu DİM sənədi ilə təsdiqləmək lazımdır.

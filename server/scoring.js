@@ -122,10 +122,16 @@ const BLOK_SUBS = ['az', 'math', 'eng'];
 
 /* Panelin EXAM_GROUPS.mainW dəyərləri — hərfi eyni */
 const MAIN_W = {
-  I:   { math: 1.5, phys: 1.5, chem: 1 },
-  II:  { math: 1.5, geo: 1.5, hist: 1 },
-  III: { az: 1.5, hist: 1.5, lit: 1 },
-  IV:  { bio: 1.5, chem: 1.5, phys: 1 }
+  /* DİM-də I və III qrupun İKİ variantı var. Əvvəl panellərdə yalnız RK və
+     DT variantları vardı, yəni informatika (I Rİ) və coğrafiya (III TC)
+     istiqamətli abituriyent öz qrupunu seçə bilmirdi. Köhnə id-lər
+     ('I', 'III') geriyə uyğunluq üçün RK/DT olaraq QALIR. */
+  I:        { math: 1.5, phys: 1.5, chem: 1 },   /* I qrup (RK) */
+  "I-Ri":   { math: 1.5, inf: 1, phys: 1 },      /* I qrup (Rİ) */
+  II:       { math: 1.5, geo: 1.5, hist: 1 },
+  III:      { az: 1.5, hist: 1.5, lit: 1 },      /* III qrup (DT) */
+  "III-Tc": { az: 1.5, geo: 1, hist: 1 },        /* III qrup (TC) */
+  IV:       { bio: 1.5, chem: 1.5, phys: 1 }
 };
 
 /* tc sayğacları CLIENT-DƏN gəlir. Əvvəl onlara hədd qoyulmurdu: tələbə

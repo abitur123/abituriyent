@@ -1,0 +1,144 @@
+'use strict';
+/* =========================================================================
+   DİM qrup variantları — I(RK)/I(Rİ) və III(DT)/III(TC)
+   -------------------------------------------------------------------------
+   DİM-də I və III qrupun İKİ variantı var:
+     I(RK)  riyaziyyat–fizika–kimya      I(Rİ)  riyaziyyat–informatika–fizika
+     III(DT) az–tarix–ədəbiyyat          III(TC) az–coğrafiya–tarix
+
+   Panellərdə yalnız RK və DT variantları vardı, yəni informatika və
+   coğrafiya istiqamətli abituriyent öz qrupunu ümumiyyətlə seçə bilmirdi —
+   I(RK) kimi, heç oxumadığı fizika+kimya üzrə qiymətləndirilirdi.
+
+   Bu test qrupların hər üç paneldə, landing qeydiyyatında və server
+   çəki xəritəsində EYNİ olduğunu yoxlayır.
+   ========================================================================= */
+
+const fs = require('fs');
+const path = require('path');
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); }
+}
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+/* Paneldən EXAM_GROUPS massivini həqiqətən çıxarır (mətn axtarmır) */
+function groupsOf(file, name) {
+  const src = read(file);
+  const a = src.indexOf('  ' + name + ' = [');
+  if (a < 0) return null;
+  const b = src.indexOf('\n  ];', a);
+  if (b < 0) return null;
+  const body = src.slice(a + ('  ' + name + ' = ').length, b + 4).trim().replace(/;\s*$/, '');
+  try { return new Function('return ' + body + ';')(); } catch (e) { return null; }
+}
+
+console.log('\n  DİM qrup variantları\n  ' + '─'.repeat(52));
+
+/* Gözlənilən quruluş — mənbə: dim-scoring.js (kanonik) */
+const WANT = {
+  'I':        { math: 1.5, phys: 1.5, chem: 1 },
+  'I-Ri':     { math: 1.5, inf: 1, phys: 1 },
+  'II':       { math: 1.5, geo: 1.5, hist: 1 },
+  'III':      { az: 1.5, hist: 1.5, lit: 1 },
+  'III-Tc':   { az: 1.5, geo: 1, hist: 1 },
+  'IV':       { bio: 1.5, chem: 1.5, phys: 1 }
+};
+const IDS = Object.keys(WANT);
+
+const PANELS = ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'];
+
+PANELS.forEach((f) => {
+  const short = f.replace('.dc.html', '');
+  const gs = groupsOf(f, 'EXAM_GROUPS');
+  if (!gs) { ok(short + ': EXAM_GROUPS oxunur', false, 'çıxarıla bilmədi'); return; }
+  ok(short + ': EXAM_GROUPS oxunur', true);
+
+  ok(short + ': altı qrup variantı var',
+    gs.length === 6, gs.map((g) => g.id));
+  ok(short + ': qrup id-ləri gözlənilənlə eynidir',
+    JSON.stringify(gs.map((g) => g.id)) === JSON.stringify(IDS), gs.map((g) => g.id));
+
+  IDS.forEach((id) => {
+    const g = gs.find((x) => x.id === id);
+    if (!g) { ok(short + ': ' + id + ' mövcuddur', false); return; }
+    ok(short + ': ' + id + ' çəkiləri DİM-ə uyğundur',
+      JSON.stringify(g.mainW) === JSON.stringify(WANT[id]), { alinan: g.mainW, gozlenilen: WANT[id] });
+    ok(short + ': ' + id + ' blok fənləri çəkilərlə üst-üstə düşür',
+      Array.isArray(g.main) && g.main.length === 3
+      && g.main.every((s) => WANT[id][s] !== undefined), g.main);
+    /* seçilən fənlər blok fənlərini əhatə etməlidir */
+    ok(short + ': ' + id + ' fənn siyahısı blok fənlərini əhatə edir',
+      Array.isArray(g.subs) && g.main.every((s) => g.subs.indexOf(s) >= 0), { subs: g.subs, main: g.main });
+  });
+
+  /* informatika fənni və ikonu */
+  const src = read(f);
+  ok(short + ': inf (İnformatika) fənni mövcuddur', src.indexOf("{id:'inf',") >= 0);
+  ok(short + ': #i-code ikonu lövhədə var', src.indexOf('id="i-code"') >= 0);
+});
+
+/* Landing qeydiyyatı — eyni altı qrup seçilə bilməlidir */
+{
+  const gs = groupsOf('Landing Page.dc.html', 'GROUPS');
+  if (!gs) ok('Landing: GROUPS oxunur', false, 'çıxarıla bilmədi');
+  else {
+    ok('Landing: GROUPS oxunur', true);
+    ok('Landing: qeydiyyatda altı qrup var', gs.length === 6, gs.map((g) => g.id));
+    ok('Landing: qrup id-ləri panellərlə eynidir',
+      JSON.stringify(gs.map((g) => g.id)) === JSON.stringify(IDS), gs.map((g) => g.id));
+    const ri = gs.find((g) => g.id === 'I-Ri');
+    ok('Landing: I(Rİ) fənlərində İnformatika var',
+      !!ri && (ri.subs || []).some((s) => /nformatika/.test(s.az || '')), ri && ri.subs);
+    const tc = gs.find((g) => g.id === 'III-Tc');
+    ok('Landing: III(TC) fənlərində Coğrafiya var',
+      !!tc && (tc.subs || []).some((s) => /o.rafiya/.test(s.az || '')), tc && tc.subs);
+    ok('Landing: ic-code ikonu var', read('Landing Page.dc.html').indexOf('id="ic-code"') >= 0);
+  }
+}
+
+/* Server çəki xəritəsi — bal SERVERDƏ yenidən hesablanır, ona görə orada
+   qrup yoxdursa yeni variantın balı SIFIR olur. */
+{
+  const scoring = require('./scoring.js');
+  const src = fs.readFileSync(path.join(__dirname, 'scoring.js'), 'utf8');
+  IDS.forEach((id) => {
+    ok('server: ' + id + ' çəki xəritəsindədir',
+      src.indexOf(id === 'I-Ri' ? '"I-Ri"' : (id === 'III-Tc' ? '"III-Tc"' : (id + ':'))) >= 0);
+  });
+
+  /* həqiqi hesablama: yeni qrupda tam bal 400 olmalıdır */
+  const full = (gid, subs) => {
+    const tc = {};
+    subs.forEach((s) => { tc[s] = { c: 22, k: 5, w: 3, y: 0 }; });
+    return scoring.verifyRecord({ stage: 'main', group: gid, tc: tc, dim: 0 });
+  };
+  /* DONDURULMUŞ çəkilərin CƏMİ qrupa görə fərqlidir:
+       1.5+1.5+1 = 4.0 → maks 400   (I RK, II, III DT, IV)
+       1.5+1.0+1 = 3.5 → maks 350   (I Rİ, III TC)
+     Yəni bu iki variantda tam bal 350-dir. Çəkilər CLAUDE.md-də
+     dondurulub, ona görə testin gözləntisi onlara uyğunlaşdırılıb —
+     düstur və ya çəki dəyişdirilmir. */
+  const a = full('I-Ri', ['math', 'inf', 'phys']);
+  ok('server: I(Rİ) tam bal 350 verir (çəki cəmi 3.5)', Math.round(a.dim) === 350, a);
+  const b = full('III-Tc', ['az', 'geo', 'hist']);
+  ok('server: III(TC) tam bal 350 verir (çəki cəmi 3.5)', Math.round(b.dim) === 350, b);
+  const c = full('I', ['math', 'phys', 'chem']);
+  ok('server: köhnə I qrupu hələ də 400 verir (geriyə uyğunluq)',
+    Math.round(c.dim) === 400, c);
+}
+
+/* Sabit kodlanmış qrup siyahısı qalmamalıdır — yoxsa yeni variantlar
+   süzgəclərdə və liderlik bölgüsündə görünmür. */
+['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html', 'Landing Page.dc.html'].forEach((f) => {
+  const src = read(f);
+  ok(f.replace('.dc.html', '') + ': sabit qrup siyahısı yoxdur',
+    src.indexOf("['I','II','III','IV']") < 0);
+});
+
+console.log('  ' + '─'.repeat(52));
+console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
+process.exit(fail ? 1 : 0);

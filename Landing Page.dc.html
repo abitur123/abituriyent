@@ -66,7 +66,7 @@
       <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
       <symbol id="ic-flask-conical" viewBox="0 0 24 24"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
       <symbol id="ic-atom" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"/></symbol>
-      <symbol id="ic-calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol>
+      <symbol id="ic-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></symbol><symbol id="ic-calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></symbol>
       <symbol id="ic-languages" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
       <symbol id="ic-book-marked" viewBox="0 0 24 24"><path d="M10 2v8l3-3 3 3V2"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol>
       <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
@@ -713,18 +713,26 @@ class Component extends DCLogic {
   };
 
   GROUPS = [
-    { id:'I', az:'Qrup I', ru:'Группа I', grad:'linear-gradient(90deg,#3b82f6,#06b6d4)', subs:[
+    { id:'I', az:'Qrup I (RK)', ru:'Группа I (РХ)', grad:'linear-gradient(90deg,#3b82f6,#06b6d4)', subs:[
       {icon:'flask-conical', az:'Kimya', ru:'Химия'},{icon:'atom', az:'Fizika', ru:'Физика'},
+      {icon:'calculator', az:'Riyaziyyat', ru:'Математика'},{icon:'languages', az:'İngilis dili', ru:'Английский'},
+      {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'} ] },
+    { id:'I-Ri', az:'Qrup I (Rİ)', ru:'Группа I (РИ)', grad:'linear-gradient(90deg,#6366f1,#8b5cf6)', subs:[
+      {icon:'code', az:'İnformatika', ru:'Информатика'},{icon:'atom', az:'Fizika', ru:'Физика'},
       {icon:'calculator', az:'Riyaziyyat', ru:'Математика'},{icon:'languages', az:'İngilis dili', ru:'Английский'},
       {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'} ] },
     { id:'II', az:'Qrup II', ru:'Группа II', grad:'linear-gradient(90deg,#22c55e,#10b981)', subs:[
       {icon:'calculator', az:'Riyaziyyat', ru:'Математика'},{icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'},
       {icon:'languages', az:'İngilis dili', ru:'Английский'},{icon:'globe', az:'Coğrafiya', ru:'География'},
       {icon:'history', az:'Tarix', ru:'История'} ] },
-    { id:'III', az:'Qrup III', ru:'Группа III', grad:'linear-gradient(90deg,#a855f7,#ec4899)', subs:[
+    { id:'III', az:'Qrup III (DT)', ru:'Группа III (ДТ)', grad:'linear-gradient(90deg,#a855f7,#ec4899)', subs:[
       {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'},{icon:'languages', az:'Xarici dillər', ru:'Иностранные языки'},
       {icon:'calculator', az:'Riyaziyyat', ru:'Математика'},{icon:'book-open', az:'Ədəbiyyat', ru:'Литература'},
       {icon:'history', az:'Tarix', ru:'История'} ] },
+    { id:'III-Tc', az:'Qrup III (TC)', ru:'Группа III (ТС)', grad:'linear-gradient(90deg,#ec4899,#f43f5e)', subs:[
+      {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'},{icon:'globe', az:'Coğrafiya', ru:'География'},
+      {icon:'history', az:'Tarix', ru:'История'},{icon:'calculator', az:'Riyaziyyat', ru:'Математика'},
+      {icon:'languages', az:'İngilis dili', ru:'Английский'} ] },
     { id:'IV', az:'Qrup IV', ru:'Группа IV', grad:'linear-gradient(90deg,#f97316,#facc15)', subs:[
       {icon:'book-marked', az:'Azərbaycan dili', ru:'Азербайджанский'},{icon:'calculator', az:'Riyaziyyat', ru:'Математика'},
       {icon:'languages', az:'Xarici dil', ru:'Иностранный язык'},{icon:'dna', az:'Biologiya', ru:'Биология'},
@@ -933,7 +941,7 @@ class Component extends DCLogic {
       regGenderOpts: [{v:'m',az:'Kişi',ru:'Мужской'},{v:'f',az:'Qadın',ru:'Женский'}].map(o => { const on = (this.state.regGender||'m') === o.v;
         return { label:(lang==='az'?o.az:o.ru), pick:() => this.setState({ regGender:o.v }),
           style:'padding:11px 10px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; border:1px solid '+(on?'transparent':'var(--lp-b2)')+'; '+(on?(o.v==='m'?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:linear-gradient(90deg,#a855f7,#ec4899); color:#fff;'):'background:var(--lp-s1); color:var(--lp-soft2);') }; }),
-      regGroupOpts: ['I','II','III','IV'].map(n => { const on = this.state.regGroup === n; return { name:(lang==='az'?'Qrup ':'Группа ')+n, pick:() => this.setState({ regGroup:n }),
+      regGroupOpts: this.GROUPS.map(g=>g.id).map(n => { const on = this.state.regGroup === n; const _g = this.GROUPS.find(x=>x.id===n) || {}; return { name:(lang==='az'?(_g.az||('Qrup '+n)):(_g.ru||('Группа '+n))), pick:() => this.setState({ regGroup:n }),
         style:'padding:10px 4px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; border:1px solid '+(on?'transparent':'var(--lp-b2)')+'; '+(on?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--lp-s1); color:var(--lp-soft2);') }; }),
       subjDdOpen: !!this.state.subjDdOpen,
       toggleSubjDd: () => this.setState(s => ({ subjDdOpen: !s.subjDdOpen })),

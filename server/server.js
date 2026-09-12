@@ -22,7 +22,7 @@ const keys = require('./keys');
 const billing = require('./billing');
 const scoring = require('./scoring');
 const seed = require('./seed');
-const { config, assertProductionSafe } = require('./config');
+const { config, assertProductionSafe, productionWarnings } = require('./config');
 const rl = require('./ratelimit');
 const ai = require('./ai');
 const aiusage = require('./aiusage');
@@ -52,6 +52,14 @@ const HOST = config.HOST;
    Ona görə: adi serverdə dayandırırıq, serverless-də hər sorğuya
    səbəbi izah edən 503 qaytarırıq. */
 const CONFIG_ERRORS = assertProductionSafe();
+/* Xəbərdarlıqlar trafiki kəsmir — yalnız loga düşür və /api/health-də
+   görünür ki, problem gözdən qaçmasın. */
+const CONFIG_WARNINGS = productionWarnings();
+if (CONFIG_WARNINGS.length) {
+  console.warn('\n  KONFİQURASİYA XƏBƏRDARLIĞI');
+  CONFIG_WARNINGS.forEach((w) => console.warn('  ! ' + w));
+  console.warn('');
+}
 if (CONFIG_ERRORS.length) {
   console.error('  PRODUCTION KONFİQURASİYA XƏTASI');
   console.error('  ' + '─'.repeat(50));

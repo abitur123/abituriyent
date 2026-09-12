@@ -25,7 +25,11 @@ function run(env) {
   VARS.forEach((k) => { keep[k] = process.env[k]; delete process.env[k]; });
   Object.keys(env).forEach((k) => { process.env[k] = env[k]; });
   delete require.cache[require.resolve('./config.js')];
-  const errs = require('./config.js').assertProductionSafe();
+  /* E-poçt problemi FATAL deyil — xəbərdarlıqdır: platforma işləməyə
+     davam edir, yalnız yeni qeydiyyatlar təsirlənir. (Əvvəlcə səhvən
+     fatal siyahıya salmışdım və canlı sayt tamamilə dayandı.) */
+  const cfg = require('./config.js');
+  const errs = cfg.assertProductionSafe().concat(cfg.productionWarnings());
   VARS.forEach((k) => {
     if (keep[k] === undefined) delete process.env[k]; else process.env[k] = keep[k];
   });
@@ -56,6 +60,29 @@ console.log('\n  E-poçt göndəricisi — istehsalat yoxlaması\n  ' + '─'.re
   ok('inkişaf rejimində yoxlama işə düşmür', d.length === 0, d);
 }
 
+/* ƏN VACİBİ: e-poçt problemi trafiki KƏSMƏMƏLİDİR. Bunu fatal siyahıya
+   salmaq canlı saytı tamamilə dayandırdı — bir daha olmasın. */
+{
+  const only = (env) => {
+    const keep = {};
+    VARS.forEach((k) => { keep[k] = process.env[k]; delete process.env[k]; });
+    Object.keys(env).forEach((k) => { process.env[k] = env[k]; });
+    delete require.cache[require.resolve('./config.js')];
+    const fatal = require('./config.js').assertProductionSafe();
+    VARS.forEach((k) => {
+      if (keep[k] === undefined) delete process.env[k]; else process.env[k] = keep[k]; });
+    delete require.cache[require.resolve('./config.js')];
+    return fatal;
+  };
+  const f = only(Object.assign({}, base, { RESEND_API_KEY: 're_x' }));
+  ok('e-poçt səhvi FATAL deyil — sayt işləməyə davam edir', f.length === 0, f);
+
+  const srv = require("fs").readFileSync(require("path").join(__dirname, "server.js"), "utf8");
+  ok('server xəbərdarlıqları ayrıca oxuyur',
+    srv.indexOf('productionWarnings()') >= 0);
+  ok('xəbərdarlıqlar 503 config_error doğurmur',
+    srv.indexOf('CONFIG_ERRORS.concat(CONFIG_WARNINGS)') < 0);
+}
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

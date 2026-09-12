@@ -975,16 +975,27 @@ async function api(req, res, url) {
       { 'Retry-After': String(lim.retryAfter) });
     const b = await readBody(req);
 
-    /* Aylıq limit — SERVERDƏ yoxlanılır (client sayğacı redaktə edilə bilərdi) */
-    const quota = aiusage.check(me.email);
+    /* Aylıq limit SERVERDƏ. Əvvəl yalnız `check()` idi və xərc sorğudan
+       SONRA yazılırdı — provayder çağırışı 90 saniyəyə qədər çəkdiyi üçün
+       paralel sorğular eyni köhnə `spent` dəyərini oxuyub hamısı keçirdi
+       (1 kreditlə N əməliyyat). İndi xərc ƏVVƏLCƏ rezerv olunur. */
+    const maxTok = (b && b.request && b.request.max_tokens) || undefined;
+    const quota = aiusage.reserve(me.email, maxTok);
     if (!quota.ok) {
       return json(res, 402, { ok: false, err: 'ai_quota_exceeded',
         spentUsd: quota.spentUsd, limitUsd: quota.limitUsd, period: quota.period });
     }
+    await settle();                       /* rezerv dərhal davamlı olsun */
 
     const r = await ai.complete(b && b.request !== undefined ? b.request : b);
-    if (r.ok) {
-      aiusage.add(me.email, b && b.feature, r.usage);
+    /* Provayderə ÇATMAYAN xəta (şəbəkə, 401, 400) → rezerv geri qaytarılır.
+       Timeout və 5xx-də rezerv SAXLANILIR: provayder tokenləri onsuz da
+       yaradıb və fakturaya yazıb. */
+    {
+      const reachedProvider = r.ok || (r.upstreamStatus && Number(r.upstreamStatus) >= 500)
+        || String(r.err || '') === 'timeout';
+      aiusage.settle(me.email, b && b.feature, r.ok ? r.usage : null,
+        quota.estUsd, !reachedProvider);
       await settle();
     }
     /* Provayderin xəta mətni diaqnostika üçün lazımdır, lakin açar/limit
@@ -1047,7 +1058,8 @@ async function api(req, res, url) {
       }
     }
 
-    const quota = aiusage.check(me.email);
+    /* Rezerv — bax /api/ai/complete-dəki izah */
+    const quota = aiusage.reserve(me.email);
     if (!quota.ok) {
       return json(res, 402, { ok: false, err: 'ai_quota_exceeded',
         spentUsd: quota.spentUsd, limitUsd: quota.limitUsd, period: quota.period });
@@ -1060,11 +1072,15 @@ async function api(req, res, url) {
     const prompt = aianalyze.buildPrompt(kind, ctx, b.lang);
     const r = await ai.complete({ max_tokens: 2400, messages: [{ role: 'user', content: prompt }] });
     if (!r.ok) {
+      /* Rezervi geri qaytar — yalnız provayderə ÇATMAYAN xətalarda */
+      const reached = (r.upstreamStatus && Number(r.upstreamStatus) >= 500) || String(r.err || '') === 'timeout';
+      aiusage.settle(me.email, aianalyze.KINDS[kind].feature, null, quota.estUsd, !reached);
+      await settle();
       if (!me || me.role !== 'admin') { delete r.upstreamStatus; delete r.upstreamMessage; }
       return json(res, 502, r);
     }
 
-    aiusage.add(me.email, aianalyze.KINDS[kind].feature, r.usage);
+    aiusage.settle(me.email, aianalyze.KINDS[kind].feature, r.usage, quota.estUsd, false);
     await settle();
 
     /* Struktur cavabı serverdə yoxlayırıq — panel etibarlı obyekt alsın */

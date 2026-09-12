@@ -123,7 +123,11 @@ function normalize(input) {
   }).filter((m) => m.content && (typeof m.content === 'string' ? m.content.trim() : m.content.length));
 
   const max = Math.min(Number(o.max_tokens) || config.AI_MAX_TOKENS, 8000);
-  return { messages, max_tokens: max, model: o.model || config.AI_MODEL, system: o.system || undefined };
+  /* MODEL və SYSTEM client-dən QƏBUL EDİLMİR. Əvvəl hər ikisi sorğu
+     gövdəsindən götürülürdü: abunə olan istənilən istifadəçi ən bahalı
+     modeli seçib platformanın açarı ilə məhdudiyyətsiz LLM işlədə
+     bilirdi, xərc isə sabit qiymətlə (ucuz model üzrə) yazılırdı. */
+  return { messages, max_tokens: max, model: config.AI_MODEL };
 }
 
 /* Cavabı panellərin gözlədiyi kimi DÜZ MƏTN qaytarırıq

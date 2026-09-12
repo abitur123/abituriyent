@@ -72,6 +72,9 @@ const config = {
   /* AI istifadə limiti (aylıq, USD) və təxmini qiymətlər (1M token üçün).
      Defoltlar Gemini Flash-Lite üçündür; provayder dəyişəndə yenilənməlidir.
      Bu, dəqiq faktura deyil — limit və hesabat üçün təxmindir. */
+  /* Sorğudan əvvəl rezerv üçün fərz edilən giriş tokeni sayı.
+     Real istifadə cavabdan sonra dəqiqləşdirilir. */
+  AI_RESERVE_IN_TOKENS: Number(process.env.AI_RESERVE_IN_TOKENS || 4000),
   AI_MONTHLY_USD: Number(process.env.ABTR_AI_MONTHLY_USD || 5),
   AI_PRICE_IN: Number(process.env.ABTR_AI_PRICE_IN || 0.10),
   AI_PRICE_OUT: Number(process.env.ABTR_AI_PRICE_OUT || 0.40),

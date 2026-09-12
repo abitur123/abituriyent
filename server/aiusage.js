@@ -129,6 +129,64 @@ function add(email, feature, usage) {
   } catch (e) { return null; }
 }
 
+/* SORĞUDAN ƏVVƏL pessimist rezerv.
+   Səbəb: check() ilə add() arasında provayder çağırışı var (90 saniyəyə
+   qədər). Paralel sorğular eyni köhnə `spent` dəyərini oxuyub hamısı
+   keçirdi — 1 kreditlə N əməliyyat. İndi xərc ƏVVƏLCƏ yazılır.
+   `settle()` qaytarır: cavabdan sonra real xərclə dəqiqləşdirilir. */
+function reserve(email, maxTokens) {
+  const map = all();
+  const rec = recordFor(map, email);
+  /* Ən pis hal: girişin təxmini + icazə verilən maksimal çıxış */
+  const est = costOf(config.AI_RESERVE_IN_TOKENS || 4000,
+    Math.max(1, Number(maxTokens) || config.AI_MAX_TOKENS));
+  const limit = limitFor(rec);
+  const spent = Number(rec.spentUsd) || 0;
+  if (spent + est > limit) {
+    return { ok: false, spentUsd: spent, limitUsd: limit,
+      remainingUsd: Math.max(0, limit - spent), estUsd: est, period: rec.period };
+  }
+  rec.spentUsd = Number((spent + est).toFixed(6));
+  rec.reservedUsd = Number(((Number(rec.reservedUsd) || 0) + est).toFixed(6));
+  rec.updatedAt = new Date().toISOString();
+  store.writeJSON(KEY, map, null, false);
+  return { ok: true, estUsd: est, spentUsd: rec.spentUsd, limitUsd: limit, period: rec.period };
+}
+
+/* Rezervi real xərclə əvəz edir. usage yoxdursa (uğursuz sorğu) rezerv
+   geri qaytarılır — amma YALNIZ provayderə çatmayan xətalarda çağırılır;
+   timeout halında rezerv SAXLANILIR, çünki provayder tokenləri onsuz da
+   yaradıb və fakturaya yazıb. */
+function settle(email, feature, usage, estUsd, refundAll) {
+  try {
+    const map = all();
+    const rec = recordFor(map, email);
+    const est = Number(estUsd) || 0;
+    /* əvvəl rezervi geri al */
+    rec.spentUsd = Number(Math.max(0, (Number(rec.spentUsd) || 0) - est).toFixed(6));
+    rec.reservedUsd = Number(Math.max(0, (Number(rec.reservedUsd) || 0) - est).toFixed(6));
+    if (refundAll) {
+      rec.updatedAt = new Date().toISOString();
+      store.writeJSON(KEY, map, null, false);
+      return { usd: 0, refunded: est };
+    }
+    const { inp, out } = tokensOf(usage);
+    /* Provayder usage vermədisə (timeout, pozuq cavab) rezervi SAXLA */
+    const usd = (inp || out) ? costOf(inp, out) : est;
+    const f = normFeature(feature);
+    rec.requests += 1;
+    rec.tokensIn += inp;
+    rec.tokensOut += out;
+    rec.spentUsd = Number(((Number(rec.spentUsd) || 0) + usd).toFixed(6));
+    if (!rec.byFeature[f]) rec.byFeature[f] = { n: 0, usd: 0 };
+    rec.byFeature[f].n += 1;
+    rec.byFeature[f].usd = Number((rec.byFeature[f].usd + usd).toFixed(6));
+    rec.updatedAt = new Date().toISOString();
+    store.writeJSON(KEY, map, null, false);
+    return { usd: usd, tokensIn: inp, tokensOut: out };
+  } catch (e) { return null; }
+}
+
 /* Admin: əlavə kredit ver (və ya çıx) */
 function grant(email, usd) {
   const map = all();
@@ -179,4 +237,5 @@ function summary() {
   };
 }
 
-module.exports = { KEY, FEATURES, normFeature, period, check, add, grant, summary, costOf, tokensOf };
+module.exports = {
+  reserve, settle: settle, KEY, FEATURES, normFeature, period, check, add, grant, summary, costOf, tokensOf };

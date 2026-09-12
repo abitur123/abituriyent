@@ -5,7 +5,7 @@ const PW = process.env.QA_PW;
 (async () => {
   console.log('\n  SÜPÜRGƏ 1 — rol sərhədləri və məlumat sızması\n  ' + '─'.repeat(56));
 
-  const A = await P.login('qa.admin@abituriyent.test', PW);
+  const A = await P.login(process.env.QA_ADMIN_EMAIL || 'admin@abituriyent.az', process.env.QA_ADMIN_PW || 'Abituriyent2026');
   const T = await P.login('qa.teacher@abituriyent.test', PW);
   const S = await P.login('qa.student@abituriyent.test', PW);
   const S2 = await P.login('qa.student2@abituriyent.test', PW);

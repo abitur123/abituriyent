@@ -5,7 +5,7 @@ const SE = 'qa.student@abituriyent.test';
 
 (async () => {
   console.log('\n  SÜPÜRGƏ 5 — kənar hallar və dağıdıcı testlər\n  ' + '─'.repeat(56));
-  const A = await P.login('qa.admin@abituriyent.test', PW);
+  const A = await P.login(process.env.QA_ADMIN_EMAIL || 'admin@abituriyent.az', process.env.QA_ADMIN_PW || 'Abituriyent2026');
   const S = await P.login(SE, PW);
   if (!A.ok || !S.ok) { P.check('girişlər', false, {}); P.summary('SÜPÜRGƏ 5'); return; }
   const admin = P.as(A.cookie), student = P.as(S.cookie);
@@ -56,9 +56,10 @@ const SE = 'qa.student@abituriyent.test';
 
   /* --- paralel yazı: eyni tələbə 5 nəticəni eyni anda göndərir --- */
   const base = Date.now();
+  const RUN = 'qa-par-' + base + '-';
   const subs = await Promise.all([0, 1, 2, 3, 4].map((i) => student('/api/exam/submit', {
     method: 'POST',
-    body: { record: { pkg: '[QA] paralel', pkgId: 'qa-par-' + i, stage: 'main', total: 20, answered: 20,
+    body: { record: { pkg: '[QA] paralel', pkgId: RUN + i, stage: 'main', total: 20, answered: 20,
       correct: 10 + i, wrong: 10 - i, secs: 600, subjects: { math: { c: 10 + i, w: 10 - i, t: 20 } },
       date: new Date(base + i * 1000).toISOString() } }
   })));
@@ -67,7 +68,7 @@ const SE = 'qa.student@abituriyent.test';
   await new Promise((r) => setTimeout(r, 1200));
   const st = (await student('/api/state')).body.state || {};
   let rows = []; try { rows = JSON.parse(st.abtr_results || '[]'); } catch (e) {}
-  const par = rows.filter((r) => String(r.pkgId || '').indexOf('qa-par-') === 0);
+  const par = rows.filter((r) => String(r.pkgId || '').indexOf(RUN) === 0);
   P.check('paralel göndərilən 5 nəticənin heç biri İTMİR', par.length === 5, { tapilan: par.length });
 
   /* --- eyni anda iki abunəlik əməliyyatı --- */
@@ -81,10 +82,20 @@ const SE = 'qa.student@abituriyent.test';
   const meBefore = await student('/api/auth/me');
   P.check('sessiya tanınır', meBefore.status === 200 && meBefore.body.ok);
   P.check('saxta cookie ilə giriş yoxdur',
-    (await P.raw('/api/auth/me', { cookie: 'abtr_sid=uydurma-token-12345' })).body.ok !== true);
+    /* /api/auth/me qonağa {ok:true, user:null} qaytarır — «ok» sorğunun
+       uğurunu bildirir, girişi YOX. Kimlik user sahəsi ilə yoxlanılır. */
+    !((await P.raw('/api/auth/me', { cookie: 'abtr_sid=uydurma-token-12345' })).body || {}).user);
   const lo = await student('/api/auth/logout', { method: 'POST', body: {} });
   P.check('çıxış işləyir', lo.status === 200);
-  P.check('çıxışdan SONRA sessiya etibarsızdır', (await student('/api/auth/me')).body.ok !== true);
+  P.check('çıxışdan SONRA sessiya etibarsızdır',
+    !((await student('/api/auth/me')).body || {}).user);
+  /* və yazı icazəsi də getməlidir */
+  {
+    const w = await student('/api/state', { method: 'POST', body: { patch: { abtr_examDone: '{}' } } });
+    P.check('çıxışdan sonra per-user açara yazmaq olmur',
+      ((w.body && w.body.applied) || []).indexOf('abtr_examDone') < 0
+      && ((w.body && w.body.rejected) || []).some((x) => x.why === 'auth_required'), w.body);
+  }
 
   const out = P.summary('SÜPÜRGƏ 5');
   require('fs').writeFileSync(__dirname + '/sweep5-result.json', JSON.stringify(out, null, 2));

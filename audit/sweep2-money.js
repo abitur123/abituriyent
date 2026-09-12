@@ -4,7 +4,7 @@ const PW = process.env.QA_PW;
 
 (async () => {
   console.log('\n  SÜPÜRGƏ 2 — abunəlik, ödəniş, komissiya\n  ' + '─'.repeat(56));
-  const A = await P.login('qa.admin@abituriyent.test', PW);
+  const A = await P.login(process.env.QA_ADMIN_EMAIL || 'admin@abituriyent.az', process.env.QA_ADMIN_PW || 'Abituriyent2026');
   const T = await P.login('qa.teacher@abituriyent.test', PW);
   const S = await P.login('qa.student@abituriyent.test', PW);
   if (!A.ok || !T.ok || !S.ok) { P.check('girişlər', false, { A: A.ok, T: T.ok, S: S.ok }); P.summary('SÜPÜRGƏ 2'); return; }

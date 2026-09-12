@@ -213,6 +213,14 @@ function scopeSnapshot(snap, user) {
       default: out[key] = snap[key];
     }
   }
+  /* `abtr_admin` snapshot-da olmaya bilər (yeni quraşdırma, yaxud admin
+     heç nə saxlamayıb). O halda yuxarıdakı case işə düşmür və müəllim
+     tələbələrinin adını ala bilmir — sinfi boş görünür. Siyahını yenə də
+     veririk, yalnız adminUsers hissəsini. */
+  if (out.abtr_admin === undefined && (role === 'teacher' || role === 'admin')
+      && snap.abtr_users !== undefined) {
+    out.abtr_admin = adminSlice('{}', email, mine, snap.abtr_users);
+  }
   return out;
 }
 

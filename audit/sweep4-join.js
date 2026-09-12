@@ -1,13 +1,26 @@
 /* SÜPÜRGƏ 4 — müəllim kodu, təsdiq axını, sinif görünürlüyü */
 const P = require('./probe.js');
 const PW = process.env.QA_PW;
-const SE = 'qa.student@abituriyent.test', S2E = 'qa.student2@abituriyent.test';
+/* Hər qaçışa YENİ tələbə: bağlantı bir dəfə qurulandan sonra sabit
+   hesabla «təsdiqdən əvvəl müəllimi yoxdur» yoxlaması mənasız olur. */
+const RUN = 'qa.j' + Date.now().toString(36) + Math.floor(Math.random() * 1e4);
+const SE = RUN + 'a@abituriyent.test', S2E = RUN + 'b@abituriyent.test';
 const TE = 'qa.teacher@abituriyent.test', T2E = 'qa.teacher2@abituriyent.test';
 
 (async () => {
   console.log('\n  SÜPÜRGƏ 4 — bağlantı və təsdiq\n  ' + '─'.repeat(56));
-  const A = await P.login('qa.admin@abituriyent.test', PW);
+  const A = await P.login(process.env.QA_ADMIN_EMAIL || 'admin@abituriyent.az', process.env.QA_ADMIN_PW || 'Abituriyent2026');
   const T = await P.login(TE, PW), T2 = await P.login(T2E, PW);
+  /* təmiz tələbələri yaradıb admin ilə təsdiqləyirik */
+  {
+    const g = P.as('');
+    const adm0 = P.as(A.cookie);
+    for (const em of [SE, S2E]) {
+      await g('/api/auth/register', { method: 'POST', body: {
+        email: em, password: PW, name: '[QA] Join', group: 'I', grade: '11' } });
+      await adm0('/api/admin/verify-user', { method: 'POST', body: { email: em } });
+    }
+  }
   const S = await P.login(SE, PW), S2 = await P.login(S2E, PW);
   if (!T.ok || !S.ok || !T2.ok || !S2.ok) { P.check('girişlər', false, { T: T.ok, T2: T2.ok, S: S.ok, S2: S2.ok }); P.summary('SÜPÜRGƏ 4'); return; }
   const teacher = P.as(T.cookie), teacher2 = P.as(T2.cookie), student = P.as(S.cookie), student2 = P.as(S2.cookie), admin = P.as(A.cookie);

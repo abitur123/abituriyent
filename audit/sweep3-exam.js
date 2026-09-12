@@ -6,21 +6,29 @@ const PW = process.env.QA_PW;
   console.log('\n  SÜPÜRGƏ 3 — imtahan və nəticə\n  ' + '─'.repeat(56));
   const S = await P.login('qa.student@abituriyent.test', PW);
   const S2 = await P.login('qa.student2@abituriyent.test', PW);
-  const A = await P.login('qa.admin@abituriyent.test', PW);
+  const A = await P.login(process.env.QA_ADMIN_EMAIL || 'admin@abituriyent.az', process.env.QA_ADMIN_PW || 'Abituriyent2026');
   if (!S.ok || !A.ok) { P.check('girişlər', false, { S: S.ok, A: A.ok }); P.summary('SÜPÜRGƏ 3'); return; }
   const student = P.as(S.cookie), student2 = P.as(S2.cookie), admin = P.as(A.cookie), guest = P.as('');
   const SE = 'qa.student@abituriyent.test';
 
-  /* --- cavab açarı sızmır --- */
-  const q = await student('/api/exam/questions', { method: 'POST', body: { spec: [{ subj: 'math', closed: 5 }] } });
-  P.check('sual sorğusu cavab verir', q.status === 200 && q.body && q.body.ok, { st: q.status });
-  if (q.body && q.body.ok) {
-    const qs = q.body.questions || [];
-    const leak = qs.filter((x) => x && (x.correct !== undefined || x.ans !== undefined || x.explain !== undefined));
-    P.check('suallarda düzgün cavab GÖNDƏRİLMİR', leak.length === 0, leak.slice(0, 2));
-    P.check('sessionId qaytarılır', !!q.body.sessionId);
+  /* /api/exam/questions QƏSDƏN silinib: heç bir panel onu çağırmırdı və
+     hər çağırışda silinməyən  sətri yaradırdı. Canlı axın
+     /api/exam/begin + /api/exam/key üzərindədir. */
+  P.check('köhnə sual marşrutu artıq yoxdur',
+    (await student('/api/exam/questions', { method: 'POST', body: { spec: [] } })).status === 404);
+  P.check('qonaq da həmin marşrutdan sual ala bilmir',
+    (await guest('/api/exam/questions', { method: 'POST', body: { spec: [] } })).status === 404);
+  /* Cavab açarının sızmaması artıq /api/state üzərindən yoxlanılır:
+     tələbəyə gedən sual bankı CAVABSIZ olmalıdır. */
+  {
+    const st = (await student('/api/state')).body.state || {};
+    let bank = [];
+    try { const ad = JSON.parse(st.abtr_admin || '{}'); bank = ad.adminQList || []; } catch (e) {}
+    try { const qb = JSON.parse(st.abtr_qbank || '[]'); if (Array.isArray(qb)) bank = bank.concat(qb); } catch (e) {}
+    const leak = bank.filter((x) => x && (x.correct !== undefined || x.ans !== undefined));
+    P.check('tələbəyə gedən sual bankında düzgün cavab YOXDUR',
+      leak.length === 0, { sual: bank.length, sizan: leak.length });
   }
-  P.check('qonaq sual ala bilmir', (await guest('/api/exam/questions', { method: 'POST', body: { spec: [] } })).status === 401);
 
   /* --- bal SERVERDƏ yenidən hesablanır --- */
   const now = new Date().toISOString();

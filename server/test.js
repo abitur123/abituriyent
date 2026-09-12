@@ -45,7 +45,7 @@ async function main() {
   try { fs.mkdirSync(DATA, { recursive: true }); } catch (e) {}
 
   const srv = spawn(process.execPath, [path.join(__dirname, 'server.js')], {
-    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', ABTR_DATA_DIR: DATA, NODE_ENV: 'development', SEED_DEMO: '1', PAYMENT_PROVIDER: 'manual' }),
+    env: Object.assign({}, process.env, { PORT: String(PORT), HOST: '127.0.0.1', ABTR_DATA_DIR: DATA, NODE_ENV: 'development', SEED_DEMO: '1', PAYMENT_PROVIDER: 'manual', /* Hədlər QƏSDƏN sabitlənir: audit qaçışında RL_LOGIN_MAX ətraf mühitdə qaldırılmış ola bilər və brute-force yoxlaması səbəbsiz uğursuz olurdu. Test nəticəsi mühitdən ASILI OLMAMALIDIR. */ RL_LOGIN_MAX: '8', RL_API_MAX: '600', RL_LOGIN_LOCK_MS: String(15*60*1000) }),
     stdio: ['ignore', 'pipe', 'pipe']
   });
   srv.stderr.on('data', (d) => process.stderr.write('[server] ' + d));

@@ -12520,7 +12520,7 @@ class Component extends DCLogic {
         addAll:() => this.addAllAqChatQ(mi),
         qs:(m.qs||[]).map((q, qi) => ({
           n:String(qi+1), text:q.q, topic:q.topic||'—', added:!!q.added, notAdded:!q.added,
-          hasSvg:!!q.svg, svgRef:(el)=>{ if(el && q.svg && el.__svgFor!==q.svg){ el.innerHTML=q.svg; el.__svgFor=q.svg; const sv=el.querySelector('svg'); if(sv){ sv.style.maxWidth='100%'; sv.style.height='auto'; sv.style.display='block'; sv.style.margin='0 auto'; sv.style.maxHeight='220px'; } } },
+          hasSvg:!!q.svg, svgRef:(el)=>{ if(el && q.svg && el.__svgFor!==q.svg){ window.AbtrSafeSVG.set(el, q.svg); el.__svgFor=q.svg; const sv=el.querySelector('svg'); if(sv){ sv.style.maxWidth='100%'; sv.style.height='auto'; sv.style.display='block'; sv.style.margin='0 auto'; sv.style.maxHeight='220px'; } } },
           subjName: ((this.EXAM_SUBJECTS.find(x=>x.id===q.subj)||{}).az) || 'Fənn',
           subjMismatch: q.subj !== this.state.qDraft.subj,
           subjStyle: 'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; white-space:nowrap; '
@@ -12557,7 +12557,7 @@ class Component extends DCLogic {
       qdVisSvg: !!qd.svg && !qd.image,
       qdVisImg: !!qd.image,
       qdVisImgRef: (el) => { if (el && qd.image && el.getAttribute('src')!==qd.image) el.setAttribute('src', qd.image); },
-      qdVisRef: (el) => { if (el && qd.svg && el.__svgFor!==qd.svg) { el.innerHTML = qd.svg; el.__svgFor = qd.svg; const sv = el.querySelector('svg'); if (sv) { sv.style.maxWidth='100%'; sv.style.height='auto'; } } },
+      qdVisRef: (el) => { if (el && qd.svg && el.__svgFor!==qd.svg) { window.AbtrSafeSVG.set(el, qd.svg); el.__svgFor = qd.svg; const sv = el.querySelector('svg'); if (sv) { sv.style.maxWidth='100%'; sv.style.height='auto'; } } },
       qdVisRemove: () => this.setQDraft({ svg:'', image:'', imageName:'' }),
       saveQLabel: this.state.editQIdx!=null ? (lang==='az'?'Yadda saxla':'Сохранить') : (lang==='az'?'Yarat':'Создать'),
       qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts,

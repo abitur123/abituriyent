@@ -549,7 +549,8 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const admin = store.readJSON('abtr_admin', {}, null, false) || {};
     const pkg = (admin.admPkgs || []).find((x) => String(x.id) === String(b.pkgId)) || null;
-    return json(res, 200, { ok: true, access: billing.examAccess(me.email, pkg, b.purchasedIds || []) });
+    /* b.purchasedIds QƏBUL EDİLMİR — server öz ödəniş tarixçəsinə baxır */
+    return json(res, 200, { ok: true, access: billing.examAccess(me.email, pkg) });
   }
 
   if (p === '/api/sub/feature' && method === 'GET') {

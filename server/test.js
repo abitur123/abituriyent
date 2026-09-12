@@ -1393,6 +1393,55 @@ async function main() {
     }
     ok('brute-force bloklanır (429)', blocked, { attempts });
 
+    /* SVG XSS (AUDIT): sual şəkli `el.innerHTML = q.svg` ilə qoyulurdu.
+       SVG-dəki onload/onerror brauzerdə İŞLƏYİR — sual yaza bilən müəllim
+       tələbənin və ADMİNİN səhifəsində kod icra edə bilirdi. Real Chrome-da
+       sübut olundu; təmizləyicinin 15 yoxlaması audit/svg-sanitize.test.html
+       faylındadır. Burada yalnız «heç bir xam sink qalmayıb» qorunur. */
+    {
+      const dl = fs.readFileSync(path.join(__dirname, '..', 'data-layer.js'), 'utf8');
+      ok('AbtrSafeSVG təmizləyicisi mövcuddur', dl.indexOf('window.AbtrSafeSVG') >= 0);
+      ok('təhlükəli teqlər siyahısı script və foreignObject-i əhatə edir',
+        dl.indexOf("'script'") >= 0 && dl.indexOf("'foreignobject'") >= 0);
+      const sinks = [];
+      ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
+        const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+        ['q.svg', 'qd.svg', 'cur.svg'].forEach((v) => {
+          ['el.innerHTML = ' + v, 'el.innerHTML=' + v].forEach((pat) => {
+            const n = src.split(pat).length - 1;
+            if (n) sinks.push(f + ': ' + pat + ' ×' + n);
+          });
+        });
+        if (src.indexOf('AbtrSafeSVG.set(') < 0) sinks.push(f + ': təmizləyici işlədilmir');
+      });
+      ok('heç bir paneldə xam innerHTML svg sink-i qalmayıb', sinks.length === 0, sinks);
+    }
+    /* PAKET GİRİŞİ (AUDIT): «alınmış paketlər» siyahısı CLIENT-DƏN
+       gəlirdi — tələbə purchasedIds: ['<id>'] yazıb istənilən pullu
+       paketə ödənişsiz giriş alırdı. */
+    {
+      const keep = cookie;
+      cookie = '';
+      await call('POST', '/api/auth/login',
+        { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      const cur = await call('GET', '/api/state');
+      let ad = {};
+      try { ad = JSON.parse(cur.body.state.abtr_admin || '{}'); } catch (e) { ad = {}; }
+      ad.admPkgs = (ad.admPkgs || []).concat([{ id: 'pk-pullu', title: 'Pullu Paket',
+        price: 15, isFree: false, goldAccess: false, silverAccess: false }]);
+      const wr = await call('POST', '/api/state', { patch: { abtr_admin: JSON.stringify(ad) } });
+      ok('admin pullu paket yarada bilir',
+        ((wr.body && wr.body.applied) || []).indexOf('abtr_admin') >= 0, wr.body);
+      cookie = '';
+      await call('POST', '/api/auth/login',
+        { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+      const fake = await call('POST', '/api/sub/access',
+        { pkgId: 'pk-pullu', purchasedIds: ['pk-pullu'] });
+      ok('uydurma purchasedIds pullu paketə giriş vermir',
+        fake.body && fake.body.access && fake.body.access.hasAccess === false,
+        fake.body && fake.body.access);
+      cookie = keep;
+    }
     /* BLOKLAMA (AUDIT): admin «Blokla» deyəndə yalnız brauzerdəki
        `abtr_moderation` açarı dəyişirdi — server ona baxmırdı, yəni
        bloklanmış adam normal giriş edib bütün API-dən istifadə edirdi.

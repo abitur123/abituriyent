@@ -78,11 +78,22 @@ function hasFeature(email, feature) {
   return (pl.features || []).indexOf(feature) >= 0;
 }
 
-function examAccess(email, pkg, purchasedIds) {
+/* Hansı paketlərin PULU ÖDƏNİB — yalnız öz ödəniş tarixçəsindən. */
+function purchasedPkgIds(email) {
+  return payments(email)
+    .filter((t) => t.type === 'exam' && t.status === 'ok' && t.pkgId != null)
+    .map((t) => String(t.pkgId));
+}
+
+function examAccess(email, pkg) {
   const price = Number(pkg && pkg.price) || 0;
   if (!pkg) return { hasAccess: false };
   if (pkg.isFree || price <= 0) return { hasAccess: true, source: 'free', subscriptionIncluded: false };
-  if ((purchasedIds || []).indexOf(pkg.id) >= 0) return { hasAccess: true, source: 'purchase', subscriptionIncluded: false };
+  /* Əvvəl «alınmış paketlər» siyahısı CLIENT-DƏN gəlirdi: tələbə
+     `purchasedIds: ['<pkgId>']` göndərib istənilən pullu paketə
+     ödənişsiz giriş ala bilirdi. İndi siyahı serverdə, öz ödəniş
+     tarixçəsindən qurulur. */
+  if (purchasedPkgIds(email).indexOf(String(pkg.id)) >= 0) return { hasAccess: true, source: 'purchase', subscriptionIncluded: false };
   const pl = activePlan(email);
   if (pl && pl.role === 'student' && (pl.features || []).indexOf('exam_access') >= 0) {
     const inc = pl.tier === 'gold' ? (pkg.goldAccess !== false) : (pkg.silverAccess === true);
@@ -426,7 +437,7 @@ function stats() {
 }
 
 module.exports = {
-  K, plans, plan, getSub, putSub, activePlan, hasFeature, examAccess,
+  K, plans, plan, getSub, putSub, activePlan, hasFeature, examAccess, purchasedPkgIds,
   payments, pay, subscribe, buyPackage, cancel, cancelNow, resume, scheduleDowngrade, refund,
   tiers, settings, teacherOf, studentsOf, linkStudent, activePayingStudents,
   tierOf, currentRate, commissions, balance, reverseByPayment,

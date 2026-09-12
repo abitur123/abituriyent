@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><title>AbtrSafeSVG</title>
+<pre id="out" style="font:13px monospace"></pre>
+<script src="./data-layer.js"></script>
+<script>
+var out = [], pass = 0, fail = 0;
+function ok(n, c, x) { if (c) { pass++; out.push('OK   ' + n); }
+  else { fail++; out.push('FAIL ' + n + (x !== undefined ? '  -> ' + x : '')); } }
+
+var S = window.AbtrSafeSVG;
+var host = document.createElement('div');
+document.body.appendChild(host);
+
+/* 1. skript atılır */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><script>window.__pwn=1<\/script><circle r="5"/></svg>');
+ok('script tegi atilir', host.innerHTML.toLowerCase().indexOf('<script') < 0, host.innerHTML);
+ok('script ICRA olunmur', !window.__pwn);
+ok('qanuni forma qalir', host.innerHTML.indexOf('circle') >= 0, host.innerHTML);
+
+/* 2. on* hadise atributlari */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg" onload="window.__pwn2=1"><rect onclick="window.__pwn3=1" width="9" height="9"/></svg>');
+ok('kok elementde onload silinir', host.innerHTML.toLowerCase().indexOf('onload') < 0, host.innerHTML);
+ok('usaq elementde onclick silinir', host.innerHTML.toLowerCase().indexOf('onclick') < 0, host.innerHTML);
+
+/* 3. foreignObject ile HTML/skript */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><img src=x onerror="window.__pwn4=1"></foreignObject></svg>');
+ok('foreignObject atilir', host.innerHTML.toLowerCase().indexOf('foreignobject') < 0, host.innerHTML);
+
+/* 4. javascript: href */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:window.__pwn5=1"><text>bas</text></a></svg>');
+ok('javascript: href silinir', host.innerHTML.toLowerCase().indexOf('javascript:') < 0, host.innerHTML);
+
+/* 5. animate ile atribut deyisdirme */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><a><animate attributeName="href" values="javascript:window.__pwn6=1"/><text>x</text></a></svg>');
+ok('animate atilir', host.innerHTML.toLowerCase().indexOf('<animate') < 0, host.innerHTML);
+
+/* 6. xarici resurs */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://kenar.example/x.png"/><use href="https://kenar.example/y#a"/></svg>');
+ok('xarici image/use atilir',
+  host.innerHTML.indexOf('kenar.example') < 0, host.innerHTML);
+
+/* 7. style icinde url() */
+S.set(host, '<svg xmlns="http://www.w3.org/2000/svg"><style>text{fill:url(https://kenar.example/a)}</style><text>x</text></svg>');
+ok('style icinde url() temizlenir', host.innerHTML.indexOf('kenar.example') < 0, host.innerHTML);
+
+/* 8. yararsiz giris */
+ok('bos giris bos qaytarir', S.sanitize('') === '');
+ok('SVG olmayan mexmet redd olunur', S.sanitize('<div onclick="x">salam</div>') === '');
+ok('pozuq XML redd olunur', S.sanitize('<svg><circle') === '');
+
+/* 9. qanuni murekkeb SVG toxunulmur */
+var good = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="#c0392b"><path d="M10 10 L90 90"/><circle cx="50" cy="50" r="20"/></g><text x="5" y="95">y=x</text></svg>';
+var cl = S.sanitize(good);
+ok('qanuni SVG-de path/circle/text qalir',
+  cl.indexOf('path') >= 0 && cl.indexOf('circle') >= 0 && cl.indexOf('y=x') >= 0, cl);
+ok('viewBox qalir', cl.indexOf('viewBox') >= 0 || cl.indexOf('viewbox') >= 0, cl);
+
+out.push('');
+out.push(fail ? (pass + ' kecdi, ' + fail + ' UGURSUZ') : ('HAMISI KECDI (' + pass + ')'));
+document.getElementById('out').textContent = out.join('\n');
+</script>

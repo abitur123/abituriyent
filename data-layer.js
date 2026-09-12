@@ -513,3 +513,72 @@ window.AbtrMod = (function(){
       if (ch) this._wrL(L); }
   };
 })();
+
+/* =========================================================================
+   AbtrSafeSVG — sual şəkillərinin (SVG) təhlükəsiz yerləşdirilməsi
+   -------------------------------------------------------------------------
+   Sual bankındakı `q.svg` panellərdə birbaşa `el.innerHTML = q.svg` ilə
+   qoyulurdu. SVG içində skript İŞLƏYİR, yəni sual yaza bilən hər kəs
+   (müəllim və ya bankı redaktə edən) BAŞQASININ brauzerində kod icra
+   edə bilirdi — o cümlədən imtahan verən tələbənin və sualı baxan
+   ADMİNİN səhifəsində (sessiya oğurluğu, səlahiyyət yüksəlişi).
+
+   Burada SVG DOM kimi parse olunur və təhlükəli hər şey atılır:
+     • <script>, <foreignObject>, <iframe>, <object>, <embed>, <use>,
+       <animate…> (hücum vektorudur), <set>, <handler>
+     • bütün on* hadisə atributları
+     • href/xlink:href-də javascript:/data: (yalnız #fragment qalır)
+     • <style> içindəki @import / url(...)
+   ========================================================================= */
+window.AbtrSafeSVG = (function () {
+  var BAD_TAGS = ['script','foreignobject','iframe','object','embed','use',
+    'set','handler','animate','animatetransform','animatemotion','image'];
+  function clean(node) {
+    var kids = Array.prototype.slice.call(node.children || []);
+    kids.forEach(function (el) {
+      var tag = String(el.tagName || '').toLowerCase();
+      if (BAD_TAGS.indexOf(tag) >= 0) { el.parentNode.removeChild(el); return; }
+      if (tag === 'style') {
+        var css = String(el.textContent || '');
+        var lc = css.toLowerCase();
+        if (lc.indexOf('@import') >= 0 || lc.indexOf('url(') >= 0) el.textContent = '';
+      }
+      Array.prototype.slice.call(el.attributes || []).forEach(function (a) {
+        var n = String(a.name || '').toLowerCase();
+        var v = String(a.value || '');
+        if (n.indexOf('on') === 0) { el.removeAttribute(a.name); return; }
+        if (n === 'href' || n === 'xlink:href' || n === 'src' || n === 'from' || n === 'to' || n === 'values') {
+          if (v.charAt(0) !== '#') el.removeAttribute(a.name);
+          return;
+        }
+        if (/javascript:/i.test(v)) el.removeAttribute(a.name);
+      });
+      clean(el);
+    });
+  }
+  return {
+    /* Təmizlənmiş SVG mətni qaytarır (uğursuzluqda boş sətir) */
+    sanitize: function (svg) {
+      var src = String(svg == null ? '' : svg);
+      if (!src.trim()) return '';
+      var doc;
+      try { doc = new DOMParser().parseFromString(src, 'image/svg+xml'); }
+      catch (e) { return ''; }
+      if (!doc || !doc.documentElement) return '';
+      if (doc.getElementsByTagName('parsererror').length) return '';
+      var root = doc.documentElement;
+      if (String(root.tagName || '').toLowerCase() !== 'svg') return '';
+      Array.prototype.slice.call(root.attributes || []).forEach(function (a) {
+        if (String(a.name || '').toLowerCase().indexOf('on') === 0) root.removeAttribute(a.name);
+      });
+      clean(root);
+      try { return new XMLSerializer().serializeToString(root); }
+      catch (e) { return ''; }
+    },
+    /* el.innerHTML = svg əvəzinə BUNU çağırın */
+    set: function (el, svg) {
+      if (!el) return;
+      try { el.innerHTML = this.sanitize(svg); } catch (e) { el.textContent = ''; }
+    }
+  };
+})();

@@ -123,6 +123,22 @@ function assertProductionSafe() {
       errs.push('PAYMENT_PROVIDER=yigim, lakin YIGIM_MERCHANT_ID / YIGIM_SECRET_KEY / YIGIM_API_BASE verilməyib.');
     }
   }
+  /* Resend-in paylaşılan sınaq göndəricisi YALNIZ hesab sahibinin öz
+     ünvanına məktub göndərə bilir. İstehsalatda bu o deməkdir ki, hər yeni
+     istifadəçi qeydiyyatdan keçir, təsdiq məktubu HEÇ VAXT çatmır və o adam
+     `email_not_verified` ilə həmişəlik bloklanır — yəni platforma yeni
+     istifadəçi qəbul edə bilmir. Canlı saytda məhz bu baş verirdi. */
+  if (config.MAIL_PROVIDER !== 'none'
+      && String(config.MAIL_FROM || '').indexOf('resend.dev') >= 0) {
+    errs.push('MAIL_FROM Resend-in sınaq ünvanıdır (resend.dev) — məktub yalnız'
+      + ' hesab sahibinə çatır, qalan istifadəçilər e-poçtunu təsdiqləyə bilmir'
+      + ' və girişi bağlanır. resend.com/domains-də domen təsdiqləyib MAIL_FROM-u'
+      + ' öz domeninizdəki ünvana dəyişin.');
+  }
+  if (config.MAIL_PROVIDER === 'none') {
+    errs.push('MAIL_PROVIDER=none — təsdiq və parol bərpası məktubları'
+      + ' göndərilmir, yeni istifadəçilər girə bilməyəcək.');
+  }
   if (!config.HTTPS) {
     errs.push('HTTPS=0 — sessiya cookie-si Secure olmayacaq. HTTPS arxasında işlədin.');
   }

@@ -101,7 +101,7 @@
 
   <!-- Header -->
   <header style="position:relative; z-index:50; width:100%; border-bottom:1px solid var(--lp-b1); backdrop-filter:blur(16px); background:var(--lp-hdr);">
-    <div style="max-width:1200px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; justify-content:space-between;">
+    <div style="max-width:1200px; margin:0 auto; padding:0 24px; height:64px; display:flex; align-items:center; justify-content:space-between; overflow-x:auto; scrollbar-width:none;">
       <div style="display:flex; align-items:center; gap:10px;">
         <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center;">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-rocket"/></svg>
@@ -293,7 +293,7 @@
           </button>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; max-width:900px; margin:56px auto 0;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:14px; max-width:900px; margin:56px auto 0;">
           <sc-for list="{{ stats }}" as="st" hint-placeholder-count="4">
             <div style="padding:20px 16px; border-radius:16px; background:var(--lp-s1); border:1px solid var(--lp-b1); backdrop-filter:blur(10px); box-shadow:var(--lp-shadow);">
               <div style="font-size:30px; font-weight:900; line-height:1; background:{{ st.grad }}; -webkit-background-clip:text; background-clip:text; color:transparent;">{{ st.value }}</div>
@@ -350,7 +350,7 @@
         <h2 style="font-size:clamp(30px,4.5vw,48px); font-weight:900; margin:0 0 16px; background:linear-gradient(90deg,#22d3ee,#c084fc,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.groupsTitle }}</h2>
         <p style="font-size:18px; color:var(--lp-soft); max-width:640px; margin:0 auto;">{{ tr.groupsSub }}</p>
       </div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:24px; max-width:1280px; margin:0 auto;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:24px; max-width:1280px; margin:0 auto;">
         <sc-for list="{{ examGroups }}" as="group" hint-placeholder-count="4">
           <div style="height:100%; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); border-radius:16px; overflow:hidden; padding:24px; box-shadow:var(--lp-shadow); transition:transform .3s, box-shadow .3s;" style-hover="transform:translateY(-6px); box-shadow:0 24px 50px var(--lp-card);">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;">
@@ -377,7 +377,7 @@
         <p style="font-size:18px; color:var(--lp-soft); max-width:640px; margin:0 auto;">{{ tr.singleSub }}</p>
       </div>
       <div style="max-width:1000px; margin:0 auto; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); border-radius:16px; padding:32px; box-shadow:var(--lp-shadow);">
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:18px; margin-bottom:32px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr)); gap:18px; margin-bottom:32px;">
           <sc-for list="{{ singleSubjects }}" as="s" hint-placeholder-count="10">
             <div style="display:flex; flex-direction:column; align-items:center; gap:8px; transition:transform .2s;" style-hover="transform:scale(1.08);">
               <div style="width:64px; height:64px; border-radius:18px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 25px var(--lp-card);">
@@ -387,7 +387,7 @@
             </div>
           </sc-for>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px; text-align:center;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:20px; text-align:center;">
           <div style="padding:18px; border-radius:12px; background:var(--lp-s1);">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;"><use href="#ic-clock"/></svg>
             <div style="font-weight:700; margin-bottom:4px;">{{ tr.durVal }}</div>
@@ -494,7 +494,7 @@
     <div style="max-width:1200px; margin:0 auto; padding:0 24px 80px;">
       <div style="border-radius:24px; padding:44px 40px; background:var(--lp-s1); border:1px solid var(--lp-b1); backdrop-filter:blur(14px); box-shadow:var(--lp-shadow); position:relative; overflow:hidden;">
         <div style="position:absolute; top:-90px; right:-60px; width:20rem; height:20rem; border-radius:9999px; background:rgba(168,85,247,.16); filter:blur(90px); pointer-events:none;"></div>
-        <div style="position:relative; display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:40px; align-items:center;">
+        <div style="position:relative; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr)); gap:40px; align-items:center;">
           <div>
             <span style="display:inline-flex; align-items:center; gap:7px; padding:7px 15px; border-radius:9999px; font-size:12.5px; font-weight:700; color:#fff; background:linear-gradient(90deg,#a855f7,#ec4899);">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-users"/></svg>
@@ -530,7 +530,7 @@
         <h2 style="font-size:clamp(30px,4.5vw,48px); font-weight:900; margin:0 0 16px; background:linear-gradient(90deg,#4ade80,#22d3ee,#60a5fa); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ tr.whyTitle }}</h2>
         <p style="font-size:18px; color:var(--lp-soft); max-width:640px; margin:0 auto;">{{ tr.whySub }}</p>
       </div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:20px; max-width:1200px; margin:0 auto;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:20px; max-width:1200px; margin:0 auto;">
         <sc-for list="{{ features }}" as="f" hint-placeholder-count="4">
           <div style="height:100%; background:var(--lp-s1); backdrop-filter:blur(12px); border:1px solid var(--lp-b1); border-radius:16px; padding:24px; box-shadow:var(--lp-shadow); transition:transform .3s;" style-hover="transform:translateY(-4px);">
             <div style="width:56px; height:56px; border-radius:18px; background:{{ f.grad }}; display:flex; align-items:center; justify-content:center; margin-bottom:16px;">
@@ -550,7 +550,7 @@
     <!-- Footer -->
     <div style="border-top:1px solid var(--lp-b1); background:var(--lp-hdr); backdrop-filter:blur(4px);">
       <div style="max-width:1200px; margin:0 auto; padding:48px 24px;">
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:32px; margin-bottom:32px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); gap:32px; margin-bottom:32px;">
           <div>
             <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
               <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center;">

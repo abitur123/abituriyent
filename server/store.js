@@ -385,15 +385,25 @@ async function hydrate(token, opts) {
   dbCtx()._idIndex = null; dbCtx()._idIndexFor = null;
   ctx()._pendingWrites.length = 0;
 
-  /* 1) sessiya → uid (auth.currentUser() bundan sonra SİNXRON işləyir) */
+  /* 1) Hesab siyahısı sessiyadan ASILI DEYİL — dərhal başladırıq.
+     Əvvəl sıra belə idi: sessiya sorğusu → sonra state+hesablar.
+     Yəni hər giriş etmiş sorğuda BİR artıq serial gediş-gəliş vardı.
+     İndi hesablar sessiya ilə eyni vaxtda çəkilir.
+     catch əlavə olunur ki, sessiya sorğusu atılsa bu promise
+     «tutulmamış rədd» kimi prosesi yıxmasın — xəta aşağıda await
+     olunanda yenidən qalxır. */
+  const accountsP = sb.loadAccounts();
+  accountsP.catch(() => {});
+
+  /* 2) sessiya → uid (auth.currentUser() bundan sonra SİNXRON işləyir) */
   let sess = null;
   if (token) { try { sess = await sb.getSession(token); } catch (e) {} }
   ctx()._remoteUid = sess ? sess.uid : null;
 
-  /* 2) state + hesablar */
+  /* 3) state (uid tələb edir) + artıq uçuşda olan hesablar */
   const [state, accounts] = await Promise.all([
     sb.loadState(ctx()._remoteUid, opts),
-    sb.loadAccounts()
+    accountsP
   ]);
 
   dbCtx()._db = normalizeDb(null);

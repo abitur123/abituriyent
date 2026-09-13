@@ -71,6 +71,29 @@ ok('CSP yalnız HTML cavablarına qoşulur',
   ok(f + ': xarici skript istinadı yoxdur', ext.length === 0, ext.slice(0, 2));
 });
 
+/* ---------------------------------------------------------------
+   VERCEL: panellər STATİK verilir, funksiyadan KEÇMİR.
+   vercel.json yalnız /api/(.*) yolunu funksiyaya yönləndirir, .dc.html
+   faylları isə birbaşa CDN-dən gedir. Ona görə server.js-dəki başlıqlar
+   İSTEHSALATDA TƏTBİQ OLUNMUR — eyni başlıqlar vercel.json-da da
+   olmalıdır. Ölçüldü: canlı saytda CSP, Permissions-Policy və COOP yox
+   idi, halbuki yerli serverdə vardı. */
+const vj = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
+const rule = (vj.headers || []).find((h) => h.source === '/(.*)') || { headers: [] };
+const hdr = (k) => (rule.headers.find((h) => h.key === k) || {}).value;
+
+ok('vercel.json statik cavablara CSP qoyur', !!hdr('Content-Security-Policy'));
+ok('vercel.json CSP-si serverinki ilə eyni əsasdadır',
+  String(hdr('Content-Security-Policy') || '').indexOf("script-src 'self' 'unsafe-inline' 'unsafe-eval'") !== -1
+  && String(hdr('Content-Security-Policy') || '').indexOf("connect-src 'self'") !== -1);
+ok('vercel.json Permissions-Policy qoyur', !!hdr('Permissions-Policy'));
+ok('vercel.json COOP qoyur', hdr('Cross-Origin-Opener-Policy') === 'same-origin');
+
+/* Deploy-a düşməməli fayllar */
+const vi = fs.readFileSync(path.join(__dirname, '..', '.vercelignore'), 'utf8');
+ok('_confirm_snippets.txt deploy-dan çıxarılıb (canlı saytda 200 ilə açıq idi)',
+  vi.indexOf('_confirm_snippets.txt') !== -1);
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

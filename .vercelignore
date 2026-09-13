@@ -9,3 +9,4 @@ audit/
 *.md
 .env*
 supabase/
+_confirm_snippets.txt

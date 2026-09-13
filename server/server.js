@@ -596,7 +596,7 @@ async function api(req, res, url) {
     /* qiymət client-dən QƏBUL EDİLMİR — plandan götürülür */
     const r = billing.subscribe(me.email, b.planCode, b.idemKey);
     if (!r.ok) return json(res, 400, r);
-    await settle();
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
     return json(res, 200, r);
   }
@@ -607,7 +607,7 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const r = billing.buyPackage(me.email, b.pkgId, b.idemKey);
     if (!r.ok) return json(res, 400, r);
-    await settle();
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_payTx', 'abtr_commTx'] });
     return json(res, 200, r);
   }
@@ -615,7 +615,7 @@ async function api(req, res, url) {
   if (p === '/api/sub/cancel' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const r = billing.cancel(me.email);
-    if (r.ok) await settle();
+    if (r.ok && !(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -623,7 +623,7 @@ async function api(req, res, url) {
   if (p === '/api/sub/resume' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const r = billing.resume(me.email);
-    if (r.ok) await settle();
+    if (r.ok && !(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -632,7 +632,7 @@ async function api(req, res, url) {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);
     const r = billing.scheduleDowngrade(me.email, b.planCode);
-    if (r.ok) await settle();
+    if (r.ok && !(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -641,7 +641,7 @@ async function api(req, res, url) {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     const b = await readBody(req);
     const r = billing.refund(b.paymentId, b.reason, me.email, b.partialAmount);
-    if (r.ok) await settle();
+    if (r.ok && !(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_payTx', 'abtr_commTx', 'abtr_subs'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -675,6 +675,9 @@ async function api(req, res, url) {
     if (!me || me.role !== 'teacher') return json(res, 403, { ok: false, err: 'forbidden' });
     const b = await readBody(req);
     const r = billing.requestPayout(me.email, b.amount);
+    /* Əvvəl burada settle() ÜMUMİYYƏTLƏ yox idi: ödəniş tələbi yalnız
+       sorğunun sonundakı done() ilə yazılırdı, o isə xətanı udur. */
+    if (r.ok && !(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_commTx', 'abtr_payouts'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -683,6 +686,8 @@ async function api(req, res, url) {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     const b = await readBody(req);
     const r = billing.setPayout(b.id, b.status, me.email);
+    /* Ödənişin statusu pul hərəkətidir — yazı alınmasa uğur demirik. */
+    if (r.ok && !(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_commTx', 'abtr_payouts'] });
     return json(res, r.ok ? 200 : 400, r);
   }
@@ -928,7 +933,8 @@ async function api(req, res, url) {
     /* manual rejim (yalnız inkişaf): dərhal təsdiqlə */
     if (r.autoConfirmed) {
       payments.confirmPayment(r.orderId, { status: 'paid', amount: r.amount, providerRef: 'manual' });
-      await settle();
+      /* Manual rejimdə də yazı bazaya çatmasa «ödənildi» demirik. */
+      if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
       broadcast('state', { keys: ['abtr_subs', 'abtr_payTx', 'abtr_commTx'] });
       const st = payments.orderStatus(me, r.orderId);
       return json(res, 200, Object.assign({}, r, { status: st.status }));

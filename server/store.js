@@ -5,7 +5,7 @@
    Dəyərlər STRING olaraq saxlanılır — frontend-in AbtrDB.getItem() tam
    olaraq nə gözləyirsə, o. Beləliklə heç bir shape uyğunsuzluğu yoxdur.
 
-     db = {
+     dbCtx()._db = {
        v: 1,
        global:   { <key>: <string> },
        users:    { <uid>: { <key>: <string> } },
@@ -63,7 +63,7 @@ function acquireLock() {
 
 const EMPTY = { v: 1, global: {}, users: {}, accounts: {}, sessions: {} };
 
-let db = null;
+/* 1. sorğu vəziyyəti kontekstə köçürüldü — newCtx() */
 let flushTimer = null;
 let flushing = false;
 let dirty = false;
@@ -98,29 +98,29 @@ function load(opts) {
   if (!(opts && opts.noLock)) acquireLock();
 
   let raw = null;
-  try { raw = fs.readFileSync(DB_FILE, 'utf8'); } catch (e) { db = normalizeDb(null); return db; }
+  try { raw = fs.readFileSync(DB_FILE, 'utf8'); } catch (e) { dbCtx()._db = normalizeDb(null); return dbCtx()._db; }
 
   try {
-    db = normalizeDb(JSON.parse(raw));
+    dbCtx()._db = normalizeDb(JSON.parse(raw));
   } catch (e) {
     /* Fayl var, amma parse olunmur — korlanma. Yedəkdən bərpa. */
     console.error('[store] db.json korlanıb: ' + e.message);
     try { fs.copyFileSync(DB_FILE, DB_FILE + '.corrupt.' + Date.now()); } catch (e2) {}
-    db = restoreFromBackup() || normalizeDb(null);
+    dbCtx()._db = restoreFromBackup() || normalizeDb(null);
     markDirty();
   }
-  return db;
+  return dbCtx()._db;
 }
 
 /* Dövri yedək — fırlanan (rotating), köhnələr silinir */
 function backup() {
   if (REMOTE) return null;       /* Supabase öz yedəyini saxlayır */
-  if (!db) return null;
+  if (!dbCtx()._db) return null;
   try {
     fs.mkdirSync(BACKUP_DIR, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const f = path.join(BACKUP_DIR, 'db-' + stamp + '.json');
-    fs.writeFileSync(f, JSON.stringify(db), 'utf8');
+    fs.writeFileSync(f, JSON.stringify(dbCtx()._db), 'utf8');
     const keep = Number(process.env.BACKUP_KEEP || 10);
     const files = fs.readdirSync(BACKUP_DIR).filter((x) => x.startsWith('db-') && x.endsWith('.json')).sort();
     while (files.length > keep) {
@@ -130,22 +130,61 @@ function backup() {
   } catch (e) { console.error('[store] yedək xətası:', e.message); return null; }
 }
 
+/* ---------------------------------------------------------------
+   SORĞU KONTEKSTİ
+   Bütün sorğu vəziyyəti (snapshot, gözləyən yazılar, keşlər) modul
+   səviyyəsində idi və paralel sorğular bir-birinin snapshot-unu əvəz
+   edirdi — uzun `await` pəncərəsində (AI çağırışı 90 s, e-poçt,
+   ödəniş provayderi) yazılar itə bilirdi.
+   İndi hər sorğu öz konteksti ilə işləyir. Kontekst yoxdursa
+   (skript, test, boot) köhnə modul vəziyyəti işlədilir. */
+const { AsyncLocalStorage } = require('async_hooks');
+const als = new AsyncLocalStorage();
+
+function newCtx() {
+  return {
+    _db: null,
+    _remoteUid: null,
+    _changed: new Map(),
+    _pendingWrites: [],
+    _parseCache: new Map(),
+    _idIndex: null,
+    _idIndexFor: null
+  };
+}
+
+/* Sorğunu öz kontekstində icra edir. server.js bunu handler-in
+   ətrafına sarıyır. */
+function runInContext(fn) { return als.run(newCtx(), fn); }
+
+/* Cari kontekst — yoxdursa modul səviyyəsindəki ehtiyat obyekt */
+const fallbackCtx = newCtx();
+function ctx() { return als.getStore() || fallbackCtx; }
+
+/* Snapshot və ondan törəyən keşlər üçün kontekst.
+   Yerli fayl rejimində baza yaddaşdadır və diskə 250 ms debounce ilə
+   yazılır: sorğuya bağlasaq, hər sorğu diskdən köhnə nüsxəni oxuyar və
+   hələ yazılmamış dəyişikliklər itərdi. Ona görə izolyasiya yalnız
+   REMOTE (Supabase) rejimində — orada snapshot onsuz da hər sorğuda
+   hydrate() ilə yenidən çəkilir. */
+function dbCtx() { return REMOTE ? ctx() : fallbackCtx; }
+
 function get() {
-  if (!db) {
-    if (REMOTE) { db = normalizeDb(null); }   /* hydrate() doldurur */
+  if (!dbCtx()._db) {
+    if (REMOTE) { dbCtx()._db = normalizeDb(null); }   /* hydrate() doldurur */
     else load();
   }
-  return db;
+  return dbCtx()._db;
 }
 
 /* Atomik yazı: tmp fayla yaz → rename. Yarımçıq fayl riski yoxdur. */
 function flushNow() {
   if (REMOTE) return;            /* remote: pushChanges() istifadə olunur */
-  if (!db || flushing) return;
+  if (!dbCtx()._db || flushing) return;
   flushing = true;
   dirty = false;
   try {
-    const json = JSON.stringify(db);
+    const json = JSON.stringify(dbCtx()._db);
     /* Yazmazdan əvvəl bütövlüyü yoxla — pozuq JSON diskə düşməsin */
     JSON.parse(json);
     const fd = fs.openSync(TMP_FILE, 'w');
@@ -219,18 +258,18 @@ function snapshotFor(uid) {
    Keş hydrate()-də və HƏR yazıda təmizlənir, ona görə köhnə dəyər
    oxunmur. Nəticə mutasiya oluna bildiyi üçün keşdə DƏYƏRİN ÖZÜ yox,
    xam mətnlə birlikdə saxlanılır və mətn dəyişəndə yenidən parse olunur. */
-const parseCache = new Map();            /* "scope key" → { raw, val } */
-function clearParseCache() { parseCache.clear(); }
+/* 5. sorğu vəziyyəti kontekstə köçürüldü — newCtx() */
+function clearParseCache() { dbCtx()._parseCache.clear(); }
 
 function readJSON(key, fallback, uid, perUser) {
   const raw = readKey(uid || null, key, !!perUser);
   if (raw === null || raw === undefined) return fallback;
   const ck = (perUser ? (uid || '') : '') + ' ' + key;
-  const hit = parseCache.get(ck);
+  const hit = dbCtx()._parseCache.get(ck);
   if (hit && hit.raw === raw) return hit.val === null ? fallback : hit.val;
   try {
     const v = JSON.parse(raw);
-    parseCache.set(ck, { raw: raw, val: v });
+    dbCtx()._parseCache.set(ck, { raw: raw, val: v });
     return v === null ? fallback : v;
   } catch (e) { return fallback; }
 }
@@ -249,24 +288,24 @@ function accountByEmail(email) {
 /* id → hesab indeksi. Əvvəl bu funksiya BÜTÜN hesablar üzrə xətti
    axtarış idi və auth.currentUser() onu hər sorğuda (ən azı iki dəfə)
    çağırır — 5000 hesabda sorğu başına 10000 addım. */
-let idIndex = null;
-let idIndexFor = null;
+/* 6. sorğu vəziyyəti kontekstə köçürüldü — newCtx() */
+/* 7. sorğu vəziyyəti kontekstə köçürüldü — newCtx() */
 function accountById(id) {
   const d = get();
-  if (idIndexFor !== d.accounts || !idIndex) {
-    idIndex = new Map();
+  if (dbCtx()._idIndexFor !== d.accounts || !dbCtx()._idIndex) {
+    dbCtx()._idIndex = new Map();
     Object.keys(d.accounts).forEach((e) => {
       const a = d.accounts[e];
-      if (a && a.id) idIndex.set(a.id, a);
+      if (a && a.id) dbCtx()._idIndex.set(a.id, a);
     });
-    idIndexFor = d.accounts;
+    dbCtx()._idIndexFor = d.accounts;
   }
-  return idIndex.get(id) || null;
+  return dbCtx()._idIndex.get(id) || null;
 }
 function putAccount(acc) {
   const d = get();
   d.accounts[String(acc.email).trim().toLowerCase()] = acc;
-  if (idIndex && acc && acc.id) idIndex.set(acc.id, acc);   /* indeksi cari saxla */
+  if (dbCtx()._idIndex && acc && acc.id) dbCtx()._idIndex.set(acc.id, acc);   /* indeksi cari saxla */
   if (REMOTE) track(sb.upsertAccount(acc));
   else markDirty();
   return acc;
@@ -313,11 +352,11 @@ function pruneSessions() {
 const sb = require('./db-supabase');
 const REMOTE = sb.configured();
 
-let remoteUid = null;                 /* cari sorğunun istifadəçisi */
+/* 2. sorğu vəziyyəti kontekstə köçürüldü — newCtx() */
 /* Serverless-də "fire-and-forget" yazılar itir: funksiya cavab verən kimi
    dondurulur. Ona görə hesab/sessiya yazılarını izləyirik və sorğunun
    sonunda pushChanges() onları gözləyir. */
-const pendingWrites = [];
+/* 3. sorğu vəziyyəti kontekstə köçürüldü — newCtx() */
 function track(p) {
   if (p && typeof p.then === 'function') {
     /* ƏVVƏL burada .catch() VARDI və PUSH OLUNAN promise MƏHZ O idi —
@@ -327,42 +366,42 @@ function track(p) {
        istifadəçini yaddaşdan tanıyır, növbəti soyuq nüsxə isə YOX.
        server.js-dəki dörd «catch → 503 db_write_failed» bloku ölü kod idi.
        İndi xam promise saxlanılır, xətalar flushWrites-də yığılır. */
-    pendingWrites.push(p);
+    ctx()._pendingWrites.push(p);
   }
   return p;
 }
-const changed = new Map();            /* "scope key" → value|null */
+/* 4. sorğu vəziyyəti kontekstə köçürüldü — newCtx() */
 
 function markChanged(scope, key, value) {
-  parseCache.clear();                    /* yazıdan sonra köhnə parse qalmasın */
-  changed.set(scope + ' ' + key, value);
+  dbCtx()._parseCache.clear();                    /* yazıdan sonra köhnə parse qalmasın */
+  ctx()._changed.set(scope + ' ' + key, value);
 }
 
 /* Sorğunun əvvəlində çağırılır */
 async function hydrate(token, opts) {
   if (!REMOTE) return get();
-  changed.clear();
-  parseCache.clear();                    /* yeni snapshot — köhnə parse etibarsızdır */
-  idIndex = null; idIndexFor = null;
-  pendingWrites.length = 0;
+  ctx()._changed.clear();
+  dbCtx()._parseCache.clear();                    /* yeni snapshot — köhnə parse etibarsızdır */
+  dbCtx()._idIndex = null; dbCtx()._idIndexFor = null;
+  ctx()._pendingWrites.length = 0;
 
   /* 1) sessiya → uid (auth.currentUser() bundan sonra SİNXRON işləyir) */
   let sess = null;
   if (token) { try { sess = await sb.getSession(token); } catch (e) {} }
-  remoteUid = sess ? sess.uid : null;
+  ctx()._remoteUid = sess ? sess.uid : null;
 
   /* 2) state + hesablar */
   const [state, accounts] = await Promise.all([
-    sb.loadState(remoteUid, opts),
+    sb.loadState(ctx()._remoteUid, opts),
     sb.loadAccounts()
   ]);
 
-  db = normalizeDb(null);
-  db.global = state.global;
-  if (remoteUid) db.users[remoteUid] = state.user;
-  db.accounts = accounts;
-  if (token && sess) db.sessions[token] = sess;
-  return db;
+  dbCtx()._db = normalizeDb(null);
+  dbCtx()._db.global = state.global;
+  if (ctx()._remoteUid) dbCtx()._db.users[ctx()._remoteUid] = state.user;
+  dbCtx()._db.accounts = accounts;
+  if (token && sess) dbCtx()._db.sessions[token] = sess;
+  return dbCtx()._db;
 }
 
 /* Sorğuya AİD dilimi yaddaşa qoyur, amma DƏYİŞİKLİK kimi işarələmir.
@@ -381,9 +420,9 @@ function injectGlobal(key, value) {
    profildən çıxmış olursan. Eyni şey qeydiyyat/təsdiq/şifrə yazılarına da
    aiddir. İndi sorğunun sonunda gözlənilir. */
 async function flushWrites() {
-  if (!pendingWrites.length) return 0;
-  const list = pendingWrites.slice();
-  pendingWrites.length = 0;
+  if (!ctx()._pendingWrites.length) return 0;
+  const list = ctx()._pendingWrites.slice();
+  ctx()._pendingWrites.length = 0;
   /* allSettled: BÜTÜN yazılar gözlənilir, sonra ilk xəta qaldırılır.
      Promise.all olsaydı, ilk rədd digərlərini yarımçıq qoyardı. */
   const res = await Promise.allSettled(list);
@@ -400,24 +439,29 @@ async function flushWrites() {
 
 /* Sorğunun sonunda çağırılır — yalnız dəyişənləri yazır */
 async function pushChanges() {
-  if (!REMOTE || !changed.size) return 0;
+  if (!REMOTE || !ctx()._changed.size) return 0;
   const list = [];
-  for (const [k, v] of changed) {
+  for (const [k, v] of ctx()._changed) {
     const i = k.indexOf(' ');
     list.push({ scope: k.slice(0, i), key: k.slice(i + 1), value: v });
   }
-  changed.clear();
+  ctx()._changed.clear();
   try { return await sb.saveState(list); }
   catch (e) {
     /* ƏVVƏL xəta udulurdu: yazı Supabase-ə çatmasa da endpoint ok:true
        qaytarırdı — istifadəçi «oldu» görür, sonrakı snapshot isə köhnə
        dəyəri gətirir («ləğv etdim, premium geri qayıdır»).
        İndi dəyişikliklər növbəyə qaytarılır və xəta yuxarı ötürülür. */
-    for (const c of list) changed.set(c.scope + ' ' + c.key, c.value);
+    for (const c of list) ctx()._changed.set(c.scope + ' ' + c.key, c.value);
     console.error('[store] supabase yazı xətası:', e.message);
     throw e;
   }
 }
+
+/* Yalnız yoxlama üçün: cari sorğu kontekstində neçə gözləyən dəyişiklik
+   var. İzolyasiya testi bununla paralel sorğuların bir-birinin yazılarını
+   görmədiyini təsdiqləyir. */
+function pendingChangeCount() { return ctx()._changed.size; }
 
 function isRemote() { return REMOTE; }
 
@@ -430,9 +474,10 @@ if (!REMOTE) {
 module.exports = {
   load, get, flushNow, markDirty, backup, acquireLock,
   hydrate, pushChanges, flushWrites, isRemote, sb, markChanged, injectGlobal,
+  pendingChangeCount,
   BACKUP_DIR, LOCK_FILE,
   readKey, writeKey, snapshotFor, readJSON, writeJSON,
-  accounts, accountByEmail, accountById, putAccount, clearParseCache,
+  accounts, accountByEmail, accountById, putAccount, clearParseCache, runInContext,
   sessions, putSession, getSession, dropSession, pruneSessions,
   DB_FILE
 };

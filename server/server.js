@@ -1363,7 +1363,7 @@ async function settle() {
   }
 }
 
-async function handler(req, res) {
+async function handlerInner(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
 
   /* Konfiqurasiya yanlışdırsa səbəbi göstər — funksiyanı öldürmə */
@@ -1490,6 +1490,15 @@ function route(req, res, url) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   serveStatic(req, res, url.pathname);
+}
+
+/* Hər sorğu ÖZ store kontekstində icra olunur.
+   Əvvəl store-un sorğu vəziyyəti (snapshot, gözləyən yazılar, keşlər)
+   modul səviyyəsində idi: uzun `await` pəncərəsində (AI 90 s, e-poçt,
+   ödəniş provayderi) paralel sorğu snapshot-u əvəz edir və birinci
+   sorğunun yazıları itirdi. İndi izolyasiya olunub. */
+function handler(req, res) {
+  return store.runInContext(() => handlerInner(req, res));
 }
 
 /* Vercel serverless funksiyası bu handler-i çağırır */

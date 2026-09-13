@@ -56,6 +56,15 @@ function ownSubs(raw, email) {
 
 /* İstifadəçi siyahısı: əlaqə məlumatları gizlədilir.
    Ad/rol/qrup qalır — liderlik cədvəli və siyahılar üçün lazımdır. */
+/* TƏLƏBƏ üçün istifadəçi siyahısı.
+   Əvvəl yalnız e-poçt və telefon silinirdi, QALAN HƏR ŞEY göndərilirdi:
+   platformadakı hər kəsin adı, soyadı, rolu, qrupu, id-si və qeydiyyat
+   tarixi. Ölçüldü: 157 hesabda tələbəyə 157 TAM qeyd gedirdi — həm
+   məxfilik məsələsi, həm də yükün ən böyük hissəsi.
+   Panelin bu siyahıdan YEGANƏ ehtiyacı reytinq məxrəci üçün tələbə
+   SAYIDIR, siyahının özü deyil. Ona görə başqaları yalnız { role } kimi
+   verilir: say dəqiq qalır, şəxsi məlumat getmir. Liderlikdəki adlar
+   onsuz da nəticə sətirlərindən gəlir (results.withIdentity). */
 function publicUsers(raw, email) {
   const all = parse(raw, []);
   if (!Array.isArray(all)) return raw;
@@ -63,10 +72,7 @@ function publicUsers(raw, email) {
   return JSON.stringify(all.map((u) => {
     if (!u) return u;
     if (low(u.email) === me) return u;            /* özünü tam görür */
-    const c = Object.assign({}, u);
-    delete c.phone;
-    delete c.email;
-    return c;
+    return { role: u.role || 'student' };         /* yalnız say üçün */
   }));
 }
 

@@ -72,13 +72,19 @@ ok('tələbə yalnız ÖZ abunəliyini görür',
 /* İstifadəçi siyahısı artıq TƏK yerdən gəlir: abtr_admin.adminUsers.
    abtr_users yalnız adminə göndərilir (iki nüsxə payload-u ikiqat edirdi). */
 ok('tələbəyə abtr_users göndərilmir (dublikat)', s.abtr_users === undefined, s.abtr_users);
+/* Tələbəyə BAŞQALARININ şəxsi məlumatı ümumiyyətlə getmir: siyahıdan
+   yeganə istifadə reytinq məxrəci üçün TƏLƏBƏ SAYIDIR, ona görə yad
+   qeydlər yalnız { role } kimi verilir. Liderlikdəki adlar nəticə
+   sətirlərindən gəlir (aşağıda ayrıca yoxlanılır). */
 const sUsers = JSON.parse(s.abtr_admin).adminUsers;
-const other = sUsers.find((u) => u.name === 'Bala');
-const self = sUsers.find((u) => u.name === 'Ali');
-ok('başqasının telefonu gizlidir', other.phone === undefined, other);
-ok('başqasının e-poçtu gizlidir', other.email === undefined, other);
-ok('öz məlumatı tam görünür', self.email === 'a@x.az' && self.phone === '+99450', self);
-ok('ad və rol qalır (liderlik üçün)', other.name === 'Bala' && other.role === 'teacher', other);
+const self = sUsers.find((u) => u.email === 'a@x.az');
+const others = sUsers.filter((u) => u.email !== 'a@x.az');
+ok('öz məlumatı tam görünür', !!self && self.phone === '+99450', self);
+ok('başqalarının ADI belə göndərilmir', others.every((u) => u.name === undefined), others);
+ok('başqalarının e-poçtu göndərilmir', others.every((u) => u.email === undefined), others);
+ok('başqalarının telefonu göndərilmir', others.every((u) => u.phone === undefined), others);
+ok('rol qalır — tələbə sayı hesablana bilsin', others.every((u) => !!u.role), others);
+ok('siyahının uzunluğu dəyişmir (say dəqiq qalır)', sUsers.length === 2, sUsers.length);
 
 const sRes = JSON.parse(s.abtr_results);
 const rOther = sRes.find((r) => r.name === 'Bala');

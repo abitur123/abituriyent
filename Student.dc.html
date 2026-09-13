@@ -9935,7 +9935,11 @@ _aiPlain = (s) => String(s||'')
 
     const _lvAllStu = (() => { try { const u=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'{}').adminUsers||[]; const n=u.filter(x=>x.role==='student').length; return Math.max(1, n); } catch(e) { return 1; } })();
     const _rkRes = (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r=>r.role==='student'); } catch(e){ return []; } })();
-    const _rkGid = (r) => ({g1:'I',g2:'II',g3:'III',g4:'IV'})[r.group] || 'I';
+    /* KÖHNƏ id xəritəsi (g1..g4) tarixi formatdandır.  HİSSƏSİ
+       ÇATIŞMIRDI: real dəyər 'II' olanda xəritədə tapılmır və 'I'-ə düşürdü —
+       yəni II, III, IV (və yeni I-Ri, III-Tc) qruplarının HAMISI «I» sayılır,
+       qrup reytinqi və müqayisəsi səhv çıxırdı. */
+    const _rkGid = (r) => ({g1:'I',g2:'II',g3:'III',g4:'IV'})[r.group] || r.group || 'I';
     const _lvMyGroup = (() => { const rs=_rkRes.filter(r=>((r.name||r.user||''))===(this.USER.firstName+' '+this.USER.lastName)); return rs.length?_rkGid(rs[rs.length-1]):'I'; })();
     const _lvGrpStu = Math.max(1, new Set(_rkRes.filter(r=>_rkGid(r)===_lvMyGroup).map(r=>r.user)).size);
     const _lvPeerBetter = (subset) => { const me=_lvAvgScore; if(me===null) return 0;

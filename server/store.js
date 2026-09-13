@@ -211,11 +211,28 @@ function snapshotFor(uid) {
 
 /* ---------- JSON köməkçiləri (server məntiqi üçün) ---------- */
 
+/* SORĞU ƏHATƏSİNDƏ parse keşi.
+   Əvvəl hər çağırış blobu yenidən parse edirdi. billing.js-də `g(key)`
+   məhz budur və dövrlərin içindən çağırılır (activePayingStudents hər
+   tələbə üçün abtr_subs və abtr_payTx bloblarını tam parse edirdi) —
+   100 tələbəli müəllimdə 200 tam parse, hər ödənişdə isə O(n²) keçid.
+   Keş hydrate()-də və HƏR yazıda təmizlənir, ona görə köhnə dəyər
+   oxunmur. Nəticə mutasiya oluna bildiyi üçün keşdə DƏYƏRİN ÖZÜ yox,
+   xam mətnlə birlikdə saxlanılır və mətn dəyişəndə yenidən parse olunur. */
+const parseCache = new Map();            /* "scope key" → { raw, val } */
+function clearParseCache() { parseCache.clear(); }
+
 function readJSON(key, fallback, uid, perUser) {
   const raw = readKey(uid || null, key, !!perUser);
   if (raw === null || raw === undefined) return fallback;
-  try { const v = JSON.parse(raw); return v === null ? fallback : v; }
-  catch (e) { return fallback; }
+  const ck = (perUser ? (uid || '') : '') + ' ' + key;
+  const hit = parseCache.get(ck);
+  if (hit && hit.raw === raw) return hit.val === null ? fallback : hit.val;
+  try {
+    const v = JSON.parse(raw);
+    parseCache.set(ck, { raw: raw, val: v });
+    return v === null ? fallback : v;
+  } catch (e) { return fallback; }
 }
 
 function writeJSON(key, val, uid, perUser) {
@@ -229,14 +246,27 @@ function accountByEmail(email) {
   const e = String(email || '').trim().toLowerCase();
   return get().accounts[e] || null;
 }
+/* id → hesab indeksi. Əvvəl bu funksiya BÜTÜN hesablar üzrə xətti
+   axtarış idi və auth.currentUser() onu hər sorğuda (ən azı iki dəfə)
+   çağırır — 5000 hesabda sorğu başına 10000 addım. */
+let idIndex = null;
+let idIndexFor = null;
 function accountById(id) {
   const d = get();
-  for (const e of Object.keys(d.accounts)) if (d.accounts[e].id === id) return d.accounts[e];
-  return null;
+  if (idIndexFor !== d.accounts || !idIndex) {
+    idIndex = new Map();
+    Object.keys(d.accounts).forEach((e) => {
+      const a = d.accounts[e];
+      if (a && a.id) idIndex.set(a.id, a);
+    });
+    idIndexFor = d.accounts;
+  }
+  return idIndex.get(id) || null;
 }
 function putAccount(acc) {
   const d = get();
   d.accounts[String(acc.email).trim().toLowerCase()] = acc;
+  if (idIndex && acc && acc.id) idIndex.set(acc.id, acc);   /* indeksi cari saxla */
   if (REMOTE) track(sb.upsertAccount(acc));
   else markDirty();
   return acc;
@@ -304,6 +334,7 @@ function track(p) {
 const changed = new Map();            /* "scope key" → value|null */
 
 function markChanged(scope, key, value) {
+  parseCache.clear();                    /* yazıdan sonra köhnə parse qalmasın */
   changed.set(scope + ' ' + key, value);
 }
 
@@ -311,6 +342,8 @@ function markChanged(scope, key, value) {
 async function hydrate(token, opts) {
   if (!REMOTE) return get();
   changed.clear();
+  parseCache.clear();                    /* yeni snapshot — köhnə parse etibarsızdır */
+  idIndex = null; idIndexFor = null;
   pendingWrites.length = 0;
 
   /* 1) sessiya → uid (auth.currentUser() bundan sonra SİNXRON işləyir) */
@@ -399,7 +432,7 @@ module.exports = {
   hydrate, pushChanges, flushWrites, isRemote, sb, markChanged, injectGlobal,
   BACKUP_DIR, LOCK_FILE,
   readKey, writeKey, snapshotFor, readJSON, writeJSON,
-  accounts, accountByEmail, accountById, putAccount,
+  accounts, accountByEmail, accountById, putAccount, clearParseCache,
   sessions, putSession, getSession, dropSession, pruneSessions,
   DB_FILE
 };

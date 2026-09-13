@@ -127,6 +127,28 @@ const FAKE_DELTAS = ["'+2 bu ay'", "'+3% həftəlik'", "'+5% keçən həftə'",
       src.indexOf('AbtrSafeImg(q.imageUrl)') >= 0);
   });
 }
+/* ƏLÇATANLIQ (FAZA 31) — dizayn dondurulub, ona görə yalnız görünüşə
+   TOXUNMAYAN düzəlişlər: sənəd dili və səhifə başlığı. Hər ikisi ekran
+   oxuyucusu üçün vacibdir; başlıq həm də sekmə/əlfəcin adıdır. */
+{
+  ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html', 'Landing Page.dc.html'].forEach((f) => {
+    const head = read(f).slice(0, 600);
+    const ad = f.replace('.dc.html', '');
+    ok(ad + ': sənəd dili təyin olunub (lang)', head.indexOf('<html lang=') >= 0);
+    ok(ad + ': səhifə başlığı var (title)', head.indexOf('<title>') >= 0);
+  });
+}
+
+/* İstifadəçi siyahısındakı natamam qeyd paneli çökdürməməlidir:
+   tələbəyə yad qeydlər yalnız { role } kimi gedir. */
+{
+  ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
+    const src = read(f);
+    if (src.indexOf('adminUsers') < 0) return;
+    ok(f.replace('.dc.html','') + ': adminUsers xəritəsi qorunub',
+      src.indexOf('initials:(u.first[0]+u.last[0])') < 0);
+  });
+}
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

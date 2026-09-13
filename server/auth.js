@@ -140,7 +140,14 @@ function makeTeacherCode(acc) {
     const code = base + '-' + String(1000 + crypto.randomInt(9000));
     if (!taken.has(code)) return code;
   }
-  return base + '-' + Date.now().toString().slice(-4);
+  /* Ehtiyat yol ƏVVƏL  idi: eyni millisaniyədə qeydiyyatdan
+     keçən iki müəllim EYNİ kodu alırdı və /api/teacher/join sonra kodu
+     Array.find ilə tapıb TƏSADÜFİ müəllimə bağlayırdı. Unikallıq yoxlaması
+     onsuz da yalnız yaddaşdakı siyahıya görədir (çox nüsxəli mühitdə
+     tam zəmanət vermir), ona görə ehtiyat yol TƏSADÜFİ olmalıdır.
+     Bazada da şərti unikal indeks tövsiyə olunur — supabase/hardening.sql. */
+  return base + '-' + String(1000 + crypto.randomInt(9000))
+    + crypto.randomBytes(2).toString('hex').toUpperCase();
 }
 
 function normalizeEmail(v) {

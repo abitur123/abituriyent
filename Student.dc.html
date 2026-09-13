@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="az">
 <head>
 <meta charset="utf-8">
+<title>Abituriyent — Tələbə paneli</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
 </head>
@@ -11454,11 +11455,16 @@ _aiPlain = (s) => String(s||'')
     const subText = (sb) => ({ active:(lang==='az'?'Abunə':'Подписка'), trial:(lang==='az'?'Sınaq':'Пробный'), cancelled:(lang==='az'?'Ləğv':'Отменён'), expired:(lang==='az'?'Bitib':'Истёк') }[sb]||sb);
 
     const q = this.state.userSearch.trim().toLowerCase();
-    const adminUsers = this.state.adminUsers
-      .filter(u => !q || (u.first+' '+u.last+' '+u.email+' '+u.phone).toLowerCase().includes(q))
+    /* Bu siyahı YALNIZ admin ekranındadır, lakin renderVals onu ŞƏRTSİZ
+       hesablayır. Tələbəyə artıq yad istifadəçilərin yalnız { role }
+       sahəsi göndərilir (məxfilik + yük), ona görə  kimi
+       qorumasız oxu BÜTÜN paneli çökdürürdü. Natamam qeydlər süzülür. */
+    const adminUsers = (this.state.adminUsers || [])
+      .filter(u => u && (u.first !== undefined || u.email !== undefined))
+      .filter(u => !q || ((u.first||'')+' '+(u.last||'')+' '+(u.email||'')+' '+(u.phone||'')).toLowerCase().includes(q))
       .map(u => ({
-        id:u.id, name:u.first+' '+u.last, email:u.email, phone:u.phone, role:u.role,
-        initials:(u.first[0]+u.last[0]),
+        id:u.id, name:((u.first||'')+' '+(u.last||'')).trim(), email:u.email, phone:u.phone, role:u.role,
+        initials:(window.AbtrInitials ? window.AbtrInitials((u.first||'')+' '+(u.last||'')) : ''),
         credits: u.credits>=999 ? '∞' : u.credits,
         isSuspended: u.status==='suspended',
         statusStyle:statusBadge(u.status), statusText:stText(u.status),

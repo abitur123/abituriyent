@@ -232,6 +232,33 @@ function sanitizeCounts(rec) {
   };
 }
 
+/* Panellərin göndərdiyi YEGANƏ mərhələ dəyərləri. Canlı bazada da
+   yalnız 'blok' və 'main' var (27 qeyd yoxlanıldı). Tanınmayan dəyər
+   `verifyRecord`-un ehtiyat qolunu açırdı — ora isə daha yüksək tavan
+   verirdi. */
+const STAGES = ['blok', 'main', 'single'];
+function isStage(v) { return STAGES.indexOf(v) !== -1; }
+
+/* Nəticə qeydində CLIENT-dən qəbul edilən sahələr.
+   Əvvəl `Object.assign({}, src, …)` ilə qeyd OLDUĞU KİMİ götürülürdü:
+   istənilən uydurma sahə (ölçülüb — 5000 simvolluq sətir) bazaya düşür,
+   oradan müəllim panelinə və AI prompt-una gedirdi.
+   Siyahı canlı bazadakı 27 qeydin sahələrindən çıxarılıb, yəni mövcud
+   heç bir məlumat itmir. `user`, `sid`, `role`, `name`, `dim`, `dimMax`,
+   `scoredBy` client-dən DEYİL, sessiyadan/serverdən qoyulur. */
+const RECORD_FIELDS = [
+  'stage', 'group', 'tc', 'attempt', 'hours', 'pkg', 'pkgId', 'pkgNo',
+  'total', 'correct', 'wrong', 'answered', 'secs', 'date',
+  'qa', 'subjects', 'topicMiss'
+];
+
+function pickRecord(src) {
+  const out = {};
+  if (!src || typeof src !== 'object') return out;
+  RECORD_FIELDS.forEach((k) => { if (src[k] !== undefined) out[k] = src[k]; });
+  return out;
+}
+
 function verifyRecord(rec) {
   const tc = (rec && rec.tc) || {};
   const stage = rec && rec.stage;
@@ -253,7 +280,13 @@ function verifyRecord(rec) {
       dim += nbStage2(t.c, t.y, t.k, t.w) * wg;
     });
   } else {
-    Object.keys(tc).slice(0, 3).forEach((id) => {
+    /* 'single' = TƏK FƏNLİ imtahan (müəllim paketi). Panel `tc`-ni sualların
+       `subj` sahəsindən qurur, ona görə burada həmişə BİR açar olur.
+       Əvvəl 3 açara icazə verilirdi və tavan 300 olurdu — yəni tələbə
+       uydurma üç fən göndərib 300 bal ala bilirdi. Halbuki qüsursuz
+       Buraxılış işi cəmi 277.3 verir, yəni bu, liderlik cədvəlində
+       heç bir dürüst tələbənin çata bilmədiyi bal idi. */
+    Object.keys(tc).slice(0, 1).forEach((id) => {
       const t = clampTc('single', id, tc[id]);
       dim += nbStage2(t.c, t.y, t.k, t.w);
     });
@@ -261,7 +294,7 @@ function verifyRecord(rec) {
 
   const dimMax = stage === 'blok' ? STAGE1_MAX
     : stage === 'main' ? mainMax(rec.group)
-    : Math.max(100, Math.min(3, Object.keys(tc).length) * 100);
+    : 100;                              /* 'single' = bir fən = 100 */
   /* Son qoruma: bal heç bir halda mərhələ maksimumunu keçə bilməz. */
   dim = round1(Math.max(0, Math.min(dim, dimMax)));
   const claimed = Number(rec && rec.dim);
@@ -282,5 +315,5 @@ function stripAnswers(questions) {
 module.exports = {
   round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, mainMax, sanitizeCounts, sanitizeRecord,
   nbStage1, nbStage2, gradeOne, scoreAttempt, stripAnswers,
-  verifyRecord, BLOK_SUBS, MAIN_W
+  verifyRecord, BLOK_SUBS, MAIN_W, STAGES, isStage, RECORD_FIELDS, pickRecord
 };

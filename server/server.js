@@ -705,15 +705,29 @@ async function api(req, res, url) {
 
     if (b.record && typeof b.record === 'object') {
       const src = b.record;
+      /* Tanınmayan mərhələ qəbul edilmir. Panellər yalnız
+         'blok' | 'main' | 'single' göndərir; uydurma dəyər isə
+         qiymətləndirmənin daha yumşaq qoluna düşürdü. */
+      if (src.stage !== undefined && !scoring.isStage(src.stage)) {
+        return json(res, 400, { ok: false, err: 'bad_stage' });
+      }
       const v = scoring.verifyRecord(src);
-      /* istifadəçi kimliyi client-dən DEYİL, sessiyadan */
-      rec = Object.assign({}, src, {
+      /* Yalnız tanınan sahələr saxlanılır (pickRecord), kimlik isə
+         client-dən DEYİL, sessiyadan. `name` də sessiyadandır: əvvəl
+         client verirdi və liderlik cədvəli məhz ada görə qruplaşdırdığı
+         üçün başqasının sətrinə bal yazmaq mümkün idi. */
+      rec = Object.assign(scoring.pickRecord(src), {
         user: me.email, sid: me.id, role: me.role,
+        name: (function () {
+          const a = me.account || {};
+          const n = String(me.name || ((a.firstName || '') + ' ' + (a.lastName || ''))).trim();
+          return (n || me.email).slice(0, 80);
+        })(),
         dim: v.dim, dimMax: v.dimMax,
         date: src.date || new Date().toISOString(),
         scoredBy: 'server'
       });
-      delete rec.__synced;
+      /* __synced onsuz da ağ siyahıda yoxdur */
       /* Sayğaclar client-dən gəldiyi kimi bazaya düşürdü: fuzz zamanı
          total:1e9, correct:-5 kimi sətirlər yarandı və bütün ortalamaları,
          dəqiqlik faizini və liderliyi saxtalaşdırırdı. Bal onsuz da

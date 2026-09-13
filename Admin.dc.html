@@ -9931,8 +9931,13 @@ class Component extends DCLogic {
         if (!nm) return;
         const mx = +r.dimMax || 0; const d = +r.dim || 0;
         if (!by[nm]) by[nm] = { s1: 0, s2: 0 };
+        /* Blok imtahanının tavanı hər qrupda 400 DEYİL: I(Rİ) və III(TC)
+           qruplarında çəkilərin cəmi 3.5-dir, yəni tavan 350-dir.
+           Sərt `mx === 400` şərti həmin iki qrupun BÜTÜN nəticələrini
+           cədvəldən tamamilə çıxarırdı — informatika və coğrafiya
+           istiqamətli abituriyent ümumi sıralamada heç görünmürdü. */
         if (mx === 300) by[nm].s1 = Math.max(by[nm].s1, d);
-        else if (mx === 400) by[nm].s2 = Math.max(by[nm].s2, d);
+        else if (mx >= 350) by[nm].s2 = Math.max(by[nm].s2, d);
       });
       return Object.keys(by).map(nm => [nm, Math.round(by[nm].s1 + by[nm].s2)])
         .filter(x => x[1] > 0);

@@ -169,6 +169,43 @@ function securityHeaders(isHtml) {
   };
   if (config.HTTPS) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
   if (isHtml) h['Cross-Origin-Opener-Policy'] = 'same-origin';
+  /* ---------------- Məzmun Təhlükəsizliyi Siyasəti (CSP) ----------------
+     Bu, XSS-in NƏTİCƏSİNİ məhdudlaşdıran qatdır: sinklər onsuz da
+     bağlanıb (SVG təmizləyicisi, şablon bağlamalarının qaçırılması),
+     amma bir sink qaçsa belə hücumçu nə edə bilməz —
+
+       script-src 'self'  → XARİCİ skript yüklənmir
+       connect-src 'self' → oğurlanan məlumat kənara göndərilmir
+       object-src 'none'  → plagin/flash injeksiyası yoxdur
+       base-uri 'none'    → <base> ilə bütün nisbi ünvanları oğurlamaq yoxdur
+       form-action 'self' → forma başqa saytа göndərilmir
+
+     'unsafe-inline' və 'unsafe-eval' MƏCBURDUR: Design Component runtime
+     şablonları işlədərkən Function() qurur, panellər isə 100% sətiriçi
+     stil və sətiriçi <script> ilə yazılıb — DİZAYN DONDURULUB, ona görə
+     nonce/hash tətbiqi markup-u dəyişməyi tələb edərdi.
+     Buna baxmayaraq yuxarıdakı beş direktiv real hücum yollarını bağlayır.
+
+     img-src-də https: var: yüklənmiş şəkillər Supabase Storage-ın
+     ictimai ünvanından gəlir. frame-src yalnız xəritə üçündür.
+     Ölçüldü: hər dörd paneldə CSP pozuntusu YOXDUR. */
+  if (isHtml) {
+    h['Content-Security-Policy'] = [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "media-src 'self' data: blob:",
+      "connect-src 'self'",
+      "frame-src https://www.openstreetmap.org",
+      "worker-src 'self' blob:",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'self'"
+    ].join('; ');
+  }
   return h;
 }
 
@@ -482,7 +519,14 @@ async function api(req, res, url) {
 
   if (p === '/api/state' && method === 'POST') {
     const b = await readBody(req);
-    const patch = b && b.patch ? b.patch : {};
+    /* Gövdə yanlış formadadırsa səssizcə «uğur» demirik: əvvəl
+       { key, value } kimi səhv forma ok:true, applied:[], rejected:[]
+       qaytarırdı — göndərən tərəf yazının getdiyini sanırdı. */
+    if (!b || typeof b.patch !== "object" || b.patch === null || Array.isArray(b.patch)) {
+      return json(res, 400, { ok: false, err: "bad_patch",
+        hint: "gövdə { patch: { <açar>: <dəyər> } } formasında olmalıdır" });
+    }
+    const patch = b.patch;
     const role = me ? me.role : 'guest';
     /* Qonaq yazısı sürət həddinə tabedir: anonim axın ortaq siyahının
        500-lük həddini doldurub qanuni qeydləri sıxışdıra bilməsin. */

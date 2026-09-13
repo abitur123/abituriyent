@@ -116,7 +116,7 @@ function canWrite(key, role) {
   if (isAdminWrite(key)) return role === 'admin';
   /* abtr_teacher: müəllim və admin (yazı öz xanası ilə məhdudlaşır) */
   if (key === 'abtr_teacher') return role === 'teacher' || role === 'admin';
-  /* AĞ SİYAHI: buradan aşağı icazə YOXDUR. Əvvəl  idi —
+  /* AĞ SİYAHI: buradan aşağı icazə YOXDUR. Əvvəl burada «return true» idi —
      tanınan hər açar hamıya açıq qalırdı və siyahıya yeni açar əlavə
      edən hər kəs onu bilmədən hamıya yazıla bilən edirdi. */
   if (isPerUser(key)) return true;          /* öz nüsxəsi */

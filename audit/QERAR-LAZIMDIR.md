@@ -1,0 +1,95 @@
+# SİZİN QƏRARINIZ LAZIM OLAN MƏSƏLƏLƏR
+
+Bu faylda **düzəltmədiyim** tapıntılar var. Hamısı ölçülüb və təsdiqlənib,
+amma hər biri ya dondurulmuş qaydaya (DİM formulları, dizayn), ya da
+biznes qərarına toxunur. Ona görə qərarı sizə buraxıram — auditi
+dayandırmadan davam etdim.
+
+---
+
+## 1. I mərhələdə maksimal bal 300 deyil, 277.3-dür
+
+`dim-scoring.js`-dəki formullar **dondurulub** (CLAUDE.md: «never change»),
+ona görə **toxunmadım**. Amma rəqəmlər belədir:
+
+| Fən | Qapalı | Kod | Yazılı | Xam düstur nəticəsi | Verilən NB |
+|-----|-------:|----:|-------:|--------------------:|-----------:|
+| Tədris dili (az) | 20 | 0 | 10 | 80.0 | **80** |
+| Riyaziyyat (math) | 13 | 5 | 7 | 128.0 | **100** (kəsilir) |
+| Xarici dil (eng) | 22 | 0 | 7 | 97.3 | **97.3** |
+| **CƏM** | | | | | **277.3** |
+
+Yəni:
+
+* **Səhvsiz yazan abituriyent 300 yox, 277.3 alır.** Panel isə «/300» göstərir.
+* **Tədris dilində tavan 80-dir.** Düsturdakı bölən 50-dir, amma maksimal
+  xam bal `2×10 + 20 = 40`. 100 almaq üçün bölən 40 olmalıdır.
+* **Xarici dildə tavan 97.3-dür.** Bölən 37, maksimal xam bal `2×7 + 22 = 36`.
+* **Riyaziyyatda əksi baş verir:** maksimal xam bal 32, bölən isə 25.
+  32-nin 25-i kifayətdir — yəni **7 xam bal itirən abituriyent yenə də
+  tam 100 alır** və bu fərq nəticədə görünmür.
+
+Qərar variantları:
+
+1. **Toxunma** — DİM sənədi belədirsə, olduğu kimi qalsın. (indiki vəziyyət)
+2. Yalnız **göstəricini** düzəlt: «/300» əvəzinə həqiqi tavan yazılsın.
+3. Bölənləri düzəlt (40 və 36) — bu, **formulu dəyişmək** deməkdir,
+   ona görə yalnız sizin açıq göstərişinizlə edərəm.
+
+## 2. I(Rİ) və III(TC) qruplarında tavan 400 yox, 350-dir
+
+Çəki cəmləri: I(RK) 4.0, **I(Rİ) 3.5**, II 4.0, III(DT) 4.0, **III(TC) 3.5**, IV 4.0.
+Hər fənnin maksimal NB-si 100 olduğuna görə tavanlar 400 / **350**-dir.
+
+Server tərəfi bunu **artıq düzgün hesablayır** (`mainMax(groupId)` çəkiləri
+toplayır), yəni saxta bal göndərmək mümkün deyil. Amma informatika və
+coğrafiya istiqamətli abituriyent digərləri ilə **eyni cədvəldə** 50 bal
+aşağıdan başlayır. Bu, DİM-in öz qaydasıdırsa problem yoxdur; deyilsə,
+çəkilər düzəlməlidir.
+
+## 3. Landing-də liderlik cədvəli uydurmadır
+
+Landing səhifəsindəki «Liderlik cədvəli» adlar və ballar **kodda sabit
+yazılıb**, real nəticələrdən gəlmir. Reklam məqsədli nümunədirsə qalsın;
+ziyarətçi onu real hesab edirsə, yanıltmadır. Sildirmək və ya «nümunə»
+etiketi qoymaq sizin qərarınızdır — dizayna toxunduğuna görə özüm etmədim.
+
+## 4. `supabase/hardening.sql` tətbiq olunmayıb
+
+Fayl hazırdır və **təkrar icra oluna bilən** şəkildə yazılıb (heç bir sətir
+silinmir, uyğunsuzluq olsa məhdudiyyət atlanır). Tətbiq etsəniz:
+
+* müəllim kodu unikal olur (paralel qeydiyyatda eyni kod riski bağlanır);
+* komissiya dublikatı bazada bloklanır;
+* rol/maliyyə növü üçün CHECK əlavə olunur;
+* yetim sətirləri görmək üçün `abtr_orphans` görünüşü yaranır.
+
+Supabase konsolunda yalnız oxu icazəm olduğuna görə **icra etmədim**.
+Tətbiq: Supabase → SQL Editor → faylı yapışdırıb Run.
+
+## 5. E-poçt domeni və göndərən ünvanı
+
+Qeydiyyat təsdiqi və şifrə bərpası real e-poçt tələb edir. Göndərən domeni
+və SPF/DKIM qurulması sizin infrastruktur qərarınızdır — kod tərəfi hazırdır
+və konfiqurasiya yoxdursa **saytı yıxmır**, yalnız xəbərdarlıq yazır
+(bu, əvvəl fatal idi və saytı ~7 dəqiqə söndürmüşdü; düzəldilib).
+
+## 6. Vendor qovluğunda 3 MB Babel
+
+`vendor/babel.min.js` (3.1 MB) deploy-a düşür, amma **istifadəçiyə heç vaxt
+göndərilmir** — brauzer şəbəkə jurnalında yoxlandı, yalnız `.jsx` idxalı
+olanda yüklənir, panellərdə isə bütün `x-import`-lar adi `.js` faylıdır.
+Yəni bu, istifadəçi üçün yavaşlıq deyil, sadəcə deploy ölçüsüdür.
+Silmək təhlükəsizdir, amma gələcəkdə JSX modul əlavə etsəniz lazım olacaq.
+
+## 7. Şablon bağlanmadan əvvəl 6 uğursuz şəbəkə sorğusu
+
+Landing-də `<use href="{{ ... }}">` şəklində SVG ikon istinadları var.
+Brauzer HTML-i şablon bağlanmadan ƏVVƏL oxuyur və `{{ themeIcon }}` kimi
+mətni ünvan sanıb sorğu göndərir — hər açılışda 6 ədəd 404.
+
+Zərəri: görünüşə **təsiri yoxdur**, amma Vercel-də hər biri funksiya
+çağırışına çevrilir. Düzəlişi ikon dəyərlərinin hamısını dəyişməyi tələb
+edir (`'#ic-x'` → `'ic-x'` və markup-da `href="#{{ ... }}"`), yəni
+dondurulmuş markup-da onlarla yerə toxunmaq lazımdır. Riskə dəyərmi —
+sizin qərarınız.

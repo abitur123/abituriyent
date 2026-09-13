@@ -93,3 +93,27 @@ Zərəri: görünüşə **təsiri yoxdur**, amma Vercel-də hər biri funksiya
 edir (`'#ic-x'` → `'ic-x'` və markup-da `href="#{{ ... }}"`), yəni
 dondurulmuş markup-da onlarla yerə toxunmaq lazımdır. Riskə dəyərmi —
 sizin qərarınız.
+
+## 8. Bal real cavablardan yox, client-in sayğaclarından hesablanır
+
+`/api/exam/submit` nəticəni `tc` sayğaclarından hesablayır (neçə qapalı düz,
+neçə kod düz, neçə yazılı düz) — **real cavablardan yox**. Yəni API-yə çıxışı
+olan istifadəçi imtahanı ÜMUMİYYƏTLƏ vermədən nəticə göndərə bilir. Bal
+tavanla məhdudlaşır, amma tavan da kifayət qədər yüksəkdir.
+
+**İndi nə edildi.** Təhvil real imtahan sessiyasına bağlandı: sessiya
+sahibinə aid olmalı, vaxtı keçməməli, BİR dəfə işlədilməli və sual sayı
+qeyddəki `total`-dan az olmamalıdır. Sessiyalı qeyd `verified: true`,
+sessiyasız qeyd isə `verified: false` işarələnir və **rədd edilmir** —
+köhnə keşdəki panel və ya açar sorğusu alınmamış imtahan üzündən dürüst
+nəticə itməsin deyə.
+
+**Sizin qərarınız.** Keçid dövrü bitəndən sonra (bütün istifadəçilər yeni
+`abtr-sync.js`-i yüklədikdən sonra, adətən bir neçə gün) sessiyasız təhvili
+tamamilə rədd etmək olar. O vaxta qədər `verified: false` qeydlərin sayına
+baxıb qərar verin.
+
+**Tam həll** panelin cavabları serverə göndərməsini tələb edir — server
+onsuz da cavab açarına sahibdir (`examkey.bankIndex`) və `scoreAttempt()`
+funksiyası hazırdır. Amma bu, dondurulmuş imtahan axınına toxunur, ona görə
+özüm etmədim.

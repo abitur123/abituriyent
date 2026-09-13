@@ -716,6 +716,18 @@ async function api(req, res, url) {
       if (src.stage !== undefined && !scoring.isStage(src.stage)) {
         return json(res, 400, { ok: false, err: 'bad_stage' });
       }
+      /* Təhvili REAL imtahan sessiyasına bağlayırıq. Sessiya id-si
+         verilibsə tam yoxlanılır; verilməyibsə (köhnə keşdəki panel,
+         və ya açar sorğusu alınmamış imtahan) qeyd QƏBUL OLUNUR, amma
+         `verified: false` işarəsi ilə — beləcə heç bir dürüst nəticə
+         itmir, saxta olanlar isə seçilir. */
+      let sessOk = false;
+      const _sid = src && src.examSid != null ? String(src.examSid) : '';
+      if (_sid) {
+        const vs = examkey.verifySubmission(me.id, _sid, src.total);
+        if (!vs.ok) return json(res, 400, { ok: false, err: 'bad_session', reason: vs.err });
+        sessOk = true;
+      }
       const v = scoring.verifyRecord(src);
       /* Yalnız tanınan sahələr saxlanılır (pickRecord), kimlik isə
          client-dən DEYİL, sessiyadan. `name` də sessiyadandır: əvvəl
@@ -730,7 +742,8 @@ async function api(req, res, url) {
         })(),
         dim: v.dim, dimMax: v.dimMax,
         date: src.date || new Date().toISOString(),
-        scoredBy: 'server'
+        scoredBy: 'server',
+        verified: sessOk
       });
       /* __synced onsuz da ağ siyahıda yoxdur */
       /* Sayğaclar client-dən gəldiyi kimi bazaya düşürdü: fuzz zamanı

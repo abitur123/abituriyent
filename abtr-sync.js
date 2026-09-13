@@ -231,7 +231,16 @@
         var sig = String(rec.user || '') + '|' + rec.date;
         if (sent[sig]) return;
         sent[sig] = true;
-        window.AbtrExam.submit({ record: rec })['catch'](function () { delete sent[sig]; });
+        /* Nəticəni REAL imtahan sessiyasına bağlayırıq: server sahibi,
+           vaxtı, təkrar istifadəni və sual sayını yoxlayır və qeydi
+           `verified` işarəsi ilə saxlayır. Sessiya yoxdursa qeyd yenə
+           qəbul olunur — dürüst nəticə İTMİR. */
+        var _sid = null;
+        try { _sid = window.AbtrExamKey && window.AbtrExamKey.lastSid; } catch (e) {}
+        var _out = rec;
+        if (_sid) { _out = {}; for (var _k in rec) { if (Object.prototype.hasOwnProperty.call(rec, _k)) _out[_k] = rec[_k]; } _out.examSid = _sid; }
+        window.AbtrExam.submit({ record: _out })['catch'](function () { delete sent[sig]; });
+        try { if (window.AbtrExamKey) window.AbtrExamKey.lastSid = null; } catch (e) {}
       } catch (e) {}
     };
   })();
@@ -512,12 +521,20 @@
       if (!q) return '';
       return [q.subj || '', q.type || 'closed', String(q.qAz || q.q || '').trim()].join('|');
     },
+    /* Son açılan sessiya. Panel id-ni öz daxilində saxlayır, amma
+       nəticəni serverə göndərən qarmaq (hookResults) ona çata bilmir —
+       ona görə burada da saxlayırıq. Markup-a TOXUNULMUR. */
+    lastSid: null,
     begin: function (liveQ) {
       var self = this;
       var ids = (liveQ || []).map(function (q) { return self.fp(q); });
       return post('/exam/begin', { ids: ids })
-        .then(function (r) { return (r && r.ok) ? r.sessionId : null; })
-        ['catch'](function () { return null; });
+        .then(function (r) {
+          var id = (r && r.ok) ? r.sessionId : null;
+          self.lastSid = id;
+          return id;
+        })
+        ['catch'](function () { self.lastSid = null; return null; });
     },
     /* Təhvil anında sinxron açar — cavab gəlməsə null (panel öz məntiqi ilə davam edir) */
     keySync: function (sessionId, liveQ) {

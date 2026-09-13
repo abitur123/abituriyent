@@ -189,7 +189,42 @@ function releaseKey(uid, sessionId, ids) {
   return { ok: true, key, count: Object.keys(key).length };
 }
 
+/* =========================================================================
+   TƏHVİLİN SESSİYAYA BAĞLANMASI
+   -------------------------------------------------------------------------
+   /api/exam/submit nəticəni CLIENT-İN saydığı `tc` sayğaclarından
+   hesablayır — real cavablardan yox. Yəni imtahan ÜMUMİYYƏTLƏ
+   verilmədən mükəmməl nəticə göndərmək mümkündür (bal tavanla
+   məhdudlaşır, amma tavan da kifayət qədər yüksəkdir).
+
+   Tam həll panelin cavabları serverə göndərməsini tələb edir. Bu isə
+   dondurulmuş imtahan axınına toxunur. Ona görə aralıq addım:
+   təhvil REAL imtahan sessiyasına bağlanır —
+     • sessiya bu istifadəçiyə aid olmalıdır,
+     • vaxtı keçməmiş olmalıdır,
+     • BİR dəfə işlədilə bilər (eyni sessiya ilə çoxlu nəticə yox),
+     • sual sayı qeyddəki `total`-dan az ola bilməz.
+   ========================================================================= */
+function verifySubmission(uid, sessionId, total) {
+  if (!uid) return { ok: false, err: 'no_user' };
+  const found = findSession(uid, String(sessionId));
+  if (!found) return { ok: false, err: 'no_session' };
+  const s = found.rec;
+  if (s.uid !== uid) return { ok: false, err: 'forbidden' };
+  if (Date.now() - (s.startedAt || 0) > MAX_AGE_MS) {
+    return { ok: false, err: 'expired' };
+  }
+  if (s.resultAt) return { ok: false, err: 'already_used' };
+  const n = Array.isArray(s.fps) ? s.fps.length : 0;
+  if (Number(total) > n) return { ok: false, err: 'too_many_questions', sual: n };
+
+  s.resultAt = Date.now();
+  if (found.own) saveOwn(uid, found.where);
+  else { const own = ownSessions(uid); own[String(sessionId)] = s; saveOwn(uid, own); }
+  return { ok: true, sual: n };
+}
+
 module.exports = {
   fingerprint, identity, bankIndex, stripQuestion, sanitizeStateForStudent,
-  begin, releaseKey, sessions, SESS_KEY
+  begin, releaseKey, verifySubmission, sessions, SESS_KEY
 };

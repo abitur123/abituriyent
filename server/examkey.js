@@ -21,6 +21,15 @@ const store = require('./store');
 const SESS_KEY = 'exam_sessions';
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;   /* 12 saat sonra sessiya ölür */
 
+/* İstifadəçi başına saxlanılan sessiya sayı.
+   Bu açar `/api/state` ilə yazılmır — daxili yoldan gedir, yəni oradakı
+   256 KB-lıq açar həddi ONA AİD DEYİL. Ölçüldü: bir tələbə 61 sessiya
+   açıb öz `exam_sessions` açarını 681 KB-a çatdırdı və artmağa davam
+   edirdi (hər sessiya 500 sual barmaq izi saxlaya bilir).
+   Sessiya onsuz da 12 saatdan sonra ölür; eyni anda 20 açıq imtahan isə
+   real ssenari deyil. Hədd aşılanda ƏN KÖHNƏLƏRİ atılır. */
+const MAX_SESSIONS = 12;
+
 /* Sualın kimlik sətri — client eyni qaydada qurur (hash lazım deyil) */
 function identity(q) {
   return [q.subj || '', q.type || 'closed', String(q.qAz || q.q || '').trim()].join('|');
@@ -138,9 +147,20 @@ function prune(all) {
 
 /* İmtahan başlayır — client sualların KİMLİK SƏTİRLƏRİNİ göndərir.
    Sessiyada yalnız hash saxlanılır (yer qənaəti + gizlilik). */
+/* Hədd aşılıbsa ən köhnə sessiyaları atır. */
+function capSessions(all) {
+  const ids = Object.keys(all);
+  if (ids.length < MAX_SESSIONS) return;
+  ids.sort((a, b) => (all[a].startedAt || 0) - (all[b].startedAt || 0));
+  /* yeni sessiya üçün yer açırıq: MAX_SESSIONS - 1 ədəd qalsın */
+  const drop = ids.length - (MAX_SESSIONS - 1);
+  for (let i = 0; i < drop; i++) delete all[ids[i]];
+}
+
 function begin(uid, ids, meta) {
   const all = ownSessions(uid);          /* YALNIZ bu tələbənin sessiyaları */
   prune(all);
+  capSessions(all);
   const list = Array.isArray(ids) ? ids.slice(0, 500).map(String) : [];
   const id = 'es_' + crypto.randomBytes(12).toString('hex');
   all[id] = {
@@ -226,5 +246,5 @@ function verifySubmission(uid, sessionId, total) {
 
 module.exports = {
   fingerprint, identity, bankIndex, stripQuestion, sanitizeStateForStudent,
-  begin, releaseKey, verifySubmission, sessions, SESS_KEY
+  begin, releaseKey, verifySubmission, sessions, SESS_KEY, MAX_SESSIONS
 };

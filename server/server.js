@@ -79,6 +79,9 @@ if (!store.isRemote()) {
 
 /* ---------------- SSE abunəçiləri ---------------- */
 const clients = new Set();
+/* Eyni vaxtda saxlanılan SSE bağlantısının sayı */
+const MAX_SSE_CLIENTS = Number(process.env.ABTR_MAX_SSE || 200);
+
 function broadcast(event, data, exceptId) {
   const payload = 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
   for (const c of clients) {
@@ -632,6 +635,15 @@ async function api(req, res, url) {
     /* Serverless funksiyalarda uzunömürlü bağlantı saxlamaq olmur.
        204 qaytarırıq → client SSE-ni söndürüb dövri yeniləməyə keçir. */
     if (store.isRemote()) return send(res, 204, '');
+    /* Bağlantı sayına hədd. SSE Vercel-də onsuz da söndürülüb, amma
+       `npm start` ilə öz serverini qaldıranlarda bu endpoint GİRİŞ
+       TƏLƏB ETMİR: anonim axın minlərlə uzunömürlü soket açıb yaddaşı
+       və fayl deskriptorlarını tükədə bilərdi. 200 eyni vaxtlı bağlantı
+       kiçik quraşdırma üçün çox genişdir (hər açıq tab = 1 bağlantı). */
+    if (clients.size >= MAX_SSE_CLIENTS) {
+      return json(res, 503, { ok: false, err: 'too_many_clients' },
+        { 'Retry-After': '30' });
+    }
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',

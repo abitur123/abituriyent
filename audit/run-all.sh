@@ -33,6 +33,9 @@ for f in $ORDER $LAST; do
     # və 15-ci süpürgə «ikinci QA tələbə girişi» ilə uğursuz görünürdü.
     wait_s=$(echo "$out" | grep -oE "retryAfter.:[0-9]+" | grep -oE "[0-9]+" | sort -n | tail -1)
     [ -z "$wait_s" ] && wait_s=70
+    # Fuzz süpürgəsi özü limiti işə salır: onun bildirdiyi retryAfter
+    # kiçik ola bilər, amma pəncərə 60 saniyədir — ona görə minimum 70.
+    [ "$wait_s" -lt 70 ] && wait_s=70
     [ "$wait_s" -gt 300 ] && wait_s=300
     wait_s=$((wait_s + 5))
     nap $((wait_s * 1000))

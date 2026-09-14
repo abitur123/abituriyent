@@ -27,8 +27,15 @@ done
 for f in $ORDER $LAST; do
   out=$(node "$f" 2>&1)
   if echo "$out" | grep -q "rate_limited\|too_many_attempts"; then
-    echo "  … $f: sürət məhdudiyyəti (auditin öz yükü) — gözlənilir və təkrarlanır"
-    nap 70000
+    echo "  ... $f: sürət məhdudiyyəti (auditin öz yükü) — gözlənilir və təkrarlanır"
+    # Serverin özü nə qədər gözləmək lazım olduğunu deyir (retryAfter).
+    # Giriş kilidi 15 dəqiqəyə qədər ola bilir — sabit 70 saniyə bəs etmirdi
+    # və 15-ci süpürgə «ikinci QA tələbə girişi» ilə uğursuz görünürdü.
+    wait_s=$(echo "$out" | grep -oE "retryAfter.:[0-9]+" | grep -oE "[0-9]+" | sort -n | tail -1)
+    [ -z "$wait_s" ] && wait_s=70
+    [ "$wait_s" -gt 300 ] && wait_s=300
+    wait_s=$((wait_s + 5))
+    nap $((wait_s * 1000))
     out=$(node "$f" 2>&1)
   fi
   echo "$out" | grep -E "✗" || true

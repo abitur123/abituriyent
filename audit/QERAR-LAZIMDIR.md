@@ -149,3 +149,46 @@ sayı bir neçə minə çatanda etməyə dəyər — o vaxt deyin, edim.
 
 Qeyd: bununla bağlı REAL nasazlıq artıq düzəldilib — təzə quraşdırmada
 adminin siyahısı tamamilə boş qalırdı (commit `cdbebba`).
+
+## 10. Müəllim qeydiyyatı özünəxidmətdir — cavab açarı ilə birlikdə
+
+Ölçüldü: müəllim hesabı `/api/state` ilə **admin sual bankının 363 sualını
+DÜZGÜN CAVABLARI ilə birlikdə** alır. Tələbəyə sızma yoxdur (663 sual
+obyekti yoxlanıldı — bir dənə də cavab getmir), qonağa heç nə getmir.
+
+Müəllimin cavabları görməsi **düzgündür**: o, sual yazır və özü də imtahan
+verə bilir (panelin «İmtahan ver» bölməsi cavabları birbaşa state-dən
+oxuyur — tələbədəki `examkey` axınını işlətmir).
+
+Problem başqa yerdədir: **müəllim hesabı özünəxidmətdir.** İstənilən adam
+qeydiyyatdan keçib, e-poçtunu təsdiqləyib müəllim kimi girə və bütün
+cavab açarını götürə bilər.
+
+Admin panelində məhz bunun üçün açar var — «Müəllim təsdiqi tələb olunur»,
+üstəlik **defolt AÇIQ görünür**. Amma server onu heç oxumurdu (bax 11-ci
+bənd). Yəni admin təsdiq tələb olunduğunu sanırdı.
+
+Variantlar:
+
+1. **Müəllim təsdiqini real et** — yeni müəllim hesabı `pending` olsun,
+   admin təsdiqləyənə qədər tələbə səviyyəsində məlumat alsın. Bu, təsdiq
+   axını (siyahı + düymə) tələb edir, yəni Admin panelinə YENİ ekran
+   deməkdir — dizayn dondurulduğuna görə özüm etmədim.
+2. **Müəllimə də açarı verməmək** — o zaman müəllimin öz «İmtahan ver»
+   funksiyası sınır (bal 0 çıxar), çünki o, tələbədəki açar axınını
+   işlətmir.
+3. Toxunma — müəllim hesablarına etibar edilir.
+
+## 11. Admin panelindəki platforma açarları «yalan danışırdı»
+
+Dörd açar var idi və **heç biri** server tərəfindən oxunmurdu:
+
+| Açar | Vəziyyət |
+|---|---|
+| «Qeydiyyat açıq» | **DÜZƏLDİLDİ** — indi söndürüləndə qeydiyyat 403 verir |
+| «Texniki fasilə rejimi» | **DÜZƏLDİLDİ** — indi API 503 verir, admin istisnadır |
+| «Müəllim təsdiqi tələb olunur» | hələ dekorativdir (bax 10-cu bənd) |
+| «E-poçt bildirişləri» | hələ dekorativdir |
+
+İlk ikisi düzəldildi, çünki mənaları birmənalıdır və admin onları geri
+qaytara bilir. Qalan ikisi ayrıca axın tələb edir — qərar sizindir.

@@ -85,11 +85,22 @@ async function selectAll(path) {
 /* Ağır açarlar: onlarla-yüzlərlə KB. Hər sorğuya lazım deyil. */
 const HEAVY_KEYS = ['abtr_admin', 'abtr_qbank', 'abtr_teacher'];
 
+/* `skipHeavy` rejimində belə YÜKLƏNƏN açar.
+   Səbəb: platforma açarları (Admin → «Qeydiyyat açıq», «Texniki fasilə
+   rejimi») məhz `abtr_admin.admSet`-dədir. `/api/auth/` yolu isə
+   LIGHT_PATHS siyahısındadır, yəni orada ağır açarlar yüklənmir —
+   nəticədə `regOpen: false` İSTEHSALATDA heç vaxt oxunmazdı
+   (yerli fayl rejimində hər şey yükləndiyi üçün problem görünmürdü).
+   Ölçü: canlı bazada abtr_admin 14 KB, abtr_qbank isə 133 KB —
+   yəni optimallaşdırmanın əsas faydası qalır. */
+const ALWAYS_KEYS = ['abtr_admin'];
+
 async function loadState(uid, opts) {
   const scopes = uid ? "in.(global,\"" + uid + "\")" : 'eq.global';
   let q = '/abtr_state?select=scope,key,value&scope=' + scopes;
   if (opts && opts.skipHeavy) {
-    q += '&key=not.in.(' + HEAVY_KEYS.join(',') + ')';
+    const skip = HEAVY_KEYS.filter((k) => ALWAYS_KEYS.indexOf(k) === -1);
+    if (skip.length) q += '&key=not.in.(' + skip.join(',') + ')';
   }
   const rows = await selectAll(q);
   const global = {}; const user = {};
@@ -377,7 +388,7 @@ async function statFiles() {
 }
 
 module.exports = {
-  HEAVY_KEYS,
+  HEAVY_KEYS, ALWAYS_KEYS,
   resultsUpsert, resultsLoad, resultsCount,
   ledgerUpsert, ledgerLoad,
   subsUpsert, subsLoad,

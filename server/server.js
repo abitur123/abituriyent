@@ -295,6 +295,12 @@ async function api(req, res, url) {
 
   /* ---- auth ---- */
   if (p === '/api/auth/register' && method === 'POST') {
+    /* «Qeydiyyat açıq» açarı söndürülübsə yeni hesab yaradılmır.
+       Yalnız AÇIQ-AŞKAR `false` bağlayır — dəyər yoxdursa açıqdır. */
+    if (platformSet().regOpen === false) {
+      return json(res, 403, { ok: false, err: 'registration_closed',
+        hint: 'Qeydiyyat müvəqqəti bağlıdır.' });
+    }
     const b = await readBody(req);
     const r = auth.register(b);
     if (!r.ok) return json(res, 400, r);
@@ -1483,6 +1489,36 @@ async function settle() {
   }
 }
 
+/* =========================================================================
+   PLATFORMA AÇARLARI (Admin → Tənzimləmələr)
+   -------------------------------------------------------------------------
+   Admin panelində dörd açar var: «Qeydiyyat açıq», «Texniki fasilə
+   rejimi», «Müəllim təsdiqi tələb olunur», «E-poçt bildirişləri».
+   HEÇ BİRİ server tərəfindən oxunmurdu — yəni admin qeydiyyatı
+   bağladığını və ya platformanı fasiləyə saldığını SANIR, halbuki
+   heç nə dəyişmirdi.
+
+   Burada ikisi real edilir: `regOpen` və `maintenance`. Hər ikisinin
+   mənası birmənalıdır və admin onları geri qaytara bilir.
+   `tApprove` və `notifEmail` ayrıca axın tələb edir — bax
+   audit/QERAR-LAZIMDIR.md.
+
+   DİQQƏT: dəyər YOXDURSA və ya `false` deyilsə, davranış ƏVVƏLKİ KİMİ
+   qalır — yalnız açıq-aşkar seçim nəyisə dəyişir. */
+function platformSet() {
+  try {
+    const adm = store.readJSON('abtr_admin', {}, null, false) || {};
+    const st = adm.admSet;
+    return st && typeof st === 'object' ? st : {};
+  } catch (e) { return {}; }
+}
+
+/* Texniki fasilədə açıq qalan yollar: admin özü bağlaya/açsın deyə
+   giriş və sessiya endpointləri, bir də sağlamlıq yoxlaması. */
+const MAINT_OPEN = new Set([
+  '/api/auth/login', '/api/auth/logout', '/api/health', '/api/diag'
+]);
+
 async function handlerInner(req, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
 
@@ -1580,6 +1616,15 @@ function route(req, res, url) {
   }
 
   if (url.pathname.startsWith('/api/')) {
+    /* Texniki fasilə rejimi. Admin İSTİSNADIR — yoxsa rejimi
+       söndürə bilməzdi. Giriş də açıqdır ki, admin daxil ola bilsin. */
+    if (platformSet().maintenance === true && !MAINT_OPEN.has(url.pathname)) {
+      const who = auth.currentUser(req);
+      if (!who || who.role !== 'admin') {
+        return json(res, 503, { ok: false, err: 'maintenance',
+          hint: 'Platforma müvəqqəti texniki fasilədədir.' }, { 'Retry-After': '300' });
+      }
+    }
     /* Ümumi API rate limiti — SSE istisna (uzunömürlü bağlantıdır) */
     if (url.pathname !== '/api/events') {
       const lim = rl.api(req);

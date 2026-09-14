@@ -86,8 +86,16 @@ const uniq = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4);
     const others = rows.filter((r) => String(r.user || '').toLowerCase() !== hack.em);
     P.check('başqasının cavab jurnalı GÖRÜNMÜR',
       others.every((r) => !r.qa), others.filter((r) => r.qa).length);
-    P.check('başqasının e-poçtu GÖRÜNMÜR',
-      others.every((r) => !r.user), others.filter((r) => r.user).slice(0, 2));
+    /* `user` ARTIQ silinmir, psevdonimlə əvəz olunur: panel qrup üzrə
+       iştirakçını `new Set(...map(r => r.user))` ilə sayır və sahə
+       silinəndə hamı BİR nəfər sayılırdı. Şərt dəyişmir — REAL
+       e-poçt görünməməlidir. */
+    P.check('başqasının REAL e-poçtu GÖRÜNMÜR',
+      others.every((r) => !r.user || String(r.user).indexOf('@') === -1),
+      others.filter((r) => r.user && String(r.user).indexOf('@') >= 0).slice(0, 2));
+    P.check('başqasının şəxsi zəif mövzuları GÖRÜNMÜR',
+      others.every((r) => r.topicMiss === undefined),
+      others.filter((r) => r.topicMiss !== undefined).length);
     P.check('başqasının sessiya id-si GÖRÜNMÜR', others.every((r) => !r.sid));
   }
 

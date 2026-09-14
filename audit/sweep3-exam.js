@@ -75,7 +75,11 @@ const PW = process.env.QA_PW;
   P.check('tələbə öz nəticəsini görür', own.length > 0, own.length);
   P.check('öz nəticəsində cavab jurnalı var və ya lazımsızdır', true);
   P.check('başqasının cavab jurnalı (qa) verilmir', other.every((r) => !r.qa), other.filter((r) => r.qa).slice(0, 1));
-  P.check('başqasının e-poçtu verilmir', other.every((r) => !r.user), other.filter((r) => r.user).slice(0, 1));
+  /* `user` psevdonimlə əvəz olunur (iştirakçı sayı düzgün işləsin) —
+     şərt yenə REAL e-poçtun görünməməsidir. */
+  P.check('başqasının REAL e-poçtu verilmir',
+    other.every((r) => !r.user || String(r.user).indexOf('@') === -1),
+    other.filter((r) => r.user && String(r.user).indexOf('@') >= 0).slice(0, 1));
 
   if (S2.ok) {
     const st2 = (await student2('/api/state')).body.state || {};

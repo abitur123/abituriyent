@@ -237,3 +237,74 @@ Bu, mənim əvvəlki `publicUsers` daraltmamın yan təsiri idi.
 | 2000 hesabda `/api/state` | qonaq 1 ms, tələbə 1 ms / 11.6 KB, müəllim 5 ms / 31.5 KB, admin 14 ms |
 | UI gəzintisi | Tələbə 29, Müəllim 46, Admin 33 klik → 0 JS xətası, 0 problem |
 | Əlçatanlıq | dörd səhifədə 1 problem tapıldı və düzəldildi |
+
+---
+
+# DÖRDÜNCÜ DALĞA — «düymə var, arxasında heç nə yoxdur»
+
+## 1. Admin panelindəki platforma açarları yalan danışırdı
+
+Dörd açar: «Qeydiyyat açıq», «Texniki fasilə rejimi», «Müəllim təsdiqi
+tələb olunur», «E-poçt bildirişləri». **Heç biri** server tərəfindən
+oxunmurdu — `server/` qovluğunda bu adlar ümumiyyətlə yox idi.
+
+Yəni admin qeydiyyatı bağladığını sanır, halbuki yeni hesablar açılmağa
+davam edir. İdarəetmə paneli yanlış vəziyyət göstərirdi.
+
+İkisi real edildi:
+
+| Açar | İndi nə edir |
+|---|---|
+| `regOpen: false` | qeydiyyat 403 `registration_closed` |
+| `maintenance: true` | API 503, **admin istisnadır**, giriş açıq qalır |
+
+Yalnız açıq-aşkar dəyər nəyisə dəyişir; açar yoxdursa davranış əvvəlki kimidir.
+**Canlı bazada `admSet` ümumiyyətlə yoxdur** — yəni yerləşdirmə davranışı
+dəyişmir (yoxlanıldı).
+
+### Gizli tələ — yalnız istehsalatda görünərdi
+
+Platforma açarları `abtr_admin.admSet`-dədir. `abtr_admin` isə **ağır
+açardır** və `/api/auth/` yolunda yüklənmirdi. Yəni `regOpen` məhz
+qeydiyyat endpointində **heç vaxt oxunmazdı** — və bu, yalnız Supabase
+rejimində baş verərdi, yerli fayl rejimində hər şey yükləndiyi üçün
+sınaqda görünməzdi.
+
+İndi `abtr_admin` yüngül rejimdə də yüklənir. Ölçüldü: yüngül yük
+32.7 KB, tam yük 299.3 KB — yəni optimallaşdırmanın əsas faydası
+(`abtr_qbank` 133 KB) qalır.
+
+## 2. İmtahana sərf olunan vaxt yoxlanılmırdı
+
+`secs` sahəsi client-in dediyi kimi saxlanılırdı: tələbə 3 saatlıq
+imtahanı `secs: 1` kimi göndərib «sürət» analitikasını və müəllimin
+gördüyü şəkli saxtalaşdıra bilirdi.
+
+İndi sessiya bəllidirsə real keçən vaxt yuxarı sərhəddir.
+Ölçüldü: iddia 10800 s → yazılan **2 s**.
+Aşağı sərhəd qoyulmur — tez bitirib gec göndərmək mümkündür.
+
+## 3. Ölçüldü, amma düzəldilmədi: müəllim cavab açarını görür
+
+Müəllim hesabı `/api/state` ilə admin bankının **363 sualını düzgün
+cavabları ilə** alır. Tələbəyə sızma yoxdur (663 sual obyekti yoxlanıldı),
+qonağa heç nə getmir.
+
+Müəllimin cavabları görməsi özlüyündə düzgündür — o, sual yazır və özü də
+imtahan verir. Problem **müəllim hesabının özünəxidmət olmasıdır**:
+istənilən adam qeydiyyatdan keçib açarı götürə bilər. Admin panelindəki
+«Müəllim təsdiqi tələb olunur» açarı məhz bunun üçündür və **defolt açıq
+görünür**, amma təsdiq axını (siyahı + düymə) yoxdur — yeni ekran deməkdir,
+dizayn dondurulduğuna görə özüm etmədim.
+Bax `audit/QERAR-LAZIMDIR.md`, 10-cu bənd.
+
+## Yekun vəziyyət (dörd dalğadan sonra)
+
+| Ölçü | Nəticə |
+|---|---|
+| `npm test` | **711 yoxlama**, 0 uğursuz |
+| Audit süpürgələri | **314**, 0 uğursuz (15 süpürgə) |
+| Canlı deploy yoxlaması | **24**, 0 uğursuz |
+| Canlı baza bütövlüyü | **22**, 0 uğursuz |
+| Canlı bazada QA izi | **0** |
+| Commit (1b58adf-dən) | **26** |

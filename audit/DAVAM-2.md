@@ -149,3 +149,91 @@ onsuz da sığır), `minmax(min(Npx,100%),1fr)` (geniş ekranda tam eyni).
   Düzəlişi dondurulmuş markup-da onlarla yerə toxunmağı tələb edir.
 
 Sizin qərarınız lazım olan məsələlər: `audit/QERAR-LAZIMDIR.md`.
+
+---
+
+# ÜÇÜNCÜ DALĞA — «bir sorğu, çoxlu yazı» sinfi
+
+İkinci dalğanın sonunda bir naxış gözə çarpdı: **sürət məhdudiyyətləri
+SORĞULARI sayır, amma bir sorğu çoxlu yazı edə bilir.** Bu prinsipə görə
+bütün yazı yollarını yenidən nəzərdən keçirdim və dörd yer tapdım.
+
+## 1. Bir anonim sorğu qeydiyyat növbəsini tamamilə məhv edirdi
+
+Ortaq siyahılar (`abtr_regs`, `abtr_qReports`, `abtr_supportThreads`)
+500 qeyd saxlayır və hədd ən köhnəni kəsir.
+
+**Ölçüldü:** bir anonim `POST /api/state` sorğusu 600 yeni qeyd göndərdi
+və 500 həqiqi qeyddən **0** qaldı.
+
+Həll: bir yazıda ən çox **10 yeni** qeyd. İndi eyni hücumdan sonra
+**490** həqiqi qeyd qalır. Admin istisnadır (moderasiya, toplu idxal).
+
+Köhnə qorumalar yoxlandı: qonaq başqasının qeydini dəyişə/silə bilmir.
+
+## 2. Bir hesab limitsiz baza sətri yarada bilirdi
+
+`abtr_dashW_*` və `abtr_tdashW_*` **prefiksli** açarlardır — adları
+sərbəstdir, say həddi yox idi. Hər açar 256 KB-a qədər ola bilir və
+Supabase-də **ayrıca sətirdir**.
+
+**Ölçüldü:** bir tələbə BİR sorğuda 300 uydurma açar yaratdı, hamısı
+yazıldı və geri oxundu.
+
+Qanuni istifadə hər prefiks üçün **cəmi bir** açardır
+(`abtr_dashW_<öz e-poçtu>`). İki hədd qoyuldu: sorğuda 80 açar,
+istifadəçidə 10 prefiksli açar. İstifadəçinin öz kanonik açarı kvotadan
+azaddır — sınaqda məhz bu hal paneli sındırdı və düzəldildi.
+
+## 3. İmtahan sessiyaları limitsiz böyüyürdü
+
+`exam_sessions` açarı `/api/state` ilə yazılmır, server daxilindən gedir —
+yəni oradakı **256 KB-lıq açar həddi ona aid deyil**.
+
+**Ölçüldü:** bir tələbə 61 sessiya açıb açarı **681 KB**-a çatdırdı və
+artmağa davam edirdi (hər sessiya 500 sual barmaq izi saxlaya bilir).
+
+Həll: istifadəçi başına 12 sessiya, hədd aşılanda ən köhnələri atılır.
+Ölçmə: 681 KB / 61 → 227 KB / 20 → ən pis hal ≈ 135 KB.
+Hədd **özünü təmizləyir** — mövcud şişmiş açar növbəti `begin`-də kiçilir.
+
+## 4. Bir tələbə gündə yüz minlərlə nəticə sətri yarada bilirdi
+
+`/api/exam/submit` yalnız ümumi API həddinə tabe idi — **dəqiqədə 600**.
+Hər təhvil `abtr_results`-da ayrıca sətirdir və 300-ə qədər cavab qeydi
+saxlaya bilir (~200 KB). Yəni dəqiqədə ~120 MB.
+
+Sessiyaya bağlama bunu bağlamır: sessiyasız təhvil keçid dövründə
+**qəsdən** qəbul olunur, yoxsa köhnə keşdəki panellərin dürüst nəticələri
+itərdi.
+
+Həll: təhvilə ayrıca hədd — istifadəçi başına dəqiqədə **10**.
+Ölçüldü: 25 ardıcıl təhvil → 10 qəbul, 15 × 429.
+
+## 5. Kiçik: SSE bağlantılarına hədd
+
+`/api/events` giriş tələb etmir və hər bağlantı uzunömürlü soketdir.
+Vercel-də onsuz da 204 qaytarır, amma `npm start` ilə öz serverini
+qaldıranlarda anonim axın soketləri tükədə bilərdi. 200 eyni vaxtlı
+bağlantı həddi qoyuldu.
+
+---
+
+## Bu dalğada AYRICA tapılan funksional nasazlıq
+
+**Təzə quraşdırmada adminin istifadəçi siyahısı boş qalırdı.**
+`abtr_admin` açarı bazada yoxdursa ehtiyat qol işə düşür, o isə hər iki
+rol üçün müəllim daraltmasını tətbiq edirdi. Nəticə: adminin
+«İstifadəçilər» ekranı yalnız özünü göstərirdi — 2155 hesabdan 1-i.
+Canlı bazada `abtr_admin` mövcud olduğuna görə orada görünmürdü.
+Bu, mənim əvvəlki `publicUsers` daraltmamın yan təsiri idi.
+
+## Ölçmələr
+
+| Ölçmə | Nəticə |
+|---|---|
+| Paralel təhvil (20 / 40 / 75) | hamısı 200, sahib düzgün, qarışma yox, 41–43 ms/təhvil |
+| Bazada yoxlama | 95 nəticə, 95 fərqli sahib, 0 dublikat |
+| 2000 hesabda `/api/state` | qonaq 1 ms, tələbə 1 ms / 11.6 KB, müəllim 5 ms / 31.5 KB, admin 14 ms |
+| UI gəzintisi | Tələbə 29, Müəllim 46, Admin 33 klik → 0 JS xətası, 0 problem |
+| Əlçatanlıq | dörd səhifədə 1 problem tapıldı və düzəldildi |

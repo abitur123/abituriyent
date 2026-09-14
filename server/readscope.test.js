@@ -145,6 +145,41 @@ ok('admin hər şeyi görür', Object.keys(a).length === Object.keys(SNAP).lengt
 ok('admin ödənişləri tam görür', JSON.parse(a.abtr_payTx).length === 2);
 ok('admin telefonları görür', JSON.parse(a.abtr_users)[0].phone === '+99450');
 
+/* ---------------- TƏZƏ QURAŞDIRMA: abtr_admin hələ yoxdur ----------------
+   Bu hal canlı bazada görünmür (orada abtr_admin var), amma yeni
+   quraşdırmada adminin «İstifadəçilər» ekranı YALNIZ özünü göstərirdi:
+   ehtiyat qol hər iki rol üçün adminSlice işlədirdi, o isə `mine` null
+   olanda publicUsers-ə düşüb hər qeydi { role } səviyyəsinə daraldırdı.
+   Ölçüldü: 2155 hesabdan yalnız 1-i (adminin özü) tam idi. */
+const FRESH = {
+  abtr_users: JSON.stringify([
+    { id: 'u1', email: 'admin@x.az', role: 'admin', first: 'Sistem', last: 'Admini', name: 'Sistem Admini', phone: '+1' },
+    { id: 'u2', email: 't1@x.az', role: 'teacher', first: 'Muellim', last: 'Bir', name: 'Muellim Bir', phone: '+2' },
+    { id: 'u3', email: 's1@x.az', role: 'student', first: 'Telebe', last: 'Bir', name: 'Telebe Bir', phone: '+3' },
+    { id: 'u4', email: 's2@x.az', role: 'student', first: 'Telebe', last: 'Iki', name: 'Telebe Iki', phone: '+4' }
+  ]),
+  abtr_stuTeacher: JSON.stringify({ 's1@x.az': 't1@x.az' })
+};
+
+{
+  const fa = rs.scopeSnapshot(FRESH, { role: 'admin', email: 'admin@x.az' });
+  const list = JSON.parse(fa.abtr_admin || '{}').adminUsers || [];
+  const named = list.filter((u) => u && (u.email !== undefined || u.first !== undefined));
+  ok('təzə quraşdırmada admin BÜTÜN istifadəçiləri tam görür',
+    list.length === 4 && named.length === 4, { cemi: list.length, tam: named.length });
+
+  const ft = rs.scopeSnapshot(FRESH, { role: 'teacher', email: 't1@x.az' });
+  const tl = (JSON.parse(ft.abtr_admin || '{}').adminUsers || [])
+    .filter((u) => u && u.email !== undefined).map((u) => u.email);
+  ok('təzə quraşdırmada müəllim YALNIZ özünü və öz tələbəsini görür',
+    tl.length === 2 && tl.indexOf('t1@x.az') !== -1 && tl.indexOf('s1@x.az') !== -1, tl);
+  ok('müəllim başqa tələbənin e-poçtunu ALMIR', tl.indexOf('s2@x.az') === -1, tl);
+  ok('müəllimə abtr_users açarı göndərilmir', ft.abtr_users === undefined);
+
+  const fs2 = rs.scopeSnapshot(FRESH, { role: 'student', email: 's1@x.az' });
+  ok('tələbəyə abtr_users açarı göndərilmir', fs2.abtr_users === undefined);
+}
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? fail + ' UĞURSUZ' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

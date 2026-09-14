@@ -225,7 +225,16 @@ function scopeSnapshot(snap, user) {
      veririk, yalnız adminUsers hissəsini. */
   if (out.abtr_admin === undefined && (role === 'teacher' || role === 'admin')
       && snap.abtr_users !== undefined) {
-    out.abtr_admin = adminSlice('{}', email, mine, snap.abtr_users);
+    /* ADMİN üçün siyahı TAM olmalıdır. Əvvəl burada hər iki rol üçün
+       adminSlice işlədilirdi, o isə `mine` null olanda publicUsers-ə
+       düşüb hər qeydi { role } səviyyəsinə daraldırdı. Nəticədə TƏZƏ
+       quraşdırmada (abtr_admin hələ yazılmayıb) adminin «İstifadəçilər»
+       ekranı YALNIZ özünü göstərirdi — 2155 hesabdan 1-i. Canlı bazada
+       abtr_admin mövcuddur, ona görə orada görünmürdü.
+       Müəllim üçün daraltma QALIR: o, yalnız öz tələbələrini görməlidir. */
+    out.abtr_admin = role === 'admin'
+      ? withUsers('{}', snap.abtr_users)
+      : adminSlice('{}', email, mine, snap.abtr_users);
   }
   return out;
 }

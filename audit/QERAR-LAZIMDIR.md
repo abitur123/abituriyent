@@ -117,3 +117,35 @@ baxıb qərar verin.
 onsuz da cavab açarına sahibdir (`examkey.bankIndex`) və `scoreAttempt()`
 funksiyası hazırdır. Amma bu, dondurulmuş imtahan axınına toxunur, ona görə
 özüm etmədim.
+
+## 9. Admin eyni istifadəçi siyahısını İKİ dəfə alır
+
+Ölçüldü (yerli, 2155 hesablı baza):
+
+| Hissə | Ölçü |
+|---|---:|
+| `abtr_users` | 606.2 KB |
+| `abtr_admin.adminUsers` (eyni siyahı) | 606.2 KB |
+| **Admin sorğusunun cəmi** | **1343.4 KB** |
+| Təkrarlanan hissə | **45%** |
+
+Səbəb: Admin paneli siyahını İKİ müstəqil yerdən oxuyur —
+`_accounts()` → `abtr_users`, `state.adminUsers` → `abtr_admin.adminUsers`.
+Server hər ikisini doldurmalı olur.
+
+Miqyas: istifadəçi başına **282 bayt**. 10 000 istifadəçidə admin hər
+`/api/state` sorğusunda **~5.6 MB** alacaq.
+
+**Tələbə və müəllim təsirlənmir** — onlara siyahı ümumiyyətlə bu həcmdə
+getmir (2155 hesabda tələbə 11.6 KB, müəllim 31.5 KB).
+
+Düzəliş mümkündür: server `adminUsers`-i boş göndərər, `abtr-backend.js`
+körpüsü isə onu `abtr_users`-dən doldurar — panel dəyişmir. Amma bu,
+körpünün ƏN İSTİ yolunda (boot hidrasiyası + hər refresh) çoxnöqtəli
+dəyişiklikdir və səhv olsa adminin bütün paneli boş qalar.
+
+Aid olduğu hesab sayı 1–2 olduğuna görə **özüm etmədim**. İstifadəçi
+sayı bir neçə minə çatanda etməyə dəyər — o vaxt deyin, edim.
+
+Qeyd: bununla bağlı REAL nasazlıq artıq düzəldilib — təzə quraşdırmada
+adminin siyahısı tamamilə boş qalırdı (commit `cdbebba`).

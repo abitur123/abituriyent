@@ -52,8 +52,10 @@ const config = {
      Hər təhvil abtr_results-da AYRICA SƏTİRDİR və içində 300-ə qədər
      cavab qeydi ola bilər (~200 KB). Yəni bir tələbə hesabı gündə
      yüz minlərlə sətir yarada bilirdi. Qanuni axın imtahan başına
-     BİR təhvil göndərir — 10 geniş həddir. */
-  RL_SUBMIT_MAX: Number(process.env.RL_SUBMIT_MAX || 10),
+     BİR təhvil göndərir. 30 seçildi: oflayn növbə boşalanda və ya
+     bir neçə nəticə eyni anda göndəriləndə mane olmasın, amma hücumu
+     600-dən 30-a, yəni 20 dəfə daraltsın. */
+  RL_SUBMIT_MAX: Number(process.env.RL_SUBMIT_MAX || 30),
   RL_SUBMIT_WINDOW_MS: Number(process.env.RL_SUBMIT_WINDOW_MS || 60 * 1000),
   RL_API_WINDOW_MS: Number(process.env.RL_API_WINDOW_MS || 60 * 1000),
   RL_UPLOAD_MAX: Number(process.env.RL_UPLOAD_MAX || 60),

@@ -16,6 +16,16 @@
 
 const MAX_ITEMS = 500;
 
+/* Bir yazıda əlavə oluna bilən YENİ qeydin sayı (admindən başqa).
+   Sürət həddi SORĞULARI sayır, qeydləri yox — yəni bir anonim sorğu
+   600 yeni qeyd göndərib 500-lük siyahıdakı BÜTÜN həqiqi qeydiyyat və
+   dəstək müraciətlərini sıxışdıra bilirdi. Ölçüldü: bir sorğudan sonra
+   500 həqiqi qeyddən 0-ı qalırdı.
+   Qanuni axın hər dəfə BİR qeyd əlavə edir (qeydiyyat, şikayət, dəstək
+   mesajı); oflayn növbə boşalanda bir neçəsi ola bilər. 10 geniş həddir.
+   Admin istisnadır — moderasiya və toplu idxal ona lazımdır. */
+const MAX_NEW_PER_WRITE = 10;
+
 const low = (v) => String(v == null ? '' : v).trim().toLowerCase();
 
 /* Yazının sahibi: e-poçt daşıyan ilk sahə. `id` yalnız e-poçtdursa sayılır
@@ -68,8 +78,16 @@ function merge(cur, inc, me) {
     out.push(mine(x) ? nv : x);
   });
 
-  /* yeni yazılar: sərbəst (qeydiyyat qonaq ikən gedir) */
-  incArr.forEach((x) => { const k = idOf(x); if (!seen.has(k)) { seen.add(k); out.push(x); } });
+  /* Yeni yazılar: sərbəst (qeydiyyat qonaq ikən gedir), amma BİR yazıda
+     ən çox MAX_NEW_PER_WRITE ədəd — artığı SƏSSİZCƏ atılır, mövcud
+     qeydlərə isə toxunulmur. */
+  let added = 0;
+  incArr.forEach((x) => {
+    const k = idOf(x);
+    if (seen.has(k)) return;
+    if (added >= MAX_NEW_PER_WRITE) return;
+    seen.add(k); out.push(x); added++;
+  });
 
   /* HƏDD: yeni yazılar SONA əlavə olunur, ona görə  məhz
      YENİLƏRİ kəsirdi. Siyahı 500-ə çatandan sonra hər yeni qeydiyyat,
@@ -79,4 +97,4 @@ function merge(cur, inc, me) {
   return out.slice(-MAX_ITEMS);
 }
 
-module.exports = { merge, ownerOf, idOf, MAX_ITEMS };
+module.exports = { merge, ownerOf, idOf, MAX_ITEMS, MAX_NEW_PER_WRITE };

@@ -1404,6 +1404,44 @@ async function main() {
         const ml = fs.readFileSync(path.join(__dirname, 'mergelist.js'), 'utf8');
         ok('siyahı həddi ən KÖHNƏ yazıları kəsir (yeniləri yox)',
           ml.indexOf('out.slice(-MAX_ITEMS)') >= 0 && ml.indexOf('out.slice(0, MAX_ITEMS)') < 0);
+
+        /* ANONİM SİYAHI MƏHVİ
+           Qonaq yazısının sürət həddi SORĞULARI sayır, qeydləri yox.
+           Ölçüldü: bir anonim sorğu 600 yeni qeyd göndərib 500-lük
+           siyahıdakı BÜTÜN həqiqi qeydiyyat/dəstək müraciətlərini
+           sıxışdırırdı — 500-dən 0 qalırdı. İndi bir yazıda ən çox
+           MAX_NEW_PER_WRITE yeni qeyd qəbul olunur. */
+        const merge = require('./mergelist');
+        const real = [];
+        for (let i = 0; i < merge.MAX_ITEMS; i++) real.push({ id: 'r' + i, email: 'real' + i + '@x.az' });
+        const flood = real.concat(Array.from({ length: 600 },
+          (_, j) => ({ id: 'flood' + j, email: 'f@x.az' })));
+
+        const afterGuest = merge.merge(real, flood, null);
+        const survived = afterGuest.filter((x) => String(x.id).indexOf('r') === 0).length;
+        ok('bir anonim sorğu siyahını MƏHV EDƏ BİLMİR',
+          survived >= merge.MAX_ITEMS - merge.MAX_NEW_PER_WRITE,
+          { qalan: survived, cemi: merge.MAX_ITEMS });
+
+        const afterStudent = merge.merge(real, flood, { email: 's@x.az', role: 'student' });
+        ok('giriş etmiş istifadəçi də siyahını məhv edə bilmir',
+          afterStudent.filter((x) => String(x.id).indexOf('r') === 0).length
+            >= merge.MAX_ITEMS - merge.MAX_NEW_PER_WRITE);
+
+        /* qanuni axın pozulmamalıdır */
+        const base = real.slice(0, 3);
+        const one = merge.merge(base, base.concat([{ id: 'yeni', email: 'y@x.az' }]), null);
+        ok('qanuni tək qeyd əlavəsi işləyir', one.length === 4);
+
+        /* admin moderasiya üçün istisnadır */
+        ok('admin toplu yazı edə bilir',
+          merge.merge(real, flood, { email: 'a@x.az', role: 'admin' }).length === merge.MAX_ITEMS);
+
+        /* köhnə qorumalar yerindədir */
+        ok('qonaq BAŞQASININ qeydini dəyişə bilmir',
+          merge.merge(real, [{ id: 'r0', email: 'real0@x.az', x: 'DEYISDI' }], null)
+            .find((x) => x.id === 'r0').x === undefined);
+        ok('qonaq siyahını silə bilmir', merge.merge(real, [], null).length === merge.MAX_ITEMS);
       }
       /* imtahan sessiyaları per-user olmalıdır */
       {

@@ -527,6 +527,13 @@ async function api(req, res, url) {
         hint: "gövdə { patch: { <açar>: <dəyər> } } formasında olmalıdır" });
     }
     const patch = b.patch;
+    /* Bir sorğuda yazıla bilən açar sayı məhduddur: prefiksli açarlar
+       sərbəst adlı olduğuna görə bir sorğu ilə yüzlərlə sətir yaratmaq
+       mümkün idi (ölçüldü: 300 açar, hamısı qəbul olundu). */
+    if (Object.keys(patch).length > keys.MAX_KEYS_PER_WRITE) {
+      return json(res, 400, { ok: false, err: 'too_many_keys',
+        max: keys.MAX_KEYS_PER_WRITE, got: Object.keys(patch).length });
+    }
     const role = me ? me.role : 'guest';
     /* Qonaq yazısı sürət həddinə tabedir: anonim axın ortaq siyahının
        500-lük həddini doldurub qanuni qeydləri sıxışdıra bilməsin. */
@@ -554,6 +561,23 @@ async function api(req, res, url) {
         }
       }
       if (!keys.canWrite(k, role)) { rejected.push({ key: k, why: 'forbidden' }); continue; }
+      /* Prefiksli (sərbəst adlı) açarlar: istifadəçi başına sayı
+         məhduddur — yoxsa hesab limitsiz sətir yarada bilir. */
+      if (keys.isPerUserPrefix(k) && me) {
+        const bag = (store.get().users || {})[me.id] || {};
+        /* İstifadəçinin ÖZ kanonik açarı (prefiks + öz e-poçtu) həmişə
+           yazıla bilər: paneldə dashboard tənzimləməsi məhz odur, kvota
+           dolu olsa belə onu bloklamaq funksiyanı sındırardı. */
+        const own = String(me.email || '').toLowerCase();
+        const isOwnKey = keys.PER_USER_PREFIX.some((pfx) => k === pfx + own);
+        if (!isOwnKey && bag[k] === undefined) {
+          const have = Object.keys(bag).filter((x) => keys.isPerUserPrefix(x)).length;
+          if (have >= keys.MAX_PREFIX_KEYS) {
+            rejected.push({ key: k, why: 'too_many_keys', max: keys.MAX_PREFIX_KEYS });
+            continue;
+          }
+        }
+      }
       const perUser = keys.isPerUser(k);
       if (perUser && !me) { rejected.push({ key: k, why: 'auth_required' }); continue; }
       /* abtr_teacher xəritədir: yazıçı YALNIZ öz xanasını dəyişə bilər.

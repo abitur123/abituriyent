@@ -32,6 +32,24 @@ const PER_USER = new Set([
 /* Prefiksə görə per-user (dashboard fərdiləşdirmə) */
 const PER_USER_PREFIX = ['abtr_dashW_', 'abtr_tdashW_'];
 
+/* Prefiksli açarlar SƏRBƏST ADLIDIR: `isKnown` onların hər variantını
+   tanıyır. Ölçüldü — giriş etmiş bir tələbə BİR sorğuda 300 uydurma
+   `abtr_dashW_*` açarı yaratdı və hamısı yazıldı (hər biri 256 KB-a
+   qədər, Supabase-də hər biri ayrıca sətir).
+   Qanuni istifadə hər prefiks üçün CƏMİ BİR açardır:
+     abtr_dashW_<öz e-poçtu>   /  abtr_tdashW_<öz e-poçtu>
+   Hədd geniş götürülüb ki, e-poçt dəyişməsi kimi hallar pozulmasın. */
+const MAX_PREFIX_KEYS = 10;
+
+/* Bir sorğuda yazıla bilən açar sayı. Tanınan açarlar ~40-dır,
+   oflayn növbə boşalanda hamısı bir yerdə gələ bilər — 80 geniş
+   ehtiyatdır, 300-lük axını isə dayandırır. */
+const MAX_KEYS_PER_WRITE = 80;
+
+function isPerUserPrefix(key) {
+  return PER_USER_PREFIX.some((p) => key.startsWith(p));
+}
+
 /* Yalnız admin yaza bilər */
 const ADMIN_WRITE = new Set([
   'abtr_admin',
@@ -140,4 +158,5 @@ const SHARED_LIST = new Set([
 function isSharedList(key) { return SHARED_LIST.has(key); }
 
 module.exports = {
-  isTeacherMapLike, isSharedList, SHARED_LIST, PER_USER, PER_USER_PREFIX, isPerUser, isKnown, isServerOnly, isAdminWrite, canWrite };
+  isTeacherMapLike, isSharedList, SHARED_LIST, PER_USER, PER_USER_PREFIX, isPerUser, isKnown,
+  isServerOnly, isAdminWrite, canWrite, isPerUserPrefix, MAX_PREFIX_KEYS, MAX_KEYS_PER_WRITE };

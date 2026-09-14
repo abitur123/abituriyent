@@ -773,6 +773,13 @@ async function api(req, res, url) {
      client-in yazdığı bal qəbul edilmir, uyğunsuzluq audit jurnalına düşür. */
   if (p === '/api/exam/submit' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    /* Ümumi API həddi (dəqiqədə 600) bura çox genişdir: hər təhvil
+       abtr_results-da ayrıca sətirdir və 200 KB-a qədər ola bilər. */
+    {
+      const lim = rl.submit(req, me.id);
+      if (!lim.ok) return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter },
+        { 'Retry-After': String(lim.retryAfter) });
+    }
     const b = await readBody(req);
     let rec;
 

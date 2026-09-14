@@ -48,6 +48,13 @@ const config = {
   RL_LOGIN_WINDOW_MS: Number(process.env.RL_LOGIN_WINDOW_MS || 15 * 60 * 1000),
   RL_LOGIN_LOCK_MS: Number(process.env.RL_LOGIN_LOCK_MS || 15 * 60 * 1000),
   RL_API_MAX: Number(process.env.RL_API_MAX || 600),            /* dəqiqədə ümumi sorğu */
+  /* İmtahan təhvili: ümumi API həddi (dəqiqədə 600) bura çox genişdir.
+     Hər təhvil abtr_results-da AYRICA SƏTİRDİR və içində 300-ə qədər
+     cavab qeydi ola bilər (~200 KB). Yəni bir tələbə hesabı gündə
+     yüz minlərlə sətir yarada bilirdi. Qanuni axın imtahan başına
+     BİR təhvil göndərir — 10 geniş həddir. */
+  RL_SUBMIT_MAX: Number(process.env.RL_SUBMIT_MAX || 10),
+  RL_SUBMIT_WINDOW_MS: Number(process.env.RL_SUBMIT_WINDOW_MS || 60 * 1000),
   RL_API_WINDOW_MS: Number(process.env.RL_API_WINDOW_MS || 60 * 1000),
   RL_UPLOAD_MAX: Number(process.env.RL_UPLOAD_MAX || 60),
   RL_UPLOAD_WINDOW_MS: Number(process.env.RL_UPLOAD_WINDOW_MS || 60 * 1000),

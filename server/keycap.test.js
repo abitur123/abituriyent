@@ -54,6 +54,24 @@ ok('server bir sorğudakı açar sayını yoxlayır', /MAX_KEYS_PER_WRITE/.test(
 ok('server prefiksli açarların sayını yoxlayır', /isPerUserPrefix\(k\) && me/.test(srv));
 ok('istifadəçinin ÖZ kanonik açarı kvotadan azaddır', /isOwnKey/.test(srv));
 
+/* ---------------------------------------------------------------
+   İMTAHAN TƏHVİLİNƏ AYRICA HƏDD
+   Ümumi API həddi dəqiqədə 600 sorğudur — təhvil üçün çox genişdir.
+   Hər təhvil abtr_results-da AYRICA SƏTİRDİR və içində 300-ə qədər
+   cavab qeydi ola bilər (~200 KB). Yəni bir tələbə hesabı gündə
+   yüz minlərlə sətir və yüz meqabaytlarla məlumat yarada bilirdi.
+   Ölçüldü (canlı davranış): 25 ardıcıl təhvil → 10 qəbul, 15 × 429. */
+const { config } = require('./config');
+const rl = require('./ratelimit');
+
+ok('rl.submit mövcuddur', typeof rl.submit === 'function');
+ok('təhvil həddi qanuni axından geniş, amma məhduddur',
+  config.RL_SUBMIT_MAX >= 5 && config.RL_SUBMIT_MAX <= 60, config.RL_SUBMIT_MAX);
+ok('təhvil həddi ümumi API həddindən SƏRTDİR',
+  config.RL_SUBMIT_MAX < config.RL_API_MAX,
+  { submit: config.RL_SUBMIT_MAX, api: config.RL_API_MAX });
+ok('server təhvildə rl.submit çağırır', srv.indexOf('rl.submit(req, me.id)') !== -1);
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

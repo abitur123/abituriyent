@@ -82,6 +82,8 @@ const loginOk = (req, email) => {
 };
 
 const ai = (req, uid) => hit('ai:' + (uid || ipOf(req)), config.RL_AI_MAX, config.RL_AI_WINDOW_MS, 0);
+/* İmtahan təhvili — istifadəçi başına (uid yoxdursa İP üzrə) */
+const submit = (req, uid) => hit('sub:' + (uid || ipOf(req)), config.RL_SUBMIT_MAX, config.RL_SUBMIT_WINDOW_MS, 0);
 const upload = (req, uid) => hit('up:' + (uid || ipOf(req)), config.RL_UPLOAD_MAX, config.RL_UPLOAD_WINDOW_MS, 0);
 
 /* Köhnə bucket-ləri təmizlə (yaddaş sızmasın) */
@@ -95,4 +97,4 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 module.exports = {
-  guestWrite, hit, reset, ipOf, api, loginIp, loginEmail, loginOk, ai, upload, _buckets: buckets };
+  guestWrite, hit, reset, ipOf, api, loginIp, loginEmail, loginOk, ai, upload, submit, _buckets: buckets };

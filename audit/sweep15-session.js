@@ -73,6 +73,22 @@ const base = (extra) => Object.assign({
   ok('sessiyadakından çox sual iddiası rədd olunur',
     r.status === 400 && r.body && r.body.reason === 'too_many_questions', { status: r.status, body: r.body });
 
+  /* --- 5b. İMTAHANA SƏRF OLUNAN VAXT ---
+     `secs` client-dən gəlirdi və heç yerdə yoxlanılmırdı: tələbə
+     3 saatlıq imtahanı `secs: 1` kimi göndərib «sürət» analitikasını və
+     müəllimin gördüyü şəkli saxtalaşdıra bilirdi. Sessiya bəllidirsə
+     real keçən vaxt yuxarı sərhəddir. */
+  b = await P.raw('/api/exam/begin', { method: 'POST', body: { ids: ids }, cookie: C });
+  const sidT = b.body && b.body.sessionId;
+  await new Promise((r) => setTimeout(r, 2200));
+  r = await send(base({ examSid: sidT, secs: 10800 }));
+  const recT = (r.body && r.body.result) || {};
+  console.log('     → iddia 10800 s, yazılan ' + recT.secs + ' s');
+  ok('uydurma imtahan müddəti real keçən vaxta qədər kəsilir',
+    typeof recT.secs === 'number' && recT.secs < 60, { secs: recT.secs });
+  ok('vaxt sıfıra endirilmir (real müddət saxlanılır)',
+    recT.secs >= 1, { secs: recT.secs });
+
   /* --- 6. BAŞQASININ sessiyası işlədilə bilməz --- */
   const L2 = await P.login('qa.student2@abituriyent.test', PW);
   ok('ikinci QA tələbə girişi', !!(L2 && L2.cookie));

@@ -241,7 +241,7 @@ function verifySubmission(uid, sessionId, total) {
   s.resultAt = Date.now();
   if (found.own) saveOwn(uid, found.where);
   else { const own = ownSessions(uid); own[String(sessionId)] = s; saveOwn(uid, own); }
-  return { ok: true, sual: n };
+  return { ok: true, sual: n, startedAt: s.startedAt || 0 };
 }
 
 module.exports = {

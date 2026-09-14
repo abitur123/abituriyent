@@ -815,11 +815,13 @@ async function api(req, res, url) {
          `verified: false` işarəsi ilə — beləcə heç bir dürüst nəticə
          itmir, saxta olanlar isə seçilir. */
       let sessOk = false;
+      let sessStarted = 0;
       const _sid = src && src.examSid != null ? String(src.examSid) : '';
       if (_sid) {
         const vs = examkey.verifySubmission(me.id, _sid, src.total);
         if (!vs.ok) return json(res, 400, { ok: false, err: 'bad_session', reason: vs.err });
         sessOk = true;
+        sessStarted = vs.startedAt || 0;
       }
       const v = scoring.verifyRecord(src);
       /* Yalnız tanınan sahələr saxlanılır (pickRecord), kimlik isə
@@ -844,6 +846,16 @@ async function api(req, res, url) {
          dəqiqlik faizini və liderliyi saxtalaşdırırdı. Bal onsuz da
          serverdə hesablanır — indi statistik sahələr də təmizlənir. */
       Object.assign(rec, scoring.sanitizeCounts(src));
+      /* İmtahana sərf olunan vaxt CLIENT-dən gəlir və heç yerdə
+         yoxlanılmırdı: tələbə 3 saatlıq imtahanı `secs: 1` kimi
+         göndərib «sürət» analitikasını və müəllimin gördüyü şəkli
+         saxtalaşdıra bilirdi. Sessiya bəllidirsə real keçən vaxt
+         YUXARI SƏRHƏDDİR — ondan çox ola bilməz.
+         Aşağı sərhəd qoymuruq: tez bitirib gec göndərmək mümkündür. */
+      if (sessStarted) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - sessStarted) / 1000));
+        if (rec.secs > elapsed) rec.secs = elapsed;
+      }
       /* Mətn sahələri də təmizlənir: topicMiss/subjects AI prompt-una,
          qa[] isə müəllimin brauzerinə düşür. Əvvəl hər ikisi client-dən
          gəldiyi kimi saxlanılırdı. */

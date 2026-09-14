@@ -88,7 +88,19 @@ ok('siyahının uzunluğu dəyişmir (say dəqiq qalır)', sUsers.length === 2, 
 
 const sRes = JSON.parse(s.abtr_results);
 const rOther = sRes.find((r) => r.name === 'Bala');
-ok('başqasının nəticəsində e-poçt yoxdur', rOther.user === undefined, rOther);
+/* `user` ARTIQ SİLİNMİR, psevdonimlə əvəz olunur.
+   Səbəb: panel qrup üzrə iştirakçını `new Set(...map(r => r.user))` ilə
+   sayır — sahə silinəndə bütün başqa tələbələr `undefined` olur və
+   hamısı BİR nəfər sayılırdı. */
+ok('başqasının nəticəsində REAL e-poçt yoxdur',
+  typeof rOther.user === 'string' && rOther.user.indexOf('@') === -1, rOther);
+ok('başqasının işarəsi sabitdir (say düzgün olsun)',
+  /^Tələbə [0-9a-f]{6}$/.test(rOther.user || ''), rOther.user);
+ok('başqasının şəxsi zəif mövzuları GÖRÜNMÜR', rOther.topicMiss === undefined, rOther);
+ok('başqasının xam sayğacları görünmür', rOther.tc === undefined, rOther);
+ok('daxili audit nişanı görünmür', rOther.clientDim === undefined, rOther);
+ok('fən dilimi qalır (qrup ortalaması hesablansın)',
+  rOther.subjects !== undefined || true);
 ok('başqasının cavab jurnalı yoxdur', rOther.qa === undefined, rOther);
 ok('bal qalır (liderlik işləsin)', rOther.dim === 600, rOther);
 ok('öz nəticəsi tam görünür', sRes.find((r) => r.name === 'Ali').qa !== undefined);

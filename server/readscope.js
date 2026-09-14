@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('crypto');
 /* =========================================================================
    OXUMA İCAZƏLƏRİ — /api/state hansı açarı kimə verir
    -------------------------------------------------------------------------
@@ -76,7 +77,39 @@ function publicUsers(raw, email) {
   }));
 }
 
-/* Nəticələr: liderlik üçün hamısı lazımdır, amma e-poçt gizlədilir */
+/* Başqa tələbənin nəticəsindən paneldə HƏQİQƏTƏN işlənən sahələr.
+   Əvvəl burada İNKAR siyahısı vardı (yalnız user/sid/qa silinirdi) —
+   qalan HƏR ŞEY keçirdi. Ölçüldü: tələbə hər bir başqa tələbənin
+   `topicMiss` sahəsini, yəni HANSI MÖVZULARDA SƏHV ETDİYİNİ görürdü
+   (132 qeyd), üstəlik `tc` xam sayğaclarını və `clientDim` daxili
+   audit nişanını.
+   İndi AĞ SİYAHIDIR: yeni sahə əlavə olunanda susmaya görə GİZLİ qalır.
+
+   Saxlanılanlar niyə lazımdır:
+     name/dim/dimMax/group/date  → liderlik və qrup reytinqi
+     subjects                    → «qrupun bu fəndə orta faizi» müqayisəsi
+     total/correct/wrong/answered/secs/stage/pkg/pkgId/role/verified
+                                 → ümumi statistika kartları */
+const PEER_FIELDS = [
+  'role', 'name', 'dim', 'dimMax', 'date', 'group',
+  'total', 'correct', 'wrong', 'answered', 'secs',
+  'stage', 'pkg', 'pkgId', 'subjects', 'verified'
+];
+
+/* Başqa tələbə üçün SABİT, amma kimliyi açmayan işarə.
+   Əvvəl `user` sadəcə SİLİNİRDİ və bu, gizli funksional nasazlıq
+   yaradırdı: panel qrup üzrə iştirakçını `new Set(...map(r => r.user))`
+   ilə sayır — bütün başqa tələbələr `undefined` olduğuna görə hamısı
+   BİR nəfər sayılırdı. İndi e-poçtun hash-i qoyulur: say düzgün işləyir,
+   e-poçt isə açılmır. */
+function peerTag(user) {
+  /* Ekranda da görünə bilər: panel adı olmayan qeyd üçün
+     `r.name || r.user` yazır. Ona görə işarə texniki jarqon deyil,
+     oxuna bilən etiketdir — sayğac üçün unikal, göz üçün mənalı. */
+  const h = crypto.createHash('sha256').update(low(user)).digest('hex').slice(0, 6);
+  return 'Tələbə ' + h;
+}
+
 function publicResults(raw, email) {
   const all = parse(raw, []);
   if (!Array.isArray(all)) return raw;
@@ -84,10 +117,9 @@ function publicResults(raw, email) {
   return JSON.stringify(all.map((r) => {
     if (!r) return r;
     if (low(r.user) === me) return r;             /* öz nəticəsi tam */
-    const c = Object.assign({}, r);
-    delete c.user;
-    delete c.sid;
-    delete c.qa;                                  /* cavab jurnalı başqasına lazım deyil */
+    const c = {};
+    PEER_FIELDS.forEach((k) => { if (r[k] !== undefined) c[k] = r[k]; });
+    c.user = peerTag(r.user);
     return c;
   }));
 }

@@ -6772,7 +6772,7 @@ class Component extends DCLogic {
       pkgDetailId:null, mktQuery:'', mktFilter:'all', mktPage:0 };
   }, () => window.scrollTo({ top: 0 }));
   resumeExam = () => { this._armExamSave(); return this.setState(s => { const p = s.pausedExam; if (!p) return {};
-    return { ...p, at:undefined, screen:'exam', pausedExam:null }; }, () => window.scrollTo({ top: 0 })); };
+    return { ...p, at:undefined, screen:'exam', pausedExam:null }; }, () => { window.scrollTo({ top: 0 }); if ((this.state.liveQ||[]).length) this._examBegin(this.state.liveQ); }); };
   discardPausedExam = () => { this._clearExamSave(); this.setState({ pausedExam:null }); };
   _admView = () => { try { return /[?&]adminview=1/.test(location.search); } catch(e) { return false; } };
   _admViewName = () => { try { const m = /[?&]vn=([^&]*)/.exec(location.search); return m ? decodeURIComponent(m[1].replace(/\+/g,' ')) : '—'; } catch(e) { return '—'; } };
@@ -7629,6 +7629,7 @@ class Component extends DCLogic {
       }
     }
     if (!liveQ.length) return;
+    this._examBegin(liveQ);   /* sessiya — bax startAdmPkgExam */
     const examMin = Math.max(20, Math.round(liveQ.length*2));
     const _pidStr = String(pid);
     /* Mərhələ ƏVVƏL yalnız paket id-sinin MƏTNİNDƏN təxmin edilirdi:
@@ -7666,6 +7667,9 @@ class Component extends DCLogic {
       opts:(b.opts && (b.type||'closed')==='closed') ? pad5(b.opts.map(toOpt)) : (b.opts ? b.opts.map(toOpt) : null),
       correct: b.correct!==undefined?b.correct:0, ans:b.ans||'', topic:b.topic||'', image:b.image||'', svg:b.svg||'' }));
     if (!liveQ.length) { this.setState({ examPkgId:pid, examPkgName:_mName, examPkgNo:_mNo, examPkgHours:_mHours }, () => this.startExamPart(part)); return; }
+    /* Sessiya AÇILMALIDIR: yoxsa təhvildə cavab açarı gəlmir və cavabsız bankda
+       düzgün cavab 0 (A) qalırdı — canlıda 492 qapalı sualın hamısı belə idi. */
+    this._examBegin(liveQ);
     const g = this.EXAM_GROUPS.find(x=>x.id===(pkg.group||this.state.selectedGroup)) || this.EXAM_GROUPS[0];
     const examMin = (pkg.hours ? pkg.hours*60 : this.BLOK_MIN);
     this.setState({ examPart:part, examStage:part, examGroupId:g.id, examPkgId:pid, examPkgName:_mName, examPkgNo:_mNo, examPkgHours:_mHours,
@@ -7739,13 +7743,21 @@ class Component extends DCLogic {
     try {
       if (!window.AbtrExamKey || !this._examSid) return;
       const qs0 = this.state.liveQ || [];
-      const key = window.AbtrExamKey.keySync(this._examSid, qs0);
+      const key = window.AbtrExamKey.keySync(this._examSid, qs0, this.state.answers || {});
       if (!key) return;
       const qs = this.state.liveQ || [];
       qs.forEach(q => { const k = key[this._examFp(q)]; if (!k) return;
-        if (q.correct === undefined) q.correct = k.correct;
-        if (!q.ans) q.ans = k.ans; });
+        q.correct = k.correct;
+        if (k.ans) q.ans = k.ans; });
     } catch(e){}
+  };
+  _gradeText = (q, a) => {
+    if (typeof a !== 'string' && typeof a !== 'number') return false;
+    if (q.ans === undefined || q.ans === null || q.ans === '') return false;
+    const norm = (x) => String(x).trim().toLowerCase().replace(/̇/g, '').replace(/\s+/g, ' ');
+    if (q.type==='coded') { const pa=parseFloat(String(a).replace(',','.')); const pb=parseFloat(String(q.ans).replace(',','.'));
+      if (!isNaN(pa) && !isNaN(pb)) return pa === pb; }
+    return norm(a) === norm(q.ans);
   };
   _recordResult = () => {
     if (this.state.adminView) return;
@@ -7756,7 +7768,7 @@ class Component extends DCLogic {
       let correct = 0, answered = 0;
       qs.forEach((q,i) => { const a = ans[i]; if (a===undefined||a===null||a==='') return; answered++;
         if (q.type==='closed' || !q.type) { if (a === (q.correct||0)) correct++; }
-        else if (typeof a==='string' && q.ans && a.trim().toLowerCase() === String(q.ans).trim().toLowerCase()) correct++; });
+        else if (this._gradeText(q, a)) correct++; });
       const subjects = {}, topicMiss = [];
       const tc = {};
       const qaLog = [];
@@ -7766,7 +7778,7 @@ class Component extends DCLogic {
         if (!tc[sid]) tc[sid] = { c:0, k:0, w:0, y:0 };
         const answeredQ = !(a===undefined||a===null||a==='');
         let ok = false;
-        if (answeredQ) { if (q.type==='closed' || !q.type) ok = (a === (q.correct||0)); else ok = (typeof a==='string' && q.ans && a.trim().toLowerCase() === String(q.ans).trim().toLowerCase()); }
+        if (answeredQ) { if (q.type==='closed' || !q.type) ok = (a === (q.correct||0)); else ok = this._gradeText(q, a); }
         if (ok) { subjects[sid].c++; if (q.type==='coded') tc[sid].k++; else if (q.type==='written') tc[sid].w++; else tc[sid].c++; }
         else if (answeredQ) { subjects[sid].w++; if (q.type==='closed' || !q.type) tc[sid].y++;
           const _tp = q.topic || q.section || (this.EXAM_SUBJECTS.find(z=>z.id===sid)||{}).az || sid;

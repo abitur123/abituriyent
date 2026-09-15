@@ -807,7 +807,7 @@ async function api(req, res, url) {
     let rec;
 
     if (b.record && typeof b.record === 'object') {
-      const src = b.record;
+      let src = b.record;
       /* Tanınmayan mərhələ qəbul edilmir. Panellər yalnız
          'blok' | 'main' | 'single' göndərir; uydurma dəyər isə
          qiymətləndirmənin daha yumşaq qoluna düşürdü. */
@@ -825,7 +825,21 @@ async function api(req, res, url) {
       if (_sid) {
         const vs = examkey.verifySubmission(me.id, _sid, src.total);
         if (!vs.ok) return json(res, 400, { ok: false, err: 'bad_session', reason: vs.err });
-        sessOk = true;
+        /* Server bu sessiyanın cavablarını ÖZÜ qiymətləndiribsə, client-in
+           saydığı sayğaclar ATILIR — bal yalnız server hesabından gəlir.
+           Qiymətləndirmə yoxdursa (cavab göndərilməyib, bankda tapılmayan
+           sual) qeyd qəbul olunur, amma verified:false qalır. */
+        if (vs.graded) {
+          /* nüsxə — client obyektinə yazmırıq; sonra pickRecord ağ siyahısı yenə tətbiq olunur */
+          src = Object.assign({}, src);
+          src.tc = vs.graded.tc;
+          src.subjects = vs.graded.subjects;
+          src.total = vs.graded.total;
+          src.answered = vs.graded.answered;
+          src.correct = vs.graded.correct;
+          src.wrong = vs.graded.wrong;
+        }
+        sessOk = !!vs.graded;
         sessStarted = vs.startedAt || 0;
       }
       const v = scoring.verifyRecord(src);
@@ -1135,7 +1149,8 @@ async function api(req, res, url) {
   if (p === '/api/exam/key' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);
-    const r = examkey.releaseKey(me.id, b.sessionId, b.ids);
+    /* Cavablar açarla BİRLİKDƏ gəlir: server əvvəl qiymətləndirir, sonra açarı verir. */
+    const r = examkey.releaseKey(me.id, b.sessionId, b.ids, b.answers);
     return json(res, r.ok ? 200 : 400, r);
   }
 

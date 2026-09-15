@@ -537,7 +537,9 @@
         ['catch'](function () { self.lastSid = null; return null; });
     },
     /* Təhvil anında sinxron açar — cavab gəlməsə null (panel öz məntiqi ilə davam edir) */
-    keySync: function (sessionId, liveQ) {
+    /* answers: { <sual indeksi>: <cavab> } — açarla BİRLİKDƏ göndərilir ki,
+       server balı öz bankı ilə hesablayıb sonra açarı versin. */
+    keySync: function (sessionId, liveQ, answers) {
       if (!sessionId) return null;
       try {
         var qs = liveQ || [];
@@ -546,7 +548,8 @@
         xhr.open('POST', '/api/exam/key', false);
         xhr.withCredentials = true;
         xhr.setRequestHeader('Content-Type', 'application/json');
-        xhr.send(JSON.stringify({ sessionId: sessionId, ids: ids }));
+        var ansArr = qs.map(function (q, i) { var a = answers ? answers[i] : undefined; return a === undefined ? null : a; });
+        xhr.send(JSON.stringify({ sessionId: sessionId, ids: ids, answers: ansArr }));
         if (xhr.status < 200 || xhr.status >= 300) return null;
         var r = JSON.parse(xhr.responseText);
         return (r && r.ok) ? r.key : null;

@@ -20,7 +20,10 @@ const DIM = require('../dim-scoring.js');
 const { round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, nbStage1, nbStage2 } = DIM;
 
 /* ---- cavab yoxlanışı (gradeQ ilə eyni məntiq) ---- */
-const norm = (x) => String(x).trim().toLowerCase().replace(/\s+/g, ' ');
+/* toLowerCase() Azərbaycan dilinin böyük «İ» hərfini «i» yox, «i̇» (i + U+0307
+   birləşdirici nöqtə) edir — böyük hərflə «İ» yazan tələbənin düz cavabı səhv
+   sayılırdı. Birləşdirici nöqtə silinir. Panelin _gradeText-i EYNİ qaydanı işlədir. */
+const norm = (x) => String(x).trim().toLowerCase().replace(/̇/g, '').replace(/\s+/g, ' ');
 
 function gradeOne(q, a) {
   if (a === undefined || a === null || a === '') return false;

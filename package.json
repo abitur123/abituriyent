@@ -8,7 +8,7 @@
     "start": "node server/server.js",
     "dev": "node server/server.js",
     "reset": "node server/reset.js",
-    "test": "node server/env-clean.test.js && node server/mailguard.test.js && node server/aiusage.test.js && node server/readscope.test.js && node server/results.test.js && node server/aiquestions.test.js && node server/ledger.test.js && node server/subs.test.js && node server/dimcalc.test.js && node server/dimgroups.test.js && node server/paneldata.test.js && node server/reqctx.test.js && node server/responsive.test.js && node server/scoreguard.test.js && node server/settleguard.test.js && node server/csp.test.js && node server/keycap.test.js && node server/examsess.test.js && node server/toggles.test.js && node server/subexpiry.test.js && node server/stage1.test.js && node server/test.js",
+    "test": "node server/env-clean.test.js && node server/mailguard.test.js && node server/aiusage.test.js && node server/readscope.test.js && node server/results.test.js && node server/aiquestions.test.js && node server/ledger.test.js && node server/subs.test.js && node server/dimcalc.test.js && node server/dimgroups.test.js && node server/paneldata.test.js && node server/reqctx.test.js && node server/responsive.test.js && node server/scoreguard.test.js && node server/settleguard.test.js && node server/csp.test.js && node server/keycap.test.js && node server/examsess.test.js && node server/toggles.test.js && node server/subexpiry.test.js && node server/stage1.test.js && node server/examgrade.test.js && node server/test.js",
     "check": "node server/check-supabase.js",
     "dev:supabase": "node server/server.js"
   },

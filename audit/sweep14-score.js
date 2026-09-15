@@ -28,7 +28,7 @@ function ok(name, cond, extra) {
 const PERFECT_BLOK = {
   az:   { c: 20, k: 0,  w: 10, y: 0 },
   math: { c: 13, k: 5,  w: 7,  y: 0 },
-  eng:  { c: 22, k: 0,  w: 7,  y: 0 }
+  eng:  { c: 23, k: 0,  w: 7,  y: 0 }
 };
 
 async function submit(cookie, record) {
@@ -48,8 +48,17 @@ async function submit(cookie, record) {
   let r = await submit(C, { stage: 'blok', tc: PERFECT_BLOK, dim: 300, total: 60, correct: 60, wrong: 0, secs: 100 });
   const perfect = r.body && r.body.result ? r.body.result.dim : undefined;
   ok('səhvsiz Buraxılış qəbul olundu', r.status === 200, { status: r.status, body: r.body });
-  ok('iddia edilən 300 olduğu kimi yazılmır', perfect !== 300, { dim: perfect });
-  console.log('     → səhvsiz iş: ' + perfect + ' bal (elan olunan tavan 300)');
+  /* DİM rəsmi düsturu ilə səhvsiz iş TAM 300-dür (əvvəl düstur səhvi ilə 277.3 idi). */
+  ok('səhvsiz Buraxılış işi DİM düsturu ilə 300 alır', perfect === 300, { dim: perfect });
+  console.log('     → səhvsiz iş: ' + perfect + ' bal (tavan 300)');
+
+  /* Server client-in İDDİASINA inanmamalıdır: yarımçıq iş «300» iddiası ilə gəlir. */
+  const HALF_BLOK = { az: { c: 10, k: 0, w: 5, y: 0 }, math: { c: 7, k: 2, w: 3, y: 0 }, eng: { c: 11, k: 0, w: 3, y: 0 } };
+  r = await submit(C, { stage: 'blok', tc: HALF_BLOK, dim: 300, total: 60, correct: 30, wrong: 30, secs: 100,
+    date: new Date(Date.now() + 7).toISOString() });
+  const half = r.body && r.body.result ? r.body.result.dim : undefined;
+  console.log('     → yarımçıq iş, iddia 300: yazılan ' + half);
+  ok('iddia edilən 300 yarımçıq işdə olduğu kimi YAZILMIR', typeof half === 'number' && half < 300, { dim: half });
 
   /* 2. TANINMAYAN stage — hansı tavanı açır? */
   r = await submit(C, {

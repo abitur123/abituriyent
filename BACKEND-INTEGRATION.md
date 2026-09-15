@@ -170,9 +170,9 @@ Bunlar frontend-də **qəsdən həll edilməyib** — backend olmadan həll olun
 `dim-scoring.js` rəsmi formulları saxlayır. Serverə köçürəndə **hərfi köçür**:
 
 **I Mərhələ «Buraxılış» (maks 300):**
-- Azərbaycan dili: `(100/50)×(2w+c)`, c≤20
-- Riyaziyyat: `(100/25)×(2w+k+c)`, c≤13, k≤5, w≤7
-- İngilis dili: `(100/37)×(2w+c)`, c≤22, w≤7
+- Azərbaycan dili: `(100/40)×(2w+c)`, c≤20, w≤10
+- Riyaziyyat: `(100/32)×(2w+k+c)`, c≤13, k≤5, w≤7
+- İngilis dili: `(100/37)×(2w+c)`, c≤23, w≤7
 
 **II Mərhələ «Blok» (maks 400):** hər fən 22 qapalı + 5 kod + 3 yazılı
 - `NBq = (100/33)(Dq − Yq/4)`, min 0 (Yq = yalnız səhvlər)

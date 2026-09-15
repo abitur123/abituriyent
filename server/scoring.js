@@ -5,8 +5,8 @@
    Formullar dim-scoring.js-dən HƏRFİ köçürülüb. DƏYİŞMƏ.
 
    I MƏRHƏLƏ — BURAXILIŞ (maks 300)
-     Tədris dili (20 qapalı + 10 yazılı):  NB = (100/50) × (2×Dyazılı + Dqapalı)
-     Riyaziyyat  (13 qapalı + 5 kod + 7 yazılı): NB = (100/25) × (2×Dyazılı + Dkod + Dqapalı)
+     Tədris dili (20 qapalı + 10 yazılı):  NB = (100/40) × (2×Dyazılı + Dqapalı)
+     Riyaziyyat  (13 qapalı + 5 kod + 7 yazılı): NB = (100/32) × (2×Dyazılı + Dkod + Dqapalı)
      Xarici dil  (22 qapalı + 7 yazılı):   NB = (100/37) × (2×Dyazılı + Dqapalı)
    II MƏRHƏLƏ — BLOK (maks 400): hər fən 22 qapalı + 5 kod + 3 yazılı
      NBq = (100/33) × (Dq − Yq/4); mənfidirsə 0
@@ -284,7 +284,7 @@ function verifyRecord(rec) {
        `subj` sahəsindən qurur, ona görə burada həmişə BİR açar olur.
        Əvvəl 3 açara icazə verilirdi və tavan 300 olurdu — yəni tələbə
        uydurma üç fən göndərib 300 bal ala bilirdi. Halbuki qüsursuz
-       Buraxılış işi cəmi 277.3 verir, yəni bu, liderlik cədvəlində
+       Buraxılış işi 300 verir (əvvəl düstur səhvi ilə 277.3 idi), yəni bu, liderlik cədvəlində
        heç bir dürüst tələbənin çata bilmədiyi bal idi. */
     Object.keys(tc).slice(0, 1).forEach((id) => {
       const t = clampTc('single', id, tc[id]);

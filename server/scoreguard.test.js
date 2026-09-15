@@ -5,7 +5,7 @@
    Ölçülmüş üç real problem:
 
    1) TANINMAYAN `stage`. verifyRecord-un ehtiyat qolu 3 fənnə icazə verir və
-      tavanı 300 edirdi. Halbuki QÜSURSUZ Buraxılış işi cəmi 277.3 verir
+      tavanı 300 edirdi. Halbuki QÜSURSUZ Buraxılış işi o vaxt cəmi 277.3 verirdi (düstur səhvi, sonradan düzəldildi)
       (tədris dili tavanı 80, xarici dil 97.3). Yəni tələbə
       `stage:'nese'` + üç uydurma fən göndərib 300 bal alır və liderlik
       cədvəlində heç bir dürüst tələbənin çata bilmədiyi yerə çıxırdı.
@@ -41,10 +41,10 @@ console.log('──────────────────────�
 const PERFECT = {
   az: { c: 20, k: 0, w: 10, y: 0 },
   math: { c: 13, k: 5, w: 7, y: 0 },
-  eng: { c: 22, k: 0, w: 7, y: 0 }
+  eng: { c: 23, k: 0, w: 7, y: 0 }
 };
 const perfect = scoring.verifyRecord({ stage: 'blok', tc: PERFECT, dim: 0 }).dim;
-ok('qüsursuz Buraxılış işi 277.3 verir', Math.abs(perfect - 277.3) < 0.05, { dim: perfect });
+ok('qüsursuz Buraxılış işi 300 verir', Math.abs(perfect - 300) < 0.05, { dim: perfect });
 
 /* --- 1. tanınmayan mərhələ --- */
 ok('blok/main/single tanınır',

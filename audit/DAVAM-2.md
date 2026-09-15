@@ -308,3 +308,21 @@ Bax `audit/QERAR-LAZIMDIR.md`, 10-cu bənd.
 | Canlı baza bütövlüyü | **22**, 0 uğursuz |
 | Canlı bazada QA izi | **0** |
 | Commit (1b58adf-dən) | **26** |
+
+---
+
+# BEŞİNCİ DALĞA — I mərhələ düsturunun kök səbəbi
+
+Səhvsiz Buraxılış işi 300 yox, 277.3 alırdı. Səbəb DİM formulu yox, onun **köçürülməsi** idi:
+
+| Fən | Orijinal dizayn / DİM | Kodda idi | Nəticə |
+|---|---|---|---|
+| Tədris dili | `5/2` (100/40) | `100/50` | tavan 80 |
+| Riyaziyyat | `25/8` (100/32) | `100/25` | xam 25-dən sonra 100-ə kəsilir |
+| Xarici dil | `100/37`, **23** qapalı | `100/37`, **22** qapalı | server 23-cü cavabı atırdı |
+
+Səhv ilk commit-də (`1306951`) artıq var idi. Panellərin `BLOK_COUNTS`-u xarici dil üçün 23 deyirdi, yəni
+imtahanı quran kod ilə balı hesablayan kod bir-birinə zidd idi.
+
+Canlı təsir (yalnız oxu): 23 Buraxılış nəticəsi, 22-si dəyişər, −2 … +4 bal. Riyaziyyat balları azalır
+(əmsal 4 → 3.125), tədris dili artır (2 → 2.5). Yenidən hesablama edilməyib — qərar gözləyir.

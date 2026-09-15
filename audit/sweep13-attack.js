@@ -35,7 +35,7 @@ const uniq = () => Date.now().toString(36) + Math.floor(Math.random() * 1e4);
   await vict.call('/api/exam/submit', { method: 'POST', body: { record: {
     pkg: '[QA] qurban', pkgId: 'qa-v-' + uniq(), stage: 'blok', group: 'I',
     total: 85, answered: 85, correct: 70, wrong: 15, secs: 3600,
-    tc: { az: { c: 20, k: 0, w: 10, y: 0 }, math: { c: 13, k: 5, w: 7, y: 0 }, eng: { c: 22, k: 0, w: 7, y: 0 } },
+    tc: { az: { c: 20, k: 0, w: 10, y: 0 }, math: { c: 13, k: 5, w: 7, y: 0 }, eng: { c: 23, k: 0, w: 7, y: 0 } },
     subjects: { az: { c: 25, w: 5, t: 30 } },
     qa: [{ n: 1, q: 'gizli sual', your: 'A', right: 'B', ok: false }],
     date: new Date().toISOString() } } });

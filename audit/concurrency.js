@@ -32,7 +32,7 @@ const N = Number(process.argv[2] || 20);
 const PERFECT = {
   az: { c: 20, k: 0, w: 10, y: 0 },
   math: { c: 13, k: 5, w: 7, y: 0 },
-  eng: { c: 22, k: 0, w: 7, y: 0 }
+  eng: { c: 23, k: 0, w: 7, y: 0 }
 };
 
 let fail = 0;
@@ -88,8 +88,8 @@ function ok(name, cond, extra) {
   ok('hər nəticə öz sessiyasına bağlıdır', res.every((x) => x.verified === true));
   ok('qeydlər bir-birini əvəz etməyib',
     new Set(res.map((x) => x.secs)).size === N, { ferqli: new Set(res.map((x) => x.secs)).size, gozlenen: N });
-  ok('bal hamısında eynidir (277.3)',
-    new Set(res.map((x) => x.dim)).size === 1 && res[0].dim === 277.3,
+  ok('bal hamısında eynidir (300)',
+    new Set(res.map((x) => x.dim)).size === 1 && res[0].dim === 300,
     [...new Set(res.map((x) => x.dim))]);
 
   console.log('  ' + '─'.repeat(52));

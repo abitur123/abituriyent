@@ -1,8 +1,8 @@
 // DIM (Dövlət İmtahan Mərkəzi) rəsmi bal hesablama qaydaları — DƏYİŞMƏ!
 // I MƏRHƏLƏ — BURAXILIŞ (maks 300): Tədris dili, Riyaziyyat, Xarici dil (hər fən nisbi bal).
-//   Tədris dili (10 qapalı + 10 qapalı oxu + 10 yazılı):  NB = (100/50) × (2×Dyazılı + Dqapalı)
-//   Riyaziyyat  (13 qapalı + 5 kod açıq + 7 yazılı):      NB = (100/25) × (2×Dyazılı + Dkod + Dqapalı)
-//   Xarici dil  (22 qapalı + 7 yazılı):                   NB = (100/37) × (2×Dyazılı + Dqapalı)
+//   Tədris dili (20 qapalı + 10 yazılı):                  NB = (100/40) × (2×Dyazılı + Dqapalı)
+//   Riyaziyyat  (13 qapalı + 5 kod açıq + 7 yazılı):      NB = (100/32) × (2×Dyazılı + Dkod + Dqapalı)
+//   Xarici dil  (23 qapalı + 7 yazılı):                   NB = (100/37) × (2×Dyazılı + Dqapalı)
 //   Qapalı/kod açıq: düz = 1 bal, səhv çıxılmır. Yazılı: 0, 1/3, 1/2, 2/3, 1.
 // II MƏRHƏLƏ — BLOK / QƏBUL (maks 400): hər fən 30 sual (22 qapalı + 5 kod açıq + 3 yazılı).
 //   NBq = (100/33) × (Dq − Yq/4); mənfidirsə 0.  (Yq = SƏHV qapalı sayı; cavabsız çıxılmır)
@@ -10,11 +10,15 @@
 // Çəki əmsalları: I(RK): Riy×1.5 Fiz×1.5 Kim×1 | I(Rİ): Riy×1.5 İnf×1 Fiz×1 | II: Riy×1.5 Coğ×1.5 Tar×1
 //   III(DT): AzD×1.5 Tar×1.5 Ədb×1 | III(TC): AzD×1.5 Coğ×1 Tar×1 | IV: Bio×1.5 Kim×1.5 Fiz×1
 // ÜMUMİ = I + II, maks 700. Yuvarlaqlaşdırma 0.1.
+// DÜZƏLİŞ (sentyabr 2026): əmsallar DİM-in rəsmi düsturuna qaytarıldı. Bu faylda əvvəl
+//   tədris dili 100/50, riyaziyyat 100/25, xarici dil 22 qapalı yazılmışdı — orijinal dizayn
+//   faylında isə 5/2, 25/8 və 23 idi. Nəticədə səhvsiz iş 300 yox, 277.3 alırdı.
+//   Bölən = maksimal xam bal (qapalı×1 + kod×1 + yazılı×2): 40, 32, 37 → hər fənn tam 100.
 const round1 = (x) => Math.round(x * 10) / 10;
 const STAGE1 = {
-  az:   { label:'Tədris dili', closed:20, coded:0, written:10, nb:(c,k,w) => (100/50)*(2*w + c) },
-  math: { label:'Riyaziyyat',  closed:13, coded:5, written:7,  nb:(c,k,w) => (100/25)*(2*w + k + c) },
-  eng:  { label:'Xarici dil',  closed:22, coded:0, written:7,  nb:(c,k,w) => (100/37)*(2*w + c) }
+  az:   { label:'Tədris dili', closed:20, coded:0, written:10, nb:(c,k,w) => (100/40)*(2*w + c) },
+  math: { label:'Riyaziyyat',  closed:13, coded:5, written:7,  nb:(c,k,w) => (100/32)*(2*w + k + c) },
+  eng:  { label:'Xarici dil',  closed:23, coded:0, written:7,  nb:(c,k,w) => (100/37)*(2*w + c) }
 };
 const STAGE1_MAX = 300;
 const STAGE2 = { closed:22, coded:5, written:3, max:400 };

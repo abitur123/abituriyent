@@ -342,7 +342,7 @@ async function main() {
     /* tc: az qapalı 20 düz + 10 yazılı düz; math tam; eng tam → 300 */
     const perfect = {
       stage: 'blok', group: 'I',
-      tc: { az: { c: 20, k: 0, w: 10, y: 0 }, math: { c: 13, k: 5, w: 7, y: 0 }, eng: { c: 22, k: 0, w: 7, y: 0 } },
+      tc: { az: { c: 20, k: 0, w: 10, y: 0 }, math: { c: 13, k: 5, w: 7, y: 0 }, eng: { c: 23, k: 0, w: 7, y: 0 } },
       subjects: {}, dim: 999, dimMax: 300, total: 90, correct: 90, wrong: 0, answered: 90,
       date: new Date().toISOString()
     };
@@ -350,8 +350,8 @@ async function main() {
        server ilə eyni nəticəni verməlidir (reqressiya qoruması). */
     const r1 = (x) => Math.round(x * 10) / 10;
     const PANEL_BLOK = {
-      az:   { max: 100, nb: (c, k, w) => (100 / 50) * (2 * w + c) },
-      math: { max: 100, nb: (c, k, w) => (100 / 25) * (2 * w + k + c) },
+      az:   { max: 100, nb: (c, k, w) => (100 / 40) * (2 * w + c) },
+      math: { max: 100, nb: (c, k, w) => (100 / 32) * (2 * w + k + c) },
       eng:  { max: 100, nb: (c, k, w) => (100 / 37) * (2 * w + c) }
     };
     const panelNbBlok = (s, c, k, w) => {
@@ -1161,8 +1161,8 @@ async function main() {
         tc: { math: { c: 22, k: 5, w: 3, y: 0 }, phys: { c: 22, k: 5, w: 3, y: 0 }, chem: { c: 22, k: 5, w: 3, y: 0 } } });
       ok('qanuni tam nəticə 400 bal verir (formul dəyişməyib)', full2.dim === 400, full2.dim);
       const full1 = sc.verifyRecord({ stage: 'blok', dim: 0,
-        tc: { az: { c: 20, k: 0, w: 10 }, math: { c: 13, k: 5, w: 7 }, eng: { c: 22, k: 0, w: 7 } } });
-      ok('buraxılışda qanuni maksimum 277.3-dür (kəsilmə yoxdur)', full1.dim === 277.3, full1.dim);
+        tc: { az: { c: 20, k: 0, w: 10 }, math: { c: 13, k: 5, w: 7 }, eng: { c: 23, k: 0, w: 7 } } });
+      ok('buraxılışda qanuni maksimum 300-dür (DİM rəsmi düsturu)', full1.dim === 300, full1.dim);
     }
 
     /* ---- panellərdə uydurma şəxs məlumatı qalmamalıdır ----

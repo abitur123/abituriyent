@@ -23,7 +23,7 @@ function ok(name, cond, extra) {
 const PERFECT = {
   az: { c: 20, k: 0, w: 10, y: 0 },
   math: { c: 13, k: 5, w: 7, y: 0 },
-  eng: { c: 22, k: 0, w: 7, y: 0 }
+  eng: { c: 23, k: 0, w: 7, y: 0 }
 };
 const base = (extra) => Object.assign({
   stage: 'blok', tc: PERFECT, dim: 1, total: 3, correct: 3, wrong: 0, secs: 60

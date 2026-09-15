@@ -7,7 +7,27 @@ dayandırmadan davam etdim.
 
 ---
 
-## 1. I mərhələdə maksimal bal 300 deyil, 277.3-dür
+## 1. ✅ HƏLL OLUNDU — I mərhələdə maksimal bal 300 deyil, 277.3 idi
+
+> **Qərarınız:** DİM-in rəsmi düsturuna görə kök səbəbi tap, yalnız lazım olanı düzəlt, testlə təsdiqlə.
+>
+> **Kök səbəb:** formul DEYİL, onun **yanlış köçürülməsi** idi. Orijinal dizayn faylında
+> (`design_handoff_abituriyent/Abituriyent App.dc.html`) əmsallar düzgün idi — tədris dili `5/2`,
+> riyaziyyat `25/8`, xarici dil `100/37` və 23 qapalı. Backend-ə köçürülərkən (ilk commit `1306951`)
+> `100/50`, `100/25` və 22 qapalı yazıldı. «Dondurulmuş» `CLAUDE.md` qeydi də həmin yanlış köçürmə idi.
+> Panellərin öz `BLOK_COUNTS`-u isə xarici dil üçün hələ də 23 deyirdi — kod öz-özünə zidd idi.
+>
+> **DİM qaydası:** NB = 100 × (qapalı + kod + 2·yazılı) / maksimal xam bal → 40, 32, 37.
+> Mənbə: [azedu.az](https://azedu.az/bakalavr-ve-sinaq-imtahanlari/18915/buraxilish-imtahanlarinda-ballarin-hesablanma-qaydasi-izahli-ve-sade-formada/).
+>
+> **Düzəldildi:** `dim-scoring.js` (server də bunu işlədir), üç panelin `SCORING_BLOK`-u, `CLAUDE.md`,
+> `BACKEND-INTEGRATION.md`. Yoxlama: `server/stage1.test.js` (42) — hər paneldən düsturu çıxarıb
+> işlədir; köhnə kodda 14 yerdə uğursuz olur. Səhvsiz iş indi **300**.
+>
+> **Açıq qalan:** canlı bazada köhnə düsturla saxlanmış 23 Buraxılış nəticəsi var, 22-si yeni
+> düsturla dəyişər (−2 … +4 bal, orta +0.3). Onları yenidən hesablamaq ayrıca qərardır.
+
+### Əvvəlki qeyd (tarixçə üçün)
 
 `dim-scoring.js`-dəki formullar **dondurulub** (CLAUDE.md: «never change»),
 ona görə **toxunmadım**. Amma rəqəmlər belədir:

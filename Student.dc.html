@@ -7296,9 +7296,9 @@ class Component extends DCLogic {
   // ===== DIM bal sistemi (Elm və Təhsil Nazirliyi) =====
   // Birinci mərhələ (Buraxılış) — maksimal 300. Hər fən 100.
   SCORING_BLOK = {
-    az:   { max:100, closed:20, coded:0, written:10, nb:(c,k,w)=>(100/50)*(2*w+c) },        // Tədris dili: 30 tapş.
-    math: { max:100, closed:13, coded:5, written:7,  nb:(c,k,w)=>(100/25)*(2*w+k+c) },     // Riyaziyyat: 25 tapş.
-    eng:  { max:100, closed:22, coded:0, written:7,  nb:(c,k,w)=>(100/37)*(2*w+c) }      // Xarici dil: 30 tapş.
+    az:   { max:100, closed:20, coded:0, written:10, nb:(c,k,w)=>(100/40)*(2*w+c) },        // Tədris dili: 30 tapş.
+    math: { max:100, closed:13, coded:5, written:7,  nb:(c,k,w)=>(100/32)*(2*w+k+c) },     // Riyaziyyat: 25 tapş.
+    eng:  { max:100, closed:23, coded:0, written:7,  nb:(c,k,w)=>(100/37)*(2*w+c) }      // Xarici dil: 30 tapş.
   };
   // İkinci mərhələ (Blok) — hər fən 30 tapş. (22 qapalı, 5 kodlaşdırılan açıq, 3 yazılı açıq). Maksimal 400 (çəki ilə).
   SCORING_MAIN = { closed:22, coded:5, written:3 };

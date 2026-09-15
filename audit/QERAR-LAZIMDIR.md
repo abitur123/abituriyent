@@ -56,7 +56,25 @@ Qərar variantları:
 3. Bölənləri düzəlt (40 və 36) — bu, **formulu dəyişmək** deməkdir,
    ona görə yalnız sizin açıq göstərişinizlə edərəm.
 
-## 2. I(Rİ) və III(TC) qruplarında tavan 400 yox, 350-dir
+## 2. ✅ HƏLL OLUNDU — I(Rİ) və III(TC) qruplarında tavan 400 yox, 350 idi
+
+> **Qərarınız:** yalnız bu iki qrupun səhv köçürülmüş əmsallarını DİM qaydasına görə düzəlt; canlı data/miqrasiya yox;
+> əlaqəli testləri yenilə; başqa qruplara və hesablama məntiqinə toxunma.
+>
+> **Kök səbəb:** bu iki altqrup orijinal dizaynda yox idi, sonradan əlavə olunarkən çəkilər yanlış yazıldı.
+> DİM qaydası hər qrupda iki fənn ×1.5, biri ×1.0 → 400.
+> I(Rİ): riyaziyyat 1.5, **fizika 1.5** (kodda 1 idi), informatika 1.
+> III(TC): tədris dili 1.5, **tarix 1.5** (kodda 1 idi), coğrafiya 1.
+> Mənbələr: [uniaz.info — 1-ci qrup](https://uniaz.info/qruplar/1ci-qrup),
+> [AZƏRTAC — III qrupun altqrupları](https://azertag.az/xeber/iii_qrupa_daxil_olan_ixtisaslar_dil_tarix_ve_tarix_cografiya_altqruplarina_bolunecek-1909996).
+>
+> **Düzəldildi:** 3 panelin `mainW`-si, Admin kalkulyatorunun qrup siyahısı, `dim-scoring.js GROUPS`,
+> `server/scoring.js MAIN_W`, `CLAUDE.md`, `BACKEND-INTEGRATION.md`. Hər altı qrupun tavanı indi 400.
+> Yoxlama: `dimgroups.test.js`, `scoreguard.test.js` — köhnə çəkilərdə 10 yerdə uğursuz olur.
+> Canlı bazada bu qruplarda nəticə və tələbə yoxdur — data dəyişmədi.
+> Liderlikdəki `mx >= 350` şərtinə toxunulmadı (hesablama məntiqi, 400 ilə də düzgün işləyir).
+
+### Əvvəlki qeyd (tarixçə üçün)
 
 Çəki cəmləri: I(RK) 4.0, **I(Rİ) 3.5**, II 4.0, III(DT) 4.0, **III(TC) 3.5**, IV 4.0.
 Hər fənnin maksimal NB-si 100 olduğuna görə tavanlar 400 / **350**-dir.

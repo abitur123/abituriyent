@@ -84,7 +84,7 @@ ok('submit Object.assign({}, src, …) İŞLƏTMİR', !/Object\.assign\(\{\},\s*
 });
 
 /* --- 6. qrup tavanları --- */
-[['I', 400], ['I-Ri', 350], ['II', 400], ['III', 400], ['III-Tc', 350], ['IV', 400]].forEach(([g, want]) => {
+[['I', 400], ['I-Ri', 400], ['II', 400], ['III', 400], ['III-Tc', 400], ['IV', 400]].forEach(([g, want]) => {
   ok('qrup ' + g + ' tavanı ' + want, scoring.mainMax(g) === want, { alinan: scoring.mainMax(g) });
 });
 

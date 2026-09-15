@@ -177,7 +177,7 @@ Bunlar frontend-də **qəsdən həll edilməyib** — backend olmadan həll olun
 **II Mərhələ «Blok» (maks 400):** hər fən 22 qapalı + 5 kod + 3 yazılı
 - `NBq = (100/33)(Dq − Yq/4)`, min 0 (Yq = yalnız səhvlər)
 - `NBa = (100/33)(Dkod + 2·Dyazılı)`
-- Çəkilər: I(RK) math1.5/phys1.5/chem1 · I(Rİ) math1.5/inf1/phys1 · II math1.5/geo1.5/hist1 · III(DT) az1.5/hist1.5/lit1 · III(TC) az1.5/geo1/hist1 · IV bio1.5/chem1.5/phys1
+- Çəkilər: I(RK) math1.5/phys1.5/chem1 · I(Rİ) math1.5/inf1/phys1.5 · II math1.5/geo1.5/hist1 · III(DT) az1.5/hist1.5/lit1 · III(TC) az1.5/geo1/hist1.5 · IV bio1.5/chem1.5/phys1
 
 Ümumi maksimum 700. Yuvarlaqlaşdırma: 0.1.
 

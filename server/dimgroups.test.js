@@ -41,10 +41,10 @@ console.log('\n  DİM qrup variantları\n  ' + '─'.repeat(52));
 /* Gözlənilən quruluş — mənbə: dim-scoring.js (kanonik) */
 const WANT = {
   'I':        { math: 1.5, phys: 1.5, chem: 1 },
-  'I-Ri':     { math: 1.5, inf: 1, phys: 1 },
+  'I-Ri':     { math: 1.5, inf: 1, phys: 1.5 },
   'II':       { math: 1.5, geo: 1.5, hist: 1 },
   'III':      { az: 1.5, hist: 1.5, lit: 1 },
-  'III-Tc':   { az: 1.5, geo: 1, hist: 1 },
+  'III-Tc':   { az: 1.5, geo: 1, hist: 1.5 },
   'IV':       { bio: 1.5, chem: 1.5, phys: 1 }
 };
 const IDS = Object.keys(WANT);
@@ -118,18 +118,18 @@ PANELS.forEach((f) => {
   };
   /* DONDURULMUŞ çəkilərin CƏMİ qrupa görə fərqlidir:
        1.5+1.5+1 = 4.0 → maks 400   (I RK, II, III DT, IV)
-       1.5+1.0+1 = 3.5 → maks 350   (I Rİ, III TC)
-     Yəni bu iki variantda tam bal 350-dir. Çəkilər CLAUDE.md-də
+       (əvvəl 1.5+1.0+1 = 3.5 → 350 idi; DİM-ə görə I Rİ və III TC də 1.5+1.5+1 = 4.0 → 400)
+     Yəni bu iki variantda da tam bal indi 400-dür. Çəkilər CLAUDE.md-də
      dondurulub, ona görə testin gözləntisi onlara uyğunlaşdırılıb —
      düstur və ya çəki dəyişdirilmir. */
   const a = full('I-Ri', ['math', 'inf', 'phys']);
-  ok('server: I(Rİ) tam bal 350 verir (çəki cəmi 3.5)', Math.round(a.dim) === 350, a);
+  ok('server: I(Rİ) tam bal 400 verir (DİM: riyaziyyat 1.5, fizika 1.5, informatika 1)', Math.round(a.dim) === 400, a);
   const b = full('III-Tc', ['az', 'geo', 'hist']);
-  ok('server: III(TC) tam bal 350 verir (çəki cəmi 3.5)', Math.round(b.dim) === 350, b);
+  ok('server: III(TC) tam bal 400 verir (DİM: tədris dili 1.5, tarix 1.5, coğrafiya 1)', Math.round(b.dim) === 400, b);
   /* TAVAN qrupun ÖZ çəkilərindən gəlməlidir: sabit 400 olanda çəkiləri
      3.5 olan qrupda tam bal «350 / 400» kimi görünürdü, yəni tam bal yığan
      tələbə 50 bal itirmiş sayılırdı. */
-  const MAXES = { I:400, "I-Ri":350, II:400, III:400, "III-Tc":350, IV:400 };
+  const MAXES = { I:400, "I-Ri":400, II:400, III:400, "III-Tc":400, IV:400 };
   const SUBS = { I:["math","phys","chem"], "I-Ri":["math","inf","phys"],
     II:["math","geo","hist"], III:["az","hist","lit"],
     "III-Tc":["az","geo","hist"], IV:["bio","chem","phys"] };

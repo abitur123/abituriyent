@@ -7286,10 +7286,10 @@ class Component extends DCLogic {
 
   EXAM_GROUPS = [
     {id:'I', az:'Qrup I (RK)', ru:'Группа I (РХ)', subs:['az','math','eng','phys','chem'], main:['math','phys','chem'], mainW:{math:1.5,phys:1.5,chem:1}, grad:'linear-gradient(135deg,#3b82f6,#06b6d4)'},
-    {id:'I-Ri', az:'Qrup I (Rİ)', ru:'Группа I (РИ)', subs:['az','math','eng','inf','phys'], main:['math','inf','phys'], mainW:{math:1.5,inf:1,phys:1}, grad:'linear-gradient(135deg,#6366f1,#8b5cf6)'},
+    {id:'I-Ri', az:'Qrup I (Rİ)', ru:'Группа I (РИ)', subs:['az','math','eng','inf','phys'], main:['math','inf','phys'], mainW:{math:1.5,inf:1,phys:1.5}, grad:'linear-gradient(135deg,#6366f1,#8b5cf6)'},
     {id:'II', az:'Qrup II', ru:'Группа II', subs:['az','math','eng','geo','hist'], main:['math','geo','hist'], mainW:{math:1.5,geo:1.5,hist:1}, grad:'linear-gradient(135deg,#22c55e,#10b981)'},
     {id:'III', az:'Qrup III (DT)', ru:'Группа III (ДТ)', subs:['az','math','eng','lit','hist'], main:['az','hist','lit'], mainW:{az:1.5,hist:1.5,lit:1}, grad:'linear-gradient(135deg,#a855f7,#ec4899)'},
-    {id:'III-Tc', az:'Qrup III (TC)', ru:'Группа III (ТС)', subs:['az','math','eng','geo','hist'], main:['az','geo','hist'], mainW:{az:1.5,geo:1,hist:1}, grad:'linear-gradient(135deg,#ec4899,#f43f5e)'},
+    {id:'III-Tc', az:'Qrup III (TC)', ru:'Группа III (ТС)', subs:['az','math','eng','geo','hist'], main:['az','geo','hist'], mainW:{az:1.5,geo:1,hist:1.5}, grad:'linear-gradient(135deg,#ec4899,#f43f5e)'},
     {id:'IV', az:'Qrup IV', ru:'Группа IV', subs:['az','math','eng','bio','phys','chem'], main:['bio','chem','phys'], mainW:{bio:1.5,chem:1.5,phys:1}, grad:'linear-gradient(135deg,#f97316,#facc15)'}
   ];
 
@@ -9010,7 +9010,7 @@ class Component extends DCLogic {
         const mx = +r.dimMax || 0; const d = +r.dim || 0;
         if (!by[nm]) by[nm] = { s1: 0, s2: 0 };
         /* Blok imtahanının tavanı hər qrupda 400 DEYİL: I(Rİ) və III(TC)
-           qruplarında çəkilərin cəmi 3.5-dir, yəni tavan 350-dir.
+           qruplarında çəkilərin cəmi əvvəl 3.5 idi (tavan 350); indi DİM-ə görə 4.0 → 400.
            Sərt `mx === 400` şərti həmin iki qrupun BÜTÜN nəticələrini
            cədvəldən tamamilə çıxarırdı — informatika və coğrafiya
            istiqamətli abituriyent ümumi sıralamada heç görünmürdü. */

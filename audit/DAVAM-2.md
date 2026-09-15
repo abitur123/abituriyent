@@ -326,3 +326,9 @@ imtahanı quran kod ilə balı hesablayan kod bir-birinə zidd idi.
 
 Canlı təsir (yalnız oxu): 23 Buraxılış nəticəsi, 22-si dəyişər, −2 … +4 bal. Riyaziyyat balları azalır
 (əmsal 4 → 3.125), tədris dili artır (2 → 2.5). Yenidən hesablama edilməyib — qərar gözləyir.
+
+## Blok qruplarının çəkiləri — I(Rİ) və III(TC)
+
+Bu iki altqrupun tavanı 350 idi, çünki çəkilərdən biri yanlış yazılmışdı (cəm 3.5). DİM qaydası hər qrupda
+iki fənn ×1.5, biri ×1.0 → 400. I(Rİ)-də fizika, III(TC)-də tarix 1 → 1.5 edildi. Digər qruplara toxunulmadı.
+Canlı bazada bu qruplarda nəticə yoxdur, data dəyişmədi.

@@ -7,8 +7,8 @@
 // II MƏRHƏLƏ — BLOK / QƏBUL (maks 400): hər fən 30 sual (22 qapalı + 5 kod açıq + 3 yazılı).
 //   NBq = (100/33) × (Dq − Yq/4); mənfidirsə 0.  (Yq = SƏHV qapalı sayı; cavabsız çıxılmır)
 //   NBa = (100/33) × (Dkod + 2×Dyazılı).  NB = NBq + NBa. Sonra çəki əmsalı.
-// Çəki əmsalları: I(RK): Riy×1.5 Fiz×1.5 Kim×1 | I(Rİ): Riy×1.5 İnf×1 Fiz×1 | II: Riy×1.5 Coğ×1.5 Tar×1
-//   III(DT): AzD×1.5 Tar×1.5 Ədb×1 | III(TC): AzD×1.5 Coğ×1 Tar×1 | IV: Bio×1.5 Kim×1.5 Fiz×1
+// Çəki əmsalları: I(RK): Riy×1.5 Fiz×1.5 Kim×1 | I(Rİ): Riy×1.5 İnf×1 Fiz×1.5 | II: Riy×1.5 Coğ×1.5 Tar×1
+//   III(DT): AzD×1.5 Tar×1.5 Ədb×1 | III(TC): AzD×1.5 Coğ×1 Tar×1.5 | IV: Bio×1.5 Kim×1.5 Fiz×1
 // ÜMUMİ = I + II, maks 700. Yuvarlaqlaşdırma 0.1.
 // DÜZƏLİŞ (sentyabr 2026): əmsallar DİM-in rəsmi düsturuna qaytarıldı. Bu faylda əvvəl
 //   tədris dili 100/50, riyaziyyat 100/25, xarici dil 22 qapalı yazılmışdı — orijinal dizayn
@@ -31,10 +31,10 @@ function nbStage2(dq, yq, dkod, dw) {
 }
 const GROUPS = [
   { id:'g1rk', label:'I qrup (RK)', subjects:[{id:'math',w:1.5},{id:'physics',w:1.5},{id:'chemistry',w:1}] },
-  { id:'g1ri', label:'I qrup (Rİ)', subjects:[{id:'math',w:1.5},{id:'informatics',w:1},{id:'physics',w:1}] },
+  { id:'g1ri', label:'I qrup (Rİ)', subjects:[{id:'math',w:1.5},{id:'informatics',w:1},{id:'physics',w:1.5}] },
   { id:'g2',   label:'II qrup',     subjects:[{id:'math',w:1.5},{id:'geography',w:1.5},{id:'history',w:1}] },
   { id:'g3dt', label:'III qrup (DT)', subjects:[{id:'azlang',w:1.5},{id:'history',w:1.5},{id:'literature',w:1}] },
-  { id:'g3tc', label:'III qrup (TC)', subjects:[{id:'azlang',w:1.5},{id:'geography',w:1},{id:'history',w:1}] },
+  { id:'g3tc', label:'III qrup (TC)', subjects:[{id:'azlang',w:1.5},{id:'geography',w:1},{id:'history',w:1.5}] },
   { id:'g4',   label:'IV qrup',     subjects:[{id:'biology',w:1.5},{id:'chemistry',w:1.5},{id:'physics',w:1}] }
 ];
 const TOTAL_MAX = 700;

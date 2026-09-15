@@ -127,10 +127,10 @@ const MAIN_W = {
      istiqamətli abituriyent öz qrupunu seçə bilmirdi. Köhnə id-lər
      ('I', 'III') geriyə uyğunluq üçün RK/DT olaraq QALIR. */
   I:        { math: 1.5, phys: 1.5, chem: 1 },   /* I qrup (RK) */
-  "I-Ri":   { math: 1.5, inf: 1, phys: 1 },      /* I qrup (Rİ) */
+  "I-Ri":   { math: 1.5, inf: 1, phys: 1.5 },    /* I qrup (Rİ) — DİM: fizika 1.5 */
   II:       { math: 1.5, geo: 1.5, hist: 1 },
   III:      { az: 1.5, hist: 1.5, lit: 1 },      /* III qrup (DT) */
-  "III-Tc": { az: 1.5, geo: 1, hist: 1 },        /* III qrup (TC) */
+  "III-Tc": { az: 1.5, geo: 1, hist: 1.5 },      /* III qrup (TC) — DİM: tarix 1.5 */
   IV:       { bio: 1.5, chem: 1.5, phys: 1 }
 };
 

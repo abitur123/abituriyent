@@ -60,7 +60,7 @@ subjects{} slices). data-layer.js wipes old localStorage once via abtr_seed_v=2.
 ## DIM scoring (OFFICIAL — never change formulas; source: dim-scoring.js)
 Stage I "Buraxılış" max 300: az (100/40)×(2w+c) c≤20,w≤10; math (100/32)×(2w+k+c) c≤13,k≤5,w≤7; eng (100/37)×(2w+c) c≤23,w≤7.
 (Sept 2026: corrected to DİM official 5/2, 25/8, 100/37 — earlier transcription had 100/50, 100/25, c≤22 so a perfect paper scored 277.3.)
-Stage II "Blok imtahanı" max 400: per subject 22 qapalı+5 kod+3 yazılı; NBq=(100/33)(Dq−Yq/4) min0 (Yq=wrong only); NBa=(100/33)(Dkod+2·Dyazılı); weights: I(RK) math1.5/phys1.5/chem1; I(Rİ) math1.5/inf1/phys1; II math1.5/geo1.5/hist1; III(DT) az1.5/hist1.5/lit1; III(TC) az1.5/geo1/hist1; IV bio1.5/chem1.5/phys1. Total max 700. Round 0.1.
+Stage II "Blok imtahanı" max 400: per subject 22 qapalı+5 kod+3 yazılı; NBq=(100/33)(Dq−Yq/4) min0 (Yq=wrong only); NBa=(100/33)(Dkod+2·Dyazılı); weights: I(RK) math1.5/phys1.5/chem1; I(Rİ) math1.5/inf1/phys1.5; II math1.5/geo1.5/hist1; III(DT) az1.5/hist1.5/lit1; III(TC) az1.5/geo1/hist1.5; IV bio1.5/chem1.5/phys1. Total max 700. Round 0.1.
 Naming: tab1 = "Buraxılış imtahanı (300)", tab2 = "Blok imtahanı (400)". Question type labels (QAPALI/KOD/AÇIQ) are admin-backend only — never shown in the exam runner.
 
 

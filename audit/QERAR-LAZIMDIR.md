@@ -109,14 +109,30 @@ silinmir, uyğunsuzluq olsa məhdudiyyət atlanır). Tətbiq etsəniz:
 Supabase konsolunda yalnız oxu icazəm olduğuna görə **icra etmədim**.
 Tətbiq: Supabase → SQL Editor → faylı yapışdırıb Run.
 
-## 5. E-poçt domeni və göndərən ünvanı
+## 5. ✅ QƏRAR VERİLDİ — E-poçt domeni və göndərən ünvanı
+
+> **Qərarınız (16.09.2026):** hələlik təsdiq Admin panelindən işləsin; domen qoşulanda e-poçt təsdiqi və ya OTP/SMS sistemi qurulacaq.
+>
+> **Canlıda ölçüldü:** yeni qeydiyyatda məktub GÖNDƏRİLMİR (`mailed=false`) — Resend sınaq göndəricisi yalnız hesab sahibinə göndərir.
+>
+> **Edildi:** Admin «E-poçt təsdiqi» axını yerli serverdə uçdan-uca yoxlandı (gözləyənlər siyahısı → təsdiq → giriş işləyir; tələbə 403 alır).
+> Landing mətni «yeni link istəyin» əvəzinə «Administrator təsdiqlədikdən sonra daxil ola biləcəksiniz» deyir.
+> Yolüstü tapılan SIZMA bağlandı: qeydiyyat cavabı Resend hesab sahibinin şəxsi e-poçtunu hər kəsə göstərirdi (`9a51973`).
+>
+> **Sonrakı iş (domen qoşulanda):** Resend-də domen təsdiqi + Vercel-də `MAIL_FROM`, və ya OTP/SMS.
+
+### Əvvəlki qeyd
 
 Qeydiyyat təsdiqi və şifrə bərpası real e-poçt tələb edir. Göndərən domeni
 və SPF/DKIM qurulması sizin infrastruktur qərarınızdır — kod tərəfi hazırdır
 və konfiqurasiya yoxdursa **saytı yıxmır**, yalnız xəbərdarlıq yazır
 (bu, əvvəl fatal idi və saytı ~7 dəqiqə söndürmüşdü; düzəldilib).
 
-## 6. Vendor qovluğunda 3 MB Babel
+## 6. ⏸ QƏRAR VERİLDİ — TOXUNULMUR: Vendor qovluğunda 3 MB Babel
+
+> **Qərarınız (16.09.2026):** toxunma — istifadəçiyə göndərilmir, gələcək JSX komponentləri üçün qalır.
+
+### Əvvəlki qeyd
 
 `vendor/babel.min.js` (3.1 MB) deploy-a düşür, amma **istifadəçiyə heç vaxt
 göndərilmir** — brauzer şəbəkə jurnalında yoxlandı, yalnız `.jsx` idxalı

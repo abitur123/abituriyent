@@ -497,6 +497,14 @@ async function main() {
     r = await call('POST', '/api/auth/register',
       { email: vEmail, password: 'Sinaq123456', role: 'student', name: 'Tesdiq Sinaq' });
     ok('qeydiyyat təsdiq tələb edir', r.body.ok && r.body.needsVerification === true, r.body);
+    /* Provayderin XAM xəta mətni client-ə getməməlidir: Resend sınaq rejimində
+       o mətn hesab sahibinin şəxsi e-poçt ünvanını ehtiva edir və canlıda
+       qeydiyyatdan keçən hər kəsə göstərilirdi. */
+    ok('qeydiyyat cavabı provayderin xam xətasını VERMİR',
+      r.body.mailError === null || r.body.mailError === undefined || r.body.mailError === 'mail_not_delivered',
+      r.body.mailError);
+    ok('server kodunda xam mail.err client-ə qaytarılmır',
+      fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8').indexOf('mailError: mail.ok ? null : mail.err') === -1);
     ok('qeydiyyatda avtomatik giriş YOXDUR', !r.body.token, r.body.token);
     const vUrl = r.body.devVerifyUrl;
     ok('inkişafda təsdiq linki verilir', typeof vUrl === 'string' && vUrl.includes('/api/auth/verify?token='), vUrl);

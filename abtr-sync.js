@@ -344,7 +344,7 @@
     }
 
     var ERRS = {
-      email_not_verified: 'E-poçtunuz hələ təsdiqlənməyib. Poçtunuzu yoxlayın.',
+      email_not_verified: 'Hesabınız hələ təsdiqlənməyib. Poçtunuzu yoxlayın və ya administrator təsdiqini gözləyin.',
       no_such_user: 'Bu e-poçt ilə istifadəçi tapılmadı.',
       bad_password: 'Şifrə yanlışdır.',
       blocked: 'Hesab bloklanıb.',
@@ -426,7 +426,7 @@
           if (r.mailed) {
             notify(a, 'Təsdiq məktubu göndərildi: ' + email + '. Poçtunuzu yoxlayın (spam qovluğuna da baxın).', true);
           } else {
-            notify(a, 'Hesab yaradıldı, lakin təsdiq məktubu göndərilə bilmədi. Bir azdan giriş səhifəsindən yeni link istəyə bilərsiniz.', false);
+            notify(a, 'Hesabınız yaradıldı. Administrator təsdiqlədikdən sonra daxil ola biləcəksiniz.', false);
           }
           return;
         }

@@ -340,7 +340,12 @@ async function api(req, res, url) {
       user: auth.publicAccount(r.account),
       needsVerification: true,
       mailed: mail.ok,
-      mailError: mail.ok ? null : mail.err
+      /* Provayderin XAM xəta mətni client-ə getmir. Resend sınaq rejimində
+         bu mətn hesab sahibinin ŞƏXSİ e-poçt ünvanını ehtiva edir və
+         qeydiyyatdan keçən HƏR KƏSƏ göstərilirdi (canlıda ölçüldü).
+         Client bu sahəni onsuz da oxumur (yalnız `mailed`); tam səbəb
+         server jurnalına yazılır. */
+      mailError: mail.ok ? null : 'mail_not_delivered'
     };
     /* Yalnız İNKİŞAFDA və email provayderi yoxdursa linki qaytarırıq —
        production-da və ya real provayderlə HEÇ VAXT görünmür. */

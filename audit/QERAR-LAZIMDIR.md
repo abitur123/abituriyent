@@ -146,8 +146,7 @@ Landing-də `<use href="{{ ... }}">` şəklində SVG ikon istinadları var.
 Brauzer HTML-i şablon bağlanmadan ƏVVƏL oxuyur və `{{ themeIcon }}` kimi
 mətni ünvan sanıb sorğu göndərir — hər açılışda 6 ədəd 404.
 
-Zərəri: görünüşə **təsiri yoxdur**, amma Vercel-də hər biri funksiya
-çağırışına çevrilir. Düzəlişi ikon dəyərlərinin hamısını dəyişməyi tələb
+Zərəri: görünüşə **təsiri yoxdur**. DÜZƏLİŞ (16.09.2026, canlıda ölçüldü): əvvəl burada «Vercel-də hər biri funksiya çağırışına çevrilir» yazılmışdı — bu YANLIŞ idi. Bu yollar vercel.json-da funksiyaya yönləndirilmir; cavab `X-Vercel-Id: fra1::…` (yalnız edge) ilə CDN-dən statik 404 kimi gəlir, API isə `fra1::iad1::…` (funksiya). Yəni funksiya xərci YOXDUR — yalnız brauzer konsolunda 6 xəta və 6 lazımsız kiçik sorğu. Düzəlişi ikon dəyərlərinin hamısını dəyişməyi tələb
 edir (`'#ic-x'` → `'ic-x'` və markup-da `href="#{{ ... }}"`), yəni
 dondurulmuş markup-da onlarla yerə toxunmaq lazımdır. Riskə dəyərmi —
 sizin qərarınız.

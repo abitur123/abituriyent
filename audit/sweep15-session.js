@@ -58,8 +58,12 @@ const base = (extra) => Object.assign({
 
   r = await send(base({ examSid: sid }));
   ok('real sessiya ilə təhvil qəbul olunur', r.status === 200, { status: r.status, body: r.body });
-  ok('real sessiya ilə təhvil «verified» işarələnir',
-    !!(r.body && r.body.result) && r.body.result.verified === true, r.body && r.body.result && { verified: r.body.result.verified });
+  /* QAYDA DƏYİŞDİ (qərar 8): verified artıq yalnız server cavabları ÖZ bankı ilə
+     qiymətləndirəndə true olur. Bu süpürgə açar sorğusu göndərmir və uydurma
+     suallar işlədir, ona görə sessiyaya bağlı olsa da verified:false DÜZGÜNDÜR.
+     verified:true yolu audit/sweep16-grading.js-də real bank sualları ilə yoxlanır. */
+  ok('sessiyaya bağlı, amma server qiymətləndirməsi yoxdur → verified:false',
+    !!(r.body && r.body.result) && r.body.result.verified === false, r.body && r.body.result && { verified: r.body.result.verified });
 
   /* --- 4. Eyni sessiya İKİNCİ dəfə işlədilə bilməz --- */
   r = await send(base({ examSid: sid }));

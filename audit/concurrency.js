@@ -85,7 +85,10 @@ function ok(name, cond, extra) {
   ok('hər nəticənin sahibi ÖZ hesabıdır (qarışma yoxdur)',
     res.every((x) => x.owner && x.owner.toLowerCase() === x.email.toLowerCase()),
     (res.find((x) => !x.owner || x.owner.toLowerCase() !== x.email.toLowerCase()) || {}));
-  ok('hər nəticə öz sessiyasına bağlıdır', res.every((x) => x.verified === true));
+  /* Qərar 8: verified yalnız server cavabları qiymətləndirəndə true olur; bu alət
+     açar sorğusu göndərmir və uydurma suallar işlədir — verified:false DÜZGÜNDÜR.
+     Burada yoxlanan izolyasiyadır (qarışma yoxdur), server qiymətləndirməsi yox. */
+  ok('sessiyaya bağlı, amma server qiymətləndirməsi olmadan verified:false', res.every((x) => x.verified === false));
   ok('qeydlər bir-birini əvəz etməyib',
     new Set(res.map((x) => x.secs)).size === N, { ferqli: new Set(res.map((x) => x.secs)).size, gozlenen: N });
   ok('bal hamısında eynidir (300)',

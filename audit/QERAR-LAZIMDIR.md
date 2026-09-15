@@ -155,7 +155,28 @@ edir (`'#ic-x'` → `'ic-x'` və markup-da `href="#{{ ... }}"`), yəni
 dondurulmuş markup-da onlarla yerə toxunmaq lazımdır. Riskə dəyərmi —
 sizin qərarınız.
 
-## 8. Bal real cavablardan yox, client-in sayğaclarından hesablanır
+## 8. ✅ HƏLL OLUNDU — Bal real cavablardan yox, client-in sayğaclarından hesablanırdı
+
+> **Qərarınız (16.09.2026):** tam həll — cavablar serverdə yoxlansın (plan: 1 + 2). Kod sualı ədəd kimi. Köhnə nəticələr: əvvəl hesabat.
+>
+> **Yolüstü tapılan CANLI SƏHV:** paket imtahanlarında hər qapalı sualın «düzgün cavabı» **A** sayılırdı.
+> Canlı 28 nəticədəki 492 qapalı sualın hamısı belə idi; tələbə A seçdikcə bal alırdı. Üç səbəb üst-üstə düşürdü:
+> sessiya açılmırdı, açar gəlsə də tətbiq olunmurdu (`correct === undefined` şərti), serverin açarı `opts[].correct` bayrağını oxumurdu.
+>
+> **Edildi (commit `1514624`, `1b21bb6`):**
+> 1) admin paketi, müəllim paketi və bərpa yolunda sessiya açılır; server açarı mütləq tətbiq olunur;
+> 2) cavablar açar sorğusu ilə gəlir, server öz bankı ilə qiymətləndirir, **sonra** açarı verir; təhvildə client sayğacları atılır;
+>    qiymətləndirmə yalnız ilk açar sorğusunda (kilid); bankda olmayan sual → `verified:false`;
+> 3) kod sualı panel və serverdə ədəd kimi; yazılı cavabda Azərbaycan «İ» düzgün normallaşdırılır.
+>
+> **Sübut:** panelin öz kodu ilə real paket imtahanı (brauzer, yerli server) — açardan əvvəl düzgün cavablar `[0,0,0,0,0,0]`,
+> sonra `[2,1,2,1,2,1]`; server: verified:true, 4 düz, A seçimi səhv, bal 10/300. `examgrade.test.js` (27), `sweep16-grading.js` (15).
+>
+> **AÇIQ QALAN (qərar gözləyir):**
+> · canlı 28 nəticə səhv açarla hesablanıb — hesabat `audit/regrade-report.md` (yerli, real adlar olduğu üçün commit edilmir): 27-si dəyişir, orta bal 14.6 → 8.6;
+> · sessiyasız təhvil hələ `verified:false` kimi qəbul olunur (keçid dövrü).
+
+### Əvvəlki qeyd
 
 `/api/exam/submit` nəticəni `tc` sayğaclarından hesablayır (neçə qapalı düz,
 neçə kod düz, neçə yazılı düz) — **real cavablardan yox**. Yəni API-yə çıxışı

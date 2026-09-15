@@ -85,7 +85,11 @@ coğrafiya istiqamətli abituriyent digərləri ilə **eyni cədvəldə** 50 bal
 aşağıdan başlayır. Bu, DİM-in öz qaydasıdırsa problem yoxdur; deyilsə,
 çəkilər düzəlməlidir.
 
-## 3. Landing-də liderlik cədvəli uydurmadır
+## 3. ⏸ QƏRAR VERİLDİ — TOXUNULMUR: Landing-də liderlik cədvəli uydurmadır
+
+> **Qərarınız (16.09.2026):** toxunma — reklam məqsədli nümunə kimi olduğu kimi qalır.
+
+### Əvvəlki qeyd
 
 Landing səhifəsindəki «Liderlik cədvəli» adlar və ballar **kodda sabit
 yazılıb**, real nəticələrdən gəlmir. Reklam məqsədli nümunədirsə qalsın;

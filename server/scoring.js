@@ -7,7 +7,7 @@
    I MƏRHƏLƏ — BURAXILIŞ (maks 300)
      Tədris dili (20 qapalı + 10 yazılı):  NB = (100/40) × (2×Dyazılı + Dqapalı)
      Riyaziyyat  (13 qapalı + 5 kod + 7 yazılı): NB = (100/32) × (2×Dyazılı + Dkod + Dqapalı)
-     Xarici dil  (22 qapalı + 7 yazılı):   NB = (100/37) × (2×Dyazılı + Dqapalı)
+     Xarici dil  (23 qapalı + 7 yazılı):   NB = (100/37) × (2×Dyazılı + Dqapalı)
    II MƏRHƏLƏ — BLOK (maks 400): hər fən 22 qapalı + 5 kod + 3 yazılı
      NBq = (100/33) × (Dq − Yq/4); mənfidirsə 0
      NBa = (100/33) × (Dkod + 2×Dyazılı)
@@ -23,7 +23,7 @@ const { round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, nbStage1, nbStage
 /* toLowerCase() Azərbaycan dilinin böyük «İ» hərfini «i» yox, «i̇» (i + U+0307
    birləşdirici nöqtə) edir — böyük hərflə «İ» yazan tələbənin düz cavabı səhv
    sayılırdı. Birləşdirici nöqtə silinir. Panelin _gradeText-i EYNİ qaydanı işlədir. */
-const norm = (x) => String(x).trim().toLowerCase().replace(/̇/g, '').replace(/\s+/g, ' ');
+const norm = (x) => String(x).trim().toLowerCase().replace(/\u0307/g, '').replace(/\s+/g, ' ');
 
 function gradeOne(q, a) {
   if (a === undefined || a === null || a === '') return false;

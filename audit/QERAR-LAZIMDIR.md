@@ -140,7 +140,11 @@ olanda yüklənir, panellərdə isə bütün `x-import`-lar adi `.js` faylıdır
 Yəni bu, istifadəçi üçün yavaşlıq deyil, sadəcə deploy ölçüsüdür.
 Silmək təhlükəsizdir, amma gələcəkdə JSX modul əlavə etsəniz lazım olacaq.
 
-## 7. Şablon bağlanmadan əvvəl 6 uğursuz şəbəkə sorğusu
+## 7. ⏸ QƏRAR VERİLDİ — TOXUNULMUR: Şablon bağlanmadan əvvəl 6 uğursuz şəbəkə sorğusu
+
+> **Qərarınız (16.09.2026):** toxunma — CDN-dən statik 404-dür, funksiya xərci yoxdur, görünüşə təsiri yoxdur.
+
+### Əvvəlki qeyd
 
 Landing-də `<use href="{{ ... }}">` şəklində SVG ikon istinadları var.
 Brauzer HTML-i şablon bağlanmadan ƏVVƏL oxuyur və `{{ themeIcon }}` kimi

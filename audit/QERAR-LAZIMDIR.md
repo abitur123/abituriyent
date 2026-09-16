@@ -412,8 +412,38 @@ Dörd açar var idi və **heç biri** server tərəfindən oxunmurdu:
 |---|---|
 | «Qeydiyyat açıq» | **DÜZƏLDİLDİ** — indi söndürüləndə qeydiyyat 403 verir |
 | «Texniki fasilə rejimi» | **DÜZƏLDİLDİ** — indi API 503 verir, admin istisnadır |
-| «Müəllim təsdiqi tələb olunur» | hələ dekorativdir (bax 10-cu bənd) |
-| «E-poçt bildirişləri» | hələ dekorativdir |
+| «Müəllim təsdiqi tələb olunur» | **DÜZƏLDİLDİ** — kilidləndi, həmişə qüvvədədir |
+| «E-poçt bildirişləri» | **DÜZƏLDİLDİ** — serverdə oxunur, health-də görünür |
 
-İlk ikisi düzəldildi, çünki mənaları birmənalıdır və admin onları geri
-qaytara bilir. Qalan ikisi ayrıca axın tələb edir — qərar sizindir.
+İlk ikisi əvvəl düzəldilmişdi, çünki mənaları birmənalıdır və admin onları
+geri qaytara bilir. Qalan ikisi 16.09.2026-da yuxarıdakı qərarla bağlandı.
+
+## 12. ⏸ QƏRAR VERİLDİ — TOXUNULMUR: köhnə 28 nəticənin balı
+
+> **Qərarınız (16.09.2026):** toxunma, yalnız hesabat qalsın.
+
+Paket imtahanlarında cavab açarı tətbiq olunmurdu və hər qapalı sualın
+düzgün cavabı **A** sayılırdı (8-ci bənd). Bu, canlı bazadakı **28**
+nəticəyə təsir edib: yenidən hesablamada **27-si dəyişir**, orta bal
+**14.6 → 8.6** düşür.
+
+**Bazada heç nə dəyişdirilmədi.** Səbəb: balı sonradan aşağı salmaq
+tələbəyə izahı çətin dəyişiklikdir və həmin imtahanlar artıq keçmişdə
+qalıb. Yeni imtahanlar onsuz da düzgün hesablanır (server tərəfində
+qiymətləndirmə, `verified:true`).
+
+Hesabat: `audit/regrade-report.md` — **repoya salınmır**, çünki real
+tələbə adlarını saxlayır (`.gitignore`-a əlavə olundu). Fayl yalnız
+yerli maşındadır; lazım olsa oradan baxa bilərsiniz.
+
+## 13. ⏸ QƏRAR VERİLDİ — AÇIQ QALIR: sessiyasız təhvillər
+
+> **Qərarınız (16.09.2026):** hələ açıq qalsın (keçid dövrü).
+
+İmtahan sessiyası açılmadan göndərilən nəticə hələ də qəbul olunur, amma
+`verified:false` kimi işarələnir və **balı yenə server hesablayır** —
+client-in göndərdiyi sayğaclar qəbul edilmir (8-ci bənd).
+
+Səbəb: köhnə səhifəsi açıq qalmış tələbənin imtahanı itməsin. Qapını
+bağlamaq (sessiyasız təhvili rədd etmək) bir sətirlik dəyişiklikdir;
+domen qoşulub panellər yeniləndikdən sonra buna qayıtmaq olar.

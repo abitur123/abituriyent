@@ -34,3 +34,6 @@ uploads/
 screenshots/
 .image-slots.state.json
 .thumbnail
+
+# Canlı nəticələrin yenidən hesablanması hesabatı — REAL tələbə adları var, repoya düşməməlidir
+audit/regrade-report.md

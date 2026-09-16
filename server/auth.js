@@ -179,8 +179,15 @@ function register(input) {
      {"role":"admin"} göndərib ADMIN hesabı yarada bilirdi (tam platforma
      ələ keçirmə). Açıq qeydiyyatda yalnız tələbə və müəllim ola bilər.
      Server daxili çağırışlar (seed) createAccount() işlədir. */
+  /* MÜƏLLİM ROLU QEYDİYYATDA VERİLMİR. Əvvəl `teacher` sərbəst seçilə
+     bilirdi: istənilən adam müəllim kimi girib admin sual bankının 363
+     sualını DÜZGÜN CAVABLARI ilə alırdı. İndi hesab həmişə tələbə yaranır,
+     müəllim istəyi yalnız QEYD olunur — rolu admin verir
+     (/api/admin/set-role, «E-poçt təsdiqi» ekranındakı düymə).
+     Diqqət: e-poçt təsdiqi və ya domen qoşulması rolu VERMİR. */
   const asked = String(input.role || '').trim();
-  const role = ['student', 'teacher'].includes(asked) ? asked : 'student';
+  const role = 'student';
+  const requestedRole = asked === 'teacher' ? 'teacher' : '';
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, err: 'invalid_email' };
   if (password.length < 6) return { ok: false, err: 'weak_password' };
@@ -198,6 +205,7 @@ function register(input) {
     phone: input.phone || '', group: input.group || '', gender: input.gender || 'm',
     subject: input.subject || '', school: input.school || '', grade: input.grade || '',
     teacherCode: String(input.teacherCode || '').trim().toUpperCase(),
+    requestedRole,
     status: 'active',
     emailVerified: false,
     verifyHash: null, verifyExp: null, verifiedAt: null,

@@ -308,7 +308,45 @@ sayı bir neçə minə çatanda etməyə dəyər — o vaxt deyin, edim.
 Qeyd: bununla bağlı REAL nasazlıq artıq düzəldilib — təzə quraşdırmada
 adminin siyahısı tamamilə boş qalırdı (commit `cdbebba`).
 
-## 10. Müəllim qeydiyyatı özünəxidmətdir — cavab açarı ilə birlikdə
+## 10. ✅ HƏLL OLUNDU — Müəllim qeydiyyatı özünəxidmətdir — cavab açarı ilə birlikdə
+
+> **Qərarınız (16.09.2026):** qeydiyyat avtomatik müəllim rolu verməsin; hesab
+> təsdiqsiz qalsın və müəllim panelinə girə bilməsin. Admin «E-poçt təsdiqi»
+> ekranından yoxlayıb rolu ÖZÜ versin — mövcud ekrana bir düymə əlavə olunsun,
+> yeni ekran yaradılmasın, dizayn dəyişməsin. Tələbə qeydiyyatı olduğu kimi
+> qalsın. Rol yalnız server tərəfdə admin əməliyyatı ilə verilsin; domen
+> qoşulanda və ya e-poçt təsdiqlənəndə müəllim AVTOMATİK aktivləşməsin.
+>
+> **Edildi:**
+>
+> * `auth.register` artıq rolu client-dən ALMIR — hesab həmişə `student`
+>   yaranır, müəllim istəyi `requestedRole:'teacher'` kimi yalnız qeyd olunur.
+>   Müəllim kodu da qeydiyyatda verilmir.
+> * Yeni marşrut **`POST /api/admin/set-role`** (yalnız admin): `teacher`/`student`
+>   qəbul edir, `admin` verə BİLMİR, admin hesabının rolunu dəyişmir, rol
+>   veriləndə müəllim kodunu yaradır, **açıq sessiyaları bağlayır** (köhnə
+>   səlahiyyət qalmasın), baza yazısı alınmasa `503` qaytarır və audit
+>   jurnalına yazılır.
+> * `/api/admin/pending` indi müəllimlik istəyən hesabı e-poçtu təsdiqlənsə də
+>   siyahıda saxlayır — yoxsa admin rolu verməyə yer tapa bilməzdi.
+> * Admin panelinin **mövcud «E-poçt təsdiqi» ekranında** sətir «Müəllim istəyi»
+>   etiketi alır; «Təsdiqlə» yalnız e-poçtu təsdiqlənməmişdə, yeni **«Müəllim et»**
+>   düyməsi isə yalnız istəyi olan sətirdə görünür və təsdiq soruşur. Yeni ekran
+>   yaradılmadı.
+>
+> **Canlı yoxlandı (audit serveri, QA hesabı):** qeydiyyat → rol `student`,
+> istək qeyd olundu; təsdiqsiz giriş bağlı (`email_not_verified`); **e-poçt
+> təsdiqindən sonra da rol `student` qaldı**; admin düyməsi rolu və kodu verdi;
+> rol dəyişəndə köhnə sessiya bağlandı; müəllim özünə admin rolu verə bilmədi
+> (403). QA hesabı sonda tələbəyə qaytarıldı.
+>
+> **Test:** `server/rolegate.test.js` (23 yoxlama). `server/test.js`-in müəllim
+> yaradan 4 yeri yeni axına keçirildi — gözləntilər azaldılmadı, əksinə
+> «qeydiyyat rol vermir» yoxlaması əlavə olundu.
+>
+> **Qeyd:** artıq müəllim olan mövcud hesablara toxunulmadı.
+
+### Əvvəlki qeyd
 
 Ölçüldü: müəllim hesabı `/api/state` ilə **admin sual bankının 363 sualını
 DÜZGÜN CAVABLARI ilə birlikdə** alır. Tələbəyə sızma yoxdur (663 sual

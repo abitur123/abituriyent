@@ -1,0 +1,94 @@
+'use strict';
+/* =========================================================================
+   MÜƏLLİM ROLU — qeydiyyatda VERİLMİR (10-cu qərar)
+   -------------------------------------------------------------------------
+   Ölçülmüşdü: müəllim hesabı /api/state ilə admin sual bankının 363 sualını
+   DÜZGÜN CAVABLARI ilə alır. Qeydiyyat isə özünəxidmət idi — `role:'teacher'`
+   göndərmək kifayət edirdi. Giriş e-poçt təsdiqi tələb etdiyinə və məktub
+   çatmadığına görə qapı DE-FAKTO admin təsdiqi ilə bağlı idi; domen
+   qoşulub məktublar çatan kimi isə öz-özünə açılacaqdı.
+
+   İndi: hesab həmişə tələbə yaranır, müəllim istəyi yalnız qeyd olunur,
+   rolu yalnız admin verir (/api/admin/set-role).
+   ========================================================================= */
+
+const fs = require('fs');
+const path = require('path');
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); }
+}
+
+console.log('\nMüəllim rolu — qeydiyyatda verilmir');
+console.log('──────────────────────────────────────────────────');
+
+const root = path.join(__dirname, '..');
+const auth = fs.readFileSync(path.join(__dirname, 'auth.js'), 'utf8');
+const srv = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+const bridge = fs.readFileSync(path.join(root, 'abtr-sync.js'), 'utf8');
+const admin = fs.readFileSync(path.join(root, 'Admin.dc.html'), 'utf8');
+
+/* ---------- 1. Qeydiyyat ---------- */
+ok('register: rol client-dən GƏLMİR (həmişə tələbə)',
+  /const role = 'student';/.test(auth)
+  && auth.indexOf("const role = ['student', 'teacher'].includes(asked) ? asked : 'student';") < 0);
+ok('register: müəllim istəyi qeyd olunur',
+  /const requestedRole = asked === 'teacher' \? 'teacher' : '';/.test(auth)
+  && /\n    requestedRole,/.test(auth));
+ok('register: hesab hələ də təsdiqsiz yaranır', auth.indexOf('emailVerified: false') >= 0);
+ok('createAccount (server daxili) hələ də rol təyin edə bilir — seed sınmasın',
+  /function createAccount\(input, role\)[\s\S]{0,400}r\.account\.role = want;/.test(auth));
+
+/* ---------- 2. Rol vermə marşrutu ---------- */
+const route = srv.slice(srv.indexOf("if (p === '/api/admin/set-role'"), srv.indexOf("/* Admin: təsdiqlənməmiş hesabların siyahısı */"));
+ok('set-role marşrutu var', route.length > 200, route.length);
+ok('set-role: yalnız admin', /!me \|\| me\.role !== 'admin'[\s\S]{0,80}forbidden/.test(route));
+ok('set-role: yalnız student/teacher qəbul edir (admin verilə bilmir)',
+  /want !== 'teacher' && want !== 'student'[\s\S]{0,120}bad_role/.test(route));
+ok('set-role: admin hesabının rolu dəyişdirilmir',
+  /acc\.role === 'admin'[\s\S]{0,80}admin_account/.test(route));
+ok('set-role: müəllim kodu rol veriləndə yaranır',
+  /want === 'teacher' && !acc\.teacherCode[\s\S]{0,60}makeTeacherCode/.test(route));
+ok('set-role: istəyi təmizləyir', /acc\.requestedRole = '';/.test(route));
+ok('set-role: rol dəyişəndə AÇIQ sessiyalar bağlanır',
+  /store\.sessions\(\)[\s\S]{0,200}store\.dropSession\(t\)/.test(route));
+ok('set-role: uğursuz baza yazısında OK demir',
+  /if \(!\(await settle\(\)\)\) return json\(res, 503/.test(route));
+ok('set-role: audit jurnalına yazılır', /billing\.audit\([\s\S]{0,80}'admin_set_role'/.test(route));
+
+/* ---------- 3. Təsdiq siyahısı ---------- */
+const pend = srv.slice(srv.indexOf("if (p === '/api/admin/pending')"), srv.indexOf("if (p === '/api/admin/stats')"));
+ok('pending: müəllimlik istəyən hesab e-poçtu təsdiqlənsə də siyahıda qalır',
+  /requestedRole === 'teacher' && a\.role !== 'teacher'/.test(pend));
+ok('pending: cavabda emailVerified və requestedRole gedir',
+  /emailVerified: a\.emailVerified === true/.test(pend) && /requestedRole: a\.requestedRole/.test(pend));
+
+/* ---------- 4. Körpü və panel ---------- */
+ok('körpü: AbtrAdmin.setRole var',
+  /setRole: function \(email, role\)[\s\S]{0,160}'\/admin\/set-role'/.test(bridge));
+ok('panel: _admRoleDo serverə gedir və təsdiq soruşur',
+  /_admRoleDo\(email, role\)[\s\S]{0,700}A\.setRole\(email, role\)/.test(admin)
+  && /_admRoleDo\(email, role\)[\s\S]{0,400}window\.confirm\(/.test(admin));
+ok('panel: «Müəllim et» düyməsi yalnız istək olan sətirdə görünür',
+  admin.indexOf('{{ u.isTeacherReq }}') >= 0 && admin.indexOf('{{ u.makeTeacher }}') >= 0
+  && /isTeacherReq: u\.requestedRole === 'teacher' && u\.role !== 'teacher'/.test(admin));
+ok('panel: «Təsdiqlə» yalnız e-poçtu təsdiqlənməmişdə görünür',
+  admin.indexOf('{{ u.needsVerify }}') >= 0 && /needsVerify: u\.emailVerified !== true/.test(admin));
+ok('panel: müəllim istəyi siyahıda ayrıca etiketlə görünür',
+  admin.indexOf("'Müəllim istəyi'") >= 0);
+ok('panel: YENİ EKRAN yaradılmayıb — düymələr mövcud «E-poçt təsdiqi» ekranındadır',
+  (admin.match(/showAdmVerify/g) || []).length >= 2
+  && admin.indexOf('{{ admVerRows }}') >= 0);
+
+/* ---------- 5. E-poçt təsdiqi rol VERMİR ---------- */
+const ver = srv.slice(srv.indexOf("if (p === '/api/admin/verify-user'"), srv.indexOf("if (p === '/api/admin/set-role'"));
+ok('verify-user: yalnız e-poçtu təsdiqləyir, rola TOXUNMUR',
+  ver.indexOf('acc.emailVerified = true') >= 0 && ver.indexOf('acc.role =') < 0, ver.length);
+ok('auth: e-poçt təsdiqi axınında rol dəyişikliyi yoxdur',
+  /function verifyEmail|verifiedAt/.test(auth) && auth.indexOf("acc.role = 'teacher'") < 0);
+
+console.log('──────────────────────────────────────────────────');
+console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
+if (fail) process.exit(1);

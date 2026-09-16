@@ -636,6 +636,12 @@
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, limitUsd: r && r.limitUsd }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
     },
+    /* Müəllim rolunu YALNIZ admin verir — qeydiyyat vermir. */
+    setRole: function (email, role) {
+      return post('/admin/set-role', { email: email, role: role })
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
     verify: function (email) {
       return post('/admin/verify-user', { email: email })
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })

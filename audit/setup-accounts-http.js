@@ -42,8 +42,14 @@ const WANT = [
     }
     /* e-poçt təsdiqi — QA üçün admin edir */
     await adm('/api/admin/verify-user', { method: 'POST', body: { email: w.email } });
-    /* rol: qeydiyyat HƏMİŞƏ student verir (rol yüksəlişi bağlıdır),
-       admin/müəllim rolunu yalnız admin təyin edə bilər */
+    /* rol: qeydiyyat HƏMİŞƏ student verir (10-cu qərar) — müəllim rolunu
+       yalnız admin verir: /api/admin/set-role */
+    if (w.role === 'teacher') {
+      const rr = await adm('/api/admin/set-role', { method: 'POST', body: { email: w.email, role: 'teacher' } });
+      if (!(rr.body && rr.body.ok)) {
+        console.log('  ROL XƏTASI ' + w.email + ': ' + JSON.stringify(rr.body));
+      }
+    }
 
     console.log('  ' + (already ? 'mövcud' : 'yeni   ') + '  ' + w.role.padEnd(8) + w.email);
   }

@@ -464,18 +464,32 @@ async function main() {
       cfg.ADMIN_PASSWORD = beforePw;
     }
 
-    /* ---- müəllim kodu + tələbə bağlantısı ---- */
+    /* ---- müəllim kodu + tələbə bağlantısı ----
+       10-cu qərar: qeydiyyat müəllim rolu VERMİR. Rolu və müəllim kodunu
+       admin /api/admin/set-role ilə verir. */
     cookie = '';
     r = await call('POST', '/api/auth/register',
       { email: 'muellim-kod@test.az', password: 'Sinaq123456', role: 'teacher',
         name: 'Kamran Muellimov', subject: 'Fizika' });
-    const tCode = r.body.ok && r.body.user.teacherCode;
-    ok('müəllim kodu avtomatik verilir', /^[A-Z]{3}-[0-9]{4}$/.test(tCode || ''), tCode);
+    ok('qeydiyyat müəllim rolu VERMİR', r.body.ok && r.body.user.role === 'student',
+      r.body.user && r.body.user.role);
+    ok('qeydiyyatda müəllim kodu da verilmir', !(r.body.user && r.body.user.teacherCode),
+      r.body.user && r.body.user.teacherCode);
 
-    r = await call('POST', '/api/auth/register',
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    let sr = await call('POST', '/api/admin/set-role', { email: 'muellim-kod@test.az', role: 'teacher' });
+    const tCode = sr.body.ok && sr.body.user.teacherCode;
+    ok('müəllim kodu rol veriləndə verilir', /^[A-Z]{3}-[0-9]{4}$/.test(tCode || ''), tCode);
+
+    cookie = '';
+    await call('POST', '/api/auth/register',
       { email: 'muellim-kod2@test.az', password: 'Sinaq123456', role: 'teacher', name: 'Kamran Muellimov' });
-    ok('iki müəllimin kodu fərqlidir', r.body.ok && r.body.user.teacherCode !== tCode,
-      { a: tCode, b: r.body.user && r.body.user.teacherCode });
+    cookie = '';
+    await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+    sr = await call('POST', '/api/admin/set-role', { email: 'muellim-kod2@test.az', role: 'teacher' });
+    ok('iki müəllimin kodu fərqlidir', sr.body.ok && sr.body.user.teacherCode !== tCode,
+      { a: tCode, b: sr.body.user && sr.body.user.teacherCode });
 
     /* tələbə kodla qeydiyyatdan keçir → müəllimə bağlanmalıdır */
     await call('POST', '/api/auth/register',
@@ -835,12 +849,16 @@ async function main() {
       cookie = '';
       let rg = await call('POST', '/api/auth/register',
         { email: tEm, password: 'Test12345!', name: 'Aygün Səlimova', role: 'teacher', subject: 'Fizika' });
+      ok('qeydiyyat müəllim rolu vermir — admin verir', rg.body.ok && rg.body.user.role === 'student',
+        rg.body.user && rg.body.user.role);
+
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      rg = await call('POST', '/api/admin/set-role', { email: tEm, role: 'teacher' });
       const code0 = rg.body.user && rg.body.user.teacherCode;
       ok('müəllim kodu ÖZ adından qurulur (sabit demo prefiksi yox)',
         /^AYG-\d{4}$/.test(String(code0)), code0);
 
-      cookie = '';
-      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
       await call('POST', '/api/admin/verify-user', { email: tEm });
       cookie = '';
       await call('POST', '/api/auth/login', { email: tEm, password: 'Test12345!' });
@@ -1140,8 +1158,10 @@ async function main() {
       const em3 = 'esc3' + Date.now() + '@test.az';
       r2 = await call('POST', '/api/auth/register',
         { email: em3, password: 'Test12345!', name: 'Esc3', role: 'teacher' });
-      ok('müəllim rolu isə qəbul olunur (qanuni hal)',
-        r2.body.ok && r2.body.user.role === 'teacher', r2.body.user && r2.body.user.role);
+      /* 10-cu qərar: MÜƏLLİM rolu da qeydiyyatda verilmir — yalnız istək
+         qeyd olunur, rolu admin verir. */
+      ok('müəllim rolu da qeydiyyatda verilmir (yalnız admin verir)',
+        r2.body.ok && r2.body.user.role === 'student', r2.body.user && r2.body.user.role);
       cookie = savedC2;
 
       const av = require('fs').readFileSync(require('path').join(__dirname, 'verify.js'), 'utf8');

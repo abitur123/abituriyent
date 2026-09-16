@@ -941,6 +941,39 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, user: auth.publicAccount(acc) });
   }
 
+  /* Admin: müəllim rolunu ƏL İLƏ verir (və geri alır).
+     Qeydiyyat artıq müəllim rolu vermir (auth.register), e-poçt təsdiqi də
+     vermir — rol dəyişikliyi YALNIZ buradadır. Yəni domen qoşulub məktublar
+     çatmağa başlayanda müəllim hesabı ÖZ-ÖZÜNƏ aktivləşmir. */
+  if (p === '/api/admin/set-role' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const want = String(b.role || '').trim();
+    if (want !== 'teacher' && want !== 'student') {
+      return json(res, 400, { ok: false, err: 'bad_role' });
+    }
+    const acc = store.accountByEmail(auth.normalizeEmail(b.email));
+    if (!acc) return json(res, 404, { ok: false, err: 'not_found' });
+    /* Admin hesabının rolu buradan dəyişdirilmir (özünü kilidləmə riski). */
+    if (acc.role === 'admin') return json(res, 400, { ok: false, err: 'admin_account' });
+
+    acc.role = want;
+    if (want === 'teacher' && !acc.teacherCode) acc.teacherCode = auth.makeTeacherCode(acc);
+    acc.requestedRole = '';
+    store.putAccount(acc);
+    /* Rol dəyişəndə AÇIQ sessiyalar köhnə səlahiyyətlə qalmamalıdır. */
+    try {
+      const ss = store.sessions() || {};
+      for (const t of Object.keys(ss)) { if (ss[t] && ss[t].uid === acc.id) store.dropSession(t); }
+    } catch (e) {}
+    seed.syncUsersKey();
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+
+    billing.audit(me.email, acc.email, 'admin_set_role', null, { by: me.email, role: want });
+    broadcast('users', { at: Date.now() });
+    return json(res, 200, { ok: true, user: auth.publicAccount(acc) });
+  }
+
   /* Admin: təsdiqlənməmiş hesabların siyahısı */
   /* Admin: abunəliyi əl ilə ver / ləğv et.
      abtr_subs SERVER_ONLY-dir, ona görə panel onu birbaşa yaza bilmir:
@@ -1058,9 +1091,16 @@ async function api(req, res, url) {
 
   if (p === '/api/admin/pending') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    /* İki qrup: (a) e-poçtu təsdiqlənməmiş hesablar; (b) müəllimlik İSTƏYƏN,
+       amma rolu hələ verilməmiş hesablar — e-poçtu təsdiqlənsə belə siyahıda
+       qalır, yoxsa admin rolu verməyə yer tapa bilməzdi. */
     const list = Object.values(store.accounts())
-      .filter((a) => a.role !== 'admin' && a.emailVerified !== true)
-      .map((a) => ({ email: a.email, role: a.role, name: a.name, createdAt: a.createdAt }));
+      .filter((a) => a.role !== 'admin'
+        && (a.emailVerified !== true
+          || (a.requestedRole === 'teacher' && a.role !== 'teacher')))
+      .map((a) => ({ email: a.email, role: a.role, name: a.name, createdAt: a.createdAt,
+        emailVerified: a.emailVerified === true,
+        requestedRole: a.requestedRole === 'teacher' ? 'teacher' : '' }));
     return json(res, 200, { ok: true, pending: list });
   }
 

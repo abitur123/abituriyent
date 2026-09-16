@@ -4560,7 +4560,12 @@
                     <div style="font-size:13px; font-weight:700; color:var(--ink);">{{ u.name }}</div>
                     <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">{{ u.email }} · {{ u.when }}</div>
                   </div>
-                  <button onClick="{{ u.verify }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Təsdiqlə</button>
+                  <sc-if value="{{ u.needsVerify }}" hint-placeholder-val="{{ true }}">
+                    <button onClick="{{ u.verify }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Təsdiqlə</button>
+                  </sc-if>
+                  <sc-if value="{{ u.isTeacherReq }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ u.makeTeacher }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#a855f7,#8b5cf6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Müəllim et</button>
+                  </sc-if>
                 </div>
               </sc-for>
             </div>
@@ -7071,16 +7076,40 @@ class Component extends DCLogic {
       });
     });
   }
+  /* Müəllim rolunu admin verir. Qeydiyyat rol vermir, e-poçt təsdiqi də
+     vermir — yalnız bu düymə. */
+  _admRoleDo(email, role) {
+    const A = window.AbtrAdmin;
+    if (!email) return;
+    if (!A || !A.setRole) { this.setState({ admVerMsg:'Server əlçatan deyil.', admVerOk:false }); return; }
+    if (!window.confirm(email + ' hesabına MÜƏLLİM rolu verilsin?\n\nMüəllim sual bankını DÜZGÜN CAVABLARI ilə görür.')) return;
+    this.setState({ admVerMsg:'Göndərilir…', admVerOk:true });
+    A.setRole(email, role).then((r) => {
+      const errs = { not_found:'Belə istifadəçi yoxdur.', forbidden:'İcazə yoxdur.',
+        bad_role:'Rol səhvdir.', admin_account:'Admin hesabının rolu dəyişdirilmir.',
+        db_write_failed:'Baza yazısı alınmadı.', network:'Şəbəkə xətası.' };
+      this.setState({
+        admVerOk: r.ok,
+        admVerMsg: r.ok ? (email + ' — müəllim rolu verildi ✓') : (errs[r.err] || 'Alınmadı.'),
+        admVerLoaded: false   /* siyahı yenidən yüklənsin */
+      });
+    });
+  }
   _admVerVals(at) {
     if (at !== 'verify') return { showAdmVerify:false, admVerRows:[], admVerEmpty:false,
       admVerHasMsg:false, admVerMsg:'', admVerEmail:'', admVerCount:'0', admVerNoServer:false };
     const list = this.state.admVerList || [];
     const rows = list.map((u) => ({
       name: u.name || '—', email: u.email || '',
-      roleLabel: u.role === 'teacher' ? 'Müəllim' : 'Tələbə',
+      roleLabel: u.role === 'teacher' ? 'Müəllim' : (u.requestedRole === 'teacher' ? 'Müəllim istəyi' : 'Tələbə'),
       roleStyle: 'font-size:11px; font-weight:800; padding:3px 10px; border-radius:9999px; white-space:nowrap; color:#fff; background:' +
-        (u.role === 'teacher' ? 'linear-gradient(90deg,#a855f7,#8b5cf6)' : 'linear-gradient(90deg,#3b82f6,#06b6d4)') + ';',
+        ((u.role === 'teacher' || u.requestedRole === 'teacher') ? 'linear-gradient(90deg,#a855f7,#8b5cf6)' : 'linear-gradient(90deg,#3b82f6,#06b6d4)') + ';',
       when: u.createdAt ? new Date(u.createdAt).toLocaleDateString('az-AZ') : '—',
+      /* «Təsdiqlə» yalnız e-poçtu təsdiqlənməmişlərdə, «Müəllim et» isə
+         müəllimlik istəyən, amma rolu hələ verilməmiş hesabda görünür. */
+      needsVerify: u.emailVerified !== true,
+      isTeacherReq: u.requestedRole === 'teacher' && u.role !== 'teacher',
+      makeTeacher: () => this._admRoleDo(u.email, 'teacher'),
       verify: () => this._admVerDo(u.email)
     }));
     const noSrv = this.state.admVerNoServer === true;

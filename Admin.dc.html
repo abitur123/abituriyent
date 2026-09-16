@@ -7131,6 +7131,11 @@ class Component extends DCLogic {
       const s = this.state; let out = {};
       try { const prev = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (prev && typeof prev==='object') out = { ...prev }; } catch(e){}
       this.ADMIN_KEYS.forEach(k => { out[k] = s[k]; });
+      /* Server oxunuşda adminUsers-i abtr_users-dən qurur (readscope
+         withUsers). `prev` həmin snapshot olduğuna görə siyahı buradan geri
+         yazılırdı: hər saxlamada yüzlərlə hesab təkrar göndərilir və
+         abtr_admin-də köhnələn ikinci nüsxə yaranırdı. */
+      delete out.adminUsers;
       const str = JSON.stringify(out);
       if (str !== this._adminCache) { this._adminCache = str; (window.AbtrDB||localStorage).setItem('abtr_admin', str); }
       /* Bank ayrıca yazılır — paket/material dəyişikliyi 97 KB-ı yenidən göndərməsin */

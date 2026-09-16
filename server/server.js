@@ -575,6 +575,21 @@ async function api(req, res, url) {
         }
       }
       if (!keys.canWrite(k, role)) { rejected.push({ key: k, why: 'forbidden' }); continue; }
+      /* `abtr_admin.adminUsers` OXUNARKƏN abtr_users-dən qurulur (readscope
+         withUsers/adminSlice). Panel snapshot-ı olduğu kimi geri yazanda
+         həmin siyahı abtr_admin-in içinə də düşür: eyni yüzlərlə hesab iki
+         yerdə saxlanılır, nüsxələr bir-birindən ayrılır və növbəti oxunuş
+         köhnə nüsxəni göstərə bilir. Yazıda sahəni kəsirik — tək mənbə
+         abtr_users qalır. */
+      if (k === 'abtr_admin' && typeof patch[k] === 'string' && patch[k].indexOf('"adminUsers"') >= 0) {
+        try {
+          const o = JSON.parse(patch[k]);
+          if (o && typeof o === 'object' && !Array.isArray(o)) {
+            delete o.adminUsers;
+            patch[k] = JSON.stringify(o);
+          }
+        } catch (e) { /* forma pozuqdursa aşağıdakı yazı onsuz da olduğu kimi gedir */ }
+      }
       /* Prefiksli (sərbəst adlı) açarlar: istifadəçi başına sayı
          məhduddur — yoxsa hesab limitsiz sətir yarada bilir. */
       if (keys.isPerUserPrefix(k) && me) {

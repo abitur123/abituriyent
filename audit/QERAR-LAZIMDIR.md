@@ -200,7 +200,48 @@ onsuz da cavab açarına sahibdir (`examkey.bankIndex`) və `scoreAttempt()`
 funksiyası hazırdır. Amma bu, dondurulmuş imtahan axınına toxunur, ona görə
 özüm etmədim.
 
-## 9. Admin eyni istifadəçi siyahısını İKİ dəfə alır
+## 9. ✅ HƏLL OLUNDU (qismən) — Admin eyni istifadəçi siyahısını İKİ dəfə alır
+
+> **Qərarınız (16.09.2026):** «Ekranı real data ilə bağla + təmizlə».
+>
+> **Araşdırma nəticəsi — gözlənilənlə üst-üstə düşmədi.** Sizə dediyim
+> «ekranda 2 nümunə istifadəçi var» qeydi state-ə əsaslanırdı; ekranın
+> ÖZÜNÜ isə axtaranda məlum oldu ki, **Admin panelində «İstifadəçilər»
+> cədvəlinin markup-u yoxdur**. `Admin.dc.html` həmin ekran üçün məntiq
+> saxlayır (`adminUsers`, `userSearch`, abunə dialoqu, `setUserStatus`,
+> `saveSub`, `deleteUser`), amma şablonda nə `{{ adminUsers }}`, nə
+> `{{ userSearch }}`, nə də `{{ adminStats }}` işlənir. Markup **Student və
+> Teacher** panellərində qalıb — orada `sc-if="{{ isAdmin }}"` altındadır,
+> `isAdmin` isə `screen==='admin'` deməkdir və həmin iki paneldə `screen`
+> heç vaxt 'admin' olmur. Yəni cədvəl heç bir paneldə əlçatan deyil.
+>
+> **Görünən idarəetmə onsuz da canlıdır:** «Tələbələr» və «Müəllimlər»
+> tabları `_accounts()` ilə birbaşa `abtr_users`-dən qurulur, abunə düyməsi
+> (`_subCtl`) `/api/admin/set-sub`-a gedir, silinmiş müəllim
+> `AbtrMod.deletedTeachers()` ilə siyahıdan çıxır.
+>
+> **Ona görə ekrana yeni məntiq BAĞLAMADIM.** Əvvəlcə yazmışdım (siyahını
+> `abtr_admin.adminUsers`-dən doldurmaq, blok/abunə/silmə düymələrini serverə
+> bağlamaq), sonra geri qaytardım: heç vaxt render olunmayan ekrana xidmət
+> edir və 4 saniyədə bir 525 hesabı boş yerə emal edirdi.
+>
+> **Edilən faktiki düzəliş — siyahının İKİ nüsxəsi:** oxunuşda server
+> `adminUsers`-i `abtr_users`-dən qurur, panel isə snapshot-ı olduğu kimi
+> geri yazırdı — nəticədə həmin yüzlərlə hesab `abtr_admin`-in İÇİNDƏ ikinci,
+> köhnələn nüsxə kimi saxlanılırdı. İndi `saveAdmin` onu göndərmir, server də
+> yazıda kəsir. Canlı yoxlandı: tam snapshot geri yazıldı, saxlanan obyektdə
+> `adminUsers` qalmadı, digər 9 açar toxunulmadı.
+>
+> **Sizə qalan qərar:** «İstifadəçilər» ekranı bərpa edilsin? Dizayn dondurulduğu
+> üçün YENİ ekran əlavə etmədim. Bərpa istəsəniz, markup Student/Teacher
+> panellərində hazır qalıb və məntiq Admin-dədir. Əlavə olaraq: hesabı
+> **birdəfəlik silən server endpointi yoxdur** — silmə yalnız «girişi bağla»
+> (moderasiya siyahısı) kimi edilə bilər, data məhv edilmədən.
+>
+> **Test:** `server/adminusers.test.js` (18 yoxlama) — tək mənbə qaydasını və
+> ekranın olmadığı faktını qeydə alır ki, gələcək dəyişiklik bunu görsün.
+
+### Əvvəlki ölçmə
 
 Ölçüldü (yerli, 2155 hesablı baza):
 

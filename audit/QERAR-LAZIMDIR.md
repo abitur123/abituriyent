@@ -455,11 +455,27 @@ Admin → Platforma → «Data ehtiyatı» blokunda üç düymə var. Server rej
 
 | Düymə | Nə vəd edir | Faktiki davranış |
 |---|---|---|
-| **Data ixrac et** | «Bütün platforma datasını fayla köçür» | İŞLƏYİR — `AbtrDB` hər yazını `localStorage`-a güzgülədiyi üçün fayl real dataya yaxındır (yalnız bu brauzerin gördüyü açarlar) |
+| **Data ixrac et** | «Bütün platforma datasını fayla köçür» | **DEMƏK OLAR BOŞ FAYL** — `localStorage`-dan yığırdı; server rejimində orada yalnız bu brauzerin yazdığı açarlar olur |
 | **Data idxal et** | Faylı geri qaytarır | **SƏSSİZ İTİR** — `localStorage.setItem` ilə BİRBAŞA yazır, `AbtrDB`-dən keçmir, yəni serverə getmir; səhifə yenilənəndə server snapshot-ı üzərinə yazır. Panel isə «İdxal tamamlandı» deyir |
 | **Statistikanı sıfırla** | Nəticələri, tapşırıq/ev tapşırığı vəziyyətini sıfırlayır | **SƏSSİZ UĞURSUZ** — `abtr_results` `server_only` olduğuna görə server yazını rədd edir; yerli açarlar silinsə də növbəti yenilənmədə serverdən qayıdır. Panel yenə də şərtsiz «Statistika sıfırlandı» yazır |
 
 Serverdə bu üç əməliyyat üçün **endpoint yoxdur**.
+
+> **⚠️ Öz səhvimi düzəldirəm (eyni gün):** bu bəndi ilk yazanda «Data ixrac et
+> İŞLƏYİR» demişdim — `AbtrDB` yazıları `localStorage`-a güzgülədiyinə görə
+> faylın real dataya yaxın olduğunu düşünmüşdüm. **Səhv idi.** Brauzerdə
+> ölçdüm: server rejimində `localStorage`-da cəmi **9 açar** var və
+> `abtr_users` ilə `abtr_results` orada **ümumiyyətlə yoxdur** (güzgü yalnız
+> HƏMİN BRAUZERİN yazdığı açarları saxlayır), `AbtrDB` keşində isə **1083 KB**
+> data var (`abtr_results` 381 KB, `abtr_users` 157 KB). Yəni ixrac server
+> rejimində demək olar boş fayl verirdi. Eyni səbəbdən kartdakı sayğaclar da
+> «0 istifadəçi · 0 imtahan nəticəsi» göstərirdi.
+>
+> **Düzəldildi:** ixrac və sayğaclar artıq `AbtrDB` keşindən oxuyur (körpüyə
+> `AbtrBackend.keys()` əlavə olundu — `diag()` bunun üçün yaramır, çünki o,
+> diaqnostika məqsədlidir və siyahını 12 açarla kəsir), istifadəçi sayı isə
+> tək mənbədən (`abtr_users`) gəlir. Status sətri də server rejimində artıq
+> «Data bu brauzerdə saxlanılır» demir.
 
 Variantlar:
 

@@ -277,6 +277,17 @@
 
   state.getLocal = function (k) { var v = cache[k]; return v === undefined ? null : v; };
 
+  /* Keşdəki BÜTÜN açarların adları. diag() bunun üçün yaramır: o,
+     diaqnostika məqsədlidir və siyahını ən böyük 12 açarla kəsir.
+     Admin panelinin «Data ixrac et» düyməsi buna görə localStorage-dan
+     yığırdı və server rejimində demək olar boş fayl verirdi — çünki
+     localStorage yalnız BU BRAUZERİN yazdığı açarları saxlayır. */
+  state.keys = function () {
+    var out = [];
+    for (var k in cache) if (Object.prototype.hasOwnProperty.call(cache, k)) out.push(k);
+    return out;
+  };
+
   /* ---------- serverdən yeniləmə ---------- */
   function refreshKeys(list) {
     return fetch(API + '/state', { credentials: 'same-origin' })

@@ -7311,15 +7311,28 @@ class Component extends DCLogic {
   toggleTs = (k) => () => this.setState(s => { const t = {...(s.ts||this.TS_DEF)}; t[k] = !t[k]; return { ts:t }; });
   pickTs = (k, v) => () => this.setState(s => ({ ts: {...(s.ts||this.TS_DEF), [k]:v} }));
   dbIsAppKey = (k) => k.indexOf('abtr_') === 0 || k.indexOf('abt-') === 0;
+  /* Server rejimində («remote») data serverdədir: idxal yalnız icazəli
+     açarlara təsir edir, sıfırlama isə serverdəki nəticələri SİLMİR.
+     Panel bunu gizlətməməlidir — mətnlər buna görə dəyişir. */
+  dbRemote = () => { try { return !!(window.AbtrBackend && window.AbtrBackend.mode === 'remote'); } catch (e) { return false; } };
   dbExport = () => {
-    const dump = {}; Object.keys(localStorage).filter(this.dbIsAppKey).forEach(k => { const v = localStorage.getItem(k); if (v !== null) dump[k] = v; });
+    /* ƏVVƏL yalnız localStorage-dan yığırdı. Server rejimində orada
+       cəmi bir neçə açar olur (ölçüldü: 9 açar, abtr_users və
+       abtr_results YOXDUR) — yəni fayl demək olar boş çıxırdı, düymə
+       isə «bütün platforma datası» vəd edirdi. İndi mənbə AbtrDB
+       keşidir; server olmayanda əvvəlki kimi localStorage işlənir. */
+    const dump = {};
+    const B = window.AbtrBackend;
+    const src = (B && typeof B.keys === 'function') ? B.keys() : Object.keys(localStorage);
+    const get = (k) => { try { return (window.AbtrDB || localStorage).getItem(k); } catch (e) { return null; } };
+    src.filter(this.dbIsAppKey).forEach(k => { const v = get(k); if (v !== null && v !== undefined) dump[k] = String(v); });
     const payload = { app:'abituriyent', version:1, exportedAt:new Date().toISOString(), data:dump };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'abituriyent-data-' + new Date().toISOString().slice(0,10) + '.json';
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    this.setState({ dbMsg:'İxrac edildi — fayl yükləndi.', dbOk:true });
+    this.setState({ dbMsg:'İxrac edildi — fayl yükləndi (' + Object.keys(dump).length + ' açar).', dbOk:true });
   };
   dbImport = (e) => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
@@ -7328,15 +7341,24 @@ class Component extends DCLogic {
       try {
         const p = JSON.parse(rd.result);
         if (!p || p.app !== 'abituriyent' || !p.data) throw new Error('format');
-        Object.keys(p.data).forEach(k => { if (this.dbIsAppKey(k)) localStorage.setItem(k, p.data[k]); });
-        this.setState({ dbMsg:'İdxal tamamlandı — səhifə yenilənir…', dbOk:true });
+        /* ƏVVƏL burada `localStorage.setItem` idi: yazı AbtrDB-dən keçmirdi,
+           yəni SERVERƏ heç nə getmirdi və səhifə yeniləndikdə server
+           snapshot-ı hər şeyi geri qaytarırdı — idxal səssizcə itirdi,
+           panel isə «tamamlandı» yazırdı. İndi yazı AbtrDB ilə gedir:
+           icazəli açarlar serverə yazılır, qalanını server rədd edir
+           (nəticələr və hesablar onsuz da server_only-dir). */
+        const DB = window.AbtrDB || localStorage;
+        Object.keys(p.data).forEach(k => { if (this.dbIsAppKey(k)) DB.setItem(k, p.data[k]); });
+        this.setState({ dbMsg: this.dbRemote()
+          ? 'İdxal tətbiq olundu. Server rejimində yalnız icazəli açarlar serverə yazılır — imtahan nəticələri və hesablar serverdəki kimi qalır.'
+          : 'İdxal tamamlandı — səhifə yenilənir…', dbOk:true });
         setTimeout(() => location.reload(), 900);
       } catch (err) { this.setState({ dbMsg:'Fayl oxunmadı — düzgün ixrac faylı seçin.', dbOk:false }); }
     };
     rd.readAsText(f); e.target.value = '';
   };
   dbReset = () => {
-    if (!window.confirm('Bütün fəaliyyət datası və statistikalar sıfırlanacaq (imtahan nəticələri, tapşırıq/ev tapşırığı vəziyyəti, səhv analizi).\n\nPaketlər, suallar, imtahanlar və istifadəçilər saxlanılacaq.\n\nDavam edilsin?')) return;
+    if (!window.confirm((this.dbRemote() ? 'DİQQƏT: server rejimindəsiniz — serverdəki imtahan nəticələri SİLİNMİR (bunu edən server əməliyyatı yoxdur).\nYalnız BU BRAUZERİN yerli datası sıfırlanacaq.\n\n' : '') + 'Bütün fəaliyyət datası və statistikalar sıfırlanacaq (imtahan nəticələri, tapşırıq/ev tapşırığı vəziyyəti, səhv analizi).\n\nPaketlər, suallar, imtahanlar və istifadəçilər saxlanılacaq.\n\nDavam edilsin?')) return;
     try {
       (window.AbtrDB||localStorage).setItem('abtr_results', '[]');
       ['abtr_examDone','abtr_taskDone','abtr_hwDone','abtr_hwSeen'].forEach(k => localStorage.removeItem(k));
@@ -7347,20 +7369,34 @@ class Component extends DCLogic {
         ACT.forEach(p => { if (p in o) delete o[p]; });
         localStorage.setItem(k, JSON.stringify(o));
       });
-      this.setState({ dbMsg:'Statistika sıfırlandı — səhifə yenilənir…', dbOk:true });
+      /* ƏVVƏL burada şərtsiz «Statistika sıfırlandı» yazılırdı. Server
+         rejimində isə abtr_results `server_only` olduğuna görə yazı RƏDD
+         olunur və nəticələr yerində qalır — yəni mesaj yalan idi. */
+      this.setState({ dbMsg: this.dbRemote()
+        ? 'Bu brauzerin yerli datası sıfırlandı. Serverdəki imtahan nəticələrinə TOXUNULMADI.'
+        : 'Statistika sıfırlandı — səhifə yenilənir…', dbOk:true });
       setTimeout(() => location.reload(), 900);
     } catch (e) { this.setState({ dbMsg:'Sıfırlama alınmadı.', dbOk:false }); }
   };
   dbVals() {
-    const cnt = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)||'null'); return v ? f(v) : 0; } catch(e) { return 0; } };
-    const users = cnt('abtr_admin', v => (v.adminUsers||[]).length);
+    /* ƏVVƏL localStorage-dan oxunurdu və server rejimində hamısı SIFIR
+       görünürdü (ölçüldü: abtr_users və abtr_results localStorage-da yox,
+       keşdə isə 583 istifadəçi və 991 nəticə). İndi mənbə AbtrDB-dir.
+       İstifadəçi sayı da abtr_admin.adminUsers-dən yox, TƏK MƏNBƏDƏN
+       (abtr_users) gəlir — həmin sahə artıq abtr_admin-də saxlanmır. */
+    const cnt = (k, f) => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem(k)||'null'); return v ? f(v) : 0; } catch(e) { return 0; } };
+    const users = cnt('abtr_users', v => (Array.isArray(v) ? v.length : 0))
+      || cnt('abtr_admin', v => (v.adminUsers||[]).length);
     const res = cnt('abtr_results', v => v.length);
     const pkgs = cnt('abtr_teacher', v => (v.tchPkgs||[]).length) + cnt('abtr_admin', v => (v.admPkgs||[]).length);
     return {
       dbExport:this.dbExport, dbImport:this.dbImport, dbReset:this.dbReset,
-      dbStatus:(this.state.dbMsg || 'Data bu brauzerdə saxlanılır'),
+      dbStatus:(this.state.dbMsg || (this.dbRemote() ? 'Data serverdə saxlanılır' : 'Data bu brauzerdə saxlanılır')),
       dbStatusColor:(this.state.dbMsg ? (this.state.dbOk ? '#22c55e' : '#ef4444') : '#94a3b8'),
+      /* Sayğaclar localStorage-dan oxunur; server rejimində bu, yalnız
+         BU BRAUZERİN gördüyü açarların güzgüsüdür — onu gizlətmirik. */
       dbSummary:users+' istifadəçi · '+pkgs+' paket · '+res+' imtahan nəticəsi'
+        + (this.dbRemote() ? ' (serverdəki nüsxə)' : '')
     };
   }
   TJOIN_DEF = [];

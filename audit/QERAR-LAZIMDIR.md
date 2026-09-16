@@ -447,3 +447,27 @@ client-in göndərdiyi sayğaclar qəbul edilmir (8-ci bənd).
 Səbəb: köhnə səhifəsi açıq qalmış tələbənin imtahanı itməsin. Qapını
 bağlamaq (sessiyasız təhvili rədd etmək) bir sətirlik dəyişiklikdir;
 domen qoşulub panellər yeniləndikdən sonra buna qayıtmaq olar.
+
+## 14. ⚠️ QƏRAR LAZIMDIR — «Data ehtiyatı» kartı brauzerlə işləyir, serverlə yox
+
+Admin → Platforma → «Data ehtiyatı» blokunda üç düymə var. Server rejimində
+(canlı sayt Supabase ilə işləyir) onların davranışı belədir:
+
+| Düymə | Nə vəd edir | Faktiki davranış |
+|---|---|---|
+| **Data ixrac et** | «Bütün platforma datasını fayla köçür» | İŞLƏYİR — `AbtrDB` hər yazını `localStorage`-a güzgülədiyi üçün fayl real dataya yaxındır (yalnız bu brauzerin gördüyü açarlar) |
+| **Data idxal et** | Faylı geri qaytarır | **SƏSSİZ İTİR** — `localStorage.setItem` ilə BİRBAŞA yazır, `AbtrDB`-dən keçmir, yəni serverə getmir; səhifə yenilənəndə server snapshot-ı üzərinə yazır. Panel isə «İdxal tamamlandı» deyir |
+| **Statistikanı sıfırla** | Nəticələri, tapşırıq/ev tapşırığı vəziyyətini sıfırlayır | **SƏSSİZ UĞURSUZ** — `abtr_results` `server_only` olduğuna görə server yazını rədd edir; yerli açarlar silinsə də növbəti yenilənmədə serverdən qayıdır. Panel yenə də şərtsiz «Statistika sıfırlandı» yazır |
+
+Serverdə bu üç əməliyyat üçün **endpoint yoxdur**.
+
+Variantlar:
+
+1. **İdxal/sıfırlama düymələrini dürüst et** — server endpointi olmadığına görə
+   onlar server rejimində «bu brauzerdə işləyir» kimi işarələnsin və uğursuz
+   yazıda «alınmadı» desin (yalan mesaj aradan qalxsın). Kod dəyişikliyi kiçikdir,
+   dizayn dəyişmir.
+2. **Serverdə real idxal/sıfırlama qur** — admin endpointi + ehtiyat nüsxə.
+   Güclü, amma DATA SİLƏN əməliyyatdır: səhv basılsa canlı nəticələr gedir.
+   Ona görə öz başıma etmirəm.
+3. **Toxunma** — düymələr olduğu kimi qalır.

@@ -49,7 +49,11 @@ start_audit() {
   (PORT=5174 ABTR_DATA_DIR="$DATA_ROOT/auditdata" \
     RL_SUBMIT_MAX=1000 RL_LOGIN_LOCK_MS=8000 \
     node server/server.js --abtr-role=audit > "$LOG_DIR/audit.log" 2>&1 &)
-  echo "audit(5174)=$(wait_up http://127.0.0.1:5174/)"
+  # Baza yolunu MÜTLƏQ çap edirik: DATA_ROOT `TMPDIR`-dən qurulur və hər
+  # shell-də fərqli çıxa bilir. 16.09.2026-da məhz buna görə server səssizcə
+  # BAŞQA (təzə seed edilmiş) bazaya düşdü — QA hesabları və sual bankı yox
+  # idi, süpürgələr isə «reqressiya» kimi görünən 16 uğursuzluq verdi.
+  echo "audit(5174)=$(wait_up http://127.0.0.1:5174/)  baza=$DATA_ROOT/auditdata"
 }
 start_perf() {
   kill_one perf; rm -f "$DATA_ROOT/perfdata/db.lock"

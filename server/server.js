@@ -1507,6 +1507,15 @@ async function api(req, res, url) {
           envMatchesAccount: !!(acc && pw && auth.verifyPassword(pw, acc.salt, acc.hash))
         };
       })(),
+      /* Platforma açarlarının SERVERDƏKİ həqiqi vəziyyəti — panelin nə
+         göstərdiyindən asılı olmayaraq. Əvvəl bu açarların heç biri
+         serverdə oxunmurdu və admin yanlış təsəvvürdə qalırdı. */
+      platform: {
+        regOpen: platformSet().regOpen !== false,
+        maintenance: platformSet().maintenance === true,
+        tApprove: 'always',          /* söndürülə bilməz — rolu yalnız admin verir */
+        notifEmail: notifyAllowed()
+      },
       uploads: uploads.stats(),
       env: config.PROD ? 'production' : 'development',
       storage: store.isRemote() ? 'supabase' : 'file',
@@ -1587,8 +1596,10 @@ async function settle() {
 
    Burada ikisi real edilir: `regOpen` və `maintenance`. Hər ikisinin
    mənası birmənalıdır və admin onları geri qaytara bilir.
-   `tApprove` və `notifEmail` ayrıca axın tələb edir — bax
-   audit/QERAR-LAZIMDIR.md.
+   `tApprove` ARTIQ HƏMİŞƏ qüvvədədir: qeydiyyat müəllim rolu vermir
+   (auth.register), rolu yalnız admin /api/admin/set-role ilə verir —
+   ona görə panel onu söndürülməz göstərir.
+   `notifEmail` isə aşağıdakı notifyAllowed() ilə serverdə oxunur.
 
    DİQQƏT: dəyər YOXDURSA və ya `false` deyilsə, davranış ƏVVƏLKİ KİMİ
    qalır — yalnız açıq-aşkar seçim nəyisə dəyişir. */
@@ -1599,6 +1610,18 @@ function platformSet() {
     return st && typeof st === 'object' ? st : {};
   } catch (e) { return {}; }
 }
+
+/* «E-poçt bildirişləri» açarı. Bildiriş məktubu göndərən HƏR yol
+   buradan keçməlidir — açarın yeganə keçid nöqtəsi budur.
+
+   DÜRÜST QEYD: bu gün sistemdə bildiriş məktubu YOXDUR. `mailer` yalnız
+   iki TRANZAKSİYA məktubu göndərir — hesab təsdiqi və parol bərpası —
+   və onlar bu açardan QƏSDƏN asılı deyil: açar söndürüləndə həmin
+   məktublar da kəsilsəydi, istifadəçi nə qeydiyyatı tamamlaya, nə də
+   parolunu bərpa edə bilərdi. Yəni açar indi heç bir məktubu dayandırmır;
+   ilk bildiriş məktubu yazılanda onun qarşısında məhz bu yoxlama durur.
+   Serverdəki həqiqi vəziyyət /api/health (admin) cavabında görünür. */
+function notifyAllowed() { return platformSet().notifEmail !== false; }
 
 /* Texniki fasilədə açıq qalan yollar: admin özü bağlaya/açsın deyə
    giriş və sessiya endpointləri, bir də sağlamlıq yoxlaması. */

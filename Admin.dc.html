@@ -11842,9 +11842,14 @@ class Component extends DCLogic {
     const admPlatToggles = [
       { k:'regOpen', label:'Qeydiyyat açıq', desc:'Yeni istifadəçilər qeydiyyatdan keçə bilər' },
       { k:'maintenance', label:'Texniki fasilə rejimi', desc:'Platforma müvəqqəti bağlanır' },
-      { k:'tApprove', label:'Müəllim təsdiqi tələb olunur', desc:'Yeni müəllim admin təsdiqindən keçir' },
+      /* `tApprove` SÖNDÜRÜLƏ BİLMƏZ: qeydiyyat müəllim rolu vermir, rolu
+         yalnız admin «E-poçt təsdiqi» ekranından verir. Əvvəl açar
+         söndürülürdü və heç nə dəyişmirdi — yəni yalan danışırdı. */
+      { k:'tApprove', label:'Müəllim təsdiqi tələb olunur', desc:'Həmişə qüvvədədir — müəllim rolunu yalnız admin verir', lock:true },
       { k:'notifEmail', label:'E-poçt bildirişləri', desc:'Sistem bildirişləri e-poçtla göndərilir' }
-    ].map(x => ({ ...x, ..._admSw(x.k, !!_admSet[x.k]) }));
+    ].map(x => (x.lock
+      ? { ...x, ..._admSw(x.k, true), on:true, toggle:() => {} }
+      : { ...x, ..._admSw(x.k, !!_admSet[x.k]) }));
     const _plansArr = this.state.admPlans || this.ADM_PLANS_DEF;
     const _planOv = this.state.admPlanOv || {};
     const _setPlanOv = (id, patch) => this.setState(st => { const m={...(st.admPlanOv||{})}; m[id]={...(m[id]||{}), ...patch}; return { admPlanOv:m }; });

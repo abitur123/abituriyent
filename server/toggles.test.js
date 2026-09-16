@@ -14,7 +14,7 @@
 
    İkisi real edildi — mənası birmənalı olan və adminin geri qaytara
    biləcəyi ikisi: `regOpen` və `maintenance`.
-   `tApprove` və `notifEmail` ayrıca axın tələb edir (bax
+   `tApprove` həmişə qüvvədədir, `notifEmail` isə notifyAllowed() ilə oxunur (bax
    audit/QERAR-LAZIMDIR.md).
 
    GİZLİ TƏLƏ: platforma açarları `abtr_admin.admSet`-dədir, `abtr_admin`

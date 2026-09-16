@@ -375,7 +375,36 @@ Variantlar:
    işlətmir.
 3. Toxunma — müəllim hesablarına etibar edilir.
 
-## 11. Admin panelindəki platforma açarları «yalan danışırdı»
+## 11. ✅ HƏLL OLUNDU — Admin panelindəki platforma açarları «yalan danışırdı»
+
+> **Qərarlarınız (16.09.2026):**
+> «Müəllim təsdiqi tələb olunur» → **daimi açıq göstərilsin**;
+> «E-poçt bildirişləri» → **indi real edilsin**.
+>
+> **Edildi — «Müəllim təsdiqi tələb olunur»:** açar artıq söndürülə bilmir və
+> izahı dəqiqləşdi: «Həmişə qüvvədədir — müəllim rolunu yalnız admin verir».
+> Bu, yalan vədi aradan qaldırır: 10-cu qərardan sonra qeydiyyat rol vermir,
+> ona görə açarın söndürülməsi onsuz da heç nəyi dəyişməzdi. Ekranın quruluşu
+> dəyişmədi, yalnız həmin sətir.
+>
+> **Edildi — «E-poçt bildirişləri»:** serverdə oxunan real bayraq oldu
+> (`notifyAllowed()` → `platformSet().notifEmail !== false`) və admin
+> `/api/health` cavabında bütün açarların SERVERDƏKİ həqiqi vəziyyəti görünür
+> (`platform: { regOpen, maintenance, tApprove:'always', notifEmail }`).
+>
+> **Dürüst qeyd — bu açar bu gün heç bir məktubu kəsmir.** Kodu yoxladım:
+> sistemdə bildiriş məktubu axını YOXDUR. `mailer` yalnız iki TRANZAKSİYA
+> məktubu göndərir — hesab təsdiqi və parol bərpası — və onlar bu açardan
+> **qəsdən** asılı deyil: açar söndürüləndə həmin məktublar da kəsilsəydi,
+> istifadəçi nə qeydiyyatı tamamlaya, nə də parolunu bərpa edə bilərdi.
+> Yəni açar indi konfiqurasiya kimi realdır; ilk bildiriş məktubu yazılanda
+> onun qarşısında məhz bu yoxlama duracaq.
+>
+> **Test:** `server/platformflags.test.js` (14 yoxlama) — bayrağın oxunduğunu,
+> health-də göründüyünü, tranzaksiya məktublarının açardan ASILI OLMADIĞINI və
+> tApprove sətrinin kilidli olduğunu qeydə alır.
+
+### Əvvəlki qeyd
 
 Dörd açar var idi və **heç biri** server tərəfindən oxunmurdu:
 

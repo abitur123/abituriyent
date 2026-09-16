@@ -7859,13 +7859,64 @@ class Component extends DCLogic {
   }
 
   // ===== ADMIN handlers =====
-  setUserStatus = (id, status) => this.setState(s => ({ adminUsers: s.adminUsers.map(u => u.id===id ? {...u, status} : u) }));
+  /* ƏVVƏL yalnız ekrandakı sətir rənglənirdi: «Blokla» basılan adam
+     normal giriş edir və bütün API-dən istifadə edə bilirdi. İndi qərar
+     abtr_moderation-a yazılır — serverin auth.js-i onu hər sorğuda tətbiq
+     edir və hesabın AÇIQ sessiyasını dərhal ləğv edir. */
+  setUserStatus = (id, status) => {
+    const u = (this.state.adminUsers || []).find(x => x.id === id);
+    const M = window.AbtrMod;
+    if (u && u.email && M) {
+      const t = u.role === 'teacher';
+      try {
+        if (status === 'suspended') { if (t) M.blockTeacher(u.email, 'admin', ''); else M.blockStudent(u.email, 'admin', ''); }
+        else if (t) { M.unblockTeacher(u.email); M.restoreTeacher(u.email); }
+        else { M.unblockStudent(u.email); M.restoreStudent(u.email); }
+      } catch(e) {}
+    }
+    this.setState(s => ({ adminUsers: s.adminUsers.map(x => x.id===id ? {...x, status} : x) }));
+  };
   openSub = (id) => { const u = this.state.adminUsers.find(x => x.id===id); this.setState({ subUserId:id, subDraft:{ sub:u.sub, credits:u.credits, expires:u.expires||'' } }); };
   closeSub = () => this.setState({ subUserId:null, subDraft:null });
   setSubDraft = (patch) => this.setState(s => ({ subDraft: {...s.subDraft, ...patch} }));
   addCredits = (n) => this.setState(s => ({ subDraft: {...s.subDraft, credits: Math.max(0,(parseInt(s.subDraft.credits)||0)+n)} }));
-  saveSub = () => this.setState(s => ({ adminUsers: s.adminUsers.map(u => u.id===s.subUserId ? {...u, sub:s.subDraft.sub, credits:parseInt(s.subDraft.credits)||0, expires:s.subDraft.expires} : u), subUserId:null, subDraft:null }));
-  deleteUser = (id) => { if (window.confirm('İstifadəçini birdəfəlik silmək istədiyinizə əminsiniz?')) this.setState(s => ({ adminUsers: s.adminUsers.filter(u => u.id!==id) })); };
+  /* ƏVVƏL abunə və kredit yalnız state-də dəyişirdi: ekranda dərhal
+     görünürdü, növbəti yenilənmədə isə köhnə dəyər qayıdırdı (abtr_subs
+     SERVER_ONLY-dir). İndi /api/admin/set-sub və /api/admin/ai-credit
+     çağırılır — Admin panelindəki _subCtl ilə eyni yol. */
+  saveSub = () => {
+    const d = this.state.subDraft || {};
+    const u = (this.state.adminUsers || []).find(x => x.id === this.state.subUserId);
+    this.setState(s => ({ adminUsers: s.adminUsers.map(x => x.id===s.subUserId
+      ? {...x, sub:d.sub, credits:parseInt(d.credits)||0, expires:d.expires} : x), subUserId:null, subDraft:null }));
+    const A = window.AbtrAdmin;
+    if (!u || !u.email || !A) return;
+    const cr = parseInt(d.credits);
+    if (A.aiCredit && !isNaN(cr) && cr !== (u.credits || 0)) { try { A.aiCredit(u.email, cr); } catch(e) {} }
+    /* «Sınaq» serverdə ayrıca vəziyyət deyil — onun üçün sorğu göndərmirik. */
+    const act = d.sub === 'active' ? 'grant' : ((d.sub === 'cancelled' || d.sub === 'expired') ? 'cancel' : null);
+    if (!act || !A.setSub) return;
+    const plan = u.role === 'teacher' ? 'teacher_gold' : 'student_gold';
+    try { A.setSub(u.email, plan, act); } catch(e) {}
+  };
+  /* ƏVVƏL sətir sadəcə ekrandan yox olurdu — hesab yerində qalır və girişi
+     davam edirdi. Hesabı BİRDƏFƏLİK silən server endpointi yoxdur, ona görə
+     qeyd «silinmiş» kimi işarələnir: giriş bağlanır, data məhv EDİLMİR.
+     AbtrMod.deleteStudent qəsdən işlədilmir — o, nəticələri də silir. */
+  deleteUser = (id) => {
+    const u = (this.state.adminUsers || []).find(x => x.id === id);
+    if (!u || !window.confirm('İstifadəçinin girişi bağlanacaq. Davam edilsin?')) return;
+    try {
+      const S = window.AbtrDB || localStorage;
+      let o = {}; try { o = JSON.parse(S.getItem('abtr_moderation') || '{}') || {}; } catch(e) { o = {}; }
+      const k = u.role === 'teacher' ? 'tchDeleted' : 'stuDeleted';
+      const a = Array.isArray(o[k]) ? o[k] : [];
+      const em = String(u.email || '').trim().toLowerCase();
+      if (em && a.indexOf(em) < 0) a.push(em);
+      o[k] = a; S.setItem('abtr_moderation', JSON.stringify(o));
+    } catch(e) {}
+    this.setState(s => ({ adminUsers: s.adminUsers.map(x => x.id===id ? {...x, status:'deleted'} : x) }));
+  };
   approveQ = (i) => this.setState(s => ({ adminQList: s.adminQList.map((q,idx) => idx===i ? {...q, status:'approved'} : q) }));
   rejectQ = (i) => this.setState(s => ({ adminQList: s.adminQList.filter((q,idx) => idx!==i) }));
   deleteQ = (i) => this.setState(s => ({ adminQList: s.adminQList.filter((q,idx) => idx!==i) }));

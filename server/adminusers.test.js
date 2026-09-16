@@ -99,6 +99,30 @@ for (const f of ['Student.dc.html', 'Teacher.dc.html']) {
     && /isAdmin: scr==='admin'/.test(p));
 }
 
+/* ---------- 6. Həmin ekranın düymələri serverə gedir ---------- */
+/* Ekran admin üçün işləyir, düymələri isə YALNIZ state-i dəyişirdi:
+   «Blokla» basılan adam normal giriş edirdi, abunə/kredit növbəti
+   yenilənmədə köhnə dəyərə qayıdırdı, «Sil» isə sətri gizlədirdi. */
+for (const f of ['Student.dc.html', 'Teacher.dc.html']) {
+  const p = fs.readFileSync(path.join(root, f), 'utf8');
+  const su = p.slice(p.indexOf('  setUserStatus = '), p.indexOf('  openSub = '));
+  ok(f + ': blok/aktiv abtr_moderation-a yazılır',
+    su.indexOf('M.blockTeacher(') >= 0 && su.indexOf('M.blockStudent(') >= 0
+    && su.indexOf('M.unblockStudent(') >= 0 && su.indexOf('M.restoreStudent(') >= 0);
+  const ss = p.slice(p.indexOf('  saveSub = '), p.indexOf('  deleteUser = '));
+  ok(f + ': abunə /api/admin/set-sub-a gedir',
+    ss.indexOf('A.setSub(u.email, plan, act)') >= 0
+    && /act = d\.sub === 'active' \? 'grant'/.test(ss));
+  ok(f + ': kredit yalnız dəyişəndə /api/admin/ai-credit-ə gedir',
+    ss.indexOf('A.aiCredit(u.email, cr)') >= 0 && ss.indexOf('cr !== (u.credits || 0)') >= 0);
+  const du = p.slice(p.indexOf('  deleteUser = '), p.indexOf('  approveQ = '));
+  ok(f + ': silmə sətri gizlətmir, moderasiya siyahısına yazır',
+    du.indexOf('s.adminUsers.filter(u => u.id!==id)') < 0
+    && du.indexOf("'tchDeleted' : 'stuDeleted'") >= 0);
+  ok(f + ': silmə DATA MƏHV ETMİR (deleteStudent/wipeStudentData çağırılmır)',
+    du.indexOf('deleteStudent(') < 0 && du.indexOf('wipeStudentData') < 0);
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

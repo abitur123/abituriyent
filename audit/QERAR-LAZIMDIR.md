@@ -249,8 +249,32 @@ funksiyası hazırdır. Amma bu, dondurulmuş imtahan axınına toxunur, ona gö
 > **birdəfəlik silən server endpointi yoxdur** — silmə yalnız «girişi bağla»
 > (moderasiya siyahısı) kimi edilə bilər, data məhv edilmədən.
 >
-> **Test:** `server/adminusers.test.js` (18 yoxlama) — tək mənbə qaydasını və
-> ekranın olmadığı faktını qeydə alır ki, gələcək dəyişiklik bunu görsün.
+> **Qərarınız (2, 16.09.2026):** «Serverə bağla» — həmin işləyən ekranın
+> düymələri arxasına real əməliyyat qoyulsun.
+>
+> **Edildi (Student.dc.html + Teacher.dc.html, görünüş dəyişmir):**
+>
+> * **«Blokla» / «Aktivləşdir»** → `abtr_moderation`. Serverin `auth.js`-i onu
+>   hər sorğuda tətbiq edir və hesabın AÇIQ sessiyasını dərhal ləğv edir.
+>   *Canlı yoxlandı:* audit serverində QA hesabı ekrandakı düymə ilə bloklandı →
+>   server siyahısında göründü → «Aktivləşdir» ilə çıxarıldı (hesab təmiz qaldı,
+>   real istifadəçiyə toxunulmadı).
+> * **«Abunə» dialoqu** → `/api/admin/set-sub` (aktiv → grant, ləğv/bitib →
+>   cancel; «sınaq» serverdə ayrıca vəziyyət olmadığına görə sorğu getmir),
+>   **kredit** → `/api/admin/ai-credit`, yalnız dəyər DƏYİŞƏNDƏ. Bu, Admin
+>   panelindəki `_subCtl` ilə eyni yoldur. Ödəniş ledgerinə yazdığına görə
+>   canlı sınaq ETMƏDİM — kod eyni mövcud yolu çağırır.
+> * **«Sil»** → hesab `abtr_moderation`-da «silinmiş» kimi işarələnir: giriş
+>   bağlanır, **data məhv edilmir**. `AbtrMod.deleteStudent` qəsdən işlədilmir —
+>   o, tələbənin nəticələrini də silir. Təsdiq mətni «birdəfəlik silmək»
+>   əvəzinə «girişi bağlanacaq» oldu, çünki köhnə mətn yalan vəd edirdi.
+>
+> **Hələ də sizin qərarınız:** hesabı **həqiqətən** silən server endpointi
+> yoxdur (GDPR tipli «tam silmə» tələbi olsa, ayrıca qurulmalıdır).
+>
+> **Test:** `server/adminusers.test.js` (29 yoxlama) — tək mənbə qaydasını,
+> ekranın admin üçün əlçatan olduğunu (silinməsin deyə) və düymələrin serverə
+> getdiyini qeydə alır.
 
 ### Əvvəlki ölçmə
 

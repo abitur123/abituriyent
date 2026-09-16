@@ -211,9 +211,20 @@ funksiyası hazırdır. Amma bu, dondurulmuş imtahan axınına toxunur, ona gö
 > saxlayır (`adminUsers`, `userSearch`, abunə dialoqu, `setUserStatus`,
 > `saveSub`, `deleteUser`), amma şablonda nə `{{ adminUsers }}`, nə
 > `{{ userSearch }}`, nə də `{{ adminStats }}` işlənir. Markup **Student və
-> Teacher** panellərində qalıb — orada `sc-if="{{ isAdmin }}"` altındadır,
-> `isAdmin` isə `screen==='admin'` deməkdir və həmin iki paneldə `screen`
-> heç vaxt 'admin' olmur. Yəni cədvəl heç bir paneldə əlçatan deyil.
+> Teacher** panellərindədir — `sc-if="{{ isAdmin }}"` altında.
+>
+> **⚠️ Öz səhvimi düzəldirəm (eyni gün):** əvvəlcə bura «heç bir paneldə
+> əlçatan deyil» yazmışdım və həmin markup-u silmişdim. SƏHV İDİ. Axtarışım
+> yalnız `screen:'admin'` hərfi təyinatını yoxlamışdı; naviqasiya isə
+> `go(n.id)` ilə işləyir: yan menyudakı `id:'admin'` bəndi `adminOnly:true`-dur,
+> yəni **admin rolu ilə girəndə görünür** və klik `screen`-i 'admin' edir.
+> Canlı yoxlamada (audit serveri, admin hesabı) müəllim panelində «Admin»
+> bəndinə klikdən sonra bölmə BOŞ qaldı — silmə real ekranı sındırmışdı.
+> Silmə **tam geri qaytarıldı**, fayllar əvvəlki vəziyyətdədir (dəyişiklik
+> commit olunmamışdı, canlıya getməmişdi). Yəni: tələbə/müəllim panelindəki
+> admin bölməsi admin üçün İŞLƏYƏN ekrandır və ona toxunulmamalıdır.
+> Əlçatmayan yalnız `Admin.dc.html`-dəki `adminUsers` məntiqidir (orada
+> markup yoxdur).
 >
 > **Görünən idarəetmə onsuz da canlıdır:** «Tələbələr» və «Müəllimlər»
 > tabları `_accounts()` ilə birbaşa `abtr_users`-dən qurulur, abunə düyməsi

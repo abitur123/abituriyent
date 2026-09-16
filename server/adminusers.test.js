@@ -81,10 +81,23 @@ ok('panel: silinmiş müəllim siyahıdan çıxır (AbtrMod.deletedTeachers)',
 /* ---------- 5. Ekranın olmaması qeydə alınır (gələcək dəyişiklik bunu görsün) ---------- */
 ok('panel: «İstifadəçilər» cədvəlinin markup-u Admin panelində YOXDUR',
   admin.indexOf('{{ adminUsers }}') < 0 && admin.indexOf('{{ userSearch }}') < 0);
-const stu = fs.readFileSync(path.join(root, 'Student.dc.html'), 'utf8');
-ok('tələbə paneli: qalıq markup əlçatan deyil (screen heç vaxt admin olmur)',
-  stu.indexOf('{{ adminUsers }}') >= 0 && /isAdmin: scr==='admin'/.test(stu)
-  && stu.indexOf("screen:'admin'") < 0 && stu.indexOf("screen: 'admin'") < 0);
+/* DÜZƏLİŞ: əvvəl burada «markup əlçatan deyil» yazmışdım və az qala onu
+   silirdim. Səhv idi — `screen:'admin'` hərfi təyinatı yoxdur, çünki
+   naviqasiya `go(n.id)` ilə gedir: yan menyudakı `id:'admin'` bəndi
+   `adminOnly:true`-dur və ADMİN rolu ilə girəndə görünür, klik isə
+   screen-i 'admin' edir. Yəni tələbə/müəllim panelindəki admin bölməsi
+   admin üçün İŞLƏYƏN ekrandır (canlıda yoxlanıldı: silindikdə müəllim
+   panelinin admin bölməsi boş qaldı). Bu yoxlama onu qoruyur. */
+for (const f of ['Student.dc.html', 'Teacher.dc.html']) {
+  const p = fs.readFileSync(path.join(root, f), 'utf8');
+  ok(f + ': admin bölməsi SİLİNMƏMƏLİDİR — admin rolu ilə əlçatandır',
+    p.indexOf('{{ adminUsers }}') >= 0
+    && /id:'admin'[^\n]*adminOnly:true/.test(p)
+    /* klik formaları fərqlidir: tələbədə `go:() => this.go(n.id)`,
+       müəllimdə `go:() => { ... else this.go(n.id); }` */
+    && p.indexOf('this.go(n.id)') >= 0
+    && /isAdmin: scr==='admin'/.test(p));
+}
 
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');

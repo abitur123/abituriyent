@@ -1,4 +1,23 @@
 'use strict';
+
+/* .env.local-ı özümüz yükləyirik: əks halda skript «SUPABASE_URL lazımdır»
+   deyib dayanır və adam onu «qoşulma pozulub» kimi oxuyur. Yalnız təyin
+   olunmamış dəyişənlər doldurulur — mühitdən gələn üstündür. */
+(function () {
+  const fsx = require('fs');
+  const pathx = require('path');
+  for (const f of ['.env.local', '.env']) {
+    let raw = null;
+    try { raw = fsx.readFileSync(pathx.join(__dirname, '..', f), 'utf8'); } catch (e) { continue; }
+    for (const line of raw.split(/\r?\n/)) {
+      const i = line.indexOf('=');
+      if (i <= 0 || line.trim().startsWith('#')) continue;
+      const k = line.slice(0, i).trim();
+      if (process.env[k] === undefined) process.env[k] = line.slice(i + 1).trim();
+    }
+  }
+})();
+
 /* =========================================================================
    supabase/hardening.sql tətbiq olunubmu — YALNIZ OXU
    -------------------------------------------------------------------------

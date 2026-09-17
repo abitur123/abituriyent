@@ -627,3 +627,49 @@ azaldılmadı, dəqiqləşdirildi.
 
 **Test:** `server/support.test.js` (13 yoxlama) + `audit/sweep18-support.js`
 (canlı, 9 yoxlama).
+
+## 18. ⚠️ QƏRAR LAZIMDIR — tələbəyə hər sorğuda BÜTÜN nəticələr gedir (yük)
+
+**Bu, məxfilik məsələsi DEYİL** — yad sətirlərin kimliyi bağlıdır: canlı
+ölçdüm, 422 yad sətrin `user` dəyərlərinin hamısı psevdonimdir
+(`Tələbə b7fad6` formasında, 138 fərqli), **e-poçt formasında sıfır dəyər**;
+ad, cavab jurnalı və mövzu təhlili silinir. Qonağa isə heç nə getmir.
+
+Məsələ **həcmdədir**. Audit bazasında ölçüldü (tələbə hesabı ilə):
+
+| Göstərici | Dəyər |
+|---|---|
+| `/api/state` cavabı | **539.6 KB**, 83 ms, 14 açar |
+| `abtr_results` | **364.2 KB** — 1076 sətir |
+| Yad sətirlər | 422 (39%) |
+| Sətir başına | ~347 bayt |
+
+Bu tempi saxlasaq, **10 000 nəticədə tək bu açar ~3.3 MB** olur və hər
+`/api/state` sorğusunda təkrar gedir.
+
+**Niyə sadə düzəliş deyil:** panel yad sətirləri təkcə saymır —
+
+* qrup/platforma reytinqi və histoqram: `_rankHist`, `_lvPeerBetter`;
+* iştirakçı sayı: `new Set(res.map(r => r.user))` — psevdonim məhz buna görə lazımdır;
+* qrup ortalaması: `peers.reduce(...) / peers.length`;
+* liderlik cədvəli: ad + orta bal + imtahan sayı (`_lbBoard`);
+* **fənn üzrə cədvəl**: hər sətrin `subjects[fən]` sahəsi (`_lbSubjBoard`).
+
+Yəni «yalnız aqreqat göndərək» demək cədvəlləri sındırır.
+
+**Variantlar:**
+
+1. **Server tərəfdə aqreqat endpoint** (`/api/leaderboard`) — reytinq, qrup
+   ortalaması və fənn cədvəli serverdə hesablanıb hazır göndərilir; `abtr_results`
+   isə yalnız ÖZ sətirlərini daşıyır. Ən böyük qazanc (39% → 0 yad sətir),
+   amma panelin liderlik hissəsi yeni mənbəyə keçirilməlidir.
+2. **Yad sətirləri nazikləşdirmək** — `PEER_FIELDS`-dən `pkg`, `pkgId`, `secs`,
+   `answered`, `verified` kimi cədvəllərdə işlənməyən sahələri çıxarmaq.
+   Kiçik dəyişiklik, təxminən 30-40% qənaət, dizayn toxunulmur.
+3. **Tarix pəncərəsi** — liderlik onsuz da «bu ay» deyir; yad sətirlərin yalnız
+   son 30 günü göndərilsin.
+4. **Toxunma** — real istifadəçi sayı azdırsa, hələ problem deyil.
+
+**Qərar üçün lazım olan rəqəm məndə yoxdur:** audit bazasındakı 1076 nəticə
+süpürgələrin yaratdığı QA datası ilə şişib. Canlı bazadakı real say Admin →
+Platforma → «Data ehtiyatı» kartında görünür (həmin sayğac bu gün düzəldildi).

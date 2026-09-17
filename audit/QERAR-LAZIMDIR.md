@@ -731,3 +731,39 @@ isə sessiyasız yazı `auth_required` ilə rədd olunur (`server.js:611`).
 görə gələcəkdə `canWrite`-a yeni açar əlavə olunsa və ya `mergelist` qaydası
 zəifləsə, dərhal görünəcək. Sınaq datası `qa_w19_` prefiksi ilə yaranır və
 süpürgənin sonunda admin hesabı ilə təmizlənir.
+
+## 20. ✅ HƏLL OLUNDU — audio yükləmədə məzmun yoxlaması yox idi
+
+Fayl yükləmə yolu ümumilikdə möhkəmdir: qonaq və tələbə yükləyə bilmir
+(401/403), SVG qəsdən qadağandır, 8 MB hədd, bir sorğuda ən çox 20 fayl,
+sürət həddi, `resolve()` yalnız `[a-f0-9]{32}.uzantı` formasını qəbul edir
+(yol keçidi bağlıdır). Şəkil tipləri üçün magic-byte yoxlaması da vardı.
+
+**Boşluq:** `sniffOk` audio tipləri üçün şərtsiz `return true` edirdi.
+**Canlı ölçüldü** (audit serveri, QA müəllim hesabı):
+`audio/mpeg` adı ilə göndərilən **HTML məzmun qəbul olundu** və
+`/uploads/...mp3` ünvanında kimliksiz oxunurdu.
+
+**Zərər MƏHDUD idi** — cavab başlıqları xam HTTP ilə ölçüldü:
+`Content-Type: audio/mpeg` + `X-Content-Type-Options: nosniff`
+(həm yerli serverdə, həm canlı Vercel cavabında). Yəni brauzer faylı HTML
+kimi **icra etmir** — saxlanan XSS deyil. Problem odur ki, server `.mp3`
+adı altında istənilən baytı qəbul edib diskdə saxlayırdı.
+
+**Düzəldildi:** hər audio tipi öz imzası ilə yoxlanılır — `mp3` (ID3 teqi
+və ya frame sync), `wav` (RIFF/WAVE), `ogg` (OggS), `m4a` (ftyp),
+`weba` (Matroska). Siyahıda olmayan tip üçün `sniffOk` artıq `false`
+qaytarır (əvvəl `true` idi).
+
+**Yolüstü:** `audit/sweep11-upload.js` yalan tipli məzmunu yalnız
+şəkil/HTML/PDF üçün sınayırdı — **audio istinadı sıfır idi**, ona görə bu
+hal süpürgədən kənarda qalmışdı. İndi həm saxta audio (5 tip) rədd olunur,
+həm də **düzgün imzalı audio qəbul olunur** (qanuni yükləmə sınmasın deyə
+ayrıca yoxlanılır).
+
+**CSP qeydi:** yüklənmiş fayl cavabında CSP yoxdur — bu, **qəsdəndir**:
+`securityHeaders(isHtml)` CSP-ni yalnız HTML üçün qoşur, `nosniff` isə hər
+cavabda var. Şəkil/audio üçün CSP mənasızdır.
+
+**Test:** `server/uploadsniff.test.js` (17 yoxlama) + `audit/sweep11-upload.js`
+(canlı).

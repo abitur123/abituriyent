@@ -75,8 +75,24 @@ function sniffOk(buf, mime) {
   if (mime === 'image/jpeg' || mime === 'image/jpg') return is(0xff, 0xd8, 0xff);
   if (mime === 'image/gif') return is(0x47, 0x49, 0x46);
   if (mime === 'image/webp') return is(0x52, 0x49, 0x46, 0x46) && b[8] === 0x57 && b[9] === 0x45;
-  /* audio formatları üçün yumşaq yoxlama */
-  return true;
+
+  /* AUDIO — əvvəl burada `return true` idi: `audio/mpeg` adı ilə
+     İSTƏNİLƏN bayt (məsələn HTML) qəbul olunurdu. Brauzer onu icra
+     etmirdi (cavab `Content-Type: audio/*` + `nosniff` ilə gedir),
+     amma server öz diskində saxta məzmun saxlayırdı. İndi hər audio
+     tipi öz imzası ilə yoxlanılır. */
+  const at = (i, ...sig) => sig.every((v, k) => b[i + k] === v);
+  if (mime === 'audio/mpeg' || mime === 'audio/mp3') {
+    if (is(0x49, 0x44, 0x33)) return true;                 /* ID3 teqi */
+    return b[0] === 0xff && (b[1] & 0xe0) === 0xe0;        /* frame sync */
+  }
+  if (mime === 'audio/wav') return is(0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x41, 0x56, 0x45);
+  if (mime === 'audio/ogg') return is(0x4f, 0x67, 0x67, 0x53);
+  if (mime === 'audio/mp4') return at(4, 0x66, 0x74, 0x79, 0x70);   /* ....ftyp */
+  if (mime === 'audio/webm') return is(0x1a, 0x45, 0xdf, 0xa3);
+
+  /* Siyahıda olmayan tip ALLOWED-dan onsuz da keçmir */
+  return false;
 }
 
 /* Fayl oxu (statik xidmət) — path traversal bağlıdır */

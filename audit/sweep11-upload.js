@@ -54,7 +54,14 @@ const du = (mime, buf) => 'data:' + mime + ';base64,' + buf.toString('base64');
       ['image/svg+xml', SVG, 'SVG (öz tipi ilə)'],
       ['text/html', HTML, 'açıq HTML'],
       ['application/javascript', HTML, 'JS'],
-      ['application/pdf', HTML, 'PDF adı ilə HTML']
+      ['application/pdf', HTML, 'PDF adı ilə HTML'],
+      /* AUDIO (20-ci tapıntı): sniffOk audio üçün şərtsiz `return true`
+         edirdi — `audio/mpeg` adı ilə HTML qəbul olunurdu. */
+      ['audio/mpeg', HTML, 'HTML → mp3 adı ilə'],
+      ['audio/wav', HTML, 'HTML → wav adı ilə'],
+      ['audio/ogg', HTML, 'HTML → ogg adı ilə'],
+      ['audio/mp4', HTML, 'HTML → m4a adı ilə'],
+      ['audio/webm', HTML, 'HTML → weba adı ilə']
     ];
     for (const [mime, buf, ad] of tries) {
       const r = await teacher('/api/upload', { method: 'POST', body: { dataUrl: du(mime, buf) } });
@@ -62,6 +69,19 @@ const du = (mime, buf) => 'data:' + mime + ';base64,' + buf.toString('base64');
       if (f && f.ok) bad.push({ ad, mime, url: f.url });
     }
     P.check('yalan tipli / icra oluna bilən məzmun QƏBUL EDİLMİR', bad.length === 0, bad);
+
+    /* DÜZGÜN imzalı audio QƏBUL OLUNMALIDIR (qanuni yükləmə sınmasın) */
+    {
+      const mp3 = Buffer.concat([Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00]), Buffer.alloc(64)]);
+      const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVE'), Buffer.alloc(64)]);
+      const good = [];
+      for (const [mime, buf, ad] of [['audio/mpeg', mp3, 'mp3'], ['audio/wav', wav, 'wav']]) {
+        const r = await teacher('/api/upload', { method: 'POST', body: { dataUrl: du(mime, buf) } });
+        const f = r.body && r.body.files && r.body.files[0];
+        if (!(f && f.ok)) good.push({ ad, err: f && f.err });
+      }
+      P.check('DÜZGÜN imzalı audio qəbul olunur', good.length === 0, good);
+    }
   }
 
   /* --- 4. pozuq giriş --- */

@@ -139,6 +139,30 @@ function ownReports(raw, email) {
   return JSON.stringify(all.filter((r) => low(r && r.by) === low(email)));
 }
 
+/* Müəllimə ÜNVANLANMIŞ sual reportları.
+   Tələbə panelində «Müəllimə göndər» basanda ekranda yazılır:
+   «Göndərildi ✓ — müəllimin bildirişlər bölməsində görünəcək».
+   Server isə yalnız `ownReports` işlədirdi (qeydin SAHİBİNƏ), ona görə
+   müəllim öz diliminde həmin qeydi HEÇ VAXT görmürdü — vəd yerinə
+   yetmirdi (canlı ölçüldü: müəllim 0, admin 1).
+   İndi müəllim öz qeydləri + özünə ünvanlananları alır. Meyar panelin
+   öz süzgəci ilə eynidir: target==='teacher' və (kodu uyğun, yaxud
+   kodsuzdursa göndərən onun tələbəsidir). */
+function teacherReports(raw, email, code, mine) {
+  const all = parse(raw, []);
+  if (!Array.isArray(all)) return raw;
+  const me = low(email);
+  const myCode = String(code || '').trim().toUpperCase();
+  return JSON.stringify(all.filter((r) => {
+    if (!r) return false;
+    if (low(r.by) === me) return true;                 /* öz qeydi */
+    if (String(r.target || '') !== 'teacher') return false;
+    const rc = String(r.tCode || '').trim().toUpperCase();
+    if (rc) return !!myCode && rc === myCode;           /* kod göstərilib */
+    return !!mine && mine.has(low(r.by));               /* kodsuz: öz tələbəsi */
+  }));
+}
+
 /* ---------------- müəllim üçün öz tələbələri ---------------- */
 
 /* abtr_stuTeacher: { tələbəEmail: müəllimEmail } */
@@ -226,7 +250,11 @@ function scopeSnapshot(snap, user) {
       case 'abtr_subs':   out[key] = ownSubs(snap[key], email); break;
       /* AI istifadəsi: hər kəs yalnız öz sayğacını görür (admin hamısını) */
       case 'abtr_aiUsage': out[key] = ownSubs(snap[key], email); break;
-      case 'abtr_qReports': out[key] = ownReports(snap[key], email); break;
+      case 'abtr_qReports':
+        out[key] = (role === 'teacher')
+          ? teacherReports(snap[key], email, user && user.account && user.account.teacherCode, mine)
+          : ownReports(snap[key], email);
+        break;
       /* Qoşulma sorğuları: tələbə öz sorğularını, müəllim isə YALNIZ
          özünə ünvanlananları görür. */
       case 'abtr_joinReqs': out[key] = ownJoinReqs(snap[key], email, role); break;
@@ -349,5 +377,5 @@ function teacherSlice(raw, role, email, stuTeacherRaw) {
 module.exports = {
   scopeSnapshot, GUEST_KEYS, ADMIN_ONLY, STAFF_ONLY, isTeacherMap, teacherSlice,
   ownPayments, ownSubs, publicUsers, publicResults, ownReports,
-  studentsOf, ownStuTeacher, teacherUsers, teacherResults
+  studentsOf, ownStuTeacher, teacherUsers, teacherResults, teacherReports
 };

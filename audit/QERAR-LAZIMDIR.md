@@ -554,3 +554,33 @@ Variantlar:
    xarici xidmət və xərc deməkdir.
 3. **Bloku gizlət** — göndərmə mümkün olana qədər ekrandan çıxarılsın (dizayn dəyişikliyi).
 4. **Toxunma.**
+
+## 16. ✅ HƏLL OLUNDU — «Müəllimə göndər» reportu müəllimə çatmırdı
+
+Tələbə imtahan və ya ev tapşırığı sualında «Müəllimə göndər» basanda ekranda
+yazılır: **«Göndərildi ✓ — müəllimin bildirişlər bölməsində görünəcək»**
+(həmçinin «Müəlliminizə göndəriləcək» və «Bildirildi ✓ — göndərildi»).
+
+**Canlı ölçüldü** (audit serveri, QA hesabları ilə, real istifadəçiyə toxunmadan):
+
+| Addım | Nəticə |
+|---|---|
+| Tələbə qeyd yazdı | `applied: ["abtr_qReports"]`, rədd yoxdur |
+| **Müəllimin dilimi** | **0 qeyd — görünmürdü** |
+| Adminin dilimi | 1 qeyd — görünürdü |
+
+**Kök səbəb:** `server/readscope.js`-də `abtr_qReports` üçün yalnız
+`ownReports` vardı — o, qeydi **sahibinə** (`r.by === email`) qaytarır.
+Müəllim isə qeydin sahibi deyil, **ünvanıdır**. Müəllim panelinin «Sual
+reportları» ekranı (qeydin `target` sahəsi və müəllim kodu üzrə süzgəc)
+həmin qeydləri heç vaxt almırdı — yəni tələbəyə verilən vəd yerinə yetmirdi.
+
+**Düzəldildi:** yeni `teacherReports` köməkçisi — müəllim öz qeydlərinə əlavə
+olaraq **özünə ünvanlanmış** qeydləri alır. Meyar panelin öz süzgəci ilə
+eynidir: qeyd müəllimə ünvanlanıb və (qeyddəki kod müəllimin kodudur, yaxud
+kod yoxdursa göndərən onun **öz tələbəsidir**). Beləliklə yad tələbənin kodsuz
+qeydi və yad müəllimin kodu ilə qeyd sızmır. **Admin davranışı dəyişmir**
+(o, hamısını görür), tələbə isə yalnız öz qeydlərini görür.
+
+**Test:** `server/qreports.test.js` (14 yoxlama) — həm çatdırılmanı, həm də
+sızma olmamasını qeydə alır.

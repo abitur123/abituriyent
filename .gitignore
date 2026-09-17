@@ -37,3 +37,6 @@ screenshots/
 
 # Canlı nəticələrin yenidən hesablanması hesabatı — REAL tələbə adları var, repoya düşməməlidir
 audit/regrade-report.md
+
+# sual bankı ehtiyat nüsxələri (import skripti)
+backups/

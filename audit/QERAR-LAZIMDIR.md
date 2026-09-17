@@ -448,7 +448,15 @@ Səbəb: köhnə səhifəsi açıq qalmış tələbənin imtahanı itməsin. Qap
 bağlamaq (sessiyasız təhvili rədd etmək) bir sətirlik dəyişiklikdir;
 domen qoşulub panellər yeniləndikdən sonra buna qayıtmaq olar.
 
-## 14. ⚠️ QƏRAR LAZIMDIR — «Data ehtiyatı» kartı brauzerlə işləyir, serverlə yox
+## 14. ✅ HƏLL OLUNDU — «Data ehtiyatı» kartı brauzerlə işləyirdi, serverlə yox
+
+> **Qərarınız (16.09.2026):** «Düymələri dürüst et».
+>
+> **Edildi (`cc942ae`):** idxal artıq `AbtrDB` ilə yazır (icazəli açarlar serverə
+> çatır), sıfırlama server rejimində nəyi silib-silmədiyini açıq deyir, ixrac isə
+> `AbtrBackend.keys()` ilə keşdən yığılır — əvvəl `localStorage`-dan yığırdı və
+> demək olar boş fayl verirdi. Sayğaclar və status sətri də artıq serverdəki
+> həqiqəti göstərir. Test: `server/databackup.test.js` (18 yoxlama).
 
 Admin → Platforma → «Data ehtiyatı» blokunda üç düymə var. Server rejimində
 (canlı sayt Supabase ilə işləyir) onların davranışı belədir:

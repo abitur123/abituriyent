@@ -278,7 +278,14 @@ function releaseKey(uid, sessionId, ids, answers) {
     const q = idx[fp];
     if (!q) return;
     const cr = correctOf(q);
-    key[id] = { correct: cr === null ? 0 : cr, ans: q.ans || '' };
+    /* AÇARI OLMAYAN SUAL: əvvəl `0` göndərilirdi — yəni server A variantını
+       «düzgün cavab» kimi elan edirdi. Nəticə: cavab jurnalında A yaşıl
+       nişan alırdı və A seçən tələbə DÜZGÜN sayılırdı. İdxal olunan bankda
+       450 sual açarsız olduğuna görə bu, saxta bala çevrilirdi.
+       İndi açarsızlıq açıq şəkildə bildirilir; panel onu qiymətləndirmir. */
+    key[id] = (cr === null)
+      ? { correct: null, noKey: true, ans: q.ans || '' }
+      : { correct: cr, ans: q.ans || '' };
   });
   return { ok: true, key, count: Object.keys(key).length, graded: !!s.graded };
 }

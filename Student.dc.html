@@ -2108,6 +2108,7 @@
                   <div style="padding:16px 18px 18px; display:flex; flex-direction:column; flex:1;">
                     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:9px;">
                       <span style="display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#059669; background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.28);"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>{{ e.pkgDoneLabel }}</span>
+                      <sc-if value="{{ e.notVerified }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#facc15; background:rgba(234,179,8,.2); border:1px solid rgba(234,179,8,.3);">Yoxlanılmayıb</span></sc-if>
                       <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:{{ e.accent }}; background:{{ e.accent }}1f; border:1px solid {{ e.accent }}3d;">{{ e.typeLabel }}</span>
                       <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);">{{ e.pkgAttemptLabel }}</span>
                     </div>
@@ -7529,6 +7530,7 @@ class Component extends DCLogic {
   }
   gradeQ(q, a) {
     if (a===undefined || a===null || a==='') return false;
+    if (this._noKeyQ(q)) return false;        /* açar yoxdur — «düzgün» elan edilə bilməz */
     if (q.type==='closed') return a===q.correct;
     const norm = (x)=>String(x).trim().toLowerCase().replace(/\s+/g,' ');
     if (q.type==='coded') { const pa=parseFloat(String(a).replace(',','.')); const pb=parseFloat(String(q.ans).replace(',','.'));
@@ -7747,10 +7749,16 @@ class Component extends DCLogic {
       if (!key) return;
       const qs = this.state.liveQ || [];
       qs.forEach(q => { const k = key[this._examFp(q)]; if (!k) return;
-        q.correct = k.correct;
+        /* Açarı olmayan sual: server əvvəl 0 göndərirdi, yəni A variantı
+           «düzgün cavab» kimi gəlirdi və A seçən tələbə düzgün sayılırdı.
+           İndi server `noKey` bildirir — belə sual qiymətləndirilmir. */
+        if (k.noKey || k.correct === null || k.correct === undefined) { q.noKey = true; q.correct = undefined; }
+        else { q.noKey = false; q.correct = k.correct; }
         if (k.ans) q.ans = k.ans; });
     } catch(e){}
   };
+  /* Açarı olmayan sual — nə düzgün, nə səhv sayılır. */
+  _noKeyQ = (q) => !!(q && (q.noKey || ((q.type==='closed' || !q.type) && (q.correct === undefined || q.correct === null))));
   _gradeText = (q, a) => {
     if (typeof a !== 'string' && typeof a !== 'number') return false;
     if (q.ans === undefined || q.ans === null || q.ans === '') return false;
@@ -7767,7 +7775,7 @@ class Component extends DCLogic {
       const ans = this.state.answers || {};
       let correct = 0, answered = 0;
       qs.forEach((q,i) => { const a = ans[i]; if (a===undefined||a===null||a==='') return; answered++;
-        if (q.type==='closed' || !q.type) { if (a === (q.correct||0)) correct++; }
+        if (q.type==='closed' || !q.type) { if (!this._noKeyQ(q) && a === q.correct) correct++; }
         else if (this._gradeText(q, a)) correct++; });
       const subjects = {}, topicMiss = [];
       const tc = {};
@@ -7778,7 +7786,7 @@ class Component extends DCLogic {
         if (!tc[sid]) tc[sid] = { c:0, k:0, w:0, y:0 };
         const answeredQ = !(a===undefined||a===null||a==='');
         let ok = false;
-        if (answeredQ) { if (q.type==='closed' || !q.type) ok = (a === (q.correct||0)); else ok = this._gradeText(q, a); }
+        if (answeredQ && !this._noKeyQ(q)) { if (q.type==='closed' || !q.type) ok = (a === q.correct); else ok = this._gradeText(q, a); }
         if (ok) { subjects[sid].c++; if (q.type==='coded') tc[sid].k++; else if (q.type==='written') tc[sid].w++; else tc[sid].c++; }
         else if (answeredQ) { subjects[sid].w++; if (q.type==='closed' || !q.type) tc[sid].y++;
           const _tp = q.topic || q.section || (this.EXAM_SUBJECTS.find(z=>z.id===sid)||{}).az || sid;
@@ -10733,6 +10741,10 @@ _aiPlain = (s) => String(s||'')
         pkgName:(_synthName || r.pkg || ''), pkgId:(r.pkgId || (_resolved && _resolved.id) || null),
         pkgNo:_dispNo, attempt:_attempt, hours:(r.hours || (_resolved && _resolved.hours) || null),
         stage:_stage, subjList:subjIds, answered:(r.answered!==undefined?r.answered:(r.correct+r.wrong)),
+        /* Server açar çatmayanda nəticəni qiymətləndirmir və `verified:false`
+           yazır. Əvvəl bu bayraq heç bir panelə çıxmırdı — tələbə
+           yoxlanılmamış nəticəni adi nəticə kimi görürdü. */
+        notVerified:(r.verified === false),
         score:pct, correct:r.correct, wrong:r.wrong, total:r.total };
     }).reverse();
     const ehRaw = _ehLive;

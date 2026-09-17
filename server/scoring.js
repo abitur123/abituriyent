@@ -28,7 +28,18 @@ const norm = (x) => String(x).trim().toLowerCase().replace(/\u0307/g, '').replac
 function gradeOne(q, a) {
   if (a === undefined || a === null || a === '') return false;
   const type = q.type || 'closed';
-  if (type === 'closed') return Number(a) === Number(q.correct);
+  /* AÇARI OLMAYAN SUAL. `Number(null) === 0` olduğuna görə açarsız qapalı
+     sualda A (0) cavabı DÜZGÜN sayılırdı. İdxal olunan bankda 450 sual
+     açarsız olduğu üçün bu, birbaşa saxta bala çevrilirdi: A seçən tələbə
+     bal alırdı. Açar rəqəm deyilsə, sual qiymətləndirilə bilməz. */
+  if (type === 'closed') {
+    if (q.correct === null || q.correct === undefined || q.correct === '') return false;
+    const k = Number(q.correct);
+    if (isNaN(k)) return false;
+    return Number(a) === k;
+  }
+  /* Açıq/kodlu sualda da açar (ans) boşdursa qiymətləndirmə yoxdur. */
+  if (q.ans === null || q.ans === undefined || q.ans === '') return false;
   if (type === 'coded') {
     const pa = parseFloat(String(a).replace(',', '.'));
     const pb = parseFloat(String(q.ans).replace(',', '.'));

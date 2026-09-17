@@ -817,3 +817,56 @@ görür» yoxlamaları da daxil. Kodda dəyişiklik lazım olmadı.
 **Dərs:** süpürgə uğursuzluğunu reqressiya elan etməzdən əvvəl (a) hansı
 bazanın xidmət olunduğu, (b) girişlərin ümumiyyətlə baş tutduğu
 yoxlanılmalıdır. `audit/servers.sh` artıq baza yolunu çap edir.
+
+## 22. ✅ HƏLL OLUNDU — açarsız sualda server A variantını «düzgün» sayırdı
+
+İdxaldan sonra bankda **450 sual cavab açarı olmadan** qaldı. Bunun
+nəticələrini analiz edəndə iki qat üzə çıxdı — **hər ikisi bal qüsuru idi,
+görünüş deyil.**
+
+**1-ci qat — açarın verilməsi (`server/examkey.js`).**
+`releaseKey` açar yoxdursa `correct: 0` göndərirdi: server A variantını
+«düzgün cavab» kimi elan edirdi. Cavab jurnalında A yaşıl nişan alırdı,
+`_recordResult` isə `(q.correct||0)` ilə müqayisə etdiyi üçün A seçən
+tələbə DÜZGÜN sayılırdı. İndi `correct: null, noKey: true` gedir; panel
+belə sualı qiymətləndirmir (`_noKeyQ`).
+
+**2-ci qat — qiymətləndirmənin özü (`server/scoring.js`).**
+Birinci düzəlişdən sonra yazdığım **canlı süpürgə (sweep20) hələ də
+uğursuz oldu**: server `correct: 2` qaytarırdı. Səbəb `gradeOne`-da idi:
+`Number(a) === Number(q.correct)` — və `Number(null) === 0`. Yəni açar
+null olanda A cavabı yenə düzgün sayılırdı. Bu qat mənim idxalımdan
+ƏVVƏL də mövcud idi, sadəcə bankda açarsız sual yox idi.
+İndi açar rəqəm deyilsə qapalı sual qiymətləndirilmir; açıq/kodlu sualda
+`ans` boşdursa da qiymətləndirmə aparılmır.
+
+**Metod qeydi (özüm üçün dərs):** birinci düzəlişdən sonra `npm test`
+272/0 keçirdi və mənbə səviyyəli yoxlamalarım da yaşıl idi — qüsuru
+YALNIZ canlı süpürgə tutdu. Mənbə yoxlaması «sətir dəyişibmi» deyir,
+davranışı ölçmür. İndi hər iki qat üçün MƏNTİQ testi var
+(`scoring.gradeOne` birbaşa çağırılır).
+
+**3-cü tapıntı — yoxlanılmamış nəticə görünmürdü.** Server açar çatmayanda
+qiymətləndirməni aparmır və `verified: false` yazır, amma bu bayraq
+`_ehLive` sətrinə düşmürdü (ölçüldü: blokda `verified` sözünün sayı 0).
+İndi nəticə kartında mövcud pill üslubunda «Yoxlanılmayıb» nişanı var —
+yeni ekran/element yoxdur, dizayn donmuş qalır.
+
+**Yoxlama:** `server/nokey.test.js` (23), `audit/sweep20-nokey.js` (12,
+canlı), `sweep16` 15/0 (regresiya yoxdur).
+
+### 22a. AÇIQ QALAN — istifadəçi qərarı ilə TOXUNULMADI
+
+Analizdə tapılan, amma istifadəçinin indilik saxlamağı seçdiyi bəndlər:
+
+1. **Paketlərin kateqoriyası.** `MAIN_COUNTS = 22+5+3 = 30` fənn başına,
+   `main` imtahanı = 3 fənn × 30 = 90 sual, tavan 400. İdxalda qurduğum
+   20 paketin çoxu TƏK FƏNN, 30 sualdır, amma `part:'main'` — dərc
+   olunsalar bal sistematik aşağı çıxacaq. Paketlər `published:false`
+   olduğu üçün hazırda zərər yoxdur.
+2. **Redaktə tələsi.** `openEditQ`-da `correct: q.correct||0` — açarsız
+   sual redaktəyə açılanda A seçilmiş görünür; admin açıb saxlasa sual
+   səssizcə «A» açarı alır. 450 açarı əl ilə doldurarkən real riskdir.
+3. **Dərcdə yoxlama yoxdur.** `togglePublishPkg` sadəcə
+   `published:!p.published` edir — açarsız/strukturca uyğunsuz paket
+   xəbərdarlıqsız dərc olunur.

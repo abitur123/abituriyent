@@ -90,10 +90,16 @@ function publicUsers(raw, email) {
      subjects                    → «qrupun bu fəndə orta faizi» müqayisəsi
      total/correct/wrong/answered/secs/stage/pkg/pkgId/role/verified
                                  → ümumi statistika kartları */
+/* NAZİKLƏŞDİRİLDİ (18-ci qərar). Yad sətirlərdən panellərin OXUMADIĞI
+   sahələr çıxarıldı: `verified` (yalnız serverdə işlənir), `dimMax`,
+   `answered`, `secs`, `stage` — hər üç paneldə sıfır istinad.
+   Ölçüldü: yad hissə 122.0 KB → 89.6 KB (27%), bütün açar 364 KB → 332 KB.
+   Müəllim və admin TƏSİRLƏNMİR: onlar `teacherResults` / tam snapshot ilə
+   sətirləri olduğu kimi alır. */
 const PEER_FIELDS = [
-  'role', 'name', 'dim', 'dimMax', 'date', 'group',
-  'total', 'correct', 'wrong', 'answered', 'secs',
-  'stage', 'pkg', 'pkgId', 'subjects', 'verified'
+  'role', 'name', 'dim', 'date', 'group',
+  'total', 'correct', 'wrong',
+  'pkg', 'pkgId', 'subjects'
 ];
 
 /* Başqa tələbə üçün SABİT, amma kimliyi açmayan işarə.

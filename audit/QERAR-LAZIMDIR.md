@@ -628,7 +628,41 @@ azaldılmadı, dəqiqləşdirildi.
 **Test:** `server/support.test.js` (13 yoxlama) + `audit/sweep18-support.js`
 (canlı, 9 yoxlama).
 
-## 18. ⚠️ QƏRAR LAZIMDIR — tələbəyə hər sorğuda BÜTÜN nəticələr gedir (yük)
+## 18. ✅ HƏLL OLUNDU (qismən) — tələbəyə hər sorğuda BÜTÜN nəticələr gedir (yük)
+
+> **Qərarınız (17.09.2026):** «PEER_FIELDS-i nazikləşdir».
+>
+> **Edildi:** yad (peer) sətirlərdən panellərin OXUMADIĞI sahələr çıxarıldı —
+> `verified` (yalnız serverdə işlənir), `dimMax`, `answered`, `secs`, `stage`
+> (hər üç paneldə **sıfır istinad**; iki müstəqil tarama və mənbə oxuması ilə
+> təsdiqləndi).
+>
+> **Saxlanıldı:** `name`, `dim`, `date`, `group`, `role`, `subjects`, `pkg`,
+> `pkgId`, `total`, `correct`, `wrong` — liderlik cədvəli (`_lbBoard`), reytinq
+> histoqramı (`_rankHist`, `_lvPeerBetter`), fənn cədvəli (`_lbSubjBoard`) və
+> statistika kartları məhz bunlardan qurulur. `total` ümumi 95 istinada malik
+> olduğuna görə riskə görə toxunulmadı.
+>
+> **Ölçüldü (audit bazası, tələbə dilimi) — CANLI sorğu ilə:**
+> yad hissə **122.0 KB → 94.1 KB** (23% qənaət), `abtr_results` **364.2 KB →
+> 336.3 KB**, bütün `/api/state` cavabı **539.6 KB → 511.7 KB** (94 ms).
+> Yad sətirdə qalan sahələr: `correct, date, dim, group, pkg, pkgId, role,
+> subjects, total, user, wrong` — çıxarılanların heç biri qayıtmayıb.
+> (Quru hesablama 89.6 KB vermişdi; sənəddə ÖLÇÜLMÜŞ dəyər saxlanılır.)
+>
+> **Müəllim və admin təsirlənmir** — onlar `teacherResults` / tam snapshot ilə
+> sətirləri olduğu kimi alır; məxfilik də dəyişmir (psevdonim, cavab jurnalının
+> və mövzu təhlilinin olmaması qalır).
+>
+> **Test:** `server/peerfields.test.js` (23 yoxlama) — həm çıxarılanların geri
+> qayıtmamasını, həm də saxlanılanların təsadüfən silinməməsini qoruyur.
+>
+> **AÇIQ QALAN:** bu, yalnız 9% qənaətdir. Əsas həcm öz sətirlərdən gəlir və
+> istifadəçi sayı artdıqca `abtr_results` böyüməyə davam edəcək. Növbəti addım
+> (sizin qərarınız) — server tərəfdə aqreqat endpoint və ya tarix pəncərəsi.
+> Qərar üçün canlı bazadakı real nəticə sayı lazımdır: Admin → Platforma →
+> «Data ehtiyatı» kartındakı sayğac (bu gün düzəldildi) onu göstərir.
+
 
 **Bu, məxfilik məsələsi DEYİL** — yad sətirlərin kimliyi bağlıdır: canlı
 ölçdüm, 422 yad sətrin `user` dəyərlərinin hamısı psevdonimdir

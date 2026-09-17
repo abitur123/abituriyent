@@ -78,11 +78,16 @@ ok('zəncirin hər üç halqası yerindədir',
   /notVerified:\(r\.verified === false\)/.test(st)
   && /notVerified:e\.notVerified/.test(st)
   && /\{\{ e\.notVerified \}\}/.test(st));
-ok('yoxlanılmamış nəticə üçün nişan var', /\{\{ e\.notVerified \}\}[\s\S]{0,400}Yoxlanılmayıb/.test(st));
+ok('yoxlanılmamış nəticə üçün nişan var',
+  /\{\{ e\.notVerified \}\}[\s\S]{0,400}\{\{ e\.notVerifiedLabel \}\}/.test(st));
+/* Brauzerdə görüldü: sabit azərbaycanca mətn rus interfeysində qonşu
+   etiketlərin arasında yad dildə qalırdı. */
+ok('nişan mətni dilə uyğunlaşır (sabit mətn deyil)',
+  /notVerifiedLabel: \(lang==='az'\?'Yoxlanılmayıb':'Не проверено'\)/.test(st));
 
 /* ---------- dizayn donmuş qalır ---------- */
 ok('nişan mövcud pill üslubu ilə eynidir (yeni element/ekran yoxdur)',
-  /Yoxlanılmayıb[\s\S]{0,40}<\/span><\/sc-if>/.test(st) && /border-radius:9999px/.test(st));
+  /\{\{ e\.notVerifiedLabel \}\}<\/span><\/sc-if>/.test(st) && /border-radius:9999px/.test(st));
 
 /* ---------- digər panellərdə uydurma «düzgün cavab» yaranmır ---------- */
 ['Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {

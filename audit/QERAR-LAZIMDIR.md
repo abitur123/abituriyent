@@ -870,3 +870,19 @@ Analizdə tapılan, amma istifadəçinin indilik saxlamağı seçdiyi bəndlər:
 3. **Dərcdə yoxlama yoxdur.** `togglePublishPkg` sadəcə
    `published:!p.published` edir — açarsız/strukturca uyğunsuz paket
    xəbərdarlıqsız dərc olunur.
+
+### 22b. Brauzerdə yoxlanıldı (nişan artıq «görüldü» sayılır)
+
+Əvvəlki qeyddə nişanın brauzerdə GÖRÜLMƏDİYİNİ yazmışdım. İndi audit
+serverində (5174, QA tələbə hesabı) hər iki dildə yoxlanıldı:
+
+  · AZ: pill mətni «Yoxlanılmayıb», qonşuluğunda «Tamamlandı / Tək fənn»
+  · RU: pill mətni «Не проверено», qonşuluğunda «Завершён / Один предмет»
+  · hər iki dildə 141 nişan, BOŞ pill sayı 0 (ölü bağlama yoxdur)
+  · 176 kart / 141 nişan — nişan yalnız `verified:false` sətirlərdə çıxır,
+    yəni «həmişə-açıq» etiket deyil
+
+Yolüstü tapılan və düzəldilən qüsur: nişan mətni ƏVVƏL sabit azərbaycanca
+idi — rus interfeysində qonşu etiketlərin arasında yad dildə qalırdı.
+İndi `notVerifiedLabel` ilə dilə uyğunlaşır (qonşu `typeLabel` ilə eyni
+qayda). Test bunu kilidləyir (`server/nokey.test.js`, 26 yoxlama).

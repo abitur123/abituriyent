@@ -2108,7 +2108,7 @@
                   <div style="padding:16px 18px 18px; display:flex; flex-direction:column; flex:1;">
                     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:9px;">
                       <span style="display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#059669; background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.28);"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>{{ e.pkgDoneLabel }}</span>
-                      <sc-if value="{{ e.notVerified }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#facc15; background:rgba(234,179,8,.2); border:1px solid rgba(234,179,8,.3);">Yoxlanılmayıb</span></sc-if>
+                      <sc-if value="{{ e.notVerified }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#facc15; background:rgba(234,179,8,.2); border:1px solid rgba(234,179,8,.3);">{{ e.notVerifiedLabel }}</span></sc-if>
                       <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:{{ e.accent }}; background:{{ e.accent }}1f; border:1px solid {{ e.accent }}3d;">{{ e.typeLabel }}</span>
                       <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);">{{ e.pkgAttemptLabel }}</span>
                     </div>
@@ -10836,6 +10836,9 @@ _aiPlain = (s) => String(s||'')
         /* _ehLive-dan gələn bayraq BURADA da ötürülməlidir: bu map yeni
            obyekt qurur, ötürülməsə markup boş render olunur. */
         notVerified:e.notVerified,
+        /* Mətn də dilə uyğunlaşmalıdır: sabit azərbaycanca qoysaq, rus
+           interfeysində qonşu etiketlərin arasında yad dildə görünür. */
+        notVerifiedLabel: (lang==='az'?'Yoxlanılmayıb':'Не проверено'),
         date: lang==='az'?e.dAz:e.dRu,
         typeLabel: e.type==='group' ? (lang==='az'?'Qrup imtahanı':'Групповой') : (lang==='az'?'Tək fənn':'Один предмет'),
         title: e.type==='group' ? (lang==='az'?e.grpAz:e.grpRu) : (subj?(lang==='az'?subj.az:subj.ru):''),

@@ -707,3 +707,27 @@ Yəni «yalnız aqreqat göndərək» demək cədvəlləri sındırır.
 **Qərar üçün lazım olan rəqəm məndə yoxdur:** audit bazasındakı 1076 nəticə
 süpürgələrin yaratdığı QA datası ilə şişib. Canlı bazadakı real say Admin →
 Platforma → «Data ehtiyatı» kartında görünür (həmin sayğac bu gün düzəldildi).
+
+## 19. ✅ YOXLANILDI — TƏMİZ ÇIXDI: yazı icazələri və ortaq siyahı qoruması
+
+16, 17 və 18-ci tapıntıların hamısı **oxu** dilimində idi. Yazı tərəfini də
+sistemli yoxladım — yeni tapıntı **yoxdur**, amma nəticəni qeydə alıram ki,
+eyni iş təkrar edilməsin.
+
+Yazı üç qatla qorunur və hər üçü **canlı serverdə** ölçüldü:
+
+| Qat | Yoxlama | Nəticə |
+|---|---|---|
+| `keys.canWrite(key, role)` | tələbə admin açarlarına (`abtr_qbank`, `abtr_users`, `abtr_moderation`) yazmağa cəhd etdi | rədd — `applied: []` |
+| `perUser && !me` | qonaq `abtr_theme` və `abtr_user_student` yazmağa cəhd etdi | rədd — `auth_required` |
+| `mergelist.merge` | tələbə boş massiv göndərib ortaq siyahıları silməyə cəhd etdi | yad sətirlər **qorundu** (`abtr_qReports`, `abtr_regs`, `abtr_supportThreads`) |
+
+Yolüstü aydınlaşdırdım: `canWrite` matrisində qonaq üçün «bəli» görünən
+açarlar (`abtr_theme`, `abtr_examPaused`, `abtr_user_*` və s.) **yanlış
+həyəcandır** — o, yalnız açar/rol səviyyəsində danışır, sorğu səviyyəsində
+isə sessiyasız yazı `auth_required` ilə rədd olunur (`server.js:611`).
+
+**Süpürgə:** `audit/sweep19-write.js` — bu üç qatı hər qaçışda yoxlayır, ona
+görə gələcəkdə `canWrite`-a yeni açar əlavə olunsa və ya `mergelist` qaydası
+zəifləsə, dərhal görünəcək. Sınaq datası `qa_w19_` prefiksi ilə yaranır və
+süpürgənin sonunda admin hesabı ilə təmizlənir.

@@ -767,3 +767,53 @@ cavabda var. Şəkil/audio üçün CSP mənasızdır.
 
 **Test:** `server/uploadsniff.test.js` (17 yoxlama) + `audit/sweep11-upload.js`
 (canlı).
+
+## 21. ✅ EDİLDİ — sual bankı ZIP paketlərindən yenidən quruldu
+
+**İstifadəçi təsdiqi ilə** (bank + köhnə qalıqlar silinsin, İnformatika üçün
+`inf` kodu açılsın, şəkillər yüklənsin, paketlər avtomatik qurulsun).
+
+**Arxitektura tapıntısı:** suallar üçün SQL cədvəli YOXDUR — bank
+`abtr_state`-də `abtr_qbank` açarının JSON massividir. Ona görə tapşırıqdakı
+«FK sırası ilə sil, sequence sıfırla» burada tətbiq olunmur; ekvivalenti
+həmin açarın dəyərini əvəz etməkdir. Hesablar, sessiyalar, nəticələr,
+abunəliklər və maliyyə açarlarına toxunulmadı.
+
+**Skript:** `server/import-qbank.js` — ehtiyat nüsxə → əvəzetmə → import →
+şəkillər Storage-ə → bank və paketlər BİR `saveState` sorğusunda.
+Bayraqlar: `--dry-run`, `--no-wipe`, `--dir`.
+
+**Dry-run İKİ həqiqi qüsur tutdu (yazmadan əvvəl):**
+1. Unikallıq açarı «paket + fənn + nömrə» idi. Test kitabçasında hər testin
+   nömrələri 1–20 təkrarlandığı üçün 550 sualdan **80-i səssizcə atılırdı**
+   (470 idxal olunurdu). Açara test başlığı əlavə edildi.
+2. `'İ'.toLowerCase()` adi `i` vermir — `i` + U+0307 verir. Fənn adı böyük
+   hərflə yazılsaydı cədvəldə tapılmayıb suallar atılacaqdı. Normalizasiya
+   əlavə edildi.
+
+**Nəticə (canlı, geri oxunub):** 355 → **550 sual** (chem 310, math/phys/
+inf/bio 60), 90 şəkil public vedrədə (`200 image/png`), 450 sual açarsız →
+`noKey` işarəsi, 39 `note` ayrıca sahədə, 20 paket — **heç biri dərc
+olunmayıb**. Ehtiyat nüsxə: `backups/backup_<tarix>.json` (git-ə düşmür).
+
+**Dürüst məhdudiyyət:** tam çoxmərhələli tranzaksiya bu arxitekturada yoxdur.
+Şəkillər yazmadan əvvəl yüklənir; yazma uğursuz olsaydı bank köhnə halında
+qalacaqdı, şəkillər isə istinadsız. PDF-lər idxal edilmədi (yükləmə modulu
+PDF qəbul etmir).
+
+**Test:** `server/importqbank.test.js` (34 yoxlama).
+
+### 21a. ⚠️ MƏNİM YANLIŞ OXUNUŞUMUN DÜZƏLİŞİ
+
+Süpürgə 9-dakı 4 uğursuzluğu istifadəçiyə **«PEER_FIELDS nazikləşməsinin
+reqressiyası»** kimi təqdim etmişdim. **Bu yanlış idi.** Ölçülmüş səbəb:
+`QA_PW` mühit dəyişəni təyin olunmamışdı (müəllim girişləri `401
+bad_password`), üstəlik audit serveri QA hesabları olmayan **17 hesablıq
+təzə baza** ilə qalxmışdı. Düzgün baza (`ABTR_AUDIT_DATA` → scratchpad,
+661 hesab) və QA parolu ilə **süpürgə 9: 29 keçdi, 0 uğursuz** —
+«müəllim öz tələbəsinin adını görür» və «yalnız özünü və öz tələbələrini
+görür» yoxlamaları da daxil. Kodda dəyişiklik lazım olmadı.
+
+**Dərs:** süpürgə uğursuzluğunu reqressiya elan etməzdən əvvəl (a) hansı
+bazanın xidmət olunduğu, (b) girişlərin ümumiyyətlə baş tutduğu
+yoxlanılmalıdır. `audit/servers.sh` artıq baza yolunu çap edir.

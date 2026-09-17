@@ -69,6 +69,15 @@ ok('açar gələndə `correct` yenə təyin olunur', /q\.noKey = false; q\.corre
 
 /* ---------- yoxlanılmamış nəticə görünür ---------- */
 ok('nəticə sətri `verified` bayrağını daşıyır', /notVerified:\(r\.verified === false\)/.test(st));
+/* Bağlama ZƏNCİRİ: _ehLive sətri → examHistory map-ı → markup.
+   examHistory YENİ obyekt qurur; ortadakı halqa ötürülməsə nişan heç vaxt
+   görünmür, mənbə yoxlaması isə yenə «keçdi» deyir (rpSentText dərsi). */
+ok('bayraq examHistory map-ında da ötürülür (ölü bağlama deyil)',
+  /notVerified:e\.notVerified/.test(st));
+ok('zəncirin hər üç halqası yerindədir',
+  /notVerified:\(r\.verified === false\)/.test(st)
+  && /notVerified:e\.notVerified/.test(st)
+  && /\{\{ e\.notVerified \}\}/.test(st));
 ok('yoxlanılmamış nəticə üçün nişan var', /\{\{ e\.notVerified \}\}[\s\S]{0,400}Yoxlanılmayıb/.test(st));
 
 /* ---------- dizayn donmuş qalır ---------- */

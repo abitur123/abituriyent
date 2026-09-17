@@ -10833,6 +10833,9 @@ _aiPlain = (s) => String(s||'')
       .sort((a,b) => rf.sort==='highest' ? b.score-a.score : rf.sort==='lowest' ? a.score-b.score : rf.sort==='oldest' ? a.dISO.localeCompare(b.dISO) : b.dISO.localeCompare(a.dISO))
       .map(e => { const subj = e.subj ? subjOf(e.subj) : null;
       return { id:e.id, isGroup:e.type==='group',
+        /* _ehLive-dan gələn bayraq BURADA da ötürülməlidir: bu map yeni
+           obyekt qurur, ötürülməsə markup boş render olunur. */
+        notVerified:e.notVerified,
         date: lang==='az'?e.dAz:e.dRu,
         typeLabel: e.type==='group' ? (lang==='az'?'Qrup imtahanı':'Групповой') : (lang==='az'?'Tək fənn':'Один предмет'),
         title: e.type==='group' ? (lang==='az'?e.grpAz:e.grpRu) : (subj?(lang==='az'?subj.az:subj.ru):''),

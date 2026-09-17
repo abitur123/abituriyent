@@ -487,3 +487,70 @@ Variantlar:
    Güclü, amma DATA SİLƏN əməliyyatdır: səhv basılsa canlı nəticələr gedir.
    Ona görə öz başıma etmirəm.
 3. **Toxunma** — düymələr olduğu kimi qalır.
+
+## 15. ✅ HƏLL OLUNDU — «Hesabatı göndər» heç nə göndərmirdi, amma «valideyn aldı» yazırdı
+
+> **Qərarınız (17.09.2026):** mətni dürüst et.
+>
+> **Edildi (hər üç panel, dizayn dəyişmir):**
+>
+> * düymə artıq REAL iş görür — hesabatın mətnini **panoya kopyalayır**
+>   (başlıq, tələbə/qrup, kanal, ünvan və tarix sətirləri),
+>   etiketi isə «Hesabatı göndər» yerinə **«Hesabatı hazırla»** oldu;
+> * yaşıl qutu artıq valideynin aldığını İDDİA ETMİR: «Hesabat hazırlandı və
+>   panoya köçürüldü — seçdiyiniz kanalla özünüz göndərə bilərsiniz.»
+>   Pano icazəsi olmasa: «…panoya köçürülmədi — mətni əl ilə seçib kopyalayın.»;
+> * kanal seçimi (SMS / E-mail) QALIR — müəllim hansı yolla özü göndərəcəyini seçir.
+> * kartın başlığı da dürüstləşdi: «Valideynə hesabat göndər / Ən güncəl hesabatı
+>   SMS və ya e-mail ilə göndər» → «Valideyn üçün hesabat / Hesabatı hazırlayın və
+>   seçdiyiniz kanalla özünüz göndərin»;
+> * yolüstü KÖHNƏ QÜSUR tapıldı və düzəldildi: Student və Admin panellərində
+>   düymə ilə təsdiq qutusu EYNİ `rpSent` bayrağına bağlı idi və `rpNotSent`
+>   renderVals-da ümumiyyətlə verilmirdi — yəni ikisi eyni anda görünüb
+>   gizlənirdi (Teacher-də düzgün idi). İndi hər üç panel eyni məntiqlə işləyir.
+>
+> **Test:** `server/reportsend.test.js` (44 yoxlama) — həm yalan vədin
+> qayıtmamasını, həm də serverdə SMS/hesabat göndərən yolun olmadığını qeydə alır.
+>
+> **Qalan iş (sizin qərarınız):** real göndərmə üçün SMS provayderi və e-poçt
+> domeni lazımdır (5-ci bənd). O qurulanda bu düymə həqiqi göndərməyə keçirilə bilər.
+
+### Əvvəlki qeyd
+
+Müəllim panelində **Hesabatlar** ekranı (`isTeacher → tIsReports`; eyni blok hər
+üç panelin müəllim ekranındadır, yəni müəllim və admin görür):
+
+* kanal seçimi: **«SMS (nömrə)»** və **«E-mail»**;
+* xülasə sətri: «Tək tələbə • SMS • Hesabat»;
+* düymə: **«Hesabatı göndər»**;
+* klikdən sonra yaşıl qutu: **«Hesabat göndərildi! Valideyn ən güncəl hesabatı aldı.»**
+
+Faktiki davranış (`sendReport`, hər üç paneldə eyni):
+
+```js
+sendReport = () => {
+  if (!(this.state.rpContact||'').trim()) return;
+  this.setState({ rpSent:true });
+  clearTimeout(this._rpT); this._rpT = setTimeout(()=>this.setState({ rpSent:false, rpContact:'' }), 3500);
+};
+```
+
+Yəni yalnız 3.5 saniyəlik bayraq qalxır. **Heç nə göndərilmir:**
+
+* serverdə SMS göndərən kod **ümumiyyətlə yoxdur** (`server/` üzrə axtarış: 0 nəticə);
+* `mailer` yalnız iki tranzaksiya məktubu göndərir (hesab təsdiqi, parol bərpası);
+* canlıda e-poçt provayderi belə qoşulmayıb (`/api/health` → `mail: "none"`).
+
+Bu, indiyə qədərki «düymə yalan danışır» hallarının ən kəskinidir, çünki mətn
+**üçüncü şəxsin — valideynin — hesabatı aldığını** iddia edir. Müəllim buna
+inanıb valideynlə əlaqə saxlamaya bilər.
+
+Variantlar:
+
+1. **Mətni dürüst et (ən kiçik dəyişiklik)** — düymə hesabatı hazırlayıb
+   nüsxələyir/endirir, yaşıl qutu isə «göndərildi» əvəzinə nə olduğunu deyir.
+   Göndərmə infrastrukturu tələb olunmur.
+2. **Real göndərmə qur** — SMS provayderi + e-poçt domeni (5-ci bənd) lazımdır;
+   xarici xidmət və xərc deməkdir.
+3. **Bloku gizlət** — göndərmə mümkün olana qədər ekrandan çıxarılsın (dizayn dəyişikliyi).
+4. **Toxunma.**

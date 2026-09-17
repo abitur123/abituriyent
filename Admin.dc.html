@@ -2856,7 +2856,7 @@
 
           <div style="display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:22px; align-items:stretch; margin-top:22px;">
           <div style="border-radius:20px; padding:26px; backdrop-filter:blur(16px); background:linear-gradient(160deg,rgba(34,211,238,.08),rgba(168,85,247,.08)); border:1px solid rgba(139,92,246,.25);">
-            <div style="display:flex; align-items:center; gap:11px; margin-bottom:6px;"><div style="width:40px; height:40px; border-radius:12px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#22d3ee,#a855f7);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></div><div><h3 style="font-size:17px; font-weight:800; margin:0;">Valideynə hesabat göndər</h3><p style="font-size:12.5px; color:var(--muted); margin:2px 0 0;">Ən güncəl hesabatı SMS və ya e-mail ilə göndər</p></div></div>
+            <div style="display:flex; align-items:center; gap:11px; margin-bottom:6px;"><div style="width:40px; height:40px; border-radius:12px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#22d3ee,#a855f7);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></div><div><h3 style="font-size:17px; font-weight:800; margin:0;">Valideyn üçün hesabat</h3><p style="font-size:12.5px; color:var(--muted); margin:2px 0 0;">Hesabatı hazırlayın və seçdiyiniz kanalla özünüz göndərin</p></div></div>
             <div style="display:flex; flex-direction:column; gap:16px; margin-top:18px;">
               <div>
                 <label style="display:block; font-size:12px; font-weight:600; color:var(--muted); margin-bottom:7px;">Göndərmə növü</label>
@@ -2892,10 +2892,10 @@
               </div>
               <div style="font-size:12px; color:var(--muted); display:flex; align-items:center; gap:7px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg>{{ rpSummary }}</div>
               <sc-if value="{{ rpSent }}" hint-placeholder-val="{{ false }}">
-                <div style="display:flex; align-items:center; gap:10px; padding:13px 16px; border-radius:12px; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.3);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg><span style="font-size:13.5px; font-weight:700; color:#16a34a;">Hesabat göndərildi! Valideyn ən güncəl hesabatı aldı.</span></div>
+                <div style="display:flex; align-items:center; gap:10px; padding:13px 16px; border-radius:12px; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.3);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg><span style="font-size:13.5px; font-weight:700; color:#16a34a;">{{ rpSentText }}</span></div>
               </sc-if>
-              <sc-if value="{{ rpSent }}" hint-placeholder-val="{{ true }}">
-                <button onClick="{{ sendReport }}" style="align-self:flex-start; display:inline-flex; align-items:center; gap:9px; padding:14px 26px; border-radius:12px; border:0; background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:15px; font-weight:700; box-shadow:0 14px 34px -12px rgba(139,92,246,.6);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg>Hesabatı göndər</button>
+              <sc-if value="{{ rpNotSent }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ sendReport }}" style="align-self:flex-start; display:inline-flex; align-items:center; gap:9px; padding:14px 26px; border-radius:12px; border:0; background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:15px; font-weight:700; box-shadow:0 14px 34px -12px rgba(139,92,246,.6);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg>Hesabatı hazırla</button>
               </sc-if>
             </div>
           </div>
@@ -9210,10 +9210,29 @@ class Component extends DCLogic {
   setRpGroup = (g) => this.setState({ rpGroup:g, rpSent:false });
   setRpContact = (e) => this.setState({ rpContact:e.target.value, rpSent:false });
   setRpReport = (k) => this.setState({ rpReport:k, rpSent:false });
+  /* ƏVVƏL bu düymə YALNIZ 3.5 saniyəlik bayraq qaldırırdı və ekranda
+     «Hesabat göndərildi! Valideyn ən güncəl hesabatı aldı.» yazılırdı.
+     Heç nə göndərilmirdi: serverdə SMS yolu yoxdur, mailer isə yalnız
+     hesab təsdiqi və parol bərpası məktublarını göndərir (canlıda
+     provayder belə qoşulmayıb). Yəni müəllimə üçüncü şəxsin — valideynin
+     — hesabatı aldığı deyilirdi. İndi düymə REAL iş görür: hesabatın
+     mətnini panoya kopyalayır ki, müəllim özü göndərə bilsin. */
   sendReport = () => {
-    if (!(this.state.rpContact||'').trim()) return;
-    this.setState({ rpSent:true });
-    clearTimeout(this._rpT); this._rpT = setTimeout(()=>this.setState({ rpSent:false, rpContact:'' }), 3500);
+    const c = (this.state.rpContact||'').trim();
+    if (!c) return;
+    const txt = this._reportText(c);
+    let okCopy = false;
+    try { navigator.clipboard.writeText(txt); okCopy = true; } catch(e) { okCopy = false; }
+    this.setState({ rpSent:true, rpCopyOk:okCopy });
+    clearTimeout(this._rpT); this._rpT = setTimeout(()=>this.setState({ rpSent:false, rpContact:'' }), 6000);
+  };
+  /* Panoya köçürülən mətn — hansı hesabat, kimə, hansı kanalla. */
+  _reportText = (contact) => {
+    const s = this.state;
+    const kanal = (s.rpChannel === 'sms') ? 'SMS' : 'E-mail';
+    const hara = (s.rpSendMode === 'group') ? ('Qrup: ' + (s.rpGroup||'')) : ('Tələbə: ' + (s.rpStudent||'—'));
+    return ['ABİTURİYENT — HESABAT', hara, 'Kanal: ' + kanal, 'Ünvan: ' + contact,
+      'Tarix: ' + new Date().toLocaleDateString('az-AZ')].join('\n');
   };
   createHomework = () => {
     const title = (this.state.hwTitle||'').trim(); if (!title) return;
@@ -9954,6 +9973,10 @@ class Component extends DCLogic {
     const rpIsSms = this.state.rpChannel==='sms';
     const rpContactPh = rpIsSms ? '+994 5X XXX XX XX' : 'valideyn@mail.com';
     const _rpRep = tReports.find(r=>r.key===this.state.rpReport);
+    /* Sistem hesabatı GÖNDƏRMİR — mətn bunu gizlətməməlidir. */
+    const rpSentText = (this.state.rpCopyOk === false)
+      ? 'Hesabat hazırdır, amma panoya köçürülmədi — mətni əl ilə seçib kopyalayın.'
+      : 'Hesabat hazırlandı və panoya köçürüldü — seçdiyiniz kanalla özünüz göndərə bilərsiniz.';
     const rpSummary = (rpIsSingle?'Tək tələbə':'Qrup ('+this.state.rpGroup+')')+' • '+(rpIsSms?'SMS':'E-mail')+' • '+(_rpRep?_rpRep.name:'Hesabat');
 
     // leaderboard
@@ -10235,8 +10258,8 @@ class Component extends DCLogic {
       tExamSearch:this.state.tExamSearch||'', setTExamSearch:(e)=>this.setState({tExamSearch:e.target.value}),
       goToQbank:()=>this.setState({tSub:'qbank'}, ()=>window.scrollTo({top:0})),
       tQbankStats, tQbankTopics, tRecs, tLessonPlan, tReports, tLeaders, tLbPodium, tLbList,
-      rpSendModeOpts, rpChannelOpts, rpReportOpts, rpGroupOpts, rpStudentOpts, rpIsSingle, rpIsSms, rpContactPh, rpSummary,
-      rpContact:this.state.rpContact, setRpContact:this.setRpContact, sendReport:this.sendReport, rpSent:this.state.rpSent,
+      rpSendModeOpts, rpChannelOpts, rpReportOpts, rpGroupOpts, rpStudentOpts, rpIsSingle, rpIsSms, rpContactPh, rpSummary, rpSentText,
+      rpContact:this.state.rpContact, setRpContact:this.setRpContact, sendReport:this.sendReport, rpSent:this.state.rpSent, rpNotSent:!this.state.rpSent,
       qbMode:this.state.qbMode, setQbMode:this.setQbMode,
       qbAiTabStyle:'flex:1; padding:12px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:14px; font-weight:700; transition:all .15s; '+(this.state.qbMode==='ai'?'color:#fff; background:linear-gradient(90deg,#22d3ee,#6366f1);':'color:var(--muted); background:var(--surface-2);'),
       qbManualTabStyle:'flex:1; padding:12px; border-radius:11px; border:0; cursor:pointer; font-family:inherit; font-size:14px; font-weight:700; transition:all .15s; '+(this.state.qbMode==='manual'?'color:#fff; background:linear-gradient(90deg,#c084fc,#a855f7);':'color:var(--muted); background:var(--surface-2);'),

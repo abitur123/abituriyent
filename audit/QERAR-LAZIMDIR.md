@@ -584,3 +584,38 @@ qeydi və yad müəllimin kodu ilə qeyd sızmır. **Admin davranışı dəyişm
 
 **Test:** `server/qreports.test.js` (14 yoxlama) — həm çatdırılmanı, həm də
 sızma olmamasını qeydə alır.
+
+## 17. ✅ HƏLL OLUNDU — MƏXFİLİK: dəstək yazışmaları hər kəsə gedirdi
+
+`abtr_supportThreads` ortaq siyahıdır və hər sətir bir istifadəçinin dəstək
+yazışmasıdır: **id = e-poçt**, içində ad, qrup və **bütün mesaj mətni**.
+
+`server/readscope.js`-də bu açar üçün dilim **ümumiyyətlə yox idi** —
+`default: out[key] = snap[key]` ilə tam siyahı hər kəsə gedirdi.
+
+**Canlı ölçüldü** (audit serveri, QA hesabları, real istifadəçiyə toxunmadan):
+
+| Kim | Nəticə |
+|---|---|
+| Tələbə A (sahibi) | öz yazışmasını görür — 49 sətir |
+| **Tələbə B (yad)** | **görür və mesajın MƏTNİNİ oxuyur** — eyni 49 sətir |
+| **Müəllim** | **görür** — eyni 49 sətir |
+
+Yəni istənilən tələbə bütün istifadəçilərin dəstək müraciətlərini (ad,
+e-poçt, qrup və yazışmanın tam mətni) oxuya bilirdi.
+
+**Düzəldildi:** yeni `ownThreads` dilimi — tələbə və müəllim **yalnız öz**
+yazışmasını alır, **admin hamısını** (dəstək növbəsi işləməlidir), qonaq heç nə.
+
+**Yazı tərəfi sınmadı:** `mergelist.merge` qeyri-admin yazıda yalnız öz
+sətrini dəyişməyə/silməyə icazə verir, başqasının sətri serverdəki nüsxədən
+qorunur — yəni tək sətir alan panel qalanını silmir. Canlı yoxlandı: müəllim
+boş massiv göndərdi, yad sətirlər yerində qaldı.
+
+**Yolüstü:** `server/test.js`-dəki «müəllim başqasının yazışmasını silə
+bilmir» yoxlaması müəllimin öz diliminə baxırdı; indi məxfilik səbəbindən o,
+boş görünür. Ölçü **admin dilimi** ilə aparılan formaya keçirildi — gözlənti
+azaldılmadı, dəqiqləşdirildi.
+
+**Test:** `server/support.test.js` (13 yoxlama) + `audit/sweep18-support.js`
+(canlı, 9 yoxlama).

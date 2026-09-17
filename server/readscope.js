@@ -139,6 +139,24 @@ function ownReports(raw, email) {
   return JSON.stringify(all.filter((r) => low(r && r.by) === low(email)));
 }
 
+/* Dəstək yazışmaları: hər sətir bir istifadəçinin yazışmasıdır
+   (id = e-poçt, içində ad, qrup və BÜTÜN mesaj mətni).
+   Bu açar üçün dilim YOX İDİ: `default` budağı ilə tam siyahı hamıya
+   gedirdi. Canlı ölçüldü — bir tələbə başqa tələbənin dəstək mesajının
+   mətnini oxuya bilirdi, müəllim də hamısını görürdü.
+   İndi tələbə/müəllim yalnız ÖZ yazışmasını alır; admin hamısını.
+   Yazı tərəfi sınmır: mergelist.merge başqasının sətrini serverdəki
+   nüsxədən qoruyur, yəni tək sətir alan panel qalanını silmir. */
+function ownThreads(raw, email) {
+  const all = parse(raw, []);
+  if (!Array.isArray(all)) return raw;
+  const me = low(email);
+  return JSON.stringify(all.filter((t) => {
+    if (!t) return false;
+    return low(t.id) === me || low(t.email) === me || low(t.user) === me;
+  }));
+}
+
 /* Müəllimə ÜNVANLANMIŞ sual reportları.
    Tələbə panelində «Müəllimə göndər» basanda ekranda yazılır:
    «Göndərildi ✓ — müəllimin bildirişlər bölməsində görünəcək».
@@ -250,6 +268,9 @@ function scopeSnapshot(snap, user) {
       case 'abtr_subs':   out[key] = ownSubs(snap[key], email); break;
       /* AI istifadəsi: hər kəs yalnız öz sayğacını görür (admin hamısını) */
       case 'abtr_aiUsage': out[key] = ownSubs(snap[key], email); break;
+      /* Dəstək yazışması yalnız sahibinə (admin istisna — yuxarıdakı
+         budaqda tam siyahını alır). */
+      case 'abtr_supportThreads': out[key] = ownThreads(snap[key], email); break;
       case 'abtr_qReports':
         out[key] = (role === 'teacher')
           ? teacherReports(snap[key], email, user && user.account && user.account.teacherCode, mine)
@@ -377,5 +398,5 @@ function teacherSlice(raw, role, email, stuTeacherRaw) {
 module.exports = {
   scopeSnapshot, GUEST_KEYS, ADMIN_ONLY, STAFF_ONLY, isTeacherMap, teacherSlice,
   ownPayments, ownSubs, publicUsers, publicResults, ownReports,
-  studentsOf, ownStuTeacher, teacherUsers, teacherResults, teacherReports
+  studentsOf, ownStuTeacher, teacherUsers, teacherResults, teacherReports, ownThreads
 };

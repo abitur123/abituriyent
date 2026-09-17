@@ -279,12 +279,20 @@ async function main() {
       JSON.stringify([{ id: 'abituriyent@abituriyent.az', msgs: [{ text: 'tələbənin yazısı' }] }]) } });
     ok('ortaq siyahıya yazı əlavə olunur', (r.body.applied||[]).indexOf('abtr_supportThreads') >= 0, r.body);
 
+    /* 17-ci tapıntıdan sonra müəllim ÖZ diliminə yalnız öz yazışmasını
+       alır (dəstək mesajları məxfidir), ona görə silmə qorumasını ARTIQ
+       müəllimin oxuduğu siyahı ilə ölçmək olmaz — boş görünür. Qoruma
+       YAZI tərəfindədir: ölçünü ADMIN dilimi ilə aparırıq. */
     r = await call('POST', '/api/state', { patch: { abtr_supportThreads: '[]' } });
-    r = await call('GET', '/api/state');
     {
+      const savedCk = cookie; cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      const ra = await call('GET', '/api/state');
       let th = [];
-      try { th = JSON.parse(r.body.state.abtr_supportThreads || '[]'); } catch (e) { th = []; }
-      ok('müəllim başqasının dəstək yazışmasını silə bilmir', th.length === 1, th);
+      try { th = JSON.parse(ra.body.state.abtr_supportThreads || '[]'); } catch (e) { th = []; }
+      ok('müəllim başqasının dəstək yazışmasını silə bilmir',
+        th.some((t) => String((t && t.id) || '') === 'abituriyent@abituriyent.az'), th);
+      cookie = savedCk;
     }
 
     cookie = ''; await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });

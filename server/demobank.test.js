@@ -101,6 +101,22 @@ console.log('──────────────────────�
   ok('admin üçün yüklənmir (canUseAI admini onsuz da buraxır)', /if \(me && me\.role !== 'admin'\) await subs\.inject\(\[me\.email\]\)/.test(srv));
 }
 
+/* ---------- yenilənmədən sonra bölmə qorunur ----------
+   İstifadəçi: hər səhifədə F5 ana səhifəyə atırdı. */
+[['Student.dc.html', 'abtr_nav_student', 'screen'], ['Teacher.dc.html', 'abtr_nav_teacher', 'screen'], ['Admin.dc.html', 'abtr_nav_admin', 'adminTab']].forEach(([f, key, field]) => {
+  const s = read(f);
+  ok(f + ': bölmə sessionStorage-a yazılır', s.indexOf("sessionStorage.setItem('" + key + "'") >= 0);
+  ok(f + ': açılışda yalnız ağ siyahıdakı bölmə bərpa olunur',
+    new RegExp("sessionStorage\\.getItem\\('" + key + "'\\); if \\(_nv && this\\.NAV_KEEP\\.indexOf\\(_nv\\) >= 0").test(s));
+});
+{
+  const s = read('Student.dc.html');
+  const m = /NAV_KEEP = \[([^\]]*)\]/.exec(s);
+  const list = m ? m[1] : '';
+  ok('tələbə: müəllim/admin bölməsi bərpa yolu ilə açılmır', list.indexOf("'teacher'") < 0 && list.indexOf("'admin'") < 0, list);
+  ok('tələbə: imtahan ekranı bərpa siyahısında deyil (öz bərpası var)', list.indexOf("'exam'") < 0);
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

@@ -6881,7 +6881,11 @@ class Component extends DCLogic {
       blok: { az:{c:20,k:0,w:10}, math:{c:13,k:5,w:7}, eng:{c:22,k:0,w:7} },
       main: {} } };
 
+  /* Bərpa olunan admin bölmələri — yalnız yan menyunun id-ləri. */
+  NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','questions','scoring','materials','subs','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
   componentDidMount() {
+    /* Yenilənmədən sonra son menyu bölməsinə qayıt (ən əvvəldə). */
+    try { const _nv = sessionStorage.getItem('abtr_nav_admin'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.adminTab) this.setState({ screen:'admin', adminTab:_nv }); } catch(e){}
     this._t = setInterval(() => this.setState(s => ({ sessionSecs: s.sessionSecs + 1 })), 1000);
     this._supMerge(); this._supT = setInterval(() => this._supMerge(), 4000);
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
@@ -10335,7 +10339,9 @@ class Component extends DCLogic {
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
     ];
     const navItems = navDefs.map(n => ({
-      label:n.label, iconHref:n.icon, iconColor:n.color, go:() => this.setState({ screen:'admin', adminTab:n.id, menuOpen:false }, () => window.scrollTo({top:0})),
+      label:n.label, iconHref:n.icon, iconColor:n.color, go:() => { this.setState({ screen:'admin', adminTab:n.id, menuOpen:false }, () => window.scrollTo({top:0}));
+        /* Yenilənmədən sonra bu bölməyə qayıtmaq üçün (yalnız bu səkmədə). */
+        try { sessionStorage.setItem('abtr_nav_admin', n.id); } catch(e){} },
       style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + (scr==='admin' && this.state.adminTab===n.id ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
     }));
 

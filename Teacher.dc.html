@@ -7996,6 +7996,8 @@ class Component extends DCLogic {
       main: {} } };
 
   componentDidMount() {
+    /* Yenilənmədən sonra son menyu bölməsinə qayıt (ən əvvəldə). */
+    try { const _nv = sessionStorage.getItem('abtr_nav_teacher'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.screen) this.setState({ screen:_nv }); } catch(e){}
     try { const q = new URLSearchParams(window.location.search); if (q.get('adminview')==='1') this.setState({ adminView:true, adminViewName:(q.get('vn')||'') }); } catch(e){}
     try { const _vk='abtr_visits_'+(this.USER.email||'u'); const _v=JSON.parse((window.AbtrDB||localStorage).getItem(_vk)||'[]'); const _td=new Date().toDateString(); if(!_v.includes(_td)){ _v.push(_td); (window.AbtrDB||localStorage).setItem(_vk, JSON.stringify(_v.slice(-60))); } } catch(e){}
     this._t = setInterval(() => this.setState(s => ({ sessionSecs: s.sessionSecs + 1 })), 1000);
@@ -8185,7 +8187,11 @@ class Component extends DCLogic {
       tResPkg: null, tResStu: null,
       resultMode: 'single', resultSubj: null, resultGroup: null });
     window.scrollTo({ top: 0 });
+    /* Yenilənmədən sonra bu bölməyə qayıtmaq üçün (yalnız bu səkmədə). */
+    try { if (this.NAV_KEEP.indexOf(screen) >= 0) sessionStorage.setItem('abtr_nav_teacher', screen); } catch(e){}
   };
+  /* Bərpa olunan bölmələr — YALNIZ menyu ekranları; 'admin' rola bağlıdır. */
+  NAV_KEEP = ['teacher','results','mistakes','leaderboard','learning','blog','team','contact'];
   _admView = () => { try { return /[?&]adminview=1/.test(location.search); } catch(e) { return false; } };
   _admViewName = () => { try { const m = /[?&]vn=([^&]*)/.exec(location.search); return m ? decodeURIComponent(m[1].replace(/\+/g,' ')) : '—'; } catch(e) { return '—'; } };
 

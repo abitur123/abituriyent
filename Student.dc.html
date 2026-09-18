@@ -6530,6 +6530,9 @@ class Component extends DCLogic {
       main: {} } };
 
   componentDidMount() {
+    /* Yenilənmədən sonra son menyu bölməsinə qayıt. ƏN ƏVVƏLDƏ — sonrakı
+       məntiq (məs. yarımçıq imtahanın bərpası) onun üstünə yaza bilsin. */
+    try { const _nv = sessionStorage.getItem('abtr_nav_student'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.screen) this.setState({ screen:_nv }); } catch(e){}
     try { const q = new URLSearchParams(window.location.search); if (q.get('adminview')==='1') this.setState({ adminView:true, adminViewName:(q.get('vn')||'') }); } catch(e){}
     try { const _vk='abtr_visits_'+(this.USER.email||'u'); const _v=JSON.parse((window.AbtrDB||localStorage).getItem(_vk)||'[]'); const _td=new Date().toDateString(); if(!_v.includes(_td)){ _v.push(_td); (window.AbtrDB||localStorage).setItem(_vk, JSON.stringify(_v.slice(-60))); } } catch(e){}
     this._t = setInterval(() => this.setState(s => ({ sessionSecs: s.sessionSecs + 1 })), 1000);
@@ -6741,7 +6744,14 @@ class Component extends DCLogic {
       resultMode: 'single', resultSubj: null, resultGroup: null,
       pkgDetailId: null, mktQuery: '', mktFilter: 'all', mktPage: 0 });
     window.scrollTo({ top: 0 });
+    /* Yenilənmədən sonra bu bölməyə qayıtmaq üçün (yalnız bu səkmədə). */
+    try { if (this.NAV_KEEP.indexOf(screen) >= 0) sessionStorage.setItem('abtr_nav_student', screen); } catch(e){}
   };
+  /* Bərpa olunan bölmələr — YALNIZ menyu ekranları. İmtahan, AI analizi,
+     paket detalı kimi ekranlar yaddaşdakı keçici vəziyyətə bağlıdır
+     (imtahan öz bərpa mexanizmi ilə qayıdır). 'teacher'/'admin' rola
+     bağlıdır — bərpa yolu ilə açılmamalıdır. */
+  NAV_KEEP = ['home','myPkgs','results','mistakes','leaderboard','learning','blog','team','contact'];
   _examSnapshot = (s) => ({ liveQ:s.liveQ, answers:s.answers, marked:s.marked, qIndex:s.qIndex, timer:s.timer,
     examMin:s.examMin, examStage:s.examStage, examMode:s.examMode, examPart:s.examPart,
     examGroupId:s.examGroupId, examPkgId:s.examPkgId, examPkgName:s.examPkgName,

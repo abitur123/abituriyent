@@ -166,6 +166,15 @@ console.log('──────────────────────�
   ok('hazır və dolu paket dərc oluna bilir', pub({ status:'ready', qIds:['a','b','c'], targetTotal:3 }) === true);
 }
 
+/* ---------- Teacher.dc.html: eyni paket dərc/status qüsurları ---------- */
+{
+  const s = read('Teacher.dc.html');
+  ok('Teacher: dərc yalnız status===ready paketə düymə verir', /isReady: p\.status==='ready' && !p\.published/.test(s));
+  ok('Teacher: togglePublishPkg dərcdən əvvəl dolu+ready yoxlayır', /if \(p0\.status!=='ready' \|\| !full\)/.test(s));
+  ok('Teacher: sual silinəndə paketlərdən çıxarılır (_dropQFromPkgs)', /_dropQFromPkgs = \(pkgs, qid\)/.test(s) && /deleteQ = \(i\) =>[\s\S]{0,260}_dropQFromPkgs/.test(s) && /rejectQ = \(i\) =>[\s\S]{0,260}_dropQFromPkgs/.test(s));
+  ok('Teacher: savePkgEdit sual azalanda draft-a qaytarır', /return full \? \{ status:'ready' \} : \{ status:'draft', published:false, active:false \}/.test(s));
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

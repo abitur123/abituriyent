@@ -9196,8 +9196,17 @@ class Component extends DCLogic {
     this.setState(s => ({ adminUsers: s.adminUsers.map(x => x.id===id ? {...x, status:'deleted'} : x) }));
   };
   approveQ = (i) => this.setState(s => ({ adminQList: s.adminQList.map((q,idx) => idx===i ? {...q, status:'approved'} : q) }));
-  rejectQ = (i) => this.setState(s => ({ adminQList: s.adminQList.filter((q,idx) => idx!==i) }));
-  deleteQ = (i) => this.setState(s => ({ adminQList: s.adminQList.filter((q,idx) => idx!==i) }));
+  /* Sual silinəndə paketlərin qIds-ində qırıq id qalırdı, tələbə vəd
+     olunandan az sual alırdı (runner tapılmayanı səssizcə atır). Boşalan
+     paket geri draft-a düşür. */
+  _dropQFromPkgs = (pkgs, qid) => (pkgs||[]).map(p => {
+    if (!(p.qIds||[]).includes(qid)) return p;
+    const ids=p.qIds.filter(x=>x!==qid); const full=(p.targetTotal||0)>0 && ids.length>=(p.targetTotal||0);
+    const st=(p.status==='cancelled'||p.status==='archived')?p.status:(full?p.status:'draft');
+    return { ...p, qIds:ids, questions:ids.length, status:st, published:full?p.published:false, active:full?p.active:false };
+  });
+  rejectQ = (i) => this.setState(s => { const q=s.adminQList[i]; return { adminQList: s.adminQList.filter((x,idx) => idx!==i), admPkgs: q?this._dropQFromPkgs(s.admPkgs, q.id):s.admPkgs }; }, this._saveTeacher);
+  deleteQ = (i) => this.setState(s => { const q=s.adminQList[i]; return { adminQList: s.adminQList.filter((x,idx) => idx!==i), admPkgs: q?this._dropQFromPkgs(s.admPkgs, q.id):s.admPkgs }; }, this._saveTeacher);
   openCreateQ = () => this.setState(s => ({ createQOpen:true, editQIdx:null, aqMode:'manual', qDraft:{ subj:(s.qAdminSubj||'math'), topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', imageName:'', videoName:'', explain:'', group:'all', points:1 } }));
   openEditQ = (i) => this.setState(s => { const q = s.adminQList[i]; const o=(q.opts && q.opts.length? q.opts.slice():['','','','','']); while(o.length<5)o.push(''); return { qFromPkg:false, createQOpen:true, editQIdx:i, qDraft:{ subj:q.subj||'math', topic:q.topic||'', diff:q.diff||'medium', qAz:q.qAz||'', opts:o, correct:((q.correct===0||q.correct)?q.correct:null), type:q.type==='image'||q.type==='video'?q.type:'theory', imageName:q.imageName||'', image:q.image||'', svg:q.svg||q.svgCode||'', videoName:q.videoName||'', explain:q.explain||'', group:q.group||'all', points:q.points||1 } }; });
   closeCreateQ = () => this.setState({ createQOpen:false, editQIdx:null, qFromPkg:false });
@@ -12864,7 +12873,15 @@ _aiPlain = (s) => String(s||'')
     return { admPkgs:[pkg, ...(s.admPkgs||[])], shellDraft:{ ...d, name:'', perSubj:{} }, qTargetPkg:pkg.id };
   }, this._saveTeacher);
   finalizePkg = (id) => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, status:'ready' })) }), this._saveTeacher);
-  togglePublishPkg = (id) => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, published:!p.published, active:!p.published })) }), this._saveTeacher);
+  togglePublishPkg = (id) => this.setState(s => { const p0=(s.admPkgs||[]).find(x=>x.id===id); if(!p0) return {};
+    /* Dərc YALNIZ hazır və DOLU paket üçün: əvvəl yarımçıq paket də
+       platformaya düşürdü və tələbə boş imtahana çıxırdı. Platformadan
+       çıxarmaq həmişə mümkündür. */
+    if (!p0.published) {
+      const full = (p0.targetTotal||0)>0 && (p0.qIds||[]).length>=(p0.targetTotal||0);
+      if (p0.status!=='ready' || !full) { try{ if(window.AbtrToast) window.AbtrToast('Paket dərc üçün hazır deyil — suallar tam doldurulmalıdır.', false); }catch(e){} return {}; }
+    }
+    return { admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, published:!p.published, active:!p.published })) }; }, this._saveTeacher);
   setQTargetPkg = (e) => this.setState({ qTargetPkg: (e && e.target) ? e.target.value : e });
   _attachToPkg = (st, qid, subj) => {
     const pid = st.qTargetPkg;
@@ -13043,8 +13060,12 @@ _aiPlain = (s) => String(s||'')
       /* Redaktədə hədəf dolanda paket HAZIR olur. Əvvəl status yalnız sual
          yaratma ekranındakı «Tamamla» ilə dəyişirdi — bankdan doldurulan
          paket əbədi «Suallar doldurulur» qalırdı və dərc düyməsi çıxmırdı.
-         Qayda «Tamamla» düyməsi ilə eynidir: sual sayı ≥ hədəf. */
-      status: (p.status==='draft' && (p.targetTotal||0)>0 && s.pkgEditIds.length>=(p.targetTotal||0)) ? 'ready' : p.status })),
+         Qayda «Tamamla» düyməsi ilə eynidir: sual sayı ≥ hədəf. Hədəfdən
+         AŞAĞI düşərsə (published paketdən sual çıxarıldı) geri draft olur
+         və platformadan çıxır. Ləğv/arxiv statusuna toxunulmur. */
+      ...(() => { const full=(p.targetTotal||0)>0 && s.pkgEditIds.length>=(p.targetTotal||0);
+        if (p.status==='cancelled'||p.status==='archived') return { status:p.status };
+        return full ? { status:'ready' } : { status:'draft', published:false, active:false }; })() })),
       pkgEditId:null, pkgEditIds:[], pkgEditQuery:'' }; });
   toggleAdmPkg = (id) => this.setState(s => ({ admPkgs: s.admPkgs.map(p => p.id===id ? {...p, active:!p.active} : p) }));
   delAdmPkg = (id) => { const p = (this.state.admPkgs||[]).find(x=>x.id===id) || {};
@@ -15109,7 +15130,7 @@ _aiPlain = (s) => String(s||'')
           groupId: p.group, isActive: !!p.active,
           isDraft: p.status==='draft', notDraft: p.status!=='draft',
           isLegacy: p.status===undefined,
-          isReady: p.status!=='draft' && !p.published,
+          isReady: p.status==='ready' && !p.published,
           isPublished: !!p.published,
           fillLabel: (p.targetTotal ? ((p.qIds||[]).length+' / '+p.targetTotal+' sual') : ''),
           stateLabel: p.status==='draft' ? 'Suallar doldurulur' : (p.published ? 'Platformada' : 'Hazır — yerləşdirilməyib'),

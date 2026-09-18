@@ -7752,8 +7752,8 @@ class Component extends DCLogic {
         /* Açarı olmayan sual: server əvvəl 0 göndərirdi, yəni A variantı
            «düzgün cavab» kimi gəlirdi və A seçən tələbə düzgün sayılırdı.
            İndi server `noKey` bildirir — belə sual qiymətləndirilmir. */
-        if (k.noKey || k.correct === null || k.correct === undefined) { q.noKey = true; q.correct = undefined; }
-        else { q.noKey = false; q.correct = k.correct; }
+        if (k.noKey) { q.noKey = true; q.correct = undefined; }
+        else { q.noKey = false; if (k.correct !== null && k.correct !== undefined) q.correct = k.correct; }
         if (k.ans) q.ans = k.ans; });
     } catch(e){}
   };
@@ -7774,7 +7774,7 @@ class Component extends DCLogic {
       if (!qs.length) return;
       const ans = this.state.answers || {};
       let correct = 0, answered = 0;
-      qs.forEach((q,i) => { const a = ans[i]; if (a===undefined||a===null||a==='') return; answered++;
+      qs.forEach((q,i) => { const a = ans[i]; if (a===undefined||a===null||a==='') return; if (this._noKeyQ(q)) return; answered++;
         if (q.type==='closed' || !q.type) { if (!this._noKeyQ(q) && a === q.correct) correct++; }
         else if (this._gradeText(q, a)) correct++; });
       const subjects = {}, topicMiss = [];
@@ -10618,7 +10618,7 @@ _aiPlain = (s) => String(s||'')
 
     // ===== RESULTS =====
     let correct = 0, answered = 0;
-    LQ.forEach((q,idx) => { const a = this.state.answers[idx]; if (a !== undefined && a !== '') { answered++; if (this.gradeQ(q,a)) correct++; } });
+    LQ.forEach((q,idx) => { const a = this.state.answers[idx]; if (a !== undefined && a !== '' && !this._noKeyQ(q)) { answered++; if (this.gradeQ(q,a)) correct++; } });
     const incorrect = answered - correct;
     const unanswered = total - answered;
     const scorePct = Math.round((correct/total)*100);
@@ -10647,7 +10647,7 @@ _aiPlain = (s) => String(s||'')
       if (!catMap[q.subj]) catMap[q.subj] = { c:0, w:0, at:0 };
       catMap[q.subj].at++;
       const isAns = (a !== undefined && a !== '');
-      if (isAns) { if (this.gradeQ(q,a)) catMap[q.subj].c++; else catMap[q.subj].w++; } });
+      if (isAns && !this._noKeyQ(q)) { if (this.gradeQ(q,a)) catMap[q.subj].c++; else catMap[q.subj].w++; } });
     const resultCats = Object.keys(catMap).map(k => { const m = catMap[k];
       const total = _subjTaskCount(k) || m.at;
       const correct = m.c, wrong = m.w, blank = Math.max(0, total - correct - wrong);
@@ -10664,7 +10664,7 @@ _aiPlain = (s) => String(s||'')
     LQ.forEach((q,idx) => { const a=this.state.answers[idx]; const ok=this.gradeQ(q,a);
       if(!typeCount[q.subj]) typeCount[q.subj]={c:0,k:0,w:0,y:0};
       if(ok){ if(q.type==='closed')typeCount[q.subj].c++; else if(q.type==='coded')typeCount[q.subj].k++; else typeCount[q.subj].w++; }
-      else if(q.type==='closed' && a!==undefined && a!==null && a!=='') typeCount[q.subj].y++; });
+      else if(q.type==='closed' && a!==undefined && a!==null && a!=='' && !this._noKeyQ(q)) typeCount[q.subj].y++; });
     const stage = this.state.examStage;
     const scoreGroup = this.EXAM_GROUPS.find(g=>g.id===this.state.examGroupId);
     let dimRows = [], dimTotal = 0, dimMax = 0, dimActive = false, dimStageLabel = '';
@@ -10939,7 +10939,7 @@ _aiPlain = (s) => String(s||'')
         const a = this.state.answers[idx];
         const answered = a !== undefined && a !== '';
         const ok = this.gradeQ(q, a);
-        if (!ok) wrongCount++;
+        if (!ok && !this._noKeyQ(q)) wrongCount++;
         let options = [];
         if (q.opts && q.opts.length) {
           options = q.opts.map((o,oi) => {

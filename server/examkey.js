@@ -208,10 +208,16 @@ function correctOf(q) {
    qiymətləndirilmiş sayılmır — yarımçıq açarla yanlış bal yazmaqdansa
    təhvil verified:false qalır.
    ========================================================================= */
+/* Qiymətləndirilə bilməyən sual: qapalıda hərf açarı, açıq/kodluda `ans` yoxdur. */
+function isKeyless(q, type) {
+  if ((type || 'closed') === 'closed') return correctOf(q) === null;
+  return q.ans === undefined || q.ans === null || String(q.ans).trim() === '';
+}
+
 function gradeAnswers(ids, answers, allowed, idx) {
   const scoring = require('./scoring');
   const tc = {}; const subjects = {};
-  let total = 0, answered = 0, correct = 0, missing = 0;
+  let total = 0, answered = 0, correct = 0, missing = 0, noKey = 0;
   ids.forEach((raw, i) => {
     const id = String(raw);
     const fp = fingerprint(id);
@@ -222,12 +228,17 @@ function gradeAnswers(ids, answers, allowed, idx) {
     const type = parts[1] || 'closed';
     const q = idx[fp];
     if (!q) { missing++; return; }
-    const a = Array.isArray(answers) ? answers[i] : undefined;
-    const isAns = !(a === undefined || a === null || a === '');
-    const ok = isAns && scoring.gradeOne({ type: type, correct: correctOf(q), ans: q.ans }, a);
     if (!tc[subj]) tc[subj] = { c: 0, k: 0, w: 0, y: 0 };
     if (!subjects[subj]) subjects[subj] = { c: 0, w: 0, t: 0 };
     subjects[subj].t++;
+    /* AÇARSIZ SUAL — nə düz, nə səhv. Əvvəl verilən cavab SƏHV sayılırdı
+       (wrong və qapalıda y sayğacı): tələbə açarı olmayan suala görə bal
+       itirirdi, blokda hər 4 səhv 1 düzü silir. İndi sual cavablanmış da
+       sayılmır; fənn kartında «boş» kimi görünür. */
+    if (isKeyless(q, type)) { noKey++; return; }
+    const a = Array.isArray(answers) ? answers[i] : undefined;
+    const isAns = !(a === undefined || a === null || a === '');
+    const ok = isAns && scoring.gradeOne({ type: type, correct: correctOf(q), ans: q.ans }, a);
     if (isAns) answered++;
     if (ok) {
       correct++; subjects[subj].c++;
@@ -239,7 +250,7 @@ function gradeAnswers(ids, answers, allowed, idx) {
   });
   if (missing > 0 || total === 0) return null;
   return { tc: tc, subjects: subjects, total: total, answered: answered,
-    correct: correct, wrong: answered - correct, at: Date.now() };
+    correct: correct, wrong: answered - correct, noKey: noKey, at: Date.now() };
 }
 
 function releaseKey(uid, sessionId, ids, answers) {
@@ -283,7 +294,10 @@ function releaseKey(uid, sessionId, ids, answers) {
        nişan alırdı və A seçən tələbə DÜZGÜN sayılırdı. İdxal olunan bankda
        450 sual açarsız olduğuna görə bu, saxta bala çevrilirdi.
        İndi açarsızlıq açıq şəkildə bildirilir; panel onu qiymətləndirmir. */
-    key[id] = (cr === null)
+    /* Açarsızlıq sualın TİPİNƏ görə: açıq sualda `correct` onsuz da yoxdur,
+       açarı `ans`-dır. Əvvəl hər açıq sual noKey kimi gedirdi. */
+    const kt = String(id).split('|')[1] || 'closed';
+    key[id] = isKeyless(q, kt)
       ? { correct: null, noKey: true, ans: q.ans || '' }
       : { correct: cr, ans: q.ans || '' };
   });

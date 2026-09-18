@@ -86,6 +86,10 @@ const idOf = (q) => [q.subj || '', q.type || 'closed', String(q.qAz || q.q || ''
   ok('təhvil qəbul olunur', s.status === 200, { status: s.status, body: s.body });
   ok('açarsız sualda A seçimi DÜZGÜN sayılmır (server: 1 düz)',
     rec.correct === 1, { correct: rec.correct, wrong: rec.wrong, iddia: 2 });
+  /* İstifadəçi qərarı: açarsız sual NƏ DÜZ, NƏ SƏHV. Əvvəl açarsız suala
+     verilən cavab səhv sayılırdı və tələbə bal itirirdi. */
+  ok('açarsız suala verilən cavab SƏHV sayılmır (server: 0 səhv)',
+    rec.wrong === 0, { correct: rec.correct, wrong: rec.wrong });
   ok('bal server hesabındandır', rec.scoredBy === 'server', { scoredBy: rec.scoredBy });
   ok('sessiya bağlı olduğu üçün nəticə verified:true-dur',
     rec.verified === true, { verified: rec.verified });

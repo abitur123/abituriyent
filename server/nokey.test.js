@@ -33,6 +33,35 @@ ok('açarlı sual dəyişmədən gedir', /\{ correct: cr, ans: q\.ans \|\| '' \}
 const examkey = require('./examkey');
 ok('modul yüklənir', typeof examkey.releaseKey === 'function');
 
+/* ---------- serverin qiymətləndirməsi: açarsız sual NƏ DÜZ, NƏ SƏHV ----------
+   Əvvəl açarsız suala verilən cavab SƏHV sayılırdı (wrong + qapalıda y):
+   tələbə açarı olmayan suala görə bal itirirdi. */
+{
+  const qs = [
+    { subj: 'chem', type: 'closed', qAz: 'T-açarlı-qapalı', opts: ['a', 'b', 'c'], correct: 2 },
+    { subj: 'chem', type: 'closed', qAz: 'T-açarsız-qapalı', opts: ['a', 'b', 'c'] },
+    { subj: 'chem', type: 'written', qAz: 'T-açarlı-açıq', ans: 'Bakı' },
+    { subj: 'chem', type: 'written', qAz: 'T-açarsız-açıq', ans: '' }
+  ];
+  const ids = qs.map(examkey.identity);
+  const idx = {}; qs.forEach((q) => { idx[examkey.fingerprint(q)] = q; });
+  const allowed = new Set(ids.map((x) => examkey.fingerprint(x)));
+
+  const g = examkey.gradeAnswers(ids, [2, 0, 'bakı', 'nəsə'], allowed, idx);
+  ok('açarsız suallara verilən cavab SƏHV sayılmır', g && g.wrong === 0, g);
+  ok('açarlı suallar normal sayılır (2 düz)', g && g.correct === 2, g);
+  ok('açarsız sual «cavablanmış» sayılmır', g && g.answered === 2, g);
+  ok('açarsız sual sayı ayrıca qaytarılır', g && g.noKey === 2, g);
+  ok('açarsız qapalı sual blok cəriməsinə (y) düşmür', g && g.tc.chem.y === 0, g && g.tc);
+  ok('fənn üzrə ümumi sual sayı yenə 4-dür (boş kimi görünür)', g && g.subjects.chem.t === 4, g && g.subjects);
+
+  const g2 = examkey.gradeAnswers(ids, [1, 0, 'Gəncə', 'x'], allowed, idx);
+  ok('açarlı suala səhv cavab HƏLƏ DƏ səhvdir (regresiya yoxdur)',
+    g2 && g2.correct === 0 && g2.wrong === 2 && g2.tc.chem.y === 1, g2);
+}
+ok('açar sorğusunda açarsızlıq sualın tipinə görə təyin olunur',
+  /const kt = String\(id\)\.split\('\|'\)\[1\]/.test(ek) && /isKeyless\(q, kt\)/.test(ek));
+
 /* ---------- qiymətləndirmənin ÖZÜ (canlı süpürgə bu qatı tutdu) ----------
    `Number(null) === 0` olduğuna görə açarsız qapalı sualda A (0) cavabı
    DÜZGÜN sayılırdı. Mənbə yoxlamaları bunu tuta bilmirdi — məntiq lazımdır. */
@@ -64,8 +93,11 @@ ok('_recordResult artıq `(q.correct||0)` ilə müqayisə etmir',
   !/a === \(q\.correct\|\|0\)/.test(st));
 ok('açarsız sual üçün ayrıca yoxlama var (_noKeyQ)', /_noKeyQ = \(q\)/.test(st));
 ok('qiymətləndirmə açarsız sualı düzgün saymır', /if \(this\._noKeyQ\(q\)\) return false;/.test(st));
-ok('server `noKey` bildirişi panelə tətbiq olunur', /k\.noKey \|\| k\.correct === null/.test(st));
-ok('açar gələndə `correct` yenə təyin olunur', /q\.noKey = false; q\.correct = k\.correct;/.test(st));
+/* Açıq sualda `correct` onsuz da null-dur — ona görə panel YALNIZ noKey-ə
+   baxmalıdır, yoxsa açarı olan açıq sual da «açarsız» sayılır. */
+ok('panel yalnız server noKey bildirişinə baxır', /if \(k\.noKey\) \{ q\.noKey = true;/.test(st)
+  && !/k\.noKey \|\| k\.correct === null/.test(st));
+ok('açar gələndə `correct` yenə təyin olunur', /q\.noKey = false; if \(k\.correct !== null && k\.correct !== undefined\) q\.correct = k\.correct;/.test(st));
 
 /* ---------- yoxlanılmamış nəticə görünür ---------- */
 ok('nəticə sətri `verified` bayrağını daşıyır', /notVerified:\(r\.verified === false\)/.test(st));

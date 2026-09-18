@@ -6551,7 +6551,11 @@ class Component extends DCLogic {
     } catch(e){}
     this._mergeFaculty();
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tPkgs)) p.tchPkgs=t.tPkgs; if(Array.isArray(t.tQBank)) p.tchQBank=t.tQBank; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
-    if (!this.state.adminQList || this.state.adminQList.length===0 || !this.state.adminQList.some(q => q.author==='DIM bankı v3')) this.setState({ adminQList: this.buildQBankList() });
+    /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
+       Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
+       ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
+       550 real sual bu yolla silindi. Server rejimində bank real datadır. */
+    if ((!this.state.adminQList || this.state.adminQList.length===0) && !(window.AbtrBackend && window.AbtrBackend.mode==='remote')) this.setState({ adminQList: this.buildQBankList() });
     /* Yarımçıq imtahan yalnız HƏQİQƏTƏN yarımçıqdırsa göstərilir: həmin
        paket üzrə saxlama anından SONRA nəticə yazılıbsa, imtahan bitib və
        qalıq açar köhnəlmişdir — atırıq. Bu, üçüncü qorunma qatıdır. */

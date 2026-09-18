@@ -6899,7 +6899,11 @@ class Component extends DCLogic {
     } catch(e){}
     this._mergeFaculty();
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
-    if (!this.state.adminQList || this.state.adminQList.length===0 || !this.state.adminQList.some(q => q.author==='DIM bankı v3')) this.setState({ adminQList: this.buildQBankList() });
+    /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
+       Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
+       ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
+       550 real sual bu yolla silindi. Server rejimində bank real datadır. */
+    if ((!this.state.adminQList || this.state.adminQList.length===0) && !(window.AbtrBackend && window.AbtrBackend.mode==='remote')) this.setState({ adminQList: this.buildQBankList() });
     this.setState(s => { let dirty=false;
       const list = (s.adminQList||[]).map((q,i) => { if (q.id && q.diff && q.created) return q; dirty=true;
         return { ...q, id: q.id || ('Q'+String(i+1).padStart(5,'0')),
@@ -8807,7 +8811,12 @@ class Component extends DCLogic {
       qIds:s.pkgEditIds.slice(), questions:rows.length,
       points: (p.mode==='shell' || p.part) ? p.points : rows.length*5,
       easy:Math.round(cnt.easy/tot*100), med:Math.round(cnt.medium/tot*100), hard:Math.round(cnt.hard/tot*100),
-      subjIds: subjIds.length?subjIds:p.subjIds })),
+      subjIds: subjIds.length?subjIds:p.subjIds,
+      /* Redaktədə hədəf dolanda paket HAZIR olur. Əvvəl status yalnız sual
+         yaratma ekranındakı «Tamamla» ilə dəyişirdi — bankdan doldurulan
+         paket əbədi «Suallar doldurulur» qalırdı və dərc düyməsi çıxmırdı.
+         Qayda «Tamamla» düyməsi ilə eynidir: sual sayı ≥ hədəf. */
+      status: (p.status==='draft' && (p.targetTotal||0)>0 && s.pkgEditIds.length>=(p.targetTotal||0)) ? 'ready' : p.status })),
       pkgGrpSel:null, pkgEditId:null, pkgEditIds:[], pkgEditQuery:'' }; });
   toggleAdmPkg = (id) => this.setState(s => ({ admPkgs: s.admPkgs.map(p => p.id===id ? {...p, active:!p.active} : p) }));
   delAdmPkg = (id) => { if (window.confirm('Paketi silmək istədiyinizə əminsiniz?')) this.setState(s => ({ admPkgs: s.admPkgs.filter(p=>p.id!==id) })); };

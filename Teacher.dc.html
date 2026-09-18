@@ -8004,7 +8004,11 @@ class Component extends DCLogic {
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Object.keys(p).length) this.setState(p); } } catch(e){}
-    if (!this.state.adminQList || this.state.adminQList.length===0 || !this.state.adminQList.some(q => q.author==='DIM bankı v3')) this.setState({ adminQList: this.buildQBankList() });
+    /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
+       Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
+       ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
+       550 real sual bu yolla silindi. Server rejimində bank real datadır. */
+    if ((!this.state.adminQList || this.state.adminQList.length===0) && !(window.AbtrBackend && window.AbtrBackend.mode==='remote')) this.setState({ adminQList: this.buildQBankList() });
     this.saveAdmin();
     this._loadUserState();
     this.setState(s => { const id = this._tsubjIdOf(s.ts); return { qbAiSubject:id, qbMSubject:id }; });
@@ -13022,7 +13026,12 @@ _aiPlain = (s) => String(s||'')
       qIds:s.pkgEditIds.slice(), questions:rows.length,
       points: (p.mode==='shell' || p.part) ? p.points : rows.length*5,
       easy:Math.round(cnt.easy/tot*100), med:Math.round(cnt.medium/tot*100), hard:Math.round(cnt.hard/tot*100),
-      subjIds: subjIds.length?subjIds:p.subjIds })),
+      subjIds: subjIds.length?subjIds:p.subjIds,
+      /* Redaktədə hədəf dolanda paket HAZIR olur. Əvvəl status yalnız sual
+         yaratma ekranındakı «Tamamla» ilə dəyişirdi — bankdan doldurulan
+         paket əbədi «Suallar doldurulur» qalırdı və dərc düyməsi çıxmırdı.
+         Qayda «Tamamla» düyməsi ilə eynidir: sual sayı ≥ hədəf. */
+      status: (p.status==='draft' && (p.targetTotal||0)>0 && s.pkgEditIds.length>=(p.targetTotal||0)) ? 'ready' : p.status })),
       pkgEditId:null, pkgEditIds:[], pkgEditQuery:'' }; });
   toggleAdmPkg = (id) => this.setState(s => ({ admPkgs: s.admPkgs.map(p => p.id===id ? {...p, active:!p.active} : p) }));
   delAdmPkg = (id) => { const p = (this.state.admPkgs||[]).find(x=>x.id===id) || {};

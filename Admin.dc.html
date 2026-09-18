@@ -8424,12 +8424,24 @@ class Component extends DCLogic {
       })
       .catch(() => this.setState({ aqAiLoading:false, aqAiErr:'AI ilə əlaqə alınmadı — yenidən cəhd edin.' }));
   };
+  /* `qDraft.type` MEDIA seçimidir (theory/image/video/audio) — imtahanın
+     bilmədiyi tipdir. Sualın DİM tipi (closed/coded/written) ondan ayrıdır.
+     Əvvəl saveQ media tipini birbaşa yazırdı: redaktə olunan HƏR sual
+     `theory` olur, imtahanda cavab sahəsi çıxmır və həmişə səhv sayılırdı.
+     İndi: mövcud DİM tipi qorunur; yeni sualda variant varsa closed,
+     açar mətndirsə coded, boşdursa written. */
+  _dimType = (cur, opts, correct) => {
+    if (cur && ['closed','coded','written'].indexOf(cur.type) >= 0) return cur.type;
+    const has = (opts || []).filter(o => String(o||'').trim()).length;
+    if (has >= 2) return 'closed';
+    return (correct === null || correct === undefined || correct === '') ? 'written' : 'coded';
+  };
   saveQ = () => this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();
     if (s.editQIdx != null) { const list = s.adminQList.slice(); const cur = list[s.editQIdx];
-      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
+      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._dimType(cur,opts,d.correct), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
     const _newId = 'Q'+String(Date.now()).slice(-6);
-    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
+    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._dimType(null,opts,d.correct), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
   MP_DIFF = { easy:{label:'Asan', color:'#059669', bg:'rgba(16,185,129,.12)'}, medium:{label:'Orta', color:'#d97706', bg:'rgba(245,158,11,.14)'}, hard:{label:'Çətin', color:'#e11d48', bg:'rgba(244,63,94,.12)'} };
   MP_TYPE = { closed:'Qapalı test', coded:'Kodlaşdırılan', written:'Yazılı açıq', image:'Şəkilli', video:'Video' };
   manualPkgVals(lang) {

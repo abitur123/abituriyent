@@ -117,6 +117,34 @@ console.log('──────────────────────�
   ok('tələbə: imtahan ekranı bərpa siyahısında deyil (öz bərpası var)', list.indexOf("'exam'") < 0);
 }
 
+/* ---------- sual redaktəsi DİM tipini korlamamalıdır ----------
+   Əvvəl saveQ media tipini (theory/image/video) birbaşa yazırdı: redaktə
+   olunan closed/coded/written sual `theory` olurdu → imtahanda cavab
+   sahəsi çıxmır, həmişə səhv. İstifadəçi 214 açarı redaktə edəcək. */
+{
+  const s = read('Admin.dc.html');
+  ok('media seçimi ayrıca mediaType sahəsinə yazılır', /mediaType:d\.type/.test(s));
+  ok('DİM tipi _dimType ilə qorunur (birbaşa d.type deyil)',
+    /type:this\._dimType\(cur,opts,d\.correct\)/.test(s) && /type:this\._dimType\(null,opts,d\.correct\)/.test(s));
+  ok('saveQ-da artıq düz `type:d.type` yazılmır', !/noKey:\(d\.correct===null\|\|d\.correct===undefined\), type:d\.type,/.test(s));
+}
+{
+  /* _dimType məntiqinin eynisi */
+  const dt = (cur, opts, correct) => {
+    if (cur && ['closed','coded','written'].indexOf(cur.type) >= 0) return cur.type;
+    const has = (opts || []).filter(o => String(o||'').trim()).length;
+    if (has >= 2) return 'closed';
+    return (correct === null || correct === undefined || correct === '') ? 'written' : 'coded';
+  };
+  ok('redaktə: mövcud closed sual closed qalır', dt({ type: 'closed' }, ['a','b'], 0) === 'closed');
+  ok('redaktə: mövcud coded sual coded qalır', dt({ type: 'coded' }, [], '5') === 'coded');
+  ok('redaktə: mövcud written sual written qalır', dt({ type: 'written' }, [], '') === 'written');
+  ok('yeni: 2+ variant → closed', dt(null, ['a','b','c'], 1) === 'closed');
+  ok('yeni: variantsız, açar var → coded', dt(null, ['',''], '12') === 'coded');
+  ok('yeni: variantsız, açar yox → written', dt(null, [], null) === 'written');
+  ok('köhnə media (theory) sual redaktədə DİM tipinə çevrilir', dt({ type: 'theory' }, ['a','b'], 0) === 'closed');
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

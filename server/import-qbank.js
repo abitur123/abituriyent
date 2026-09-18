@@ -275,7 +275,10 @@ async function main() {
           const item = {
             id: 'Q' + String(seq).padStart(5, '0'),
             subj: code,
-            type: q.type === 'open' ? 'written' : 'closed',
+            /* Mənbədə «multiple_choice» olub variantı olmayan sual əslində
+               nömrələnmiş ifadələrdən seçim tələb edən KODLU sualdır (canlıda
+               5 belə sual variantsız «qapalı» kimi düşmüşdü). */
+            type: q.type === 'open' ? 'written' : (opts.length >= 2 ? 'closed' : 'coded'),
             qAz: String(q.text || ''),
             qRu: '',
             opts: opts,

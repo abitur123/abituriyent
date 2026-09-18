@@ -1691,6 +1691,19 @@ async function handlerInner(req, res) {
         }
       } catch (e) { console.error('[slice]', e.message); }
     }
+
+    /* /api/ai/* «yüngül» yoldur (LIGHT_PATHS) — abunələr YÜKLƏNMİRDİ və
+       canUseAI → billing.activePlan HƏR tələbə/müəllim üçün null qaytarırdı:
+       aktiv Gold abunəsi olan tələbə «ai_not_in_plan» alırdı. Admin bu
+       yoxlamadan keçmədiyi üçün admin panelində AI işləyirdi; lokal fayl
+       rejimində hər şey yükləndiyi üçün testlər də tutmurdu.
+       İndi yalnız oxucunun ÖZ abunəsi yüklənir (tək sətir). */
+    if (skipHeavy && url.pathname.indexOf('/api/ai/') === 0) {
+      try {
+        const me = auth.currentUser(req);
+        if (me && me.role !== 'admin') await subs.inject([me.email]);
+      } catch (e) { console.error('[subs-ai]', e.message); }
+    }
   }
 
   const done = async () => {

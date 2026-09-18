@@ -89,6 +89,18 @@ console.log('──────────────────────�
   ok('natamam AI cavabı üçün ayrıca mətn var', /bad_ai_response: az\?'/.test(s));
 }
 
+/* ---------- AI yollarında abunə yüklənir ----------
+   Canlıda: aktiv Gold abunəli tələbə «ai_not_in_plan» alırdı, çünki
+   /api/ai/* LIGHT_PATHS-dədir və abunələr yüklənmirdi. Lokal fayl
+   rejimində hər şey yükləndiyi üçün bu, yalnız Supabase-də görünürdü. */
+{
+  const srv = read('server/server.js');
+  ok('AI yolları hələ də yüngül yoldur (ağır açarlar yüklənmir)', /'\/api\/auth\/', '\/api\/ai\/'/.test(srv));
+  ok('AI yollarında oxucunun öz abunəsi yüklənir',
+    /if \(skipHeavy && url\.pathname\.indexOf\('\/api\/ai\/'\) === 0\) \{[\s\S]{0,160}subs\.inject\(\[me\.email\]\)/.test(srv));
+  ok('admin üçün yüklənmir (canUseAI admini onsuz da buraxır)', /if \(me && me\.role !== 'admin'\) await subs\.inject\(\[me\.email\]\)/.test(srv));
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

@@ -52,6 +52,29 @@ console.log('──────────────────────�
   ok('hədəfsiz köhnə paketə toxunulmur', next({ status: 'draft' }, 10) === 'draft');
 }
 
+/* ---------- paket redaktəsi: eyni MƏTNLİ sual iki dəfə düşməsin ----------
+   Canlıda: bankda 43 qrup eyni mətnli sual var (ZIP paketləri bir-birini
+   təkrarlayır, id-lər fərqli, bəzən variant sırası da). Əlavə olunmuş
+   sualın «əkizi» siyahıda qalırdı və eyni sual paketə iki dəfə düşürdü. */
+['Admin.dc.html', 'Teacher.dc.html'].forEach((f) => {
+  const s = read(f);
+  ok(f + ': mətn normallaşdırması düzgün reqeksdir (/\\s+/ — bash «\\s»-i yemir)',
+    s.indexOf("_qText = (q) => String((q && q.qAz) || '').replace(/\\s+/g,' ').trim().toLowerCase();") >= 0);
+  ok(f + ': əlavə edəndə eyni mətnli sual rədd olunur',
+    /s\.pkgEditIds\.some\(id => this\._qText\(bank\.find\(x => x\.id===id\)\) === this\._qText\(q\)\)\) return \{\};/.test(s));
+  ok(f + ': namizəd siyahısı əkizi də çıxarır',
+    /!ids\.includes\(x\.id\) && !_taken\.has\(this\._qText\(x\)\)/.test(s));
+});
+{
+  const qText = (q) => String((q && q.qAz) || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const bank = [{ id: 'A', qAz: 'Mürəkkəb  maddəni\nseçin' }, { id: 'B', qAz: 'mürəkkəb maddəni seçin ' }, { id: 'C', qAz: 'Başqa sual' }];
+  const add = (ids, qid) => { if (ids.includes(qid)) return ids; const q = bank.find(x => x.id === qid);
+    if (q && ids.some(id => qText(bank.find(x => x.id === id)) === qText(q))) return ids; return ids.concat([qid]); };
+  ok('eyni id ikinci dəfə əlavə olunmur', add(['A'], 'A').length === 1);
+  ok('əkiz (başqa id, eyni mətn — boşluq/hərf fərqi ilə) rədd olunur', add(['A'], 'B').length === 1);
+  ok('fərqli sual normal əlavə olunur', add(['A'], 'C').length === 2);
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

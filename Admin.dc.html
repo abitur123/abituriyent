@@ -8796,7 +8796,14 @@ class Component extends DCLogic {
   setPkgEditSubj = (e) => this.setState({ pkgEditSubj:e.target.value });
   setPkgEditDiff = (d) => this.setState({ pkgEditDiff:d });
   pkgEditRemove = (qid) => this.setState(s => ({ pkgEditIds: s.pkgEditIds.filter(x=>x!==qid) }));
-  pkgEditAdd = (qid) => this.setState(s => s.pkgEditIds.includes(qid) ? {} : ({ pkgEditIds:[...s.pkgEditIds, qid] }));
+  /* Eyni sual bankda bir neçə mənbə paketindən FƏRQLİ id ilə gəlir (bəzən
+     variant sırası da fərqlidir). Id yoxlaması kifayət etmirdi — eyni sual
+     paketə iki dəfə düşürdü. Təkrar sualın MƏTNİNƏ görə yoxlanılır. */
+  _qText = (q) => String((q && q.qAz) || '').replace(/\s+/g,' ').trim().toLowerCase();
+  pkgEditAdd = (qid) => this.setState(s => { if (s.pkgEditIds.includes(qid)) return {};
+    const bank = s.adminQList || []; const q = bank.find(x => x.id===qid);
+    if (q && s.pkgEditIds.some(id => this._qText(bank.find(x => x.id===id)) === this._qText(q))) return {};
+    return { pkgEditIds:[...s.pkgEditIds, qid] }; });
   pkgEditMove = (qid, dir) => this.setState(s => { const arr=s.pkgEditIds.slice(); const i=arr.indexOf(qid); const j=i+dir;
     if (i<0||j<0||j>=arr.length) return {}; const tmp=arr[i]; arr[i]=arr[j]; arr[j]=tmp; return { pkgEditIds:arr }; });
   savePkgEdit = () => this.setState(s => { const id=s.pkgEditId; if(!id) return {};
@@ -13167,7 +13174,9 @@ class Component extends DCLogic {
               edit:()=>this.editPkgQuestion(x.id) }));
             const q0 = (st.pkgEditQuery||'').trim().toLowerCase();
             const fs = st.pkgEditSubj||'all', fd = st.pkgEditDiff||'all';
-            const pool = bank.filter(x => x.id && !ids.includes(x.id))
+            /* əlavə olunmuş sualın «əkizi» (eyni mətn, başqa id) də siyahıdan çıxır */
+            const _taken = new Set(ids.map(qid => this._qText(bank.find(y=>y.id===qid))));
+            const pool = bank.filter(x => x.id && !ids.includes(x.id) && !_taken.has(this._qText(x)))
               .filter(x => fs==='all' ? (open.subjIds||[]).includes(x.subj) : x.subj===fs)
               .filter(x => fd==='all' || (x.diff||'medium')===fd)
               .filter(x => !q0 || ((x.id+' '+(x.qAz||'')+' '+(x.topic||'')).toLowerCase().includes(q0)));

@@ -84,7 +84,9 @@ console.log('──────────────────────�
   ['ai_not_configured', 'ai_not_in_plan', 'ai_quota_exceeded', 'rate_limited', 'no_results', 'network'].forEach((c) => {
     ok('«' + c + '» üçün ayrıca mətn var', new RegExp(c + ": az\\?'").test(s));
   });
-  ok('tanınmayan kodda köhnə ümumi mətn qalır', /M\[this\.state\.aiErrCode\] \|\| \(az\?'Bir problem baş verdi/.test(s));
+  ok('tanınmayan kodda köhnə ümumi mətn qalır', /\(M\[code\] \|\| \(az\?'Bir problem baş verdi/.test(s));
+  ok('xəta kodu mətnə əlavə olunur (admin səbəbi görsün)', /\+ \(code && code!=='network' \? ' \('\+code\+'\)' : ''\)/.test(s));
+  ok('natamam AI cavabı üçün ayrıca mətn var', /bad_ai_response: az\?'/.test(s));
 }
 
 console.log('──────────────────────────────────────────────────');

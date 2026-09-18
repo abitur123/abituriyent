@@ -11232,9 +11232,12 @@ _aiPlain = (s) => String(s||'')
           ai_quota_exceeded: az?'Bu ayın AI limiti bitib. Administratordan əlavə kredit istəyin.':'Лимит AI на этот месяц исчерпан.',
           rate_limited: az?'Çox tez-tez sorğu göndərildi. Bir az sonra yenidən cəhd edin.':'Слишком частые запросы. Попробуйте чуть позже.',
           no_results: az?'Analiz üçün hələ imtahan nəticəniz yoxdur.':'Для анализа пока нет результатов экзаменов.',
-          network: az?'Serverlə əlaqə alınmadı. Yenidən cəhd edin.':'Нет связи с сервером. Попробуйте снова.'
+          network: az?'Serverlə əlaqə alınmadı. Yenidən cəhd edin.':'Нет связи с сервером. Попробуйте снова.',
+          bad_ai_response: az?'AI cavabı natamam gəldi. Yenidən cəhd edin.':'Ответ AI пришёл неполным. Попробуйте снова.'
         };
-        return M[this.state.aiErrCode] || (az?'Bir problem baş verdi. Yenidən cəhd edin.':'Произошла ошибка. Попробуйте снова.');
+        const code = this.state.aiErrCode;
+        /* Tanınmayan kodda da kod göstərilir — admin səbəbi bilsin. */
+        return (M[code] || (az?'Bir problem baş verdi. Yenidən cəhd edin.':'Произошла ошибка. Попробуйте снова.')) + (code && code!=='network' ? ' ('+code+')' : '');
       })(),
       retry: lang==='az'?'Yenidən cəhd et':'Повторить'
     };

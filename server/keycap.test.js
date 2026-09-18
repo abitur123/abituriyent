@@ -1,4 +1,18 @@
 'use strict';
+/* Həftəlik strayk: `abtr_visits_<e-poçt>` per-user açar kimi tanınmalıdır
+   (əvvəl KNOWN deyildi → server rejimində rədd, strayk yeniləmədən sonra
+   itirdi). */
+{
+  const k = require('./keys.js');
+  const key = 'abtr_visits_qa.student@abituriyent.test';
+  let p = 0, f = 0;
+  const chk = (n, c) => { if (c) p++; else { f++; console.log('  ✗ ' + n); } };
+  chk('abtr_visits tanınır (isKnown)', k.isKnown(key));
+  chk('abtr_visits per-user açardır', k.isPerUser(key));
+  chk('sahibi yaza bilər (student)', k.canWrite(key, 'student'));
+  console.log('  visits açarı: ' + p + ' keçdi, ' + f + ' uğursuz');
+  if (f) process.exit(1);
+}
 /* =========================================================================
    AÇAR SAYINA HƏDD
    -------------------------------------------------------------------------

@@ -30,7 +30,10 @@ const PER_USER = new Set([
 ]);
 
 /* Prefiksə görə per-user (dashboard fərdiləşdirmə) */
-const PER_USER_PREFIX = ['abtr_dashW_', 'abtr_tdashW_'];
+/* `abtr_visits_<e-poçt>` — həftəlik strayk üçün ziyarət günləri.
+   Əvvəl bu prefiks tanınmırdı: server rejimində yazı RƏDD olunurdu və
+   yeniləmədən sonra strayk itirdi (yalnız lokal localStorage işləyirdi). */
+const PER_USER_PREFIX = ['abtr_dashW_', 'abtr_tdashW_', 'abtr_visits_'];
 
 /* Prefiksli açarlar SƏRBƏST ADLIDIR: `isKnown` onların hər variantını
    tanıyır. Ölçüldü — giriş etmiş bir tələbə BİR sorğuda 300 uydurma

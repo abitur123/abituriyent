@@ -44,20 +44,27 @@ end $$;
 -- ödəniş üçün komissiya İKİNCİ dəfə yarana bilər.
 -- payload->>'paymentId' ifadəsi üzrə şərti unikal indeks bunu bazada
 -- bağlayır.
+-- `payload` sütunu TEXT tipindədir (jsonb deyil) — `->>` birbaşa işləmir,
+-- əvvəl `::jsonb` çevrilməsi lazımdır. Əvvəlki versiya burada
+-- «operator does not exist: text ->> unknown» xətası ilə dayanırdı.
+-- Hansısa sətirdə JSON pozuqdursa, çevirmə xəta verər — blok onu tutur
+-- və addımı ATLAYIR (skript dayanmır).
 do $$
 begin
   if exists (
     select 1 from abtr.abtr_ledger
-    where kind = 'comm' and coalesce(payload->>'paymentId', '') <> ''
-    group by payload->>'paymentId' having count(*) > 1
+    where kind = 'comm' and coalesce(payload::jsonb->>'paymentId', '') <> ''
+    group by payload::jsonb->>'paymentId' having count(*) > 1
   ) then
     raise notice 'ATLANDI: təkrarlanan komissiya var — əvvəlcə təmizləyin';
   else
     create unique index if not exists abtr_ledger_comm_payment_uniq
-      on abtr.abtr_ledger ((payload->>'paymentId'))
-      where kind = 'comm' and coalesce(payload->>'paymentId', '') <> '';
+      on abtr.abtr_ledger (((payload::jsonb)->>'paymentId'))
+      where kind = 'comm' and coalesce((payload::jsonb)->>'paymentId', '') <> '';
     raise notice 'OK: komissiya dublikat qoruması quruldu';
   end if;
+exception when others then
+  raise notice 'ATLANDI: komissiya qoruması qurulmadı — %', sqlerrm;
 end $$;
 
 -- ---------------------------------------------------------------------

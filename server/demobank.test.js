@@ -39,11 +39,11 @@ console.log('──────────────────────�
   ok('lokal (demo) rejimdə boş bank demo alır', seed([], 'local') === true);
 }
 
-['Admin.dc.html', 'Teacher.dc.html'].forEach((f) => {
-  const s = read(f);
-  ok(f + ': paket redaktəsində hədəf dolanda status ready olur',
-    /status: \(p\.status==='draft' && \(p\.targetTotal\|\|0\)>0 && s\.pkgEditIds\.length>=\(p\.targetTotal\|\|0\)\) \? 'ready' : p\.status/.test(s));
-});
+{
+  const s = read('Admin.dc.html');
+  ok('Admin: paket redaktəsi sual sayına görə status təyin edir (draft↔ready)',
+    /return full \? \{ status:'ready' \} : \{ status:'draft', published:false, active:false \}/.test(s));
+}
 {
   const next = (p, n) => (p.status === 'draft' && (p.targetTotal || 0) > 0 && n >= (p.targetTotal || 0)) ? 'ready' : p.status;
   ok('90/90 doldurulan qaralama → ready', next({ status: 'draft', targetTotal: 90 }, 90) === 'ready');
@@ -143,6 +143,27 @@ console.log('──────────────────────�
   ok('yeni: variantsız, açar var → coded', dt(null, ['',''], '12') === 'coded');
   ok('yeni: variantsız, açar yox → written', dt(null, [], null) === 'written');
   ok('köhnə media (theory) sual redaktədə DİM tipinə çevrilir', dt({ type: 'theory' }, ['a','b'], 0) === 'closed');
+}
+
+/* ---------- paket dərc/status qüsurları ---------- */
+{
+  const s = read('Admin.dc.html');
+  ok('dərc yalnız status===ready paketə düymə verir', /isReady: p\.status==='ready' && !p\.published/.test(s));
+  ok('togglePublishPkg dərcdən əvvəl dolu+ready yoxlayır', /if \(p0\.status!=='ready' \|\| !full\)/.test(s));
+  ok('restore yarımçıq paketi ready etmir', /status:\(\(x\.targetTotal\|\|0\)>0 && \(x\.qIds\|\|0?\[\]\)\.length>=\(x\.targetTotal\|\|0\)\)\?'ready':'draft'/.test(s.replace(/\s+/g,'')) || /status:\(\(x\.targetTotal\|\|0\)>0/.test(s));
+  ok('sual silinəndə paketlərdən çıxarılır (_dropQFromPkgs)', /_dropQFromPkgs = \(pkgs, qid\)/.test(s) && /deleteQ = \(i\) =>[\s\S]{0,200}_dropQFromPkgs/.test(s));
+  ok('savePkgEdit sual azalanda draft-a qaytarır', /return full \? \{ status:'ready' \} : \{ status:'draft', published:false, active:false \}/.test(s));
+}
+{
+  const drop = (p, qid) => { if (!(p.qIds||[]).includes(qid)) return p;
+    const ids=p.qIds.filter(x=>x!==qid); const full=(p.targetTotal||0)>0 && ids.length>=(p.targetTotal||0);
+    return { ...p, qIds:ids, published:full?p.published:false }; };
+  const r = drop({ qIds:['a','b','c'], targetTotal:3, published:true }, 'b');
+  ok('published paketdən sual çıxınca dərcdən düşür', r.published === false && r.qIds.length === 2);
+  const pub = (p) => { const full=(p.targetTotal||0)>0 && (p.qIds||[]).length>=(p.targetTotal||0); return p.status==='ready' && full; };
+  ok('yarımçıq ready paket dərc oluna bilmir', pub({ status:'ready', qIds:['a'], targetTotal:3 }) === false);
+  ok('ləğv edilmiş dolu paket dərc oluna bilmir', pub({ status:'cancelled', qIds:['a','b','c'], targetTotal:3 }) === false);
+  ok('hazır və dolu paket dərc oluna bilir', pub({ status:'ready', qIds:['a','b','c'], targetTotal:3 }) === true);
 }
 
 console.log('──────────────────────────────────────────────────');

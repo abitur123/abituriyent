@@ -75,6 +75,19 @@ ok('modul yüklənir', typeof examkey.releaseKey === 'function');
 ok('açar sorğusunda açarsızlıq sualın tipinə görə təyin olunur',
   /const kt = String\(id\)\.split\('\|'\)\[1\]/.test(ek) && /isKeyless\(q, kt\)/.test(ek));
 
+/* təkrar id ilə bal şişirtmə bağlıdır */
+{
+  const q = { subj: 'chem', type: 'closed', qAz: 'təkrar', opts: ['a', 'b'], correct: 1 };
+  const id = examkey.identity(q);
+  const idx = {}; idx[examkey.fingerprint(q)] = q;
+  const allowed = new Set([examkey.fingerprint(id)]);
+  /* eyni sualı 5 dəfə düz cavabla göndər — yalnız 1 düz sayılmalıdır */
+  const g = examkey.gradeAnswers([id, id, id, id, id], [1, 1, 1, 1, 1], allowed, idx);
+  ok('təkrar id yalnız bir dəfə sayılır (bal şişirtmə bağlı)',
+    g && g.total === 1 && g.correct === 1, g);
+  ok('gradeAnswers-da təkrar qorunması var (Set)', /const seen = new Set\(\);/.test(ek) && /if \(seen\.has\(fp\)\) return;/.test(ek));
+}
+
 /* ---------- qiymətləndirmənin ÖZÜ (canlı süpürgə bu qatı tutdu) ----------
    `Number(null) === 0` olduğuna görə açarsız qapalı sualda A (0) cavabı
    DÜZGÜN sayılırdı. Mənbə yoxlamaları bunu tuta bilmirdi — məntiq lazımdır. */

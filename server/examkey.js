@@ -224,10 +224,16 @@ function gradeAnswers(ids, answers, allowed, idx) {
   const scoring = require('./scoring');
   const tc = {}; const subjects = {};
   let total = 0, answered = 0, correct = 0, missing = 0, noKey = 0;
+  /* TƏKRAR id qorunması: `ids` client-dən gəlir; eyni sualı 22 dəfə
+     göndərib 22 «düz» yığmaq mümkün idi (fp `allowed`-dədir). Hər sual
+     BİR dəfə sayılır. */
+  const seen = new Set();
   ids.forEach((raw, i) => {
     const id = String(raw);
     const fp = fingerprint(id);
     if (!allowed.has(fp)) return;
+    if (seen.has(fp)) return;
+    seen.add(fp);
     total++;
     const parts = id.split('|');
     const subj = parts[0] || 'other';

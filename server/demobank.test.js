@@ -75,6 +75,18 @@ console.log('──────────────────────�
   ok('fərqli sual normal əlavə olunur', add(['A'], 'C').length === 2);
 }
 
+/* ---------- AI analizi: səbəb göstərilir ----------
+   Canlıda tələbə yalnız «Bir problem baş verdi» görürdü; səbəb
+   (məs. ai_not_configured) gizli qalırdı. */
+{
+  const s = read('Student.dc.html');
+  ok('AI xətasında serverin kodu saxlanılır', /aiErrCode:\(r && r\.err\) \|\| 'network'/.test(s));
+  ['ai_not_configured', 'ai_not_in_plan', 'ai_quota_exceeded', 'rate_limited', 'no_results', 'network'].forEach((c) => {
+    ok('«' + c + '» üçün ayrıca mətn var', new RegExp(c + ": az\\?'").test(s));
+  });
+  ok('tanınmayan kodda köhnə ümumi mətn qalır', /M\[this\.state\.aiErrCode\] \|\| \(az\?'Bir problem baş verdi/.test(s));
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

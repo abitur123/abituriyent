@@ -7023,10 +7023,12 @@ class Component extends DCLogic {
      dəyişmir — dizayn dondurulub. */
   _runAnalyze = (kind, opts) => {
     const A = window.AbtrAnalyze;
-    if (!A) { this.setState({ aiLoading:false, aiResult:null, aiError:true }); return; }
+    if (!A) { this.setState({ aiLoading:false, aiResult:null, aiError:true, aiErrCode:'network' }); return; }
     A.run(kind, opts || {}).then((r) => {
-      if (r && r.ok && r.data) this.setState({ aiLoading:false, aiResult:r.data, aiError:false });
-      else this.setState({ aiLoading:false, aiResult:null, aiError:true });
+      if (r && r.ok && r.data) this.setState({ aiLoading:false, aiResult:r.data, aiError:false, aiErrCode:null });
+      /* Serverin səbəbi saxlanılır: əvvəl hər xəta eyni «Bir problem baş
+         verdi» mətni ilə göstərilirdi və nə tələbə, nə admin səbəbi görürdü. */
+      else this.setState({ aiLoading:false, aiResult:null, aiError:true, aiErrCode:(r && r.err) || 'network' });
     });
   };
   _runAi = (prompt) => {
@@ -11222,7 +11224,18 @@ _aiPlain = (s) => String(s||'')
       plan: lang==='az'?'Şəxsi hazırlıq planı':'Персональный план',
       advice: lang==='az'?'Məsləhət':'Совет',
       errTitle: lang==='az'?'Analiz alınmadı':'Не удалось проанализировать',
-      errSub: lang==='az'?'Bir problem baş verdi. Yenidən cəhd edin.':'Произошла ошибка. Попробуйте снова.',
+      errSub: (() => {
+        const az = lang==='az';
+        const M = {
+          ai_not_configured: az?'AI xidməti hələ qoşulmayıb. Administratora bildirin.':'AI-сервис ещё не подключён. Сообщите администратору.',
+          ai_not_in_plan: az?'AI analizi abunə planınıza daxil deyil.':'AI-анализ не входит в ваш тариф.',
+          ai_quota_exceeded: az?'Bu ayın AI limiti bitib. Administratordan əlavə kredit istəyin.':'Лимит AI на этот месяц исчерпан.',
+          rate_limited: az?'Çox tez-tez sorğu göndərildi. Bir az sonra yenidən cəhd edin.':'Слишком частые запросы. Попробуйте чуть позже.',
+          no_results: az?'Analiz üçün hələ imtahan nəticəniz yoxdur.':'Для анализа пока нет результатов экзаменов.',
+          network: az?'Serverlə əlaqə alınmadı. Yenidən cəhd edin.':'Нет связи с сервером. Попробуйте снова.'
+        };
+        return M[this.state.aiErrCode] || (az?'Bir problem baş verdi. Yenidən cəhd edin.':'Произошла ошибка. Попробуйте снова.');
+      })(),
       retry: lang==='az'?'Yenidən cəhd et':'Повторить'
     };
     const aiWeakTopics = (aiR && aiR.weakTopics || []).map(w => ({ topic:w.topic, reason:w.reason,

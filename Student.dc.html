@@ -7548,7 +7548,10 @@ class Component extends DCLogic {
     if (a===undefined || a===null || a==='') return false;
     if (this._noKeyQ(q)) return false;        /* açar yoxdur — «düzgün» elan edilə bilməz */
     if (q.type==='closed') return a===q.correct;
-    const norm = (x)=>String(x).trim().toLowerCase().replace(/\s+/g,' ');
+    /* `̇` silinməlidir: Azərbaycan «İ» kiçiləndə «i» + birləşən nöqtə
+       verir. Əvvəl ekranın gradeQ-si bunu silmirdi, _gradeText və server
+       silir — «İSTİLİK» ekranda səhv, qeyddə düz görünürdü. İndi eynidir. */
+    const norm = (x)=>String(x).trim().toLowerCase().replace(/̇/g,'').replace(/\s+/g,' ');
     if (q.type==='coded') { const pa=parseFloat(String(a).replace(',','.')); const pb=parseFloat(String(q.ans).replace(',','.'));
       if (!isNaN(pa)&&!isNaN(pb)) return pa===pb; return norm(a)===norm(q.ans); }
     return norm(a)===norm(q.ans);

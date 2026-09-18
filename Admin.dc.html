@@ -8116,7 +8116,7 @@ class Component extends DCLogic {
   rejectQ = (i) => this.setState(s => ({ adminQList: s.adminQList.filter((q,idx) => idx!==i) }));
   deleteQ = (i) => this.setState(s => ({ adminQList: s.adminQList.filter((q,idx) => idx!==i) }));
   openCreateQ = () => this.setState(s => ({ qLockGroup:false, createQOpen:true, editQIdx:null, aqMode:'manual', qDraft:{ subj:(s.qAdminSubj||'math'), topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', imageName:'', videoName:'', explain:'', group:'all', points:1 } }));
-  openEditQ = (i) => this.setState(s => { const q = s.adminQList[i]; const o=(q.opts && q.opts.length? q.opts.slice():['','','','','']); while(o.length<5)o.push(''); return { qFromPkg:false, qLockGroup:false, qLockGroupLabel:'', createQOpen:true, editQIdx:i, qDraft:{ subj:q.subj||'math', topic:q.topic||'', diff:q.diff||'medium', qAz:q.qAz||'', opts:o, correct:q.correct||0, type:q.type==='image'||q.type==='video'?q.type:'theory', imageName:q.imageName||'', image:q.image||'', svg:q.svg||q.svgCode||'', videoName:q.videoName||'', explain:q.explain||'', group:q.group||'all', points:q.points||1 } }; });
+  openEditQ = (i) => this.setState(s => { const q = s.adminQList[i]; const o=(q.opts && q.opts.length? q.opts.slice():['','','','','']); while(o.length<5)o.push(''); return { qFromPkg:false, qLockGroup:false, qLockGroupLabel:'', createQOpen:true, editQIdx:i, qDraft:{ subj:q.subj||'math', topic:q.topic||'', diff:q.diff||'medium', qAz:q.qAz||'', opts:o, correct:((q.correct===0||q.correct)?q.correct:null), type:q.type==='image'||q.type==='video'?q.type:'theory', imageName:q.imageName||'', image:q.image||'', svg:q.svg||q.svgCode||'', videoName:q.videoName||'', explain:q.explain||'', group:q.group||'all', points:q.points||1 } }; });
   closeCreateQ = () => this.setState({ createQOpen:false, editQIdx:null, qLockGroup:false, qFromPkg:false });
   openQSubj = (id) => this.setState({ qAdminSubj:id }, () => window.scrollTo({top:0}));
   backQSubjects = () => this.setState({ qAdminSubj:null });
@@ -8419,9 +8419,9 @@ class Component extends DCLogic {
   saveQ = () => this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();
     if (s.editQIdx != null) { const list = s.adminQList.slice(); const cur = list[s.editQIdx];
-      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, type:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
+      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
     const _newId = 'Q'+String(Date.now()).slice(-6);
-    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, type:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
+    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
   MP_DIFF = { easy:{label:'Asan', color:'#059669', bg:'rgba(16,185,129,.12)'}, medium:{label:'Orta', color:'#d97706', bg:'rgba(245,158,11,.14)'}, hard:{label:'Çətin', color:'#e11d48', bg:'rgba(244,63,94,.12)'} };
   MP_TYPE = { closed:'Qapalı test', coded:'Kodlaşdırılan', written:'Yazılı açıq', image:'Şəkilli', video:'Video' };
   manualPkgVals(lang) {
@@ -8555,8 +8555,8 @@ class Component extends DCLogic {
       mpPv: pv ? { id:pv.id, subject:nmS(pv.subj), topic:pv.topic||'—', diffLabel:dOf(pv).label,
         diffColor:dOf(pv).color, diffBg:dOf(pv).bg, typeLabel:this.MP_TYPE[pv.type||'closed']||'—',
         text:pv.qAz||'', hasOpts:!!(pv.opts&&pv.opts.length),
-        opts:(pv.opts||[]).map((o,i)=>({ letter:String.fromCharCode(65+i), text:o, correct:i===(pv.correct||0),
-          style:'display:flex; align-items:center; gap:9px; padding:10px 12px; border-radius:11px; border:1px solid '+(i===(pv.correct||0)?'rgba(16,185,129,.45)':'var(--border-soft)')+'; background:'+(i===(pv.correct||0)?'rgba(16,185,129,.09)':'var(--surface-2)')+';' })),
+        opts:(pv.opts||[]).map((o,i)=>({ letter:String.fromCharCode(65+i), text:o, correct:i===pv.correct,
+          style:'display:flex; align-items:center; gap:9px; padding:10px 12px; border-radius:11px; border:1px solid '+(i===pv.correct?'rgba(16,185,129,.45)':'var(--border-soft)')+'; background:'+(i===pv.correct?'rgba(16,185,129,.09)':'var(--surface-2)')+';' })),
         hasExplain:!!pv.explain, explain:pv.explain||'' } : {},
       setPkgModeAutoDummy:null
     };

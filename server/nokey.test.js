@@ -89,6 +89,24 @@ ok('nişan mətni dilə uyğunlaşır (sabit mətn deyil)',
 ok('nişan mövcud pill üslubu ilə eynidir (yeni element/ekran yoxdur)',
   /\{\{ e\.notVerifiedLabel \}\}<\/span><\/sc-if>/.test(st) && /border-radius:9999px/.test(st));
 
+/* ---------- redaktə tələsi ----------
+   Açarsız sual redaktəyə açılanda `correct: q.correct||0` ucbatından A
+   seçilmiş görünürdü; admin açıb saxlasa sual səssizcə «A» açarı alırdı. */
+['Admin.dc.html', 'Student.dc.html', 'Teacher.dc.html'].forEach((f) => {
+  const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  ok(f + ': redaktə açarsız sualda A seçmir', !/correct:q\.correct\|\|0,/.test(src)
+    && /correct:\(\(q\.correct===0\|\|q\.correct\)\?q\.correct:null\)/.test(src));
+  ok(f + ': önizləmə açarsız sualda A-nı yaşıl göstərmir', !/i===\(pv\.correct\|\|0\)/.test(src));
+  ok(f + ': saxlama noKey bayrağını açarla uyğunlaşdırır',
+    /noKey:\(d\.correct===null\|\|d\.correct===undefined\)/.test(src));
+});
+/* açarı 0 (A) OLAN sual redaktədə yenə A göstərməlidir (regresiya olmasın) */
+{
+  const pick = (c) => ((c === 0 || c) ? c : null);
+  ok('redaktə ifadəsi: açar 0 → 0, 2 → 2, yoxdur → null',
+    pick(0) === 0 && pick(2) === 2 && pick(undefined) === null && pick(null) === null && pick('') === null);
+}
+
 /* ---------- digər panellərdə uydurma «düzgün cavab» yaranmır ---------- */
 ['Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
   const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

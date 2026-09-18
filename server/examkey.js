@@ -74,6 +74,12 @@ function stripQuestion(q) {
   delete c.ans;
   delete c.explain;
   delete c.explanation;
+  /* Açar haqqında metadata da getməməlidir: keyNote rəsmi açar düzəlişinin
+     səbəbini yazır və DÜZGÜN CAVABI açıq deyir («Düzgün: C — etanol, HF»).
+     keySource/noKey tələbəyə lazım deyil — açarsızlıq təhvildə açarla gəlir. */
+  delete c.keyNote;
+  delete c.keySource;
+  delete c.noKey;
   return c;
 }
 

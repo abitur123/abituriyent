@@ -31,6 +31,19 @@ ok('açarlı sual dəyişmədən gedir', /\{ correct: cr, ans: q\.ans \|\| '' \}
 
 /* correctOf davranışı pozulmayıb */
 const examkey = require('./examkey');
+
+/* ---------- tələbəyə gedən bankda açar metadata-sı yoxdur ----------
+   keyNote rəsmi açar düzəlişinin səbəbini yazır və düzgün cavabı açıq
+   deyirdi — tələbə state-ində qalırdı (ölçüldü). */
+{
+  const st = { abtr_qbank: JSON.stringify([{ id: 'Q', qAz: 'x', correct: 2, ans: 'a', explain: 'e',
+    keySource: 'fixed-official', keyNote: 'Düzgün: C — etanol, HF.', noKey: false }]) };
+  const out = JSON.parse(examkey.sanitizeStateForStudent(st).abtr_qbank)[0];
+  ['correct', 'ans', 'explain', 'keyNote', 'keySource', 'noKey'].forEach((k) => {
+    ok('tələbə nüsxəsində «' + k + '» yoxdur', out[k] === undefined, out[k]);
+  });
+  ok('sualın özü qalır', out.id === 'Q' && out.qAz === 'x');
+}
 ok('modul yüklənir', typeof examkey.releaseKey === 'function');
 
 /* ---------- serverin qiymətləndirməsi: açarsız sual NƏ DÜZ, NƏ SƏHV ----------

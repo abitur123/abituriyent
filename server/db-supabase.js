@@ -326,6 +326,15 @@ async function dropSession(token) {
   });
 }
 
+/* Bir istifadəçinin BÜTÜN sessiyaları — parol dəyişimi/reset üçün.
+   Remote-da yaddaşda yalnız cari token olur, ona görə uid üzrə birbaşa
+   silmə lazımdır (əvvəl `store.sessions()` boş idi və heç nə bağlanmırdı). */
+async function dropSessionsByUid(uid) {
+  await rest('/abtr_sessions?uid=eq.' + encodeURIComponent(uid), {
+    method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
+  });
+}
+
 async function pruneSessions() {
   /* 1) vaxtı bitmişlər */
   await rest('/abtr_sessions?exp=lt.' + Date.now(), {
@@ -395,7 +404,7 @@ module.exports = {
   configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
   loadAccounts, upsertAccount,
-  getSession, putSession, dropSession, pruneSessions,
+  getSession, putSession, dropSession, dropSessionsByUid, pruneSessions,
   uploadFile, statFiles,
   _rest: rest
 };

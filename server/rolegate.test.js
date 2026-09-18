@@ -52,8 +52,8 @@ ok('set-role: admin hesabının rolu dəyişdirilmir',
 ok('set-role: müəllim kodu rol veriləndə yaranır',
   /want === 'teacher' && !acc\.teacherCode[\s\S]{0,60}makeTeacherCode/.test(route));
 ok('set-role: istəyi təmizləyir', /acc\.requestedRole = '';/.test(route));
-ok('set-role: rol dəyişəndə AÇIQ sessiyalar bağlanır',
-  /store\.sessions\(\)[\s\S]{0,200}store\.dropSession\(t\)/.test(route));
+ok('set-role: rol dəyişəndə AÇIQ sessiyalar bağlanır (remote-da uid üzrə)',
+  /store\.dropSessionsByUid\(acc\.id\)/.test(route));
 ok('set-role: uğursuz baza yazısında OK demir',
   /if \(!\(await settle\(\)\)\) return json\(res, 503/.test(route));
 ok('set-role: audit jurnalına yazılır', /billing\.audit\([\s\S]{0,80}'admin_set_role'/.test(route));

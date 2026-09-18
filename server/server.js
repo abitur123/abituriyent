@@ -481,13 +481,10 @@ async function api(req, res, url) {
        qorunmuş sanırdı, hücumçunun sessiyası isə TTL bitənə qədər sağ
        qalırdı. İndi HAMISI bağlanır, sorğunu edən cihaza dərhal yeni
        sessiya verilir ki, istifadəçi öz panelindən çıxarılmasın. */
-    let killed = 0;
-    {
-      const sess = store.sessions();
-      for (const t of Object.keys(sess)) {
-        if (sess[t] && sess[t].uid === me.account.id) { store.dropSession(t); killed++; }
-      }
-    }
+    /* Bütün açıq sessiyalar bağlanır (remote-da uid üzrə birbaşa),
+       sonra cari cihaza yeni sessiya verilir. Əvvəl remote-da yaddaşda
+       yalnız cari token olduğu üçün digər cihazlar açıq qalırdı. */
+    const killed = store.dropSessionsByUid(me.account.id);
     const fresh = auth.newSession(me.account.id);
 
     if (store.isRemote()) {
@@ -961,11 +958,9 @@ async function api(req, res, url) {
     if (want === 'teacher' && !acc.teacherCode) acc.teacherCode = auth.makeTeacherCode(acc);
     acc.requestedRole = '';
     store.putAccount(acc);
-    /* Rol dəyişəndə AÇIQ sessiyalar köhnə səlahiyyətlə qalmamalıdır. */
-    try {
-      const ss = store.sessions() || {};
-      for (const t of Object.keys(ss)) { if (ss[t] && ss[t].uid === acc.id) store.dropSession(t); }
-    } catch (e) {}
+    /* Rol dəyişəndə AÇIQ sessiyalar köhnə səlahiyyətlə qalmamalıdır
+       (remote-da uid üzrə birbaşa silinir). */
+    try { store.dropSessionsByUid(acc.id); } catch (e) {}
     seed.syncUsersKey();
     if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
 

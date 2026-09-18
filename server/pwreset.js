@@ -87,12 +87,10 @@ function consume(token, newPassword) {
   acc.resetExp = null;
   store.putAccount(acc);
 
-  /* Bütün açıq sessiyaları bağla — parol dəyişəndə köhnə giriş qalmamalıdır */
-  let killed = 0;
-  const sess = store.sessions();
-  for (const t of Object.keys(sess)) {
-    if (sess[t] && sess[t].uid === acc.id) { store.dropSession(t); killed++; }
-  }
+  /* Bütün açıq sessiyaları bağla — parol dəyişəndə köhnə giriş qalmamalıdır.
+     Remote-da yaddaşda yalnız cari token olurdu, ona görə oğurlanmış
+     sessiya reset-dən sağ çıxırdı; indi uid üzrə birbaşa silinir. */
+  const killed = store.dropSessionsByUid(acc.id);
 
   return { ok: true, account: acc, sessionsClosed: killed };
 }

@@ -332,6 +332,19 @@ function dropSession(token) {
   if (REMOTE) return track(sb.dropSession(token));
   markDirty();
 }
+/* Bir istifadəçinin bütün sessiyaları (parol dəyişimi/reset/rol dəyişimi).
+   Remote-da yaddaşda yalnız cari token olur — həqiqi ləğv üçün uid üzrə
+   birbaşa Supabase silməsi lazımdır. Local-da yaddaş xəritəsini gəzir. */
+function dropSessionsByUid(uid) {
+  if (!uid) return 0;
+  const d = get(); let n = 0;
+  for (const t of Object.keys(d.sessions)) {
+    if (d.sessions[t] && d.sessions[t].uid === uid) { delete d.sessions[t]; n++; }
+  }
+  if (REMOTE) { track(sb.dropSessionsByUid(uid)); return n; }
+  if (n) markDirty();
+  return n;
+}
 function pruneSessions() {
   if (REMOTE) { sb.pruneSessions().catch(() => {}); return 0; }
   const d = get(); const now = Date.now(); let n = 0;
@@ -488,6 +501,6 @@ module.exports = {
   BACKUP_DIR, LOCK_FILE,
   readKey, writeKey, snapshotFor, readJSON, writeJSON,
   accounts, accountByEmail, accountById, putAccount, clearParseCache, runInContext,
-  sessions, putSession, getSession, dropSession, pruneSessions,
+  sessions, putSession, getSession, dropSession, dropSessionsByUid, pruneSessions,
   DB_FILE
 };

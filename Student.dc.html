@@ -7709,10 +7709,19 @@ class Component extends DCLogic {
   };
   openPkgMarket = (part) => this.setState({ screen:'pkgMarket', gpPart:part, mktQuery:'', mktFilter:'all', mktPage:0 }, () => window.scrollTo({top:0}));
   openPkgDetail = (id) => this.setState({ screen:'pkgDetail', pkgDetailId:id }, () => window.scrollTo({top:0}));
+  /* DİM sınağı 700-lükdür: buraxılış (300) + blok (400). Bir alış hər İKİ
+     hissəni açır — tələbə bir ödənişlə tam imtahanı götürür. Cüt = eyni
+     qrup + eyni nömrə, DİGƏR hissə (part). Cüt yoxdursa tək paket alınır. */
+  _pkgMate = (pkgs, p) => (pkgs||[]).find(x => x && p && x.id!==p.id && x.published===true && x.group===p.group && (x.no||'')===(p.no||'') && x.part!==p.part) || null;
   buyPkg = (id) => this.setState(s => {
-    if (!s.ownedPkgs.includes(id)) { try { const p=(s.admPkgs||[]).find(x=>x.id===id);
-      if (p && Number(p.price)>0 && window.AbtrSub) window.AbtrSub.pay(String(this.USER.email||'').toLowerCase(), { type:'exam', label:(p.name||'Sınaq paketi'), amount:Number(p.price), status:'ok' }); } catch(e){} }
-    return { ownedPkgs: s.ownedPkgs.includes(id) ? s.ownedPkgs : s.ownedPkgs.concat([id]) }; });
+    const p=(s.admPkgs||[]).find(x=>x.id===id); if(!p) return {};
+    const mate=this._pkgMate(s.admPkgs, p);
+    const ids=[id]; if(mate) ids.push(mate.id);
+    /* Ödəniş YALNIZ BİR DƏFƏ — əsas paketin qiyməti ilə (cüt pulsuz gəlir). */
+    if (!s.ownedPkgs.includes(id)) { try {
+      if (Number(p.price)>0 && window.AbtrSub) window.AbtrSub.pay(String(this.USER.email||'').toLowerCase(), { type:'exam', label:(p.name||'Sınaq paketi')+(mate?' (buraxılış+blok)':''), amount:Number(p.price), status:'ok' }); } catch(e){} }
+    const owned=s.ownedPkgs.slice(); ids.forEach(x=>{ if(!owned.includes(x)) owned.push(x); });
+    return { ownedPkgs: owned }; });
   subChoose = (code) => { if (!window.AbtrSub) return;
     const em = String(this.USER.email||'').toLowerCase();
     const cur = window.AbtrSub.get(em);
@@ -9763,11 +9772,25 @@ _aiPlain = (s) => String(s||'')
     const _lvS2 = _lvStage(400);            /* Blok */
     const _lvHasDim = _lvS1 !== null || _lvS2 !== null;
     const _lvTotal = _lvHasDim ? ((_lvS1 || 0) + (_lvS2 || 0)) : null;
+    /* İSTƏNİLƏN tələbənin YEKUN DİM balı = ən yaxşı buraxılış (300) + ən yaxşı
+       blok (400) = 700-lük. Əvvəl «orta bal» fərqli şkalalı (300 və 400)
+       balları qarışıq ortalayırdı — mənasız rəqəm. Peer-lər üçün də eyni
+       (readscope indi stage/dimMax göndərir). */
+    const _finalOf = (rows) => {
+      if (!rows || !rows.some(r => typeof r.dim === 'number')) return null;
+      const best = (mx) => { const v = rows.filter(r => (+r.dimMax || 0) === mx && typeof r.dim === 'number').map(r => +r.dim); return v.length ? Math.max.apply(null, v) : 0; };
+      return best(300) + best(400);
+    };
+    const _peerFinalMap = (subset) => { const me = (this.USER.firstName + ' ' + this.USER.lastName);
+      const by = {}; (subset || []).forEach(r => { const nm = (r.name || r.user || ''); if (nm === me) return; if (!by[nm]) by[nm] = []; by[nm].push(r); });
+      return Object.keys(by).map(nm => _finalOf(by[nm])).filter(v => v !== null); };
     /* Qrafiklər üçün sıra: hər nəticə ÖZ şkalasında qalır (uzadılmır). */
     const _lvScores = _lvRes.filter(r => r.dim!==undefined && (+r.dimMax||0) > 0)
       .map(r => Math.round(+r.dim || 0));
     const _lvLastScore = _lvScores.length ? _lvScores[_lvScores.length-1] : null;
-    const _lvAvgScore = _lvScores.length ? Math.round(_lvScores.reduce((a,b)=>a+b,0)/_lvScores.length) : null;
+    /* «Orta bal» = YEKUN DİM balı (buraxılış+blok, 700), fərqli şkalaların
+       sadə ortası deyil. Tək fənn sınaqları bura daxil deyil. */
+    const _lvAvgScore = _lvTotal;
     const _lvBest = _lvScores.length ? Math.max(..._lvScores) : null;
     const _missOf = (r) => { const tm = r.topicMiss||[]; if (tm.length) return tm;
       const out=[]; Object.keys(r.subjects||{}).forEach(id => { const nm=(this.EXAM_SUBJECTS.find(z=>z.id===id)||{}).az||id;
@@ -10061,9 +10084,10 @@ _aiPlain = (s) => String(s||'')
     const _rkGid = (r) => ({g1:'I',g2:'II',g3:'III',g4:'IV'})[r.group] || r.group || 'I';
     const _lvMyGroup = (() => { const rs=_rkRes.filter(r=>((r.name||r.user||''))===(this.USER.firstName+' '+this.USER.lastName)); return rs.length?_rkGid(rs[rs.length-1]):'I'; })();
     const _lvGrpStu = Math.max(1, new Set(_rkRes.filter(r=>_rkGid(r)===_lvMyGroup).map(r=>r.user)).size);
+    /* Peer müqayisə də YEKUN 700-lük bala görə (əvvəl hər peer-in qarışıq
+       şkalalı ballarının ortası ilə müqayisə edilirdi). */
     const _lvPeerBetter = (subset) => { const me=_lvAvgScore; if(me===null) return 0;
-      const by={}; subset.forEach(r => { const nm=(r.name||r.user||''); if(nm===(this.USER.firstName+' '+this.USER.lastName)) return; if(typeof r.dim==='number'){ if(!by[nm]) by[nm]=[]; by[nm].push(r.dim); } });
-      return Object.keys(by).filter(nm => (by[nm].reduce((a,b)=>a+b,0)/by[nm].length) > me).length; };
+      return _peerFinalMap(subset).filter(f => f > me).length; };
     /* Faiz göstəricisi 700-lük şkalaya baxır → cəmlə hesablanır. */
     const _lvPctile = _lvTotal!==null ? Math.max(1, Math.min(99, Math.round((1 - _lvTotal/700) * 100))) : null;
     const _lvPlatRank = _lvAvgScore!==null ? (_lvPeerBetter(_rkRes) + 1) : null;
@@ -10176,12 +10200,12 @@ _aiPlain = (s) => String(s||'')
     // 2. Last mock exam comparison (score out of 700)
     const ecMax = 700;
     const examCompare = [
-      { key:'me', value:(_lvLastScore!==null?_lvLastScore:0), label: lang==='az'?'Sənin balın':'Твой балл', accent:'#3b82f6', grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', glow:'rgba(59,130,246,.35)' },
-      { key:'avg', value:(_lvAvgScore!==null?_lvAvgScore:0), label: lang==='az'?'Sınaq ortalaması':'Ср. экзамена', accent:'#a855f7', grad:'linear-gradient(180deg,#c084fc,#a855f7)', glow:'rgba(168,85,247,.3)' },
-      { key:'grp', value:(() => { const me=(this.USER.firstName+' '+this.USER.lastName);
-        const peers=_rkRes.filter(r => (r.name||r.user||'')!==me && typeof r.dim==='number' && _rkGid(r)===_lvMyGroup);
-        return peers.length ? Math.round(peers.reduce((a,r)=>a+r.dim,0)/peers.length) : 0; })(), label: lang==='az'?'Qrup ortalaması':'Ср. группы', accent:'#f59e0b', grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', glow:'rgba(245,158,11,.3)' },
-      { key:'top', value:(_lvBest!==null?_lvBest:0), label: lang==='az'?'Ən yüksək':'Максимум', accent:'#10b981', grad:'linear-gradient(180deg,#34d399,#10b981)', glow:'rgba(16,185,129,.3)' }
+      { key:'me', value:(_lvTotal!==null?_lvTotal:0), label: lang==='az'?'Sənin balın':'Твой балл', accent:'#3b82f6', grad:'linear-gradient(180deg,#60a5fa,#3b82f6)', glow:'rgba(59,130,246,.35)' },
+      { key:'avg', value:(() => { const f=_peerFinalMap(_rkRes); return f.length ? Math.round(f.reduce((a,b)=>a+b,0)/f.length) : 0; })(), label: lang==='az'?'Platforma ortalaması':'Ср. платформы', accent:'#a855f7', grad:'linear-gradient(180deg,#c084fc,#a855f7)', glow:'rgba(168,85,247,.3)' },
+      { key:'grp', value:(() => { const f=_peerFinalMap(_rkRes.filter(r => _rkGid(r)===_lvMyGroup));
+        return f.length ? Math.round(f.reduce((a,b)=>a+b,0)/f.length) : 0; })(), label: lang==='az'?'Qrup ortalaması':'Ср. группы', accent:'#f59e0b', grad:'linear-gradient(180deg,#fbbf24,#f59e0b)', glow:'rgba(245,158,11,.3)' },
+      { key:'top', value:(() => { const f=_peerFinalMap(_rkRes.filter(r => _rkGid(r)===_lvMyGroup)).concat(_lvTotal!==null?[_lvTotal]:[]);
+        return f.length ? Math.max.apply(null, f) : 0; })(), label: lang==='az'?'Ən yüksək':'Максимум', accent:'#10b981', grad:'linear-gradient(180deg,#34d399,#10b981)', glow:'rgba(16,185,129,.3)'}
     ].map(b => ({ ...b, heightPct: Math.round(b.value/ecMax*100) }));
     const examGridLines = [700,525,350,175,0].map(v => ({ label:v, bottomPct: Math.round(v/ecMax*100) }));
 

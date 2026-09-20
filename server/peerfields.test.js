@@ -47,14 +47,17 @@ const rows = JSON.parse(out.abtr_results);
 const peer = rows.find((r) => r.user !== ME);
 const mine = rows.find((r) => r.user === ME);
 
-/* ---------- saxlanılanlar (liderlik/reytinq bunlardan qurulur) ---------- */
-const KEEP = ['role', 'name', 'dim', 'date', 'group', 'total', 'correct', 'wrong', 'pkg', 'pkgId', 'subjects'];
+/* ---------- saxlanılanlar (liderlik/reytinq bunlardan qurulur) ----------
+   stage/dimMax əlavə olundu: peer-lərin YEKUN DİM balı (buraxılış 300 +
+   blok 400 = 700) bunlarsız hesablana bilmirdi; panel fərqli şkalalı
+   balları qarışıq ortalayırdı. */
+const KEEP = ['role', 'name', 'dim', 'date', 'group', 'total', 'correct', 'wrong', 'pkg', 'pkgId', 'subjects', 'stage', 'dimMax'];
 KEEP.forEach((k) => {
   ok('yad sətirdə SAXLANILIR: ' + k, peer[k] !== undefined, Object.keys(peer));
 });
 
 /* ---------- çıxarılanlar (heç bir panel oxumur) ---------- */
-const DROP = ['verified', 'dimMax', 'answered', 'secs', 'stage'];
+const DROP = ['verified', 'answered', 'secs'];
 DROP.forEach((k) => {
   ok('yad sətirdən ÇIXARILIB: ' + k, peer[k] === undefined, peer[k]);
 });

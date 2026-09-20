@@ -99,7 +99,11 @@ function publicUsers(raw, email) {
 const PEER_FIELDS = [
   'role', 'name', 'dim', 'date', 'group',
   'total', 'correct', 'wrong',
-  'pkg', 'pkgId', 'subjects'
+  'pkg', 'pkgId', 'subjects',
+  /* `stage`/`dimMax` peer-lərə lazımdır: yekun DİM balı (buraxılış 300 +
+     blok 400 = 700) hər tələbə üçün ayrıca hesablanır. Bunlar olmadan
+     panel fərqli şkalalı balları qarışıq ortalayırdı (yanlış «orta bal»). */
+  'stage', 'dimMax'
 ];
 
 /* Başqa tələbə üçün SABİT, amma kimliyi açmayan işarə.

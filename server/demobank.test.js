@@ -175,6 +175,47 @@ console.log('──────────────────────�
   ok('Teacher: savePkgEdit sual azalanda draft-a qaytarır', /return full \? \{ status:'ready' \} : \{ status:'draft', published:false, active:false \}/.test(s));
 }
 
+/* ---------- orta bal = YEKUN DİM balı (buraxılış+blok, 700) ----------
+   Əvvəl analitika fərqli şkalalı (300 və 400) balları qarışıq ortalayırdı. */
+{
+  const st = read('Student.dc.html');
+  ok('_finalOf köməkçisi var (best(300)+best(400))', /const _finalOf = \(rows\) =>/.test(st) && /best\(300\) \+ best\(400\)/.test(st));
+  ok('orta bal yekun 700-lük (qarışıq şkala ortası deyil)', /const _lvAvgScore = _lvTotal;/.test(st));
+  ok('peer müqayisə də yekun 700-lük (_peerFinalMap)', /_peerFinalMap\(subset\)\.filter\(f => f > me\)/.test(st));
+  ok('«Sənin balın» kartı yekun _lvTotal', /key:'me', value:\(_lvTotal!==null\?_lvTotal:0\)/.test(st));
+  ok('«Qrup ortalaması» peer yekunlarından', /key:'grp'[\s\S]{0,80}_peerFinalMap\(_rkRes\.filter/.test(st));
+  const srv = read('server/readscope.js');
+  ok('readscope peer-lərə stage/dimMax göndərir', /'stage', 'dimMax'/.test(srv));
+}
+{
+  const finalOf = (rows) => { if (!rows || !rows.some(r => typeof r.dim === 'number')) return null;
+    const best = (mx) => { const v = rows.filter(r => (+r.dimMax || 0) === mx && typeof r.dim === 'number').map(r => +r.dim); return v.length ? Math.max.apply(null, v) : 0; };
+    return best(300) + best(400); };
+  ok('yekun: buraxılış 250 + blok 350 = 600', finalOf([{ dim: 250, dimMax: 300 }, { dim: 350, dimMax: 400 }]) === 600);
+  ok('yekun: ən yaxşı buraxılış götürülür (250,280→280)', finalOf([{ dim: 250, dimMax: 300 }, { dim: 280, dimMax: 300 }, { dim: 350, dimMax: 400 }]) === 630);
+  ok('yekun: tək fənn (100) daxil edilmir', finalOf([{ dim: 80, dimMax: 100 }]) === 0);
+  ok('yekun: nəticə yoxdursa null', finalOf([]) === null);
+}
+
+/* ---------- bir alış = buraxılış + blok (700-lük tam sınaq) ---------- */
+{
+  const st = read('Student.dc.html');
+  ok('_pkgMate cütü tapır (eyni qrup+nömrə, digər part)',
+    /_pkgMate = \(pkgs, p\) =>[\s\S]{0,160}x\.group===p\.group && \(x\.no\|\|''\)===\(p\.no\|\|''\) && x\.part!==p\.part/.test(st));
+  ok('buyPkg cüt paketi də ownedPkgs-ə əlavə edir', /const mate=this\._pkgMate\(s\.admPkgs, p\);[\s\S]{0,80}if\(mate\) ids\.push\(mate\.id\)/.test(st));
+  ok('ödəniş yalnız bir dəfə (əsas paket)', /if \(!s\.ownedPkgs\.includes\(id\)\) \{ try \{[\s\S]{0,120}window\.AbtrSub\.pay/.test(st));
+}
+{
+  const mate = (pkgs, p) => (pkgs || []).find(x => x && p && x.id !== p.id && x.published === true && x.group === p.group && (x.no || '') === (p.no || '') && x.part !== p.part) || null;
+  const pkgs = [
+    { id: 'a', group: 'I', no: '#001', part: 'main', published: true },
+    { id: 'b', group: 'I', no: '#001', part: 'blok', published: true },
+    { id: 'c', group: 'I', no: '#002', part: 'blok', published: true }
+  ];
+  ok('blok paketin buraxılış cütü tapılır', mate(pkgs, pkgs[0]) && mate(pkgs, pkgs[0]).id === 'b');
+  ok('cüt yoxdursa null (fərqli nömrə)', mate(pkgs, pkgs[2]) === null);
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

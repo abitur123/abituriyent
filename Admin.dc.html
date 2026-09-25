@@ -4561,7 +4561,7 @@
                     <div style="font-size:11.5px; color:var(--muted); margin-top:3px;">{{ u.email }} · {{ u.when }}</div>
                   </div>
                   <sc-if value="{{ u.needsVerify }}" hint-placeholder-val="{{ true }}">
-                    <button onClick="{{ u.verify }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Təsdiqlə</button>
+                    <button onClick="{{ u.verify }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">{{ u.verifyLabel }}</button>
                   </sc-if>
                   <sc-if value="{{ u.isTeacherReq }}" hint-placeholder-val="{{ false }}">
                     <button onClick="{{ u.makeTeacher }}" style="padding:10px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#a855f7,#8b5cf6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap;">Müəllim et</button>
@@ -7117,6 +7117,8 @@ class Component extends DCLogic {
          müəllimlik istəyən, amma rolu hələ verilməmiş hesabda görünür. */
       needsVerify: u.emailVerified !== true,
       isTeacherReq: u.requestedRole === 'teacher' && u.role !== 'teacher',
+      /* Təsdiq artıq müəllim tələbini də müəllim edir — düymə bunu deyir. */
+      verifyLabel: (u.requestedRole === 'teacher' && u.role !== 'teacher') ? 'Müəllim kimi təsdiqlə' : 'Təsdiqlə',
       makeTeacher: () => this._admRoleDo(u.email, 'teacher'),
       verify: () => this._admVerDo(u.email)
     }));

@@ -929,11 +929,24 @@ async function api(req, res, url) {
     acc.verifiedAt = new Date().toISOString();
     acc.verifyHash = null;
     acc.verifyExp = null;
+    /* MÜƏLLİM TƏLƏBİ: qeydiyyat `role:'student'` + `requestedRole:'teacher'`
+       yaradır. Admin bu hesabı təsdiqləyəndə YALNIZ e-poçt təsdiqlənir,
+       rol student qalırdı — müəllim giriş edəndə tələbə paneli açılırdı.
+       İndi təsdiq müəllim tələbini də müəllim edir (kod verilir, tələb
+       təmizlənir, açıq sessiyalar bağlanır). */
+    let becameTeacher = false;
+    if (acc.requestedRole === 'teacher' && acc.role !== 'teacher') {
+      acc.role = 'teacher';
+      if (!acc.teacherCode) acc.teacherCode = auth.makeTeacherCode(acc);
+      acc.requestedRole = '';
+      becameTeacher = true;
+    }
     store.putAccount(acc);
+    if (becameTeacher) { try { store.dropSessionsByUid(acc.id); } catch (e) {} }
     seed.syncUsersKey();
     await settle();
 
-    billing.audit(me.email, acc.email, 'manual_email_verify', null, { by: me.email });
+    billing.audit(me.email, acc.email, becameTeacher ? 'verify_and_make_teacher' : 'manual_email_verify', null, { by: me.email });
     broadcast('users', { at: Date.now() });
     return json(res, 200, { ok: true, user: auth.publicAccount(acc) });
   }
@@ -956,6 +969,9 @@ async function api(req, res, url) {
 
     acc.role = want;
     if (want === 'teacher' && !acc.teacherCode) acc.teacherCode = auth.makeTeacherCode(acc);
+    /* Admin rolu verəndə e-poçt da təsdiqlənmiş sayılır — əks halda müəllim
+       «Müəllim et»-dən sonra da `email_not_verified` ilə giriş edə bilmirdi. */
+    if (!acc.emailVerified) { acc.emailVerified = true; acc.verifiedAt = new Date().toISOString(); acc.verifyHash = null; acc.verifyExp = null; }
     acc.requestedRole = '';
     store.putAccount(acc);
     /* Rol dəyişəndə AÇIQ sessiyalar köhnə səlahiyyətlə qalmamalıdır

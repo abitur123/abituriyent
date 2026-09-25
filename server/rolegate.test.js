@@ -82,12 +82,28 @@ ok('panel: YENİ EKRAN yaradılmayıb — düymələr mövcud «E-poçt təsdiqi
   (admin.match(/showAdmVerify/g) || []).length >= 2
   && admin.indexOf('{{ admVerRows }}') >= 0);
 
-/* ---------- 5. E-poçt təsdiqi rol VERMİR ---------- */
+/* ---------- 5. E-poçt təsdiqi MÜƏLLİM TƏLƏBİNİ müəllim edir ----------
+   Əvvəl verify-user yalnız e-poçtu təsdiqləyirdi, rol student qalırdı —
+   müəllim qeydiyyatı təsdiqlənəndən sonra da tələbə paneli açılırdı. */
 const ver = srv.slice(srv.indexOf("if (p === '/api/admin/verify-user'"), srv.indexOf("if (p === '/api/admin/set-role'"));
-ok('verify-user: yalnız e-poçtu təsdiqləyir, rola TOXUNMUR',
-  ver.indexOf('acc.emailVerified = true') >= 0 && ver.indexOf('acc.role =') < 0, ver.length);
-ok('auth: e-poçt təsdiqi axınında rol dəyişikliyi yoxdur',
-  /function verifyEmail|verifiedAt/.test(auth) && auth.indexOf("acc.role = 'teacher'") < 0);
+ok('verify-user: e-poçtu təsdiqləyir', ver.indexOf('acc.emailVerified = true') >= 0);
+ok('verify-user: müəllim tələbini (requestedRole) müəllim edir',
+  /acc\.requestedRole === 'teacher' && acc\.role !== 'teacher'/.test(ver) && /acc\.role = 'teacher'/.test(ver));
+ok('verify-user: yalnız müəllim TƏLƏBİ olanları dəyişir (tələbə student qalır)',
+  ver.indexOf("acc.requestedRole === 'teacher'") >= 0);
+ok('verify-user: rol dəyişəndə sessiyalar bağlanır',
+  /becameTeacher[\s\S]{0,60}dropSessionsByUid/.test(ver));
+/* set-role müəllim edəndə e-poçt da təsdiqlənir (login mümkün olsun) */
+const sr = srv.slice(srv.indexOf("if (p === '/api/admin/set-role'"), srv.indexOf("if (p === '/api/admin/set-role'") + 1400);
+ok('set-role: müəllim edəndə e-poçt da təsdiqlənir',
+  /if \(!acc\.emailVerified\) \{ acc\.emailVerified = true/.test(sr));
+/* Admin UI: müəllim tələbi olan hesabda təsdiq düyməsi bunu deyir */
+{
+  const adm = fs.readFileSync(path.join(__dirname, '..', 'Admin.dc.html'), 'utf8');
+  ok('admin: müəllim tələbi üçün düymə «Müəllim kimi təsdiqlə»',
+    /verifyLabel: \(u\.requestedRole === 'teacher' && u\.role !== 'teacher'\) \? 'Müəllim kimi təsdiqlə'/.test(adm)
+    && /\{\{ u\.verifyLabel \}\}<\/button>/.test(adm));
+}
 
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');

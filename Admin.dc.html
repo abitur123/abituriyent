@@ -3714,6 +3714,7 @@
                         <button onClick="{{ s.toggleSubPanel }}" title="Abunəlik" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(168,85,247,.35); background:rgba(168,85,247,.1); color:#a855f7; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-dollar"></use></svg></button>
                         <button onClick="{{ s.toggleEdit }}" title="Redaktə" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"></use></svg></button>
                         <button onClick="{{ s.suspend }}" title="Dayandır / Aktivləşdir" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(245,158,11,.3); background:rgba(245,158,11,.1); color:#f59e0b; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-pause"></use></svg></button>
+                        <button onClick="{{ s.makeTeacher }}" title="Müəllim et" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(168,85,247,.35); background:rgba(168,85,247,.1); color:#a855f7; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grad"></use></svg></button>
 <button onClick="{{ s.block }}" title="Blokla / Blokdan çıxar" style="{{ s.blockStyle }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line></svg></button>
                         <button onClick="{{ s.del }}" title="Sil" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg></button>
                       </div>
@@ -7102,6 +7103,28 @@ class Component extends DCLogic {
         admVerLoaded: false   /* siyahı yenidən yüklənsin */
       });
     });
+  }
+  /* İstənilən tələbəni müəllim et (siyahı sətrindən). Köhnə hesablar
+     requested_role bayrağını itirdiyinə görə «Müəllim et» düyməsi verify
+     ekranında görünmür — bu, admin üçün birbaşa promote yoludur. Server
+     yenə də /admin/set-role ilə rolu verir (yalnız admin). */
+  _admMakeTeacher(email) {
+    const A = window.AbtrAdmin;
+    if (!email) return;
+    if (!A || !A.setRole) { if (window.AbtrToast) window.AbtrToast('Server əlçatan deyil.', false); return; }
+    this.askConfirm({ title:'Müəllim etmək', danger:false,
+      msg:'Bu hesaba MÜƏLLİM rolu veriləcək. Müəllim sual bankını DÜZGÜN CAVABLARI ilə görür və öz tələbələrini idarə edir.',
+      targetLabel:'Hesab', target:email, okLabel:'Bəli, müəllim et',
+      onOk: () => { A.setRole(email, 'teacher').then((r) => {
+        if (r && r.ok) {
+          if (window.AbtrToast) window.AbtrToast(email + ' — müəllim rolu verildi ✓', true);
+          const B = window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_users']);
+          this.setState(st => ({ adminUsers: (st.adminUsers||[]).map(u => String(u.email||'').toLowerCase()===String(email).toLowerCase() ? {...u, role:'teacher'} : u) }));
+        } else {
+          const errs = { forbidden:'İcazə yoxdur.', admin_account:'Admin hesabının rolu dəyişdirilmir.', bad_role:'Rol səhvdir.', db_write_failed:'Baza yazısı alınmadı.', not_found:'Belə istifadəçi yoxdur.', network:'Şəbəkə xətası.' };
+          if (window.AbtrToast) window.AbtrToast(errs[r && r.err] || 'Alınmadı.', false);
+        }
+      }); } });
   }
   _admVerVals(at) {
     if (at !== 'verify') return { showAdmVerify:false, admVerRows:[], admVerEmpty:false,
@@ -11563,6 +11586,7 @@ class Component extends DCLogic {
         setEditEmail: (e) => this.setState(st => ({ admStuDraft: {...(st.admStuDraft||{}), email:e.target.value} })),
         saveEdit: () => this.setState(st => { const d = st.admStuDraft||{}; const ov2 = {...(st.admStuOv||{})}; ov2[s.id] = {...(ov2[s.id]||{}), ...(d.name?{name:d.name}:{}), ...(d.email?{email:d.email}:{})}; return { admStuOv:ov2, admStuEdit:null, admStuDraft:{} }; }),
         suspend: () => this.setState(st => { const ov2 = {...(st.admStuOv||{})}; ov2[s.id] = {...(ov2[s.id]||{}), suspended: !s.suspended}; return { admStuOv:ov2 }; }),
+        makeTeacher: () => this._admMakeTeacher(s.email),
         scoreBar:'height:100%; border-radius:9999px; width:'+s.avg+'%; background:'+(s.avg>=80?'linear-gradient(90deg,#22c55e,#16a34a)':s.avg>=60?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#f97316,#ef4444)')+';',
         gender: _fem(s.name)?'Qadın':'Kişi',
         genderStyle:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; '+(_fem(s.name)?'color:#ec4899; background:rgba(236,72,153,.12);':'color:#3b82f6; background:rgba(59,130,246,.12);'),

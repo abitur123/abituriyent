@@ -3304,7 +3304,8 @@
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:5px;">
                 <span style="font-size:26px; font-weight:800; color:var(--ink);">{{ profFullName }}</span>
                 <span style="font-size:11.5px; font-weight:800; padding:4px 12px; border-radius:9999px; color:#fff; background:linear-gradient(90deg,#06b6d4,#3b82f6);">{{ pf.group }}</span>
-                <span style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; padding:4px 12px; border-radius:9999px; color:#16a34a; background:rgba(22,163,74,.14);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Aktiv abunəlik</span>
+                <sc-if value="{{ hasActiveSub }}" hint-placeholder-val="{{ false }}">
+                <span style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; padding:4px 12px; border-radius:9999px; color:#16a34a; background:rgba(22,163,74,.14);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Aktiv abunəlik</span></sc-if>
               </div>
               <div style="font-size:13px; color:var(--muted); margin-bottom:14px;">{{ pf.email }} • {{ pf.school }}</div>
               <div style="display:flex; align-items:center; justify-content:space-between; font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:6px;"><span>{{ profLevelName }}</span><span>{{ profXp }} / {{ profXpNext }} XP</span></div>
@@ -11370,8 +11371,12 @@ _aiPlain = (s) => String(s||'')
     const _lbRes = (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r=>r.role==='student'); } catch(e){ return []; } })();
     const _lbNorm = (g) => ({g1:'I',g2:'II',g3:'III',g4:'IV'}[g] || g || 'I');
     const _lbGid = (r) => _lbNorm(r.group);
-    const _lbGroupPart = this.EXAM_GROUPS.map(g=>g.id).map(g => ({ g, n:new Set(_lbRes.filter(r=>_lbGid(r)===g).map(r=>r.user)).size }));
-    const _lbGroupExams = this.EXAM_GROUPS.map(g=>g.id).map(g => ({ g, n:_lbRes.filter(r=>_lbGid(r)===g).length }));
+    /* «Bu ay» statistikası HƏQİQƏTƏN bu ayı saymalıdır — əvvəl bütün vaxtın
+       nəticələri «bu ay» etiketi ilə göstərilirdi. */
+    const _lbNow = new Date();
+    const _lbMonth = _lbRes.filter(r => { const d = new Date(r.date); return d.getFullYear() === _lbNow.getFullYear() && d.getMonth() === _lbNow.getMonth(); });
+    const _lbGroupPart = this.EXAM_GROUPS.map(g=>g.id).map(g => ({ g, n:new Set(_lbMonth.filter(r=>_lbGid(r)===g).map(r=>r.user)).size }));
+    const _lbGroupExams = this.EXAM_GROUPS.map(g=>g.id).map(g => ({ g, n:_lbMonth.filter(r=>_lbGid(r)===g).length }));
     const _lbPartTotal = _lbGroupPart.reduce((a,x)=>a+x.n,0);
     const _lbExamTotal = _lbGroupExams.reduce((a,x)=>a+x.n,0);
     const _lbChip = (c) => 'display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:9999px; font-size:11px; font-weight:700; background:var(--surface-2); color:var(--muted); border:1px solid var(--border-soft);';

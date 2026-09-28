@@ -12155,7 +12155,9 @@ class Component extends DCLogic {
         { label:'Bu ay', value:String(d30), bar:100, grad:'linear-gradient(90deg,#22c55e,#10b981)' } ]; })();
 
     const _monthNames = _last12;
-    const _monthRev = _revData.map(v => Math.round(v*1000));
+    /* Əvvəl 1000× vurulurdu — aylıq hesabat qrafiklə uyğunsuz (58 ₼ → 58,000 ₼).
+       _revData onsuz da manatladır. */
+    const _monthRev = _revData.map(v => Math.round(v));
     const _maxRev = Math.max(1, ..._monthRev);
     const admMonthlyRows = _monthNames.map((m,i) => { const rev=_monthRev[i]; const prev=i?_monthRev[i-1]:rev; const g=prev?Math.round((rev-prev)/prev*1000)/10:0;
       const subs = _paidUsers ? Math.round(rev/Math.max(1,_grossMonth/_paidUsers)) : 0;

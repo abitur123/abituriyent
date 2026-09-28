@@ -430,6 +430,30 @@
       });
     }
 
+    /* Qeydiyyatdan sonra istifadəçini «Daxil ol» tabına keçir və e-poçtu
+       əvvəlcədən doldur — hesab təsdiqlənəndən sonra dərhal girə bilsin. */
+    function switchToLogin(prefillEmail) {
+      try {
+        var labels = ['Daxil ol', 'Вход', 'Login', 'Giriş'];
+        var btns = [].slice.call(document.querySelectorAll('button'));
+        var hit = null;
+        for (var i = 0; i < btns.length; i++) {
+          if (labels.indexOf((btns[i].textContent || '').trim()) >= 0) { hit = btns[i]; break; }
+        }
+        if (!hit) return false;
+        hit.click();
+        if (prefillEmail) {
+          setTimeout(function () {
+            try {
+              var ein = document.querySelector('input[type="email"]');
+              if (ein) { ein.value = prefillEmail; ein.dispatchEvent(new Event('input', { bubbles: true })); }
+            } catch (e) {}
+          }, 300);
+        }
+        return true;
+      } catch (e) { return false; }
+    }
+
     document.addEventListener('click', function (ev) {
       var a = findAuthAnchor(ev.target);
       if (!a) return;
@@ -463,6 +487,8 @@
           } else {
             notify(a, 'Hesabınız yaradıldı. Administrator təsdiqlədikdən sonra daxil ola biləcəksiniz.', false);
           }
+          /* Mesaj oxunandan sonra «Daxil ol» tabına keç (e-poçt öncədən dolu). */
+          setTimeout(function () { switchToLogin(email); }, 1800);
           return;
         }
 
@@ -510,12 +536,37 @@
       };
 
       if (isRegister) {
-        B.register({
+        var regPayload = {
           email: email, password: pass, role: reg.role,
           name: reg.name, phone: reg.phone, group: reg.group, gender: reg.gender,
           subject: reg.subject, school: reg.school, grade: reg.grade,
           teacherCode: reg.teacherCode || ''
-        }).then(done)['catch'](function () { done(null); });
+        };
+        /* Vercel serverless «cold-start»-da ilk yazı bəzən keçici db_write_failed
+           qaytarır və istifadəçi 2 saniyəlik «alınmadı» görürdü. Bir dəfə səssiz
+           təkrar edirik (funksiya artıq isti olur). db_write_failed = yazı
+           təsdiqlənmədi (hesab yaranmayıb), ona görə təkrar təhlükəsizdir; nadir
+           halda ilk cəhd əslində yaranıbsa təkrar email_taken verər — onu uğur
+           kimi qəbul edirik (hesab mövcuddur, təsdiq gözləyir). */
+        var tryReg = function (n) {
+          return B.register(regPayload).then(function (r) {
+            if (n > 0 && (!r || (!r.ok && (r.err === 'db_write_failed' || r.err === 'network')))) {
+              return new Promise(function (res) { setTimeout(res, 800); }).then(function () {
+                return tryReg(n - 1).then(function (r2) {
+                  if (r2 && !r2.ok && r2.err === 'email_taken') {
+                    return { ok: true, needsVerification: true, mailed: false, user: { email: email, role: 'student' } };
+                  }
+                  return r2;
+                });
+              });
+            }
+            return r;
+          })['catch'](function () {
+            if (n > 0) return new Promise(function (res) { setTimeout(res, 800); }).then(function () { return tryReg(n - 1); });
+            return null;
+          });
+        };
+        tryReg(1).then(done)['catch'](function () { done(null); });
       } else {
         B.login(email, pass).then(done)['catch'](function () { done(null); });
       }

@@ -9698,17 +9698,18 @@ class Component extends DCLogic {
   toggleHwDone = (id, e) => { if (e) e.stopPropagation(); this.setState(s => { const d = { ...(s.stHwDone||{}), [id]: !(s.stHwDone||{})[id] }; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_hwDone', JSON.stringify(d)); } catch(err){} return { stHwDone: d }; }); };
   setStHwFilter = (f) => this.setState({ stHwFilter: f });
   buildHwSource = () => {
-    const G2 = { cyan:'linear-gradient(135deg,#22d3ee,#3b82f6)', purple:'linear-gradient(135deg,#c084fc,#a855f7)', amber:'linear-gradient(135deg,#f59e0b,#f97316)' };
     const _roster = (this.TEACHER_STUDENTS||[]).filter(s => !(this.state.tRemoved||[]).includes(s.id));
-    let _res = []; try { _res = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]').filter(r=>r.role==='student'); } catch(e){}
-    const _hasRes = (s) => { const full=(s.first+' '+s.last).toLowerCase(), em=String(s.email||'').toLowerCase();
-      return _res.some(r => { const u=String(r.user||'').toLowerCase(), n=String(r.name||'').toLowerCase(), sd=String(r.sid||'').toLowerCase();
-        return (sd && (sd===String(s.id).toLowerCase() || (em && sd===em))) || (em && u===em) || (n && n===full)
-            || (em && !r.sid && !r.name && u===em); }); };
-    const _assigned = (groupIds) => groupIds && groupIds.length ? _roster.filter(s => groupIds.includes(s.group)) : _roster;
-    const _doneOf = (groupIds) => { const a=_assigned(groupIds); return a.filter(_hasRes).length + '/' + a.length; };
+    /* ƏVVƏL «tamamlandı» = HƏR HANSI imtahan nəticəsi olan tələbə idi:
+       tələbə bir dəfə imtahan verəndə BÜTÜN ev tapşırıqları «tamamlandı»
+       görünürdü (bu ev tapşırığı ilə əlaqəsi olmasa da). İndi hər tapşırıq
+       üçün YALNIZ o tapşırığı işarələyən tələbələr sayılır: _hwAppliesTo
+       ilə təyin olunanlardan _hwDoneMapFor[h.id] doğru olanlar. */
     return [
-      ...(this.state.hwList||[]).map(h => ({ ...h, done:_doneOf(h.groupIds && h.groupIds.length ? h.groupIds : null) }))
+      ...(this.state.hwList||[]).map(h => {
+        const assigned = _roster.filter(s => this._hwAppliesTo(h, s));
+        const done = assigned.filter(s => !!(this._hwDoneMapFor(s)||{})[h.id]).length;
+        return { ...h, done: done + '/' + assigned.length };
+      })
     ];
   };
   toggleProfExam = () => this.setState(s => ({ profExamOpen: !s.profExamOpen }));

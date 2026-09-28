@@ -7260,7 +7260,7 @@ class Component extends DCLogic {
     const _su = (_B && _B.mode === 'remote') ? _B.user : null;
     if (_su && _su.email) {
       const _nm = String(_su.name || '').trim();
-      const _p = _nm ? _nm.split(/s+/) : [];
+      const _p = _nm ? _nm.split(/\s+/) : [];
       const _f = _su.firstName || _p[0] || String(_su.email).split('@')[0];
       const _l = _su.lastName || _p.slice(1).join(' ') || '';
       return { ...u, email: _su.email, role: _su.role || u.role,
@@ -11443,7 +11443,7 @@ _aiPlain = (s) => String(s||'')
     const _lbMeName = (this.state.user && (this.state.user.firstName+' '+this.state.user.lastName).trim()) || _myName || '';
     const lbList = _lbRows.map((s) => { const i = s._i; const top = i<3;
       const pc = s.pct!=null ? s.pct : s.score;
-      return { rank:i+1, name:s.name, score:s.score, scoreLabel:s.score+' bal', exams:s.exams, isTop:top, notTop:!top, isMe: (s.email && s.email===String(this.USER.email||'').toLowerCase()) || String(s.name||'').replace(/s+/g,' ').trim().toLowerCase() === String(_lbMeName||'').replace(/s+/g,' ').trim().toLowerCase(),
+      return { rank:i+1, name:s.name, score:s.score, scoreLabel:s.score+' bal', exams:s.exams, isTop:top, notTop:!top, isMe: (s.email && s.email===String(this.USER.email||'').toLowerCase()) || String(s.name||'').replace(/\s+/g,' ').trim().toLowerCase() === String(_lbMeName||'').replace(/\s+/g,' ').trim().toLowerCase(),
         initials:window.AbtrInitials(s.name),
         barW: Math.min(100,pc)+'%',
         barGrad: pc>=80?'linear-gradient(90deg,#10b981,#22d3ee)':pc>=60?'linear-gradient(90deg,#3b82f6,#6366f1)':'linear-gradient(90deg,#f59e0b,#ef4444)',
@@ -11462,7 +11462,7 @@ _aiPlain = (s) => String(s||'')
          «Fateh » (sonda boşluq) olur, cədvəldəki isə «Fateh» — uyğunluq
          tapılmır və istifadəçi ikinci dəfə «0 bal / 0 imtahan» kimi görünür. */
       const _meEm = String(this.USER.email||'').toLowerCase();
-      const _nm = (x) => String(x||'').replace(/s+/g,' ').trim().toLowerCase();
+      const _nm = (x) => String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
       let _mi = _meEm ? _ranked.findIndex(s => s.email === _meEm) : -1;
       if (_mi < 0) _mi = _ranked.findIndex(s => _nm(s.name) === _nm(_lbMyName));
       const _me = _mi>=0 ? _ranked[_mi] : { name:_lbMyName, score:0, pct:0, exams:0 };

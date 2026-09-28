@@ -7692,7 +7692,7 @@ class Component extends DCLogic {
     const _su = (_B && _B.mode === 'remote') ? _B.user : null;
     if (_su && _su.email) {
       const _nm = String(_su.name || '').trim();
-      const _p = _nm ? _nm.split(/s+/) : [];
+      const _p = _nm ? _nm.split(/\s+/) : [];
       const _f = _su.firstName || _p[0] || String(_su.email).split('@')[0];
       const _l = _su.lastName || _p.slice(1).join(' ') || '';
       return { ...u, email: _su.email, role: _su.role || u.role,

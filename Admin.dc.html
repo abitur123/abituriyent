@@ -13352,8 +13352,25 @@ class Component extends DCLogic {
           { id:'exam', name:'İmtahan meneceri', color:'#3b82f6', desc:'İmtahanlar, paketlər, sual bankı, nəticələr, bal sistemi', perms:['exams.manage','questions.approve','results.read'] },
           { id:'content', name:'Kontent meneceri', color:'#a855f7', desc:'Materiallar, bloq, elanlar, sual moderasiyası', perms:['materials.manage','blog.manage','questions.approve'] },
           { id:'support', name:'Dəstək', color:'#f59e0b', desc:'Tələbə/müəllim baxışı, dəstək növbəsi, əsas ödəniş görünüşü', perms:['users.read','support.reply','payments.read'] } ];
-        const defAdmins = [{ id:'a1', name:'Rəşad Quliyev', email:'admin@abituriyent.az', role:'super', active:true, locked:true }];
-        const list = (() => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admins')||'null'); return Array.isArray(v)&&v.length?v:defAdmins; } catch(e){ return defAdmins; } })();
+        /* Siyahı REAL admin hesablarından qurulur. ƏVVƏL sabit «Rəşad
+           Quliyev / admin@abituriyent.az» göstərilirdi və canlı platformada
+           əsl admin (məs. cari giriş edən) siyahıda görünmürdü. Saxlanan
+           abtr_admins yalnız alt-rol / aktivlik / ad ÜST-QATIDIR (e-poçta
+           görə); real hesabı olmayan, paneldən əlavə edilmiş adminlər də qalır. */
+        const _meEmail = String((this.USER||{}).email||'').toLowerCase();
+        const _stored = (() => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admins')||'null'); return Array.isArray(v)?v:[]; } catch(e){ return []; } })();
+        const _ovByEmail = {}; _stored.forEach(a => { if (a && a.email) _ovByEmail[String(a.email).toLowerCase()] = a; });
+        const _admAccs = this._accounts().filter(u => u && u.role === 'admin');
+        let list = _admAccs.map((u) => { const em = String(u.email||'').toLowerCase(); const ov = _ovByEmail[em] || {};
+          return { id:'u:'+em, name:(ov.name || u.name || u.email), email:em,
+            role:(ov.role || (em===_meEmail ? 'super' : 'support')),
+            active:(ov.active !== false), locked:(em===_meEmail) }; });
+        /* Paneldən əlavə edilmiş, amma hesabı olmayan adminlər */
+        _stored.forEach(a => { const em = String((a&&a.email)||'').toLowerCase();
+          if (em && !list.some(x => x.email===em)) list.push({ id:a.id||('a:'+em), name:a.name||em, email:em, role:a.role||'support', active:a.active!==false, locked:!!a.locked }); });
+        /* Server hələ istifadəçiləri verməyibsə — cari admin heç olmasa görünsün */
+        if (!list.length) list = _meEmail ? [{ id:'u:'+_meEmail, name:((this.USER||{}).firstName||_meEmail), email:_meEmail, role:'super', active:true, locked:true }] : [];
+        if (list.length && !list.some(a => a.role==='super')) list[0].role = 'super';
         const save = (l) => { try { (window.AbtrDB||localStorage).setItem('abtr_admins', JSON.stringify(l)); } catch(e){}
           try { window.AbtrAudit && window.AbtrAudit.log('admin','admin_users_update','security','', null, {count:l.length}); } catch(e){} this.forceUpdate(); };
         const roleOf = (id) => ROLES.find(r=>r.id===id)||ROLES[4];

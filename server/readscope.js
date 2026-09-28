@@ -270,6 +270,13 @@ function scopeSnapshot(snap, user) {
       continue;
     }
 
+    /* Moderasiya admin-onlydur, amma müəllimə ÖZ tələbələrinin blok
+       statusunu (scoped) veririk ki, panel düzgün göstərsin və müəllim
+       bloku serverdən təsdiqlənə bilsin. Tələbə/qonaq üçün buraxılır. */
+    if (key === 'abtr_moderation') {
+      if (role === 'teacher') out[key] = teacherModeration(snap[key], mine);
+      continue;
+    }
     if (ADMIN_ONLY.has(key)) continue;
     if (STAFF_ONLY.has(key) && role !== 'teacher') continue;
 
@@ -405,8 +412,27 @@ function teacherSlice(raw, role, email, stuTeacherRaw) {
   return JSON.stringify(slot || {});
 }
 
+/* Müəllim: YALNIZ öz tələbələrinin blok/silmə statusu (meta ilə).
+   Digər müəllimlər və onların tələbələri, həmçinin müəllim blokları
+   (tchBlocked/tchDeleted) görünmür — panel yalnız `mine` üçün statusOf
+   hesablayır. Beləcə abtr_moderation admindən başqasına açılmadan
+   müəllim öz tələbəsinin blok halını görə bilir. */
+function teacherModeration(raw, mine) {
+  const o = parse(raw, {});
+  if (!o || typeof o !== 'object') return JSON.stringify({});
+  const keep = (arr) => (Array.isArray(arr) ? arr.filter((e) => mine.has(low(e))) : []);
+  const out = { stuBlocked: keep(o.stuBlocked), stuDeleted: keep(o.stuDeleted) };
+  if (o.meta && typeof o.meta === 'object') {
+    const m = {};
+    Object.keys(o.meta).forEach((e) => { if (mine.has(low(e))) m[e] = o.meta[e]; });
+    out.meta = m;
+  }
+  return JSON.stringify(out);
+}
+
 module.exports = {
   scopeSnapshot, GUEST_KEYS, ADMIN_ONLY, STAFF_ONLY, isTeacherMap, teacherSlice,
   ownPayments, ownSubs, publicUsers, publicResults, ownReports,
-  studentsOf, ownStuTeacher, teacherUsers, teacherResults, teacherReports, ownThreads
+  studentsOf, ownStuTeacher, teacherUsers, teacherResults, teacherReports, ownThreads,
+  teacherModeration
 };

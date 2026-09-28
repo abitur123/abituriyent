@@ -171,6 +171,41 @@
     };
   }
 
+  /* ---------------- AbtrMod (moderasiya) ----------------
+     Müəllim tələbəni bloklaya bilir, amma abtr_moderation ADMIN_WRITE-dır:
+     birbaşa yazı server tərəfindən səssizcə rədd olunurdu — blok panelə
+     görünür, sonrakı reconcile-də isə itir, tələbə girməyə davam edirdi.
+     Blok/açma serverdəki sahiblik-yoxlamalı marşruta yönləndirilir (müəllim
+     yalnız öz tələbəsi; admin istənilən). Nəticə reconcile ilə geri oxunur;
+     server rədd edərsə optimistik dəyər avtomatik geri alınır. */
+  var MOD = window.AbtrMod;
+  if (MOD) {
+    var _modToast = function (r) {
+      if (r && r.ok) return;
+      var msg = { not_your_student: 'Bu tələbə sizə bağlı deyil.',
+        admin_block: 'Admin bloku müəllim tərəfindən açıla bilməz.',
+        not_student: 'Belə tələbə yoxdur.', forbidden: 'İcazə yoxdur.',
+        db_write_failed: 'Baza yazısı alınmadı.' }[(r && r.err)] ;
+      if (msg && window.AbtrToast) window.AbtrToast(msg, false);
+    };
+    var _mblock = MOD.blockStudent.bind(MOD);
+    var _munblock = MOD.unblockStudent.bind(MOD);
+    MOD.blockStudent = function (email, by, reason) {
+      var local = _mblock(email, by, reason);
+      post('/teacher/block-student', { email: email, block: true, reason: reason || '' })
+        .then(function (r) { reconcile(['abtr_moderation']); _modToast(r); })
+        ['catch'](function () { reconcile(['abtr_moderation']); });
+      return local;
+    };
+    MOD.unblockStudent = function (email) {
+      var local = _munblock(email);
+      post('/teacher/block-student', { email: email, block: false })
+        .then(function (r) { reconcile(['abtr_moderation']); _modToast(r); })
+        ['catch'](function () { reconcile(['abtr_moderation']); });
+      return local;
+    };
+  }
+
   /* ---------------- AbtrEarn ---------------- */
   var E = window.AbtrEarn;
   if (E) {

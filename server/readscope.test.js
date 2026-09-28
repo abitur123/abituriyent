@@ -151,6 +151,33 @@ const st2 = rs.scopeSnapshot(MULTI, { role: 'student', email: 's1@x.az' });
 ok('tələbə üçün liderlik cədvəli işləyir (hamının balı)',
   JSON.parse(st2.abtr_results).length === 2, JSON.parse(st2.abtr_results).length);
 
+/* --- müəllim moderasiya slice-ı: yalnız ÖZ tələbəsinin blok statusu --- */
+const MODSNAP = Object.assign({}, MULTI, {
+  abtr_moderation: JSON.stringify({
+    stuBlocked: ['s1@x.az', 's2@x.az'],
+    stuDeleted: ['s2@x.az'],
+    tchBlocked: ['t2@x.az'],
+    meta: { 's1@x.az': { by: 'teacher' }, 's2@x.az': { by: 'admin' }, 't2@x.az': { by: 'admin' } }
+  })
+});
+const tMod = rs.scopeSnapshot(MODSNAP, { role: 'teacher', email: 't1@x.az' });
+ok('müəllim abtr_moderation-ı scoped alır (boş deyil)', !!tMod.abtr_moderation);
+{
+  const m = JSON.parse(tMod.abtr_moderation || '{}');
+  ok('müəllim yalnız öz tələbəsinin blokunu görür',
+    m.stuBlocked.length === 1 && m.stuBlocked[0] === 's1@x.az', m.stuBlocked);
+  ok('müəllim başqa tələbənin silinməsini görmür',
+    (m.stuDeleted || []).length === 0, m.stuDeleted);
+  ok('müəllim müəllim-bloklarını (tchBlocked) görmür', m.tchBlocked === undefined, m);
+  ok('müəllim yalnız öz tələbəsinin meta-sını görür',
+    Object.keys(m.meta || {}).length === 1 && m.meta['s1@x.az'], m.meta);
+}
+const sMod = rs.scopeSnapshot(MODSNAP, { role: 'student', email: 's1@x.az' });
+ok('tələbə abtr_moderation görmür', sMod.abtr_moderation === undefined);
+const aMod = rs.scopeSnapshot(MODSNAP, admin);
+ok('admin abtr_moderation-ı tam görür',
+  JSON.parse(aMod.abtr_moderation).stuBlocked.length === 2, aMod.abtr_moderation);
+
 /* ---------------- admin ---------------- */
 const a = rs.scopeSnapshot(SNAP, admin);
 ok('admin hər şeyi görür', Object.keys(a).length === Object.keys(SNAP).length, Object.keys(a).length);

@@ -162,7 +162,7 @@ async function main() {
         b1.body.payment);
       cookie = keep;
     }
-    const savedStudent = cookie;
+    let savedStudent = cookie;
     cookie = '';
     r = await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
     ok('müəllim girişi', r.body.ok && r.body.user.role === 'teacher', r.body);
@@ -252,6 +252,42 @@ async function main() {
       ok('müəllim admin açarlarını yaza bilmir',
         ['abtr_admin','abtr_users','abtr_subPlans','abtr_qbank','abtr_qbList']
           .every((k) => app.indexOf(k) < 0), app);
+    }
+
+    /* --- müəllim öz tələbəsini bloklaya bilir (server marşrutu) ---
+       abtr_moderation ADMIN_WRITE-dır: müəllimin birbaşa yazısı rədd
+       olunurdu, blok panelə görünsə də serverə çatmırdı. İndi sahiblik
+       yoxlanan /api/teacher/block-student marşrutu var. */
+    {
+      const rb = await call('POST', '/api/teacher/block-student',
+        { email: 'abituriyent@abituriyent.az', block: true, reason: 'test' });
+      ok('müəllim öz tələbəsini bloklaya bilir',
+        rb.status === 200 && rb.body.ok && rb.body.blocked === true, rb.body);
+
+      const rb2 = await call('POST', '/api/teacher/block-student',
+        { email: 'admin@abituriyent.az', block: true });
+      ok('müəllim admini/başqasını bloklaya bilmir', rb2.status !== 200 || !rb2.body.ok, rb2.body);
+
+      const savedT = cookie; cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      const ra = await call('GET', '/api/state');
+      let mod = {}; try { mod = JSON.parse(ra.body.state.abtr_moderation || '{}'); } catch (e) {}
+      ok('müəllim bloku serverdə saxlanır (abtr_moderation)',
+        Array.isArray(mod.stuBlocked) && mod.stuBlocked.indexOf('abituriyent@abituriyent.az') >= 0, mod.stuBlocked);
+      ok('blok meta-sı müəllim tərəfindən qeyd olunur',
+        mod.meta && mod.meta['abituriyent@abituriyent.az'] && mod.meta['abituriyent@abituriyent.az'].by === 'teacher', mod.meta);
+
+      cookie = savedT;
+      await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+      /* təmizlik: bloku aç ki, tələbə yenidən girə bilsin */
+      await call('POST', '/api/teacher/block-student', { email: 'abituriyent@abituriyent.az', block: false });
+      /* Blok tələbənin AÇIQ sessiyasını (savedStudent) düşürdü — sonrakı
+         testlər həmin cookie-ni bərpa edir. Təzə sessiya ilə əvəz edirik. */
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+      savedStudent = cookie;
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
     }
 
     /* QLOBAL müəllim xəritəsinin məhvi (AUDIT) — bir müəllim

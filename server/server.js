@@ -1100,6 +1100,54 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, status: approve ? 'accepted' : 'rejected' });
   }
 
+  /* Müəllim öz tələbəsini bloklayır / açır. abtr_moderation ADMIN_WRITE
+     olduğuna görə client birbaşa yaza bilmirdi — blok panelə görünürdü,
+     lakin serverə çatmır, tələbə girməyə davam edirdi. Sahiblik burada
+     yoxlanır: müəllim YALNIZ öz tələbəsinə və YALNIZ blok/açma edə bilir.
+     Admin da bu marşrutu işlədə bilər (istənilən tələbə). */
+  if (p === '/api/teacher/block-student' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    if (me.role !== 'teacher' && me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const sEm = auth.normalizeEmail(b.email);
+    const block = b.block !== false;
+    if (!sEm) return json(res, 400, { ok: false, err: 'no_email' });
+
+    const target = Object.values(store.accounts())
+      .find((a) => String(a.email || '').toLowerCase() === sEm);
+    if (!target || target.role !== 'student') return json(res, 404, { ok: false, err: 'not_student' });
+
+    if (me.role === 'teacher') {
+      const owner = String(billing.teacherOf(sEm) || '').toLowerCase();
+      if (owner !== String(me.email).toLowerCase()) return json(res, 403, { ok: false, err: 'not_your_student' });
+    }
+
+    const mod = store.readJSON('abtr_moderation', {}, null, false) || {};
+    let arr = Array.isArray(mod.stuBlocked) ? mod.stuBlocked : [];
+    mod.meta = (mod.meta && typeof mod.meta === 'object') ? mod.meta : {};
+    const prevMeta = mod.meta[sEm] || {};
+
+    /* Müəllim adminin qoyduğu bloku aça bilməz. */
+    if (me.role === 'teacher' && !block && prevMeta.by === 'admin') {
+      return json(res, 403, { ok: false, err: 'admin_block' });
+    }
+
+    if (block) { if (arr.indexOf(sEm) < 0) arr.push(sEm); }
+    else { arr = arr.filter((x) => x !== sEm); }
+    mod.stuBlocked = arr;
+    mod.meta[sEm] = Object.assign({}, prevMeta, {
+      by: me.role, reason: String(b.reason || '').slice(0, 300),
+      action: block ? 'block' : 'unblock', at: new Date().toISOString()
+    });
+    store.writeJSON('abtr_moderation', mod, null, false);
+    billing.audit(me.email, sEm, block ? 'teacher_block_student' : 'teacher_unblock_student', null, { by: me.role });
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    /* Blok dərhal qüvvəyə minsin: tələbənin açıq sessiyaları bağlanır. */
+    if (block && target.id) { try { store.dropSessionsByUid(target.id); } catch (e) {} }
+    broadcast('state', { keys: ['abtr_moderation'] });
+    return json(res, 200, { ok: true, blocked: block });
+  }
+
   if (p === '/api/admin/pending') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     /* İki qrup: (a) e-poçtu təsdiqlənməmiş hesablar; (b) müəllimlik İSTƏYƏN,

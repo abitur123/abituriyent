@@ -31,6 +31,7 @@ create table if not exists abtr.abtr_accounts (
   id           text primary key,
   email        text        not null unique,
   role         text        not null default 'student',
+  requested_role text      not null default '',   -- müəllimlik istəyi (admin təsdiqinə qədər)
   name         text        not null default '',
   first_name   text        not null default '',
   last_name    text        not null default '',
@@ -60,6 +61,9 @@ create index if not exists abtr_accounts_tcode_idx on abtr.abtr_accounts (teache
 create index if not exists abtr_accounts_vhash_idx on abtr.abtr_accounts (verify_hash);
 
 -- Mövcud bazaya sütunları əlavə et (təkrar işə salınsa zərərsizdir)
+-- requested_role: müəllimlik istəyi Supabase-ə yazılmırdı → təsdiqdən sonra
+-- da hesab tələbə qalırdı. Bu sütun olmadan canlıda müəllim rolu verilmir.
+alter table abtr.abtr_accounts add column if not exists requested_role text not null default '';
 alter table abtr.abtr_accounts add column if not exists email_verified boolean not null default false;
 alter table abtr.abtr_accounts add column if not exists verify_hash text;
 alter table abtr.abtr_accounts add column if not exists verify_exp bigint;

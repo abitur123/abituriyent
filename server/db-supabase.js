@@ -247,12 +247,13 @@ async function ledgerLoad(kind, emails, limit) {
 
 /* ---------------- hesablar ---------------- */
 
-const ACC_COLS = 'id,email,role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at,reset_hash,reset_exp';
+const ACC_COLS = 'id,email,role,requested_role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at,reset_hash,reset_exp';
 
 function rowToAccount(r) {
   if (!r) return null;
   return {
-    id: r.id, email: r.email, role: r.role, name: r.name || '',
+    id: r.id, email: r.email, role: r.role,
+    requestedRole: r.requested_role || '', name: r.name || '',
     firstName: r.first_name || '', lastName: r.last_name || '',
     phone: r.phone || '', group: r.grp || '', gender: r.gender || 'm',
     subject: r.subject || '', school: r.school || '', grade: r.grade || '',
@@ -270,6 +271,7 @@ function rowToAccount(r) {
 function accountToRow(a) {
   return {
     id: a.id, email: String(a.email).toLowerCase(), role: a.role,
+    requested_role: a.requestedRole || '',
     name: a.name || '', first_name: a.firstName || '', last_name: a.lastName || '',
     phone: a.phone || '', grp: a.group || '', gender: a.gender || 'm',
     subject: a.subject || '', school: a.school || '', grade: a.grade || '',
@@ -293,11 +295,26 @@ async function loadAccounts() {
 }
 
 async function upsertAccount(acc) {
-  await rest('/abtr_accounts?on_conflict=id', {
+  const row = accountToRow(acc);
+  const send = (r) => rest('/abtr_accounts?on_conflict=id', {
     method: 'POST',
     headers: headers({ Prefer: 'resolution=merge-duplicates,return=minimal' }),
-    body: JSON.stringify([accountToRow(acc)])
+    body: JSON.stringify([r])
   });
+  try {
+    await send(row);
+  } catch (e) {
+    /* Köhnə bazada `requested_role` sütunu hələ əlavə olunmayıbsa PostgREST
+       yazını bütövlükdə rədd edir və qeydiyyat sınır. Sütun tapılmasa onu
+       çıxarıb təkrar cəhd edirik — sxem yenilənəndə (schema.sql) rol istəyi
+       özü saxlanmağa başlayır. Digər xətalar olduğu kimi qalxır. */
+    if (/requested_role/.test(String(e && e.message))) {
+      const { requested_role, ...rest0 } = row;
+      await send(rest0);
+    } else {
+      throw e;
+    }
+  }
 }
 
 /* ---------------- sessiyalar ---------------- */

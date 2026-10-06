@@ -5491,17 +5491,21 @@
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px;">
               <h3 style="font-size:18px; font-weight:700; margin:0;">{{ tr.team }}</h3>
+              <sc-if value="{{ teamCanEdit }}" hint-placeholder-val="{{ false }}">
               <button onClick="{{ openCreateMember }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>{{ tr.addMember }}</button>
+              </sc-if>
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;">
               <sc-for list="{{ adminTeamUI }}" as="m" hint-placeholder-count="2">
                 <div style="border-radius:14px; padding:18px; background:var(--surface-2); border:1px solid var(--border-soft); display:flex; align-items:center; gap:12px;">
                   <div style="width:48px; height:48px; flex-shrink:0; border-radius:9999px; background:{{ m.grad }}; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:16px;">{{ m.initials }}</div>
                   <div style="flex:1; min-width:0;"><div style="font-weight:600;">{{ m.name }}</div><div style="font-size:12px; color:var(--muted);">{{ m.role }}</div></div>
+                  <sc-if value="{{ teamCanEdit }}" hint-placeholder-val="{{ false }}">
                   <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
                     <button onClick="{{ m.edit }}" style="padding:8px; border-radius:9px; border:1px solid rgba(34,211,238,.3); background:rgba(34,211,238,.1); color:#22d3ee; cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"></use></svg></button>
                     <button onClick="{{ m.del }}" style="padding:8px; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#f87171; cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg></button>
                   </div>
+                  </sc-if>
                 </div>
               </sc-for>
             </div>
@@ -5510,17 +5514,21 @@
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-top:16px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px;">
               <h3 style="font-size:18px; font-weight:700; margin:0;">Rəhbər Heyət</h3>
+              <sc-if value="{{ teamCanEdit }}" hint-placeholder-val="{{ false }}">
               <button onClick="{{ openCreateLead }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>{{ tr.addMember }}</button>
+              </sc-if>
             </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;">
               <sc-for list="{{ adminLeadUI }}" as="m" hint-placeholder-count="6">
                 <div style="border-radius:14px; padding:18px; background:var(--surface-2); border:1px solid var(--border-soft); display:flex; align-items:center; gap:12px;">
                   <div style="width:48px; height:48px; flex-shrink:0; border-radius:9999px; background:{{ m.grad }}; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:16px;">{{ m.initials }}</div>
                   <div style="flex:1; min-width:0;"><div style="font-weight:600;">{{ m.name }}</div><div style="font-size:12px; color:var(--muted);">{{ m.role }} · {{ m.dept }}</div></div>
+                  <sc-if value="{{ teamCanEdit }}" hint-placeholder-val="{{ false }}">
                   <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
                     <button onClick="{{ m.edit }}" style="padding:8px; border-radius:9px; border:1px solid rgba(34,211,238,.3); background:rgba(34,211,238,.1); color:#22d3ee; cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"></use></svg></button>
                     <button onClick="{{ m.del }}" style="padding:8px; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#f87171; cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg></button>
                   </div>
+                  </sc-if>
                 </div>
               </sc-for>
             </div>
@@ -8074,12 +8082,16 @@ class Component extends DCLogic {
     if (s.matFromLearn) { return { adminMats: [{ id, ...clean, status:'pending', author:this.USER.firstName+' '+this.USER.lastName }, ...s.adminMats], matModalOpen:false, editMatId:null, matFromLearn:false }; }
     return { adminMats: [{ id, ...clean }, ...s.adminMats], matModalOpen:false, editMatId:null }; });
   gradPresets = ['linear-gradient(135deg,#06b6d4,#3b82f6)','linear-gradient(135deg,#a855f7,#ec4899)','linear-gradient(135deg,#22c55e,#10b981)','linear-gradient(135deg,#f97316,#eab308)','linear-gradient(135deg,#6366f1,#a855f7)'];
-  openCreateMember = (group) => { const g = group||'founder'; this.setState({ memberModalOpen:true, editMemberId:null, memberDraft:{ group:g, name:'', roleAz:g==='lead'?'':'Təsisçi & CEO', roleRu:g==='lead'?'':'Основатель и CEO', deptAz:'', deptRu:'', grad:this.gradPresets[0], bio:'', facts:[{k:'Rol',v:''},{k:g==='lead'?'Şöbə':'Sahə',v:''},{k:g==='lead'?'Təcrübə':'Təhsil',v:''}] } }); };
-  openEditMember = (id, group) => this.setState(s => { const g = group||'founder'; const list = g==='lead'?s.leadTeam:s.adminTeam; const m = list.find(x=>x.id===id); if(!m) return {}; return { memberModalOpen:true, editMemberId:id, memberDraft:{ group:g, name:m.name, roleAz:m.roleAz, roleRu:m.roleRu, deptAz:m.deptAz||'', deptRu:m.deptRu||'', grad:m.grad, bio:Array.isArray(m.bio)?m.bio.join('\n\n'):(m.bio||''), facts:(m.facts&&m.facts.length?m.facts:[{k:'',v:''},{k:'',v:''},{k:'',v:''}]).map(f=>({k:f.k,v:f.v})) } }; });
+  /* Komanda redaktəsi yalnız baş admin (server rolu = admin). Tələbə
+     panelində düymələr gizlidir; bu, proqram yolu ilə də bağlayır. adminTeam
+     onsuz da ADMIN_WRITE-dır — tələbənin yazısı serverdə rədd olunur. */
+  _canEditTeam() { try { return !!(this.USER && this.USER.role === 'admin'); } catch(e){ return false; } }
+  openCreateMember = (group) => { if (!this._canEditTeam()) return; const g = group||'founder'; this.setState({ memberModalOpen:true, editMemberId:null, memberDraft:{ group:g, name:'', roleAz:g==='lead'?'':'Təsisçi & CEO', roleRu:g==='lead'?'':'Основатель и CEO', deptAz:'', deptRu:'', grad:this.gradPresets[0], bio:'', facts:[{k:'Rol',v:''},{k:g==='lead'?'Şöbə':'Sahə',v:''},{k:g==='lead'?'Təcrübə':'Təhsil',v:''}] } }); };
+  openEditMember = (id, group) => { if (!this._canEditTeam()) return; this.setState(s => { const g = group||'founder'; const list = g==='lead'?s.leadTeam:s.adminTeam; const m = list.find(x=>x.id===id); if(!m) return {}; return { memberModalOpen:true, editMemberId:id, memberDraft:{ group:g, name:m.name, roleAz:m.roleAz, roleRu:m.roleRu, deptAz:m.deptAz||'', deptRu:m.deptRu||'', grad:m.grad, bio:Array.isArray(m.bio)?m.bio.join('\n\n'):(m.bio||''), facts:(m.facts&&m.facts.length?m.facts:[{k:'',v:''},{k:'',v:''},{k:'',v:''}]).map(f=>({k:f.k,v:f.v})) } }; }); };
   closeMember = () => this.setState({ memberModalOpen:false, editMemberId:null });
   setMemberDraft = (patch) => this.setState(s => ({ memberDraft: {...s.memberDraft, ...patch} }));
   setMemberFact = (i, field, val) => this.setState(s => ({ memberDraft: {...s.memberDraft, facts: s.memberDraft.facts.map((f,idx)=> idx===i?{...f,[field]:val}:f) } }));
-  saveMember = () => this.setState(s => { const d = s.memberDraft;
+  saveMember = () => { if (!this._canEditTeam()) return; this.setState(s => { const d = s.memberDraft;
     const name = (d.name||'').trim() || 'Yeni üzv';
     const initials = name.split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();
     const bio = (d.bio||'').split(/\n{2,}|\n/).map(x=>x.trim()).filter(Boolean);
@@ -8093,8 +8105,8 @@ class Component extends DCLogic {
     }
     const id = (isLead?'ld':'tm')+Date.now();
     if (isLead) return { leadTeam: [...s.leadTeam, { id, ...leadClean }], memberModalOpen:false, editMemberId:null };
-    return { adminTeam: [...s.adminTeam, { id, ...clean }], memberModalOpen:false, editMemberId:null }; });
-  deleteMember = (id, group) => { if (window.confirm('Bu komanda üzvünü silmək istədiyinizə əminsiniz?')) this.setState(s => group==='lead' ? ({ leadTeam: s.leadTeam.filter(m=>m.id!==id) }) : ({ adminTeam: s.adminTeam.filter(m=>m.id!==id) })); };
+    return { adminTeam: [...s.adminTeam, { id, ...clean }], memberModalOpen:false, editMemberId:null }; }); };
+  deleteMember = (id, group) => { if (!this._canEditTeam()) return; if (window.confirm('Bu komanda üzvünü silmək istədiyinizə əminsiniz?')) this.setState(s => group==='lead' ? ({ leadTeam: s.leadTeam.filter(m=>m.id!==id) }) : ({ adminTeam: s.adminTeam.filter(m=>m.id!==id) })); };
   blogAccents = ['#22d3ee','#a855f7','#4ade80','#f59e0b','#3b82f6','#ec4899'];
   openCreateBlog = () => this.setState({ blogModalOpen:true, editBlogId:null, blogDraft:{ tagAz:'', tagRu:'', accent:'#22d3ee', titleAz:'', titleRu:'', excerptAz:'', excerptRu:'', bodyAz:'', bodyRu:'', date:'', min:5 } });
   openCreateBlog = () => this.setState({ blogModalOpen:true, editBlogId:null, blogDraft:{ tagAz:'', tagRu:'', accent:'#22d3ee', titleAz:'', titleRu:'', excerptAz:'', excerptRu:'', bodyAz:'', bodyRu:'', date:'', min:5, mediaType:'text', fileName:'' } });
@@ -12455,6 +12467,8 @@ _aiPlain = (s) => String(s||'')
       setMatTitleAz:(e) => this.setMatDraft({titleAz:e.target.value}), setMatTitleRu:(e) => this.setMatDraft({titleRu:e.target.value}),
       setMatTopic:(e) => this.setMatDraft({topic:e.target.value}), setMatMin:(e) => this.setMatDraft({min:e.target.value}),
       showAdminTeam: at==='team', adminTeamUI, adminLeadUI, openCreateMember:this.openCreateMember,
+      /* Komanda redaktəsi yalnız baş adminə (server rolu = admin) açıqdır. */
+      teamCanEdit: !!(this.USER && this.USER.role === 'admin'),
       openCreateLead:() => this.openCreateMember('lead'),
       memIsLead: memDraft.group==='lead',
       memDeptAz:memDraft.deptAz||'', memDeptRu:memDraft.deptRu||'',

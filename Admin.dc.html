@@ -5637,6 +5637,12 @@
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memBio }}</label>
                 <textarea value="{{ memBio }}" onInput="{{ setMemBio }}" rows="5" placeholder="Haqqında" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; font-family:inherit; resize:vertical; line-height:1.6; margin-bottom:14px;"></textarea>
+                <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Şəkil (ixtiyari)</label>
+                <div style="display:flex; align-items:center; gap:13px; margin-bottom:16px;">
+                  <div style="width:56px; height:56px; flex-shrink:0; border-radius:9999px; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:18px; background:{{ memPhotoBg }};">{{ memPhotoInitials }}</div>
+                  <label style="display:inline-flex; align-items:center; gap:8px; padding:10px 15px; border-radius:11px; border:1.5px dashed var(--border); background:var(--surface-2); cursor:pointer; font-size:13px; font-weight:700; color:var(--ink);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-upload"></use></svg>Şəkil yüklə<input type="file" accept="image/png,image/jpeg,image/webp" onChange="{{ setMemberPhoto }}" style="display:none;"></label>
+                  <sc-if value="{{ memHasPhoto }}" hint-placeholder-val="{{ false }}"><button onClick="{{ clearMemberPhoto }}" style="padding:9px 13px; border-radius:10px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;">Sil</button></sc-if>
+                </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">{{ tr.memFacts }}</label>
                 <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:22px;">
                   <sc-for list="{{ memFacts }}" as="f" hint-placeholder-count="3">
@@ -8920,6 +8926,10 @@ class Component extends DCLogic {
   openEditMember = (id, group) => this.setState(s => { const g = group||'founder'; const list = this._teamListFor(s, g); const m = list.find(x=>x.id===id); if(!m) return {}; return { memberModalOpen:true, editMemberId:id, memberDraft:{ group:g, name:m.name, roleAz:m.roleAz, roleRu:m.roleRu, deptAz:m.deptAz||'', deptRu:m.deptRu||'', grad:m.grad, photo:m.photo||'', bio:Array.isArray(m.bio)?m.bio.join('\n\n'):(m.bio||''), facts:(m.facts&&m.facts.length?m.facts:[{k:'',v:''},{k:'',v:''},{k:'',v:''}]).map(f=>({k:f.k,v:f.v})) } }; });
   closeMember = () => this.setState({ memberModalOpen:false, editMemberId:null });
   setMemberDraft = (patch) => this.setState(s => ({ memberDraft: {...s.memberDraft, ...patch} }));
+  setMemberPhoto = (e) => { const f = e.target && e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 2*1024*1024) { try { window.AbtrToast && window.AbtrToast('Şəkil 2 MB-dan kiçik olmalıdır.', false); } catch(x){} return; }
+    const r = new FileReader(); r.onload = () => this.setMemberDraft({ photo: r.result }); r.readAsDataURL(f); try { e.target.value=''; } catch(x){} };
+  clearMemberPhoto = () => this.setMemberDraft({ photo: '' });
   setMemberPhoto = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return;
     const rd = new FileReader(); rd.onload = () => this.setMemberDraft({ photo: rd.result }); rd.readAsDataURL(f); e.target.value=''; };
   setMemberFact = (i, field, val) => this.setState(s => ({ memberDraft: {...s.memberDraft, facts: s.memberDraft.facts.map((f,idx)=> idx===i?{...f,[field]:val}:f) } }));
@@ -12960,6 +12970,10 @@ class Component extends DCLogic {
       memberModalTitle: this.state.editMemberId!=null ? (lang==='az'?'Üzvü redaktə et':'Редактировать участника') : (lang==='az'?'Yeni üzv':'Новый участник'),
       memberSaveLabel: this.state.editMemberId!=null ? (lang==='az'?'Yadda saxla':'Сохранить') : (lang==='az'?'Əlavə et':'Добавить'),
       memName:memDraft.name, memRoleAz:memDraft.roleAz, memRoleRu:memDraft.roleRu, memBio:memDraft.bio,
+      memHasPhoto: !!memDraft.photo,
+      memPhotoBg: memDraft.photo ? ('#fff center/cover no-repeat url("'+memDraft.photo+'")') : (memDraft.grad||'linear-gradient(135deg,#06b6d4,#3b82f6)'),
+      memPhotoInitials: memDraft.photo ? '' : (((memDraft.name||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase())||'—'),
+      setMemberPhoto:this.setMemberPhoto, clearMemberPhoto:this.clearMemberPhoto,
       setMemName:(e)=>this.setMemberDraft({name:e.target.value}), setMemRoleAz:(e)=>this.setMemberDraft({roleAz:e.target.value}),
       setMemRoleRu:(e)=>this.setMemberDraft({roleRu:e.target.value}), setMemBio:(e)=>this.setMemberDraft({bio:e.target.value}),
       gradOptions, memFacts,

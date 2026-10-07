@@ -7484,16 +7484,14 @@
             </div>
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:18px; max-width:900px; margin:0 auto;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:18px; max-width:1120px; margin:0 auto;">
           <sc-for list="{{ teamMembers }}" as="m" hint-placeholder-count="2">
             <div onClick="{{ m.open }}" style="position:relative; overflow:hidden; border-radius:20px; padding:20px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); border-top-color:rgba(255,255,255,.18); box-shadow:none; display:flex; gap:16px; align-items:flex-start; text-align:left; cursor:pointer; transition:transform .22s cubic-bezier(.2,.8,.2,1), border-color .22s, box-shadow .22s;" style-hover="transform:translateY(-6px); border-color:rgba(34,211,238,.55); box-shadow:none;">
               <div style="position:absolute; top:0; left:0; right:0; height:5px; background:{{ m.grad }};"></div>
               <div style="position:absolute; top:-48px; right:-30px; width:180px; height:180px; border-radius:9999px; background:{{ m.grad }}; opacity:.14; filter:blur(52px); pointer-events:none;"></div>
               <div style="position:relative; width:76px; height:76px; flex-shrink:0; margin-top:2px;">
                 <div style="position:absolute; inset:-4px; border-radius:9999px; background:{{ m.grad }}; box-shadow:none;"></div>
-                <div style="position:absolute; inset:0; border-radius:9999px; overflow:hidden; background:var(--surface-2); border:4px solid var(--surface);">
-                  <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ m.slotId }}" shape="circle" placeholder="Şəkil" hint-size="68px,68px"></x-import>
-                </div>
+                <div style="position:absolute; inset:0; border-radius:9999px; overflow:hidden; background:var(--surface-2); border:4px solid var(--surface); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:22px; background:{{ m.avatarBg }};">{{ m.avatarInitials }}</div>
               </div>
               <div style="flex:1; min-width:0;">
                 <div style="font-size:18px; font-weight:800; color:var(--ink); letter-spacing:-0.012em;">{{ m.name }}</div>
@@ -7527,7 +7525,7 @@
                 <div style="position:relative; width:68px; height:68px; margin-bottom:10px;">
                   <div style="position:absolute; inset:-4px; border-radius:9999px; background:{{ m.grad }}; box-shadow:none;"></div>
                   <div style="position:absolute; inset:0; border-radius:9999px; overflow:hidden; background:var(--surface-2); border:4px solid var(--surface);">
-                    <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ m.slotId }}" shape="circle" placeholder="Foto" hint-size="60px,60px"></x-import>
+                    <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:18px; background:{{ m.avatarBg }};">{{ m.avatarInitials }}</div>
                   </div>
                 </div>
                 <div style="font-size:15px; font-weight:800; color:var(--ink);">{{ m.name }}</div>
@@ -7551,7 +7549,7 @@
                 <div style="position:relative; width:68px; height:68px; margin-bottom:10px;">
                   <div style="position:absolute; inset:-4px; border-radius:9999px; background:{{ m.grad }};"></div>
                   <div style="position:absolute; inset:0; border-radius:9999px; overflow:hidden; background:var(--surface-2); border:4px solid var(--surface);">
-                    <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ m.slotId }}" shape="circle" placeholder="Foto" hint-size="60px,60px"></x-import>
+                    <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:18px; background:{{ m.avatarBg }};">{{ m.avatarInitials }}</div>
                   </div>
                 </div>
                 <div style="font-size:15px; font-weight:800; color:var(--ink);">{{ m.name }}</div>
@@ -7575,7 +7573,7 @@
               <div style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:22px; margin-top:-56px; margin-bottom:26px;">
                 <div style="position:relative; width:132px; height:132px; flex-shrink:0;">
                   <div style="position:absolute; inset:0; border-radius:9999px; overflow:hidden; background:var(--surface-2); border:5px solid var(--surface); box-shadow:none;">
-                    <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="{{ teamDetail.slotId }}" shape="circle" placeholder="Şəkil yüklə" hint-size="122px,122px"></x-import>
+                    <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:40px; background:{{ teamDetail.avatarBg }};">{{ teamDetail.avatarInitials }}</div>
                   </div>
                 </div>
                 <div style="padding-bottom:6px;">
@@ -14979,9 +14977,11 @@ _aiPlain = (s) => String(s||'')
       {label:tr.totalExams, value:'8,930', icon:'#i-book', grad:'linear-gradient(135deg,#a855f7,#ec4899)'}
     ].map(c => ({...c, iconHref:c.icon}));
 
-    const teamMembers = this.state.adminTeam.map(m => ({ ...m, slotId:'team-'+m.id, initials:m.initials||(m.name||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase(), role: lang==='az'?m.roleAz:m.roleRu, bio: m.bio, tagline:(m.bio&&m.bio[0])||'', open:() => this.go('teamMember_'+m.id) }));
-    const leadMembers = (this.state.leadTeam||[]).map(m => ({ ...m, slotId:'team-'+m.id, initials:m.initials||(m.name||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase(), role: lang==='az'?m.roleAz:m.roleRu, dept: lang==='az'?m.deptAz:m.deptRu, bio: m.bio, tagline:(m.bio&&m.bio[0])||'', facts:m.facts, open:() => this.go('teamMember_'+m.id) }));
-    const facultyMembers = (this.state.facultyTeam||[]).map(m => ({ ...m, slotId:'team-'+m.id, initials:m.initials||(m.name||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase(), role: lang==='az'?m.roleAz:m.roleRu, dept: lang==='az'?(m.deptAz||''):(m.deptRu||m.deptAz||''), open:()=>this.setState({ screen:'teamMember_'+m.id }) }));
+    const _mkInit = (m) => m.initials||(m.name||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase();
+    const _avaBg = (m) => m.photo ? ('#fff center/cover no-repeat url("'+m.photo+'")') : (m.grad||'linear-gradient(135deg,#06b6d4,#3b82f6)');
+    const teamMembers = this.state.adminTeam.map(m => { const _i=_mkInit(m); return ({ ...m, slotId:'team-'+m.id, initials:_i, avatarBg:_avaBg(m), avatarInitials:(m.photo?'':_i), role: lang==='az'?m.roleAz:m.roleRu, bio: m.bio, tagline:(m.bio&&m.bio[0])||'', open:() => this.go('teamMember_'+m.id) }); });
+    const leadMembers = (this.state.leadTeam||[]).map(m => { const _i=_mkInit(m); return ({ ...m, slotId:'team-'+m.id, initials:_i, avatarBg:_avaBg(m), avatarInitials:(m.photo?'':_i), role: lang==='az'?m.roleAz:m.roleRu, dept: lang==='az'?m.deptAz:m.deptRu, bio: m.bio, tagline:(m.bio&&m.bio[0])||'', facts:m.facts, open:() => this.go('teamMember_'+m.id) }); });
+    const facultyMembers = (this.state.facultyTeam||[]).map(m => { const _i=_mkInit(m); return ({ ...m, slotId:'team-'+m.id, initials:_i, avatarBg:_avaBg(m), avatarInitials:(m.photo?'':_i), role: lang==='az'?m.roleAz:m.roleRu, dept: lang==='az'?(m.deptAz||''):(m.deptRu||m.deptAz||''), open:()=>this.setState({ screen:'teamMember_'+m.id }) }); });
     const adminTeamUI = this.state.adminTeam.map(m => ({ id:m.id, name:m.name, role: lang==='az'?m.roleAz:m.roleRu, initials:m.initials||(m.name||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase(), grad:m.grad, edit:()=>this.openEditMember(m.id,'founder'), del:()=>this.deleteMember(m.id,'founder') }));
     const adminLeadUI = this.state.leadTeam.map(m => ({ id:m.id, name:m.name, role: lang==='az'?m.roleAz:m.roleRu, dept: lang==='az'?m.deptAz:m.deptRu, initials:m.initials||(m.name||'').split(/\s+/).map(w=>w[0]||'').slice(0,2).join('').toUpperCase(), grad:m.grad, edit:()=>this.openEditMember(m.id,'lead'), del:()=>this.deleteMember(m.id,'lead') }));
     const memDraft = this.state.memberDraft;

@@ -569,12 +569,26 @@ class Component extends DCLogic {
     this.setState({ err: '' });
     const B = window.AbtrBackend;
     if (B && B.register && B.login) {
-      if (reg) { const sp = name.split(/\s+/);
-        B.register({ email, password: pass, role: teacher ? 'teacher' : 'student', name, firstName: sp[0]||'', lastName: sp.slice(1).join(' '), phone: s.phone||'', group: teacher ? '' : (s.group||'I'), gender: s.gender||'m', subject: teacher ? (s.subj||'Kimya') : '', grade:'', school:'', teacherCode:'' })
-          .then(this._authDone)['catch'](() => this._authDone(null));
-      } else {
-        B.login(email, pass).then(this._authDone)['catch'](() => this._authDone(null));
-      }
+      const sp0 = name.split(/\s+/)[0] || '', spRest = name.split(/\s+/).slice(1).join(' ');
+      /* Vercel serverless «cold-start»-da ilk yazı bəzən keçici db_write_failed
+         (503) qaytarır. Bir dəfə səssiz təkrar edirik ki, istifadəçi xəta
+         görməsin. db_write_failed = yazı təsdiqlənmədi, ona görə təkrar
+         təhlükəsizdir. */
+      const attempt = (n) => {
+        const p = reg
+          ? B.register({ email, password: pass, role: teacher ? 'teacher' : 'student', name, firstName: sp0, lastName: spRest, phone: s.phone||'', group: teacher ? '' : (s.group||'I'), gender: s.gender||'m', subject: teacher ? (s.subj||'Kimya') : '', grade:'', school:'', teacherCode:'' })
+          : B.login(email, pass);
+        return p.then((r) => {
+          if (n > 0 && (!r || (!r.ok && (r.err === 'db_write_failed' || r.err === 'network')))) {
+            return new Promise((res) => setTimeout(res, 800)).then(() => attempt(n - 1));
+          }
+          return r;
+        })['catch'](() => {
+          if (n > 0) return new Promise((res) => setTimeout(res, 800)).then(() => attempt(n - 1));
+          return null;
+        });
+      };
+      attempt(1).then((r) => this._authDone(r));
       return;
     }
     /* Backend qoşulu deyilsə (statik önizləmə) — yalnız yerli demo naviqasiyası */

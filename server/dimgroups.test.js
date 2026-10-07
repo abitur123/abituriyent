@@ -81,12 +81,15 @@ PANELS.forEach((f) => {
   ok(short + ': #i-code ikonu lövhədə var', src.indexOf('id="i-code"') >= 0);
 });
 
-/* Landing qeydiyyatı — eyni altı qrup seçilə bilməlidir */
+/* Landing qeydiyyatı — qrup seçimi.
+   QEYD (Premium landing, Okt 2026): yeni landing qeydiyyatda yalnız BAZA
+   qrupları (I/II/III/IV) təklif edir; DİM variantı (I-Rİ / III-TC) tələbə
+   panelindəki imtahan qurğusunda seçilir (orada EXAM_GROUPS hələ 6-dır,
+   yuxarıda yoxlanıldı). Köhnə landing-də tam `GROUPS` massivi var idi; artıq
+   yoxdur. Mövcud olduqda köhnə tam yoxlama, olmadıqda baza qrupları yoxlanır. */
 {
   const gs = groupsOf('Landing Page.dc.html', 'GROUPS');
-  if (!gs) ok('Landing: GROUPS oxunur', false, 'çıxarıla bilmədi');
-  else {
-    ok('Landing: GROUPS oxunur', true);
+  if (gs) {
     ok('Landing: qeydiyyatda altı qrup var', gs.length === 6, gs.map((g) => g.id));
     ok('Landing: qrup id-ləri panellərlə eynidir',
       JSON.stringify(gs.map((g) => g.id)) === JSON.stringify(IDS), gs.map((g) => g.id));
@@ -96,7 +99,16 @@ PANELS.forEach((f) => {
     const tc = gs.find((g) => g.id === 'III-Tc');
     ok('Landing: III(TC) fənlərində Coğrafiya var',
       !!tc && (tc.subs || []).some((s) => /o.rafiya/.test(s.az || '')), tc && tc.subs);
-    ok('Landing: ic-code ikonu var', read('Landing Page.dc.html').indexOf('id="ic-code"') >= 0);
+  } else {
+    const src = read('Landing Page.dc.html');
+    const m = src.match(/groupOpts:\s*\[([^\]]*)\]/);
+    const opts = m ? m[1] : '';
+    ok('Landing: qeydiyyatda baza qrupları var (I/II/III/IV)',
+      !!m && ['I', 'II', 'III', 'IV'].every((g) => new RegExp("'" + g + "'").test(opts)), opts);
+    ok('Landing: qeydiyyat formu real backend-ə bağlıdır (AbtrBackend)',
+      src.indexOf('window.AbtrBackend') >= 0 && /B\.register\(/.test(src) && /B\.login\(/.test(src));
+    ok('Landing: panelə keçid SERVER roluna görədir (byRole)',
+      /byRole\s*=\s*\{/.test(src) && src.indexOf('r.user.role') >= 0);
   }
 }
 

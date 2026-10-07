@@ -248,7 +248,7 @@
       <div style="padding:14px; border-top:1px solid var(--surface); display:flex; flex-direction:column; gap:12px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <button onClick="{{ toggleTheme }}" aria-label="Theme" style="width:40px; height:40px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9999px; cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--ink);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ themeIcon }}"></use></svg></button>
-          <button onClick="{{ openNotifs }}" aria-label="Bildirişlər" style="position:relative; width:40px; height:40px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9999px; cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--ink);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"></use></svg><span style="position:absolute; top:7px; right:8px; width:8px; height:8px; border-radius:9999px; background:#f97316; border:2px solid var(--surface);"></span></button>
+          <button onClick="{{ openNotifs }}" aria-label="Bildirişlər" style="position:relative; width:40px; height:40px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9999px; cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--ink);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"></use></svg><sc-if value="{{ notifHasNew }}" hint-placeholder-val="{{ true }}"><span style="position:absolute; top:7px; right:8px; width:8px; height:8px; border-radius:9999px; background:#f97316; border:2px solid var(--surface);"></span></sc-if></button>
           <div style="display:flex; align-items:center; gap:4px; padding:3px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft);">
             <button onClick="{{ setAz }}" style="{{ azBtnStyle }}">AZ</button>
             <button onClick="{{ setRu }}" style="{{ ruBtnStyle }}">RU</button>
@@ -321,7 +321,7 @@
             <p style="font-size:14.5px; color:var(--muted); margin:0;">{{ hm.tagline }}</p>
           </div>
           <div style="display:flex; align-items:center; gap:14px;">
-            <button onClick="{{ openNotifs }}" aria-label="Bildirişlər" style="position:relative; width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:9999px; border:1px solid var(--border); background:var(--surface); cursor:pointer; color:var(--ink);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><span style="position:absolute; top:9px; right:10px; width:7px; height:7px; border-radius:9999px; background:#ef4444; border:1.5px solid var(--surface);"></span></button>
+            <button onClick="{{ openNotifs }}" aria-label="Bildirişlər" style="position:relative; width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:9999px; border:1px solid var(--border); background:var(--surface); cursor:pointer; color:var(--ink);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg><sc-if value="{{ notifHasNew }}" hint-placeholder-val="{{ true }}"><span style="position:absolute; top:9px; right:10px; width:7px; height:7px; border-radius:9999px; background:#ef4444; border:1.5px solid var(--surface);"></span></sc-if></button>
             <button onClick="{{ goProfile }}" style="display:flex; align-items:center; gap:10px; padding:6px 14px 6px 6px; border-radius:9999px; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-family:inherit;">
               <span style="width:36px; height:36px; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:800;">{{ user.initials }}</span>
               <span style="font-size:13.5px; font-weight:800; color:var(--ink); white-space:nowrap;">{{ user.firstName }} {{ user.lastName }}</span>
@@ -6385,20 +6385,35 @@
     <sc-if value="{{ notifsOpen }}" hint-placeholder-val="{{ false }}">
       <div onClick="{{ closeNotifs }}" style="position:fixed; inset:0; z-index:120; background:rgba(2,6,23,.55); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:20px;">
         <div onClick="{{ stopProp }}" style="width:100%; max-width:480px; border-radius:20px; padding:26px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 70px -20px rgba(0,0,0,.5);">
-          <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
             <div style="width:40px; height:40px; flex-shrink:0; border-radius:12px; background:linear-gradient(135deg,#6366f1,#a855f7); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"></use></svg></div>
-            <h3 style="flex:1; font-size:18px; font-weight:800; margin:0; color:var(--ink);">Bildiriş tənzimləmələri</h3>
+            <h3 style="flex:1; font-size:18px; font-weight:800; margin:0; color:var(--ink);">{{ notifModalTitle }}</h3>
+            <button onClick="{{ toggleNotifView }}" aria-label="Tənzimləmələr" title="Bildiriş tənzimləmələri" style="width:34px; height:34px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); color:var(--muted);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
             <button onClick="{{ closeNotifs }}" aria-label="Bağla" style="width:34px; height:34px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); color:var(--muted);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
           </div>
-          <p style="font-size:12.5px; color:var(--muted); margin:0 0 18px;">Hansı bildirişləri almaq istədiyini seç</p>
-          <div style="display:flex; flex-direction:column; gap:11px;">
-            <sc-for list="{{ profPrefs }}" as="p" hint-placeholder-count="4">
-              <div style="display:flex; align-items:center; gap:14px; padding:13px 15px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                <div style="flex:1; min-width:0;"><div style="font-size:13.5px; font-weight:700; color:var(--ink);">{{ p.label }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:2px;">{{ p.desc }}</div></div>
-                <button onClick="{{ p.toggle }}" style="{{ p.trackStyle }}"><span style="{{ p.knobStyle }}"></span></button>
-              </div>
-            </sc-for>
-          </div>
+          <sc-if value="{{ notifListView }}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{ notifEmpty }}" hint-placeholder-val="{{ true }}"><div style="padding:26px 18px; border-radius:14px; border:1.5px dashed var(--border); font-size:13px; color:var(--muted); text-align:center;">Yeni bildiriş yoxdur — yeni ev tapşırıqları burada görünəcək.</div></sc-if>
+            <div style="display:flex; flex-direction:column; gap:9px; max-height:48vh; overflow-y:auto;">
+              <sc-for list="{{ notif }}" as="n" hint-placeholder-count="2">
+                <div onClick="{{ n.go }}" style="display:flex; align-items:center; gap:11px; padding:11px 13px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft); cursor:pointer;">
+                  <span style="width:34px; height:34px; flex-shrink:0; border-radius:11px; background:{{ n.color }}22; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ n.color }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ n.icon }}"></use></svg></span>
+                  <div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:800; color:var(--ink);">{{ n.title }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ n.sub }}</div></div>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="m9 18 6-6-6-6"></path></svg>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ notifPrefsView }}" hint-placeholder-val="{{ false }}">
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 14px;">Hansı bildirişləri almaq istədiyini seç</p>
+            <div style="display:flex; flex-direction:column; gap:11px;">
+              <sc-for list="{{ profPrefs }}" as="p" hint-placeholder-count="4">
+                <div style="display:flex; align-items:center; gap:14px; padding:13px 15px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <div style="flex:1; min-width:0;"><div style="font-size:13.5px; font-weight:700; color:var(--ink);">{{ p.label }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:2px;">{{ p.desc }}</div></div>
+                  <button onClick="{{ p.toggle }}" style="{{ p.trackStyle }}"><span style="{{ p.knobStyle }}"></span></button>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
           <button onClick="{{ closeNotifs }}" style="width:100%; margin-top:18px; padding:12px; border-radius:12px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:700;">Hazırdır</button>
         </div>
       </div>
@@ -8240,6 +8255,18 @@ class Component extends DCLogic {
     return [
       ...(this.state.hwList||[])
     ];
+  };
+  /* Zəngdəki bildirişlər: görülməmiş yeni ev tapşırıqları. Tələbə bildirişə
+     basanda modal bağlanıb müvafiq bölməyə keçir. */
+  _notifGo = (fn) => { this.setState({ notifsOpen:false, notifPrefsView:false }); try { if (typeof fn === 'function') fn(); } catch(e){} };
+  _studentNotifs = () => {
+    const out = [];
+    try {
+      const hw = this.state.hwList || [], seen = this.state.stHwSeen || {}, done = this.state.stHwDone || {};
+      hw.filter(h => h && h.id && !seen[h.id] && !done[h.id]).slice(0, 6).forEach((h, k) =>
+        out.push({ key:'hw'+k, title:'Yeni ev tapşırığı', sub:(h.title || h.titleAz || h.topic || 'Tapşırıq') + (h.subject ? (' · ' + h.subject) : ''), color:'#10b981', icon:'#i-file', go:() => this._notifGo(this.goHomework) }));
+    } catch (e) {}
+    return out;
   };
   toggleProfExam = () => this.setState(s => ({ profExamOpen: !s.profExamOpen }));
   toggleProfHw = () => this.setState(s => ({ profHwOpen: !s.profHwOpen }));
@@ -12536,8 +12563,14 @@ _aiPlain = (s) => String(s||'')
       themeIcon: this.state.theme==='dark' ? '#i-sun' : '#i-moon',
       toggleTheme:() => this.setState(s => ({ theme: s.theme==='dark' ? 'light' : 'dark' })),
       notifsOpen: !!this.state.notifsOpen,
-      openNotifs:() => this.setState({ notifsOpen:true, menuOpen:false }),
+      openNotifs:() => this.setState({ notifsOpen:true, menuOpen:false, notifPrefsView:false }),
       closeNotifs:() => this.setState({ notifsOpen:false }),
+      ...(() => { const _n = this._studentNotifs();
+        return { notif:_n, notifEmpty:_n.length===0, notifHasNew:_n.length>0, notifBadge:(_n.length?_n.length+' yeni':'Təmiz'),
+          notifGo:() => this._notifGo(this.goHomework),
+          notifPrefsView: !!this.state.notifPrefsView, notifListView: !this.state.notifPrefsView,
+          notifModalTitle: this.state.notifPrefsView ? 'Bildiriş tənzimləmələri' : 'Bildirişlər',
+          toggleNotifView:() => this.setState(s => ({ notifPrefsView: !s.notifPrefsView })) }; })(),
       stopProp:(e) => e.stopPropagation(),
       goDashboard:() => this.go('dashboard'), goHome:() => this.go('home'), goResults:() => this.go('results'), goMistakes:() => this.go('mistakes'),
       goLearning:() => this.go('learning'), goLeaderboard:() => this.go('leaderboard'),

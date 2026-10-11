@@ -507,6 +507,21 @@
         }
 
         if (r && r.ok) {
+          /* BAŞQA istifadəçi eyni brauzerdə girirsə, əvvəlkinin YERLİ per-user
+             keşi (examHistory, ownedPkgs, pfPrefs və s. — abtr_user_* açarları)
+             yeni istifadəçiyə qalmasın. Əks halda yeni hesabda «əvvəlki
+             history» görünürdü. setLocal YALNIZ keşi təmizləyir, serverə
+             silmə GÖNDƏRMİR (yeni istifadəçinin server datası toxunulmur). */
+          try {
+            var _prevReg = null; try { _prevReg = JSON.parse(window.AbtrDB.getItem('abt-reg') || 'null'); } catch (e) {}
+            var _prevEmail = _prevReg && String(_prevReg.email || '').toLowerCase();
+            var _newEmail = String((r.user && r.user.email) || '').toLowerCase();
+            if (_prevEmail && _newEmail && _prevEmail !== _newEmail && window.AbtrBackend && window.AbtrBackend.setLocal) {
+              window.AbtrBackend.setLocal('abtr_user_student', '{}');
+              window.AbtrBackend.setLocal('abtr_user_teacher', '{}');
+              window.AbtrBackend.setLocal('abtr_user_admin', '{}');
+            }
+          } catch (e) {}
           /* panellər cari istifadəçini abt-reg-dən oxuyur */
           try {
             window.AbtrDB.setItem('abt-reg', JSON.stringify({

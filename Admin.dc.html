@@ -3673,7 +3673,8 @@
                 </div>
               </div>
               <button onClick="{{ admExportStu }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Siyahını export et (CSV)</button>
-              <button onClick="{{ wipeAllUsers }}" title="Bütün tələbə və müəllimləri sil" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Hamısını sil (tələbə+müəllim)</button>
+              <button onClick="{{ wipeStudents }}" title="Bütün tələbələri sil" style="display:inline-flex; align-items:center; gap:7px; padding:10px 15px; border-radius:11px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Bütün tələbələri sil</button>
+              <button onClick="{{ wipeTeachers }}" title="Bütün müəllimləri sil" style="display:inline-flex; align-items:center; gap:7px; padding:10px 15px; border-radius:11px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Bütün müəllimləri sil</button>
               <div style="display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border);">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"></use></svg>
                 <input value="{{ admStuSearch }}" onInput="{{ setAdmStuSearch }}" onChange="{{ setAdmStuSearch }}" placeholder="Ad və ya e-poçt..." style="border:0; background:transparent; color:var(--ink); outline:none; font-size:13.5px; width:190px;">
@@ -7163,16 +7164,19 @@ class Component extends DCLogic {
         });
       } });
   }
-  /* BÜTÜN tələbə və müəllimləri sil — təsdiqlə. Adminlər qalır. */
-  _admWipeUsers() {
+  /* Hesabları sil — scope 'student' | 'teacher'. Adminlər qalır. */
+  _admWipeUsers(scope) {
     const A = window.AbtrAdmin;
     if (!A || !A.wipeUsers) { if (window.AbtrToast) window.AbtrToast('Server əlçatan deyil.', false); return; }
     if (this.state.admWipingUsers) return;
-    this.askConfirm({ title:'Bütün tələbə və müəllimləri silmək', danger:true,
-      msg:'BÜTÜN tələbə və müəllim hesabları silinəcək (adminlər qalır). Onlara bağlı nəticələr, abunələr, müəllim bankları və qoşulma məlumatları da boşalır.',
-      note:'Bu əməliyyat GERİ QAYTARILA BİLMƏZ.', okLabel:'Bəli, hamısını sil',
+    const isT = scope === 'teacher';
+    this.askConfirm({ title: isT ? 'Bütün müəllimləri silmək' : 'Bütün tələbələri silmək', danger:true,
+      msg: isT
+        ? 'BÜTÜN müəllim hesabları silinəcək (adminlər və tələbələr qalır). Müəllim bankları, paketləri və qoşulma/sahiblik məlumatları da boşalır.'
+        : 'BÜTÜN tələbə hesabları silinəcək (adminlər və müəllimlər qalır). Onlara bağlı nəticələr, abunələr və qoşulma məlumatları da boşalır.',
+      note:'Bu əməliyyat GERİ QAYTARILA BİLMƏZ.', okLabel:'Bəli, sil',
       onOk: () => { this.setState({ admWipingUsers:true });
-        A.wipeUsers().then((r) => {
+        A.wipeUsers(scope).then((r) => {
           this.setState({ admWipingUsers:false });
           if (r && r.ok) {
             if (window.AbtrToast) window.AbtrToast((r.removed||0) + ' hesab silindi ✓', true);
@@ -13679,7 +13683,8 @@ class Component extends DCLogic {
       clearAdmStuSearch: () => this.setState({admStuSearch:''}), hasAdmStuSearch: !!(this.state.admStuSearch||'').length,
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
       wipeAllQuestions: () => this._admWipeQuestions(),
-      wipeAllUsers: () => this._admWipeUsers(),
+      wipeStudents: () => this._admWipeUsers('student'),
+      wipeTeachers: () => this._admWipeUsers('teacher'),
       wipeStudentPkgs: () => this._admWipePackages('admin'),
       wipeTeacherPkgs: () => this._admWipePackages('teacher'),
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',

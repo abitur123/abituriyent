@@ -1190,28 +1190,36 @@ async function api(req, res, url) {
      konfiqurasiyası (abtr_admin, sual bankı) toxunulmur. */
   if (p === '/api/admin/wipe-users' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const scope = b.scope === 'student' ? 'student' : (b.scope === 'teacher' ? 'teacher' : 'all');
+    const wantRole = (r) => (scope === 'all' ? (r === 'student' || r === 'teacher') : r === scope);
     let removed = 0;
-    const accs = Object.values(store.accounts());
-    accs.forEach((a) => {
+    Object.values(store.accounts()).forEach((a) => {
       if (!a || a.role === 'admin') return;
-      if (a.role === 'student' || a.role === 'teacher') {
+      if (wantRole(a.role)) {
         try { if (a.id) store.dropSessionsByUid(a.id); } catch (e) {}
         try { if (store.removeAccount(a.email)) removed++; } catch (e) {}
       }
     });
-    /* Bağlı data — boşaldılır (orphan qalmasın) */
-    ['abtr_results', 'abtr_joinReqs', 'abtr_teacherStudents'].forEach((k) => {
-      try { store.writeJSON(k, [], null, false); } catch (e) {}
-    });
-    ['abtr_stuTeacher', 'abtr_myTeacher', 'abtr_subs', 'abtr_teacher'].forEach((k) => {
-      try { store.writeJSON(k, {}, null, false); } catch (e) {}
-    });
+    /* Bağlı data — scope-a görə boşaldılır (orphan qalmasın) */
+    const clearArr = (k) => { try { store.writeJSON(k, [], null, false); } catch (e) {} };
+    const clearObj = (k) => { try { store.writeJSON(k, {}, null, false); } catch (e) {} };
+    const keysOut = ['abtr_users', 'abtr_joinReqs', 'abtr_stuTeacher'];
+    clearArr('abtr_joinReqs'); clearObj('abtr_stuTeacher');
+    if (scope === 'student' || scope === 'all') {
+      clearArr('abtr_results'); clearObj('abtr_myTeacher'); clearObj('abtr_subs');
+      keysOut.push('abtr_results', 'abtr_myTeacher', 'abtr_subs');
+    }
+    if (scope === 'teacher' || scope === 'all') {
+      clearObj('abtr_teacher'); clearArr('abtr_teacherStudents');
+      keysOut.push('abtr_teacher', 'abtr_teacherStudents');
+    }
     try { seed.syncUsersKey(true); } catch (e) {}   /* abtr_users — qəsdən qısalmağa icazə */
-    try { billing.audit(me.email, 'all', 'admin_wipe_users', null, { removed }); } catch (e) {}
+    try { billing.audit(me.email, 'all', 'admin_wipe_users', null, { scope, removed }); } catch (e) {}
     if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
-    broadcast('state', { keys: ['abtr_users', 'abtr_results', 'abtr_teacher', 'abtr_subs', 'abtr_stuTeacher', 'abtr_joinReqs'] });
+    broadcast('state', { keys: keysOut });
     broadcast('users', { at: Date.now() });
-    return json(res, 200, { ok: true, removed });
+    return json(res, 200, { ok: true, removed, scope });
   }
 
   /* Admin: imtahan paketlərini sil. scope='admin' → tələbələrə göstərilən

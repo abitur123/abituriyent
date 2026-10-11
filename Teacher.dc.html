@@ -9498,9 +9498,10 @@ class Component extends DCLogic {
   }
 
   // ===== TEACHER DASHBOARD =====
-  TEACHER_STUDENTS_BASE = [
-    {id:'s1', email:'abituriyent@abituriyent.az', first:'Xəzər', last:'Bağırlı', group:'I', avg:0, prog:0, lastAct:'yeni', weak:'chem', risk:'med', target:'—', speed:0, accuracy:0, time:'0s bu həftə', hwDone:0, hwTotal:0, exams:0, pred:0, uniProb:0, isNew:true}
-  ];
+  /* Hardcoded demo tələbə (Xəzər) ÇIXARILDI: hər yeni müəllim avtomatik onu
+     tələbə kimi görürdü. Siyahı artıq yalnız REAL bağlantılardan qurulur
+     (abtr_stuTeacher + qoşulma sorğuları). */
+  TEACHER_STUDENTS_BASE = [];
   TSUB_DEFS = [
     {id:'thome', label:'Ana səhifə', ru:'Главная', icon:'#i-home'},
     {id:'mypanel', label:'Analitika', ru:'Аналитика', icon:'#i-bar'},

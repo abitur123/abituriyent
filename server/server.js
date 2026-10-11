@@ -304,6 +304,21 @@ async function api(req, res, url) {
     const b = await readBody(req);
     const r = auth.register(b);
     if (!r.ok) return json(res, 400, r);
+    /* Yeni e-poçtun KÖHNƏ moderasiya qeydini (blok/silinmə) təmizlə. Hesab
+       «Sil»-dən sonra moderasiya qeydi e-poçta görə qalırdı; həmin e-poçtla
+       yenidən qeydiyyatdan sonra giriş «hesab silinib» verir və hesab
+       siyahılarda gizli qalırdı. */
+    try {
+      const _em = String(r.account.email).toLowerCase();
+      const _mod = store.readJSON('abtr_moderation', {}, null, false) || {};
+      if (_mod && typeof _mod === 'object') {
+        ['stuBlocked', 'tchBlocked', 'stuDeleted', 'tchDeleted'].forEach((k) => {
+          if (Array.isArray(_mod[k])) _mod[k] = _mod[k].filter((x) => String(x).toLowerCase() !== _em);
+        });
+        if (_mod.meta && _mod.meta[_em]) delete _mod.meta[_em];
+        store.writeJSON('abtr_moderation', _mod, null, false);
+      }
+    } catch (e) {}
     /* Qeydiyyatda müəllim kodu ARTIQ soruşulmur (Landing-dən çıxarıldı).
        Köhnə client-dən kod gəlsə də bağlantı QURULMUR: tələbə kodu
        profilində yazır, müəllim təsdiqləyəndən sonra bağlanır.
@@ -1204,8 +1219,8 @@ async function api(req, res, url) {
     /* Bağlı data — scope-a görə boşaldılır (orphan qalmasın) */
     const clearArr = (k) => { try { store.writeJSON(k, [], null, false); } catch (e) {} };
     const clearObj = (k) => { try { store.writeJSON(k, {}, null, false); } catch (e) {} };
-    const keysOut = ['abtr_users', 'abtr_joinReqs', 'abtr_stuTeacher'];
-    clearArr('abtr_joinReqs'); clearObj('abtr_stuTeacher');
+    const keysOut = ['abtr_users', 'abtr_joinReqs', 'abtr_stuTeacher', 'abtr_moderation'];
+    clearArr('abtr_joinReqs'); clearObj('abtr_stuTeacher'); clearObj('abtr_moderation');
     if (scope === 'student' || scope === 'all') {
       clearArr('abtr_results'); clearObj('abtr_myTeacher'); clearObj('abtr_subs');
       keysOut.push('abtr_results', 'abtr_myTeacher', 'abtr_subs');
@@ -1269,6 +1284,18 @@ async function api(req, res, url) {
     if (acc.role === 'admin') return json(res, 403, { ok: false, err: 'admin_account' });
     try { if (acc.id) store.dropSessionsByUid(acc.id); } catch (e) {}
     try { store.removeAccount(em); } catch (e) {}
+    /* Moderasiya qeydini də sil — e-poçt tam azad olsun (yenidən qeydiyyat
+       sonra «hesab silinib» verməsin). */
+    try {
+      const _mod = store.readJSON('abtr_moderation', {}, null, false) || {};
+      if (_mod && typeof _mod === 'object') {
+        ['stuBlocked', 'tchBlocked', 'stuDeleted', 'tchDeleted'].forEach((k) => {
+          if (Array.isArray(_mod[k])) _mod[k] = _mod[k].filter((x) => String(x).toLowerCase() !== em);
+        });
+        if (_mod.meta && _mod.meta[em]) delete _mod.meta[em];
+        store.writeJSON('abtr_moderation', _mod, null, false);
+      }
+    } catch (e) {}
     try { seed.syncUsersKey(true); } catch (e) {}
     try { billing.audit(me.email, em, 'admin_delete_user', null, { role: acc.role }); } catch (e) {}
     if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });

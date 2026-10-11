@@ -1148,6 +1148,42 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, blocked: block });
   }
 
+  /* Admin: BÜTÜN sualları sil — admin bankı (abtr_qbank) + qlobal siyahı
+     (abtr_qbList) + hər müəllimin öz bankı (abtr_teacher[*].tQBank/qbList).
+     Paketlər, ev tapşırıqları, ödənişlər TOXUNULMUR. Client admin başqa
+     müəllimin xanasını yaza bilmədiyinə görə (öz-xana məhdudiyyəti) bu toplu
+     silmə yalnız serverdə mümkündür. */
+  if (p === '/api/admin/wipe-questions' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    let removed = 0;
+    const len = (v) => (Array.isArray(v) ? v.length : 0);
+
+    const qbank = store.readJSON('abtr_qbank', [], null, false);
+    removed += len(qbank);
+    store.writeJSON('abtr_qbank', [], null, false);
+
+    const qbList = store.readJSON('abtr_qbList', [], null, false);
+    removed += len(qbList);
+    store.writeJSON('abtr_qbList', [], null, false);
+
+    const tmap = store.readJSON('abtr_teacher', {}, null, false) || {};
+    if (tmap && typeof tmap === 'object' && !Array.isArray(tmap)) {
+      Object.keys(tmap).forEach((em) => {
+        const slot = tmap[em];
+        if (slot && typeof slot === 'object') {
+          if (Array.isArray(slot.tQBank)) { removed += slot.tQBank.length; slot.tQBank = []; }
+          if (Array.isArray(slot.qbList)) { removed += slot.qbList.length; slot.qbList = []; }
+        }
+      });
+      store.writeJSON('abtr_teacher', tmap, null, false);
+    }
+
+    try { billing.audit(me.email, 'all', 'admin_wipe_questions', null, { removed }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    broadcast('state', { keys: ['abtr_qbank', 'abtr_qbList', 'abtr_teacher'] });
+    return json(res, 200, { ok: true, removed });
+  }
+
   if (p === '/api/admin/pending') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     /* İki qrup: (a) e-poçtu təsdiqlənməmiş hesablar; (b) müəllimlik İSTƏYƏN,

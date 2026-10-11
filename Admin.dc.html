@@ -5062,6 +5062,9 @@
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
               <sc-if value="{{ qActiveSubj }}" hint-placeholder-val="{{ false }}"><button onClick="{{ backQSubjects }}" style="display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>Fənlər</button></sc-if>
               <h3 style="font-size:18px; font-weight:700; margin:0;"><sc-if value="{{ qActiveSubj }}" hint-placeholder-val="{{ false }}">{{ qActiveSubjName }}</sc-if><sc-if value="{{ qShowSubjects }}" hint-placeholder-val="{{ true }}">{{ tr.manageQuestions }}</sc-if></h3>
+              <sc-if value="{{ qShowSubjects }}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{ wipeAllQuestions }}" title="Bütün sualları sil" style="margin-left:auto; display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:10px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Bütün sualları sil</button>
+              </sc-if>
             </div>
             <sc-if value="{{ qShowSubjects }}" hint-placeholder-val="{{ true }}">
               <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px;">
@@ -7132,6 +7135,30 @@ class Component extends DCLogic {
           if (window.AbtrToast) window.AbtrToast(errs[r && r.err] || 'Alınmadı.', false);
         }
       }); } });
+  }
+  /* BÜTÜN sualları sil — təsdiqlə. Admin bankı + qlobal siyahı + müəllim
+     bankları serverdə boşaldılır (paketlər/tapşırıqlar/ödənişlər qalır). */
+  _admWipeQuestions() {
+    const A = window.AbtrAdmin;
+    if (!A || !A.wipeQuestions) { if (window.AbtrToast) window.AbtrToast('Server əlçatan deyil.', false); return; }
+    if (this.state.admWiping) return;
+    this.askConfirm({ title:'Bütün sualları silmək', danger:true,
+      msg:'Platformadakı BÜTÜN suallar silinəcək: admin sual bankı, qlobal siyahı və hər müəllimin öz bankı. Paketlər, ev tapşırıqları və ödənişlər qalır, lakin paketlərin içindəki suallar boşalır.',
+      note:'Bu əməliyyat GERİ QAYTARILA BİLMƏZ.', okLabel:'Bəli, hamısını sil',
+      onOk: () => { this.setState({ admWiping:true });
+        A.wipeQuestions().then((r) => {
+          this.setState({ admWiping:false });
+          if (r && r.ok) {
+            if (window.AbtrToast) window.AbtrToast((r.removed||0) + ' sual silindi ✓', true);
+            this.setState({ adminQList: [] });
+            try { (window.AbtrDB||localStorage).setItem('abtr_qbank','[]'); } catch(e){}
+            const B = window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_qbank','abtr_qbList','abtr_teacher']);
+          } else {
+            const errs = { forbidden:'İcazə yoxdur.', db_write_failed:'Baza yazısı alınmadı.', network:'Şəbəkə xətası.' };
+            if (window.AbtrToast) window.AbtrToast(errs[r && r.err] || 'Alınmadı.', false);
+          }
+        });
+      } });
   }
   _admVerVals(at) {
     if (at !== 'verify') return { showAdmVerify:false, admVerRows:[], admVerEmpty:false,
@@ -13602,6 +13629,7 @@ class Component extends DCLogic {
       clearAdmTchSearch: () => this.setState({admTchSearch:''}), hasAdmTchSearch: !!(this.state.admTchSearch||'').length,
       clearAdmStuSearch: () => this.setState({admStuSearch:''}), hasAdmStuSearch: !!(this.state.admStuSearch||'').length,
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
+      wipeAllQuestions: () => this._admWipeQuestions(),
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminNews: at==='news'||at==='platset',

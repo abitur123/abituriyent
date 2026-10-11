@@ -732,6 +732,13 @@
       return post('/admin/verify-user', { email: email })
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
+    /* BÜTÜN sualları sil (admin bankı + qlobal siyahı + müəllim bankları).
+       Paketlər/tapşırıqlar/ödənişlər qalır. Yalnız serverdə mümkündür. */
+    wipeQuestions: function () {
+      return post('/admin/wipe-questions', {})
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
     }
   };
 

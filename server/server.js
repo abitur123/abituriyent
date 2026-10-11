@@ -1214,6 +1214,40 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, removed });
   }
 
+  /* Admin: imtahan paketlərini sil. scope='admin' → tələbələrə göstərilən
+     admin paketləri (abtr_admin.admPkgs). scope='teacher' → müəllimlərin öz
+     paketləri (abtr_teacher[*].tPkgs). Suallar/tapşırıqlar toxunulmur. */
+  if (p === '/api/admin/wipe-packages' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const scope = b.scope === 'teacher' ? 'teacher' : (b.scope === 'admin' ? 'admin' : '');
+    if (!scope) return json(res, 400, { ok: false, err: 'bad_scope' });
+    let removed = 0;
+    let keysOut = [];
+    if (scope === 'admin') {
+      const admin = store.readJSON('abtr_admin', {}, null, false) || {};
+      if (admin && typeof admin === 'object') {
+        if (Array.isArray(admin.admPkgs)) { removed += admin.admPkgs.length; admin.admPkgs = []; }
+        store.writeJSON('abtr_admin', admin, null, false);
+      }
+      keysOut = ['abtr_admin'];
+    } else {
+      const tmap = store.readJSON('abtr_teacher', {}, null, false) || {};
+      if (tmap && typeof tmap === 'object' && !Array.isArray(tmap)) {
+        Object.keys(tmap).forEach((em) => {
+          const slot = tmap[em];
+          if (slot && typeof slot === 'object' && Array.isArray(slot.tPkgs)) { removed += slot.tPkgs.length; slot.tPkgs = []; }
+        });
+        store.writeJSON('abtr_teacher', tmap, null, false);
+      }
+      keysOut = ['abtr_teacher'];
+    }
+    try { billing.audit(me.email, 'all', 'admin_wipe_packages', null, { scope, removed }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    broadcast('state', { keys: keysOut });
+    return json(res, 200, { ok: true, removed, scope });
+  }
+
   if (p === '/api/admin/pending') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     /* İki qrup: (a) e-poçtu təsdiqlənməmiş hesablar; (b) müəllimlik İSTƏYƏN,

@@ -745,6 +745,12 @@
       return post('/admin/wipe-users', {})
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
+    /* İmtahan paketlərini sil — scope: 'admin' (tələbə paketləri) | 'teacher'. */
+    wipePackages: function (scope) {
+      return post('/admin/wipe-packages', { scope: scope })
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
     }
   };
 

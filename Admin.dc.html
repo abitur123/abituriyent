@@ -4027,6 +4027,8 @@
                   <p style="font-size:13.5px; color:rgba(255,255,255,.85); margin:5px 0 0;">Yaradılmış bütün paketlər qruplar üzrə — tərkibini redaktə edin, aktivliyi idarə edin</p>
                 </div>
                 <span style="font-size:11.5px; font-weight:800; padding:8px 14px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); white-space:nowrap;">{{ admPkgTotalLabel }}</span>
+                <button onClick="{{ wipeStudentPkgs }}" title="Tələbə (admin) paketlərini sil" style="display:inline-flex; align-items:center; gap:6px; padding:8px 13px; border-radius:10px; border:1px solid rgba(255,255,255,.45); background:rgba(239,68,68,.22); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; white-space:nowrap;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Tələbə paketlərini sil</button>
+                <button onClick="{{ wipeTeacherPkgs }}" title="Müəllim paketlərini sil" style="display:inline-flex; align-items:center; gap:6px; padding:8px 13px; border-radius:10px; border:1px solid rgba(255,255,255,.45); background:rgba(239,68,68,.22); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; white-space:nowrap;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Müəllim paketlərini sil</button>
               </div>
             </div>
 
@@ -7177,6 +7179,31 @@ class Component extends DCLogic {
             const B = window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_users','abtr_results','abtr_teacher','abtr_subs','abtr_stuTeacher','abtr_joinReqs']);
           } else {
             const errs = { forbidden:'İcazə yoxdur.', db_write_failed:'Baza yazısı alınmadı.', network:'Şəbəkə xətası.' };
+            if (window.AbtrToast) window.AbtrToast(errs[r && r.err] || 'Alınmadı.', false);
+          }
+        });
+      } });
+  }
+  /* İmtahan paketlərini sil — scope 'admin' (tələbə paketləri) və ya 'teacher'. */
+  _admWipePackages(scope) {
+    const A = window.AbtrAdmin;
+    if (!A || !A.wipePackages) { if (window.AbtrToast) window.AbtrToast('Server əlçatan deyil.', false); return; }
+    if (this.state.admWipingPkg) return;
+    const isT = scope === 'teacher';
+    this.askConfirm({ title: isT ? 'Müəllim paketlərini silmək' : 'Tələbə paketlərini silmək', danger:true,
+      msg: isT
+        ? 'BÜTÜN müəllim imtahan paketləri silinəcək. Suallar və ev tapşırıqları toxunulmur, yalnız paketlər gedir.'
+        : 'Tələbələrə göstərilən BÜTÜN admin imtahan paketləri silinəcək. Suallar toxunulmur, yalnız paketlər gedir.',
+      note:'Bu əməliyyat GERİ QAYTARILA BİLMƏZ.', okLabel:'Bəli, sil',
+      onOk: () => { this.setState({ admWipingPkg:true });
+        A.wipePackages(scope).then((r) => {
+          this.setState({ admWipingPkg:false });
+          if (r && r.ok) {
+            if (window.AbtrToast) window.AbtrToast((r.removed||0) + ' paket silindi ✓', true);
+            if (!isT) this.setState({ admPkgs: [] });   /* lokal state də boşalt (autosave geri yazmasın) */
+            const B = window.AbtrBackend; if (B && B.refresh) B.refresh([isT ? 'abtr_teacher' : 'abtr_admin']);
+          } else {
+            const errs = { forbidden:'İcazə yoxdur.', bad_scope:'Yanlış sahə.', db_write_failed:'Baza yazısı alınmadı.', network:'Şəbəkə xətası.' };
             if (window.AbtrToast) window.AbtrToast(errs[r && r.err] || 'Alınmadı.', false);
           }
         });
@@ -13653,6 +13680,8 @@ class Component extends DCLogic {
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
       wipeAllQuestions: () => this._admWipeQuestions(),
       wipeAllUsers: () => this._admWipeUsers(),
+      wipeStudentPkgs: () => this._admWipePackages('admin'),
+      wipeTeacherPkgs: () => this._admWipePackages('teacher'),
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminNews: at==='news'||at==='platset',

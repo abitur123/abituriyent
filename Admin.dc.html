@@ -11686,6 +11686,8 @@ class Component extends DCLogic {
         del: () => this.askConfirm({ title:'Tələbəni silmək', msg:'Bu tələbə platformadan silinəcək. İmtahan nəticələri və ödəniş tarixçəsi də əlçatan olmayacaq.',
           targetLabel:'Tələbə', target:s.name, meta:s.email, note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
           onOk: () => { try { window.AbtrMod && window.AbtrMod.deleteStudent(s.email, 'admin', 'Admin paneldən silindi'); } catch(err){}
+            /* Hesab sətrini DƏ sil — e-poçt azad olsun (yenidən qeydiyyat mümkün). */
+            try { if (window.AbtrAdmin && window.AbtrAdmin.deleteUser) window.AbtrAdmin.deleteUser(s.email).then(r=>{ if(window.AbtrToast) window.AbtrToast((r&&r.ok)?(s.name+' tam silindi ✓'):'Hesab silinmədi.', !!(r&&r.ok)); }); } catch(e){}
             this.setState(st => ({ admStuDel: [...(st.admStuDel||[]), s.id] })); } }),
         blocked: (window.AbtrMod ? window.AbtrMod.statusOf(s.email)==='blocked' : false),
         blockStyle: 'width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; cursor:pointer; '+((window.AbtrMod && window.AbtrMod.statusOf(s.email)==='blocked') ? 'border:1px solid transparent; background:linear-gradient(135deg,#f59e0b,#ea580c); color:#fff;' : 'border:1px solid var(--border); background:var(--surface-2); color:var(--muted);'),
@@ -11752,6 +11754,8 @@ class Component extends DCLogic {
         del: () => this.askConfirm({ title:'Müəllimi silmək', msg:'Müəllim platformadan silinəcək. Ona bağlı tələbələr müəllimsiz qalacaq, gəlir və komissiya tarixçəsi əlçatan olmayacaq.',
           targetLabel:'Müəllim', target:name, meta:(_tchStuCount[t.id]||0)+' tələbə · '+(t.subject||''), note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
           onOk: () => { try { window.AbtrMod && window.AbtrMod.deleteTeacher(t.email, 'admin', 'Admin paneldən silindi'); } catch(err){}
+            /* Hesab sətrini DƏ sil — e-poçt azad olsun. */
+            try { if (t.email && window.AbtrAdmin && window.AbtrAdmin.deleteUser) window.AbtrAdmin.deleteUser(t.email).then(r=>{ if(window.AbtrToast) window.AbtrToast((r&&r.ok)?(name+' tam silindi ✓'):'Hesab silinmədi.', !!(r&&r.ok)); }); } catch(e){}
             this.setState(st => ({ admTchDel: [...(st.admTchDel||[]), t.id] })); } }),
         blocked: (window.AbtrMod ? window.AbtrMod.statusOf(t.email)==='blocked' : false),
         blockStyle: 'width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; cursor:pointer; '+((window.AbtrMod && window.AbtrMod.statusOf(t.email)==='blocked') ? 'border:1px solid transparent; background:linear-gradient(135deg,#f59e0b,#ea580c); color:#fff;' : 'border:1px solid var(--border); background:var(--surface-2); color:var(--muted);'),

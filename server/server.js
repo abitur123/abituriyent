@@ -1256,6 +1256,27 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, removed, scope });
   }
 
+  /* Admin: TƏK hesabı tam sil (e-poçtu azad olur). Moderasiya «silinmə»
+     hesab sətrini saxlayırdı, ona görə həmin e-poçt yenidən qeydiyyata
+     «artıq var» verirdi. Bu, hesabı həqiqətən silir. Adminlər silinmir. */
+  if (p === '/api/admin/delete-user' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const em = auth.normalizeEmail(b.email);
+    if (!em) return json(res, 400, { ok: false, err: 'no_email' });
+    const acc = store.accountByEmail(em);
+    if (!acc) return json(res, 200, { ok: true, already: true });
+    if (acc.role === 'admin') return json(res, 403, { ok: false, err: 'admin_account' });
+    try { if (acc.id) store.dropSessionsByUid(acc.id); } catch (e) {}
+    try { store.removeAccount(em); } catch (e) {}
+    try { seed.syncUsersKey(true); } catch (e) {}
+    try { billing.audit(me.email, em, 'admin_delete_user', null, { role: acc.role }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    broadcast('state', { keys: ['abtr_users'] });
+    broadcast('users', { at: Date.now() });
+    return json(res, 200, { ok: true });
+  }
+
   if (p === '/api/admin/pending') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     /* İki qrup: (a) e-poçtu təsdiqlənməmiş hesablar; (b) müəllimlik İSTƏYƏN,

@@ -751,6 +751,13 @@
       return post('/admin/wipe-packages', { scope: scope })
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
+    /* TƏK hesabı tam sil — e-poçt azad olur (moderasiya silinməsi sətri
+       saxlayırdı, e-poçt «artıq var» qalırdı). */
+    deleteUser: function (email) {
+      return post('/admin/delete-user', { email: email })
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
     }
   };
 

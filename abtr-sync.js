@@ -507,21 +507,6 @@
         }
 
         if (r && r.ok) {
-          /* BAŞQA istifadəçi eyni brauzerdə girirsə, əvvəlkinin YERLİ per-user
-             keşi (examHistory, ownedPkgs, pfPrefs və s. — abtr_user_* açarları)
-             yeni istifadəçiyə qalmasın. Əks halda yeni hesabda «əvvəlki
-             history» görünürdü. setLocal YALNIZ keşi təmizləyir, serverə
-             silmə GÖNDƏRMİR (yeni istifadəçinin server datası toxunulmur). */
-          try {
-            var _prevReg = null; try { _prevReg = JSON.parse(window.AbtrDB.getItem('abt-reg') || 'null'); } catch (e) {}
-            var _prevEmail = _prevReg && String(_prevReg.email || '').toLowerCase();
-            var _newEmail = String((r.user && r.user.email) || '').toLowerCase();
-            if (_prevEmail && _newEmail && _prevEmail !== _newEmail && window.AbtrBackend && window.AbtrBackend.setLocal) {
-              window.AbtrBackend.setLocal('abtr_user_student', '{}');
-              window.AbtrBackend.setLocal('abtr_user_teacher', '{}');
-              window.AbtrBackend.setLocal('abtr_user_admin', '{}');
-            }
-          } catch (e) {}
           /* panellər cari istifadəçini abt-reg-dən oxuyur */
           try {
             window.AbtrDB.setItem('abt-reg', JSON.stringify({
@@ -583,6 +568,17 @@
         };
         tryReg(1).then(done)['catch'](function () { done(null); });
       } else {
+        /* GİRİŞDƏN ƏVVƏL per-user YERLİ keşi təmizlə. B.login içindəki refresh
+           yalnız server cavabındakı açarları yeniləyir — yeni (və ya silinib
+           yenidən yaradılmış, EYNİ e-poçtlu) hesabda abtr_user_student yoxdursa,
+           köhnə keş qalıb «əvvəlki profil / şəxsi məlumatlar» göstərirdi.
+           Təmizləsək, refresh qayıdan istifadəçinin datasını server-dən geri
+           gətirir, yeni hesab isə boş başlayır. setLocal serverə yazmır. */
+        try { if (window.AbtrBackend && window.AbtrBackend.setLocal) {
+          window.AbtrBackend.setLocal('abtr_user_student', '{}');
+          window.AbtrBackend.setLocal('abtr_user_teacher', '{}');
+          window.AbtrBackend.setLocal('abtr_user_admin', '{}');
+        } } catch (e) {}
         B.login(email, pass).then(done)['catch'](function () { done(null); });
       }
     }, false);

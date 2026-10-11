@@ -60,7 +60,7 @@ function setIfEmpty(key, value) {
 }
 
 /* abtr_users açarını hesablardan törət — admin paneli oradan oxuyur */
-function syncUsersKey() {
+function syncUsersKey(allowShrink) {
   const list = Object.values(store.accounts()).map((a) => ({
     id: a.id, email: a.email, role: a.role,
     first: a.firstName || (a.name || '').split(' ')[0] || '',
@@ -76,7 +76,10 @@ function syncUsersKey() {
      silirdi (7 → 1 hadisəsi). Siyahı qısalırsa yazmırıq: hesab silmə
      axını yoxdur, ona görə qısalma həmişə nasazlıq əlamətidir. */
   const prev = store.readJSON('abtr_users', null, null, false);
-  if (Array.isArray(prev) && list.length < prev.length) {
+  /* allowShrink=true — QƏSDƏN silmə (admin wipe-users): qısalma gözləniləndir.
+     Əks halda qısalma hidratasiya nasazlığı sayılıb yazı atlanır (data itkisi
+     qorunması). */
+  if (!allowShrink && Array.isArray(prev) && list.length < prev.length) {
     console.warn('[seed] abtr_users yazısı ATLANDI: ' + prev.length + ' → ' + list.length
       + ' (hesablar natamam yüklənib)');
     return prev;

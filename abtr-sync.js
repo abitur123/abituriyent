@@ -739,6 +739,12 @@
       return post('/admin/wipe-questions', {})
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
+    /* BÜTÜN tələbə və müəllim hesablarını sil (adminlər qalır). */
+    wipeUsers: function () {
+      return post('/admin/wipe-users', {})
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
     }
   };
 

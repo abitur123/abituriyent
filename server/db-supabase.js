@@ -317,6 +317,13 @@ async function upsertAccount(acc) {
   }
 }
 
+async function deleteAccount(id) {
+  if (!id) return;
+  await rest('/abtr_accounts?id=eq.' + encodeURIComponent(id), {
+    method: 'DELETE', headers: headers({ Prefer: 'return=minimal' })
+  });
+}
+
 /* ---------------- sessiyalar ---------------- */
 
 async function getSession(token) {
@@ -420,7 +427,7 @@ module.exports = {
   subsUpsert, subsLoad,
   configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
-  loadAccounts, upsertAccount,
+  loadAccounts, upsertAccount, deleteAccount,
   getSession, putSession, dropSession, dropSessionsByUid, pruneSessions,
   uploadFile, statFiles,
   _rest: rest

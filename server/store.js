@@ -310,6 +310,19 @@ function putAccount(acc) {
   else markDirty();
   return acc;
 }
+/* Hesabı tamam sil (admin toplu silmə). Fayl rejimində map-dən çıxarıb
+   yaddaşa yazır; Supabase-də cədvəl sətrini silir. */
+function removeAccount(email) {
+  const d = get();
+  const e = String(email || '').trim().toLowerCase();
+  const acc = d.accounts[e];
+  if (!acc) return false;
+  delete d.accounts[e];
+  dbCtx()._idIndex = null; dbCtx()._idIndexFor = null;   /* id indeksini etibarsız et */
+  if (REMOTE) { try { if (acc.id) track(sb.deleteAccount(acc.id)); } catch (e2) {} }
+  else markDirty();
+  return true;
+}
 
 /* ---------- sessiyalar ---------- */
 
@@ -500,7 +513,7 @@ module.exports = {
   pendingChangeCount,
   BACKUP_DIR, LOCK_FILE,
   readKey, writeKey, snapshotFor, readJSON, writeJSON,
-  accounts, accountByEmail, accountById, putAccount, clearParseCache, runInContext,
+  accounts, accountByEmail, accountById, putAccount, removeAccount, clearParseCache, runInContext,
   sessions, putSession, getSession, dropSession, dropSessionsByUid, pruneSessions,
   DB_FILE
 };

@@ -4037,6 +4037,24 @@
 
         <!-- ===== STUDENTS ===== -->
         <sc-if value="{{ tIsStudents }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ tHasJoin }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:18px; padding:20px 22px; background:var(--surface); border:1px solid rgba(245,158,11,.4); margin-bottom:20px;">
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"></use></svg><h3 style="font-size:16.5px; font-weight:800; margin:0;">Qoşulma sorğuları</h3><span style="margin-left:auto; font-size:11.5px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#fff; background:linear-gradient(135deg,#f59e0b,#ea580c);">{{ tJoinCount }} yeni</span></div>
+              <p style="font-size:12.5px; color:var(--muted); margin:0 0 16px;">Kodunu daxil edən tələbələr — təsdiqlə ki, siyahına düşsün</p>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <sc-for list="{{ tJoinReqs }}" as="r" hint-placeholder-count="2">
+                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 14px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <span style="width:36px; height:36px; flex-shrink:0; border-radius:9999px; background:{{ r.grad }}; display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px; font-weight:800;">{{ r.init }}</span>
+                    <div style="flex:1 1 120px; min-width:110px;"><div style="font-size:13.5px; font-weight:700; color:var(--ink);">{{ r.name }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:2px;">{{ r.meta }}</div></div>
+                    <div style="display:flex; gap:7px; flex-shrink:0;">
+                      <button onClick="{{ r.accept }}" style="display:inline-flex; align-items:center; gap:5px; padding:8px 13px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#16a34a); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Təsdiq</button>
+                      <button onClick="{{ r.reject }}" style="padding:8px 13px; border-radius:10px; border:1px solid rgba(220,38,38,.3); background:rgba(220,38,38,.08); color:#dc2626; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;">Rədd et</button>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
           <sc-if value="{{ tStudentOpen }}" hint-placeholder-val="{{ false }}">
             <div>
               <sc-if value="{{ tStudentDetail }}" hint-placeholder-val="{{ true }}">
@@ -9571,7 +9589,14 @@ class Component extends DCLogic {
     // notifications: question reports + pending join requests
     const notif=[]; try { const myCode=this._ownCode(); const Q=window.AbtrQReport;
       if(Q) Q.list().filter(r=>r.target==='teacher'&&(!r.tCode||r.tCode===myCode)&&r.status!=='resolved').slice(0,5).forEach((r,k)=>notif.push({ key:'nq'+k, title:'Sual reportu', sub:(r.reason||'Səhv bildirilib')+(r.student?' · '+r.student:''), color:'#f43f5e', icon:'#i-alert', go:()=>this._notifGo('qreports') }));
-      JSON.parse((window.AbtrDB||localStorage).getItem('abtr_joinReqs')||'[]').filter(r=>r.status==='pending'&&(r.code||'').toUpperCase()===String(myCode).toUpperCase()).slice(0,5).forEach((r,k)=>notif.push({ key:'nj'+k, title:'Qoşulma sorğusu', sub:(r.name||r.email)+' — təsdiq gözləyir', color:'#a855f7', icon:'#i-users', go:()=>this._notifGo('students') }));
+      const _myEm=String((window.AbtrBackend&&window.AbtrBackend.user&&window.AbtrBackend.user.email)||(this.REG&&this.REG.email)||'').toLowerCase();
+      const _myC=String(myCode||'').toUpperCase();
+      /* «Qoşulma sorğuları» təsdiq kartı əvvəl yalnız Tənzimləmələr/Reports
+         bölməsində idi, bildiriş isə «students»-ə aparırdı — kart olmayan yerə,
+         ona görə müəllim təsdiq edə bilmirdi. İndi kart Tələbələr bölməsinə də
+         əlavə olundu, bildiriş oraya aparır. Filtr kod VƏ YA müəllim e-poçtu
+         ilə uyğunlaşır (pending siyahı ilə eyni). */
+      JSON.parse((window.AbtrDB||localStorage).getItem('abtr_joinReqs')||'[]').filter(r=>r.status==='pending'&&((!!_myC&&(r.code||'').toUpperCase()===_myC)||(!!_myEm&&String(r.teacher||'').toLowerCase()===_myEm))).slice(0,5).forEach((r,k)=>notif.push({ key:'nj'+k, title:'Qoşulma sorğusu', sub:(r.name||r.email)+' — təsdiq gözləyir', color:'#a855f7', icon:'#i-users', go:()=>this._notifGo('students') }));
     } catch(e){}
     const notifN=notif.length;
     return { greeting:greet+', '+parts[0]+'!', tagline:students.length?('Bu gün '+students.length+' tələbən sənə güvənir. Sinifə nəzər sal.'):'Tələbələrin qoşulmasını gözləyirsən — kodunu paylaş.',

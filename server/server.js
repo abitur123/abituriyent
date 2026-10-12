@@ -171,7 +171,12 @@ function securityHeaders(isHtml) {
     'Permissions-Policy': 'geolocation=(), microphone=(), camera=()'
   };
   if (config.HTTPS) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
-  if (isHtml) h['Cross-Origin-Opener-Policy'] = 'same-origin';
+  /* «same-origin-allow-popups»: Google Sign-In popup-u credential-i əsas
+     pəncərəyə window.postMessage ilə geri ötürür. Sırf «same-origin» bu
+     əlaqəni kəsir → hesab seçəndən sonra callback işləmir («ağ ekran»).
+     «allow-popups» izolyasiyanı saxlayır, amma öz açdığımız popup-la
+     əlaqəyə icazə verir. */
+  if (isHtml) h['Cross-Origin-Opener-Policy'] = 'same-origin-allow-popups';
   /* ---------------- Məzmun Təhlükəsizliyi Siyasəti (CSP) ----------------
      Bu, XSS-in NƏTİCƏSİNİ məhdudlaşdıran qatdır: sinklər onsuz da
      bağlanıb (SVG təmizləyicisi, şablon bağlamalarının qaçırılması),

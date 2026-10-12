@@ -93,7 +93,8 @@ ok('vercel.json CSP-si serverinki ilə eyni əsasdadır',
   String(hdr('Content-Security-Policy') || '').indexOf("script-src 'self' 'unsafe-inline' 'unsafe-eval'") !== -1
   && String(hdr('Content-Security-Policy') || '').indexOf("connect-src 'self'") !== -1);
 ok('vercel.json Permissions-Policy qoyur', !!hdr('Permissions-Policy'));
-ok('vercel.json COOP qoyur', hdr('Cross-Origin-Opener-Policy') === 'same-origin');
+ok('vercel.json COOP qoyur (Google popup üçün allow-popups)',
+  hdr('Cross-Origin-Opener-Policy') === 'same-origin-allow-popups');
 
 /* Deploy-a düşməməli fayllar */
 const vi = fs.readFileSync(path.join(__dirname, '..', '.vercelignore'), 'utf8');

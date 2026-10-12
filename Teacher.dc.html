@@ -8354,10 +8354,16 @@ class Component extends DCLogic {
     /* Kod HESABDAN gəlir — tələbənin qoşulması məhz ona görə yoxlanılır.
        Əvvəl abtr_teacher.code, o da yoxdursa demo 'MCB-2481' göstərilirdi:
        müəllim tələbələrə YANLIŞ kod paylaya bilərdi. */
-    try { const myCode = (this.REG && this.REG.teacherCode)
-        || (JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'{}').code) || '';
+    /* Kodu BİLDİRİŞLƏ EYNİ mənbədən götürürük (_ownCode → serverdəki hesabın
+       teacherCode-u). Əvvəl burada this.REG.teacherCode/abtr_teacher.code idi —
+       Google ilə yaranan müəllimdə ikisi də boş olur, ona görə bildiriş gəlsə də
+       «təsdiq gözləyən tələbələr» siyahısı BOŞ qalırdı (canlı: MEC-3854). Üstəlik
+       server join sorğularını onsuz da müəllimə görə süzür, ona görə müəllimin
+       e-poçtu ilə də uyğunlaşdırırıq — kod regen olsa belə işləsin. */
+    try { const myCode = String(this._ownCode()||'').trim().toUpperCase();
+      const myEm = String((window.AbtrBackend && window.AbtrBackend.user && window.AbtrBackend.user.email) || (this.REG && this.REG.email) || '').toLowerCase();
       _extJoin = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_joinReqs')||'[]')
-        .filter(r => r.status==='pending' && (r.code||'').toUpperCase()===String(myCode).toUpperCase())
+        .filter(r => r.status==='pending' && ((!!myCode && (r.code||'').toUpperCase()===myCode) || (!!myEm && String(r.teacher||'').toLowerCase()===myEm)))
         .map(r => ({ id:r.id, name:r.name||r.email, email:r.email, group:'', note:('Profil kodu ilə — '+(r.subj||'')),
           /* Təsdiq SERVERDƏ olur: yalnız orada bağlantı qurula bilər.
              Əvvəl yalnız lokal siyahı yenilənirdi, bağlantı yaranmırdı. */

@@ -195,13 +195,14 @@ function securityHeaders(isHtml) {
   if (isHtml) {
     h['Content-Security-Policy'] = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-      "style-src 'self' 'unsafe-inline'",
+      /* accounts.google.com — Google Sign-In (GIS). Başqa xarici host yoxdur. */
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com",
+      "style-src 'self' 'unsafe-inline' https://accounts.google.com",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
       "media-src 'self' data: blob:",
-      "connect-src 'self'",
-      "frame-src https://www.openstreetmap.org",
+      "connect-src 'self' https://accounts.google.com",
+      "frame-src https://www.openstreetmap.org https://accounts.google.com",
       "worker-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'none'",
@@ -388,6 +389,46 @@ async function api(req, res, url) {
       catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
     }
     return json(res, 200, { ok: true, user: auth.publicAccount(r.account), token: r.token },
+      { 'Set-Cookie': auth.sessionCookie(r.token) });
+  }
+
+  /* Client Google düyməsini yalnız Client ID varsa göstərir. */
+  if (p === '/api/auth/config') {
+    return json(res, 200, { ok: true, googleClientId: config.GOOGLE_CLIENT_ID || '' });
+  }
+
+  /* Google Sign-In: GIS-dən gələn id_token yoxlanır, hesab açılır/girişi
+     edilir. Tokeninfo endpoint-i imzanı və son keçərliliyi yoxlayır; biz
+     aud (Client ID), email_verified və exp-i təsdiqləyirik. */
+  if (p === '/api/auth/google' && method === 'POST') {
+    const clientId = config.GOOGLE_CLIENT_ID;
+    if (!clientId) return json(res, 400, { ok: false, err: 'google_not_configured' });
+    const byIp = rl.loginIp(req);
+    if (!byIp.ok) return json(res, 429, { ok: false, err: 'too_many_attempts', retryAfter: byIp.retryAfter },
+      { 'Retry-After': String(byIp.retryAfter) });
+    const b = await readBody(req);
+    const cred = String(b.credential || '');
+    if (!cred || cred.length > 8192) return json(res, 400, { ok: false, err: 'bad_credential' });
+    let info = null;
+    try {
+      const r0 = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred));
+      if (r0.ok) info = await r0.json();
+    } catch (e) { info = null; }
+    if (!info || !info.email) return json(res, 401, { ok: false, err: 'google_verify_failed' });
+    if (String(info.aud) !== String(clientId)) return json(res, 401, { ok: false, err: 'google_aud_mismatch' });
+    if (!(info.email_verified === true || String(info.email_verified) === 'true')) return json(res, 401, { ok: false, err: 'google_email_unverified' });
+    if (info.exp && Number(info.exp) * 1000 < Date.now()) return json(res, 401, { ok: false, err: 'google_token_expired' });
+
+    const r = auth.loginGoogle(info.email, info.name || '');
+    if (!r.ok) return json(res, 401, r);
+    rl.loginOk(req, info.email);
+    try { seed.syncUsersKey(); } catch (e) {}
+    broadcast('users', { at: Date.now() });
+    if (store.isRemote()) {
+      try { await store.flushWrites(); await store.pushChanges(); }
+      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
+    }
+    return json(res, 200, { ok: true, user: auth.publicAccount(r.account), isNew: r.isNew },
       { 'Set-Cookie': auth.sessionCookie(r.token) });
   }
 

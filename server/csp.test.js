@@ -55,10 +55,14 @@ ok('xəritə iframe-i üçün frame-src açıqdır',
 ok('yüklənmiş şəkillər üçün img-src https: açıqdır',
   /img-src 'self' data: blob: https:/.test(src));
 
-/* script-src-də xarici host YOXDUR (yalnız self + inline/eval) */
+/* script-src-də yalnız icazəli xarici host (Google Sign-In) ola bilər. */
 const m = src.match(/"script-src ([^"]+)"/);
-ok('script-src-də heç bir xarici host yoxdur',
-  !!m && !/https?:\/\//.test(m[1]), m && m[1]);
+{
+  const hosts = (m ? m[1].match(/https?:\/\/[^\s]+/g) : []) || [];
+  const bad = hosts.filter((h) => h !== 'https://accounts.google.com');
+  ok('script-src-də yalnız accounts.google.com (GIS) icazəlidir',
+    !!m && bad.length === 0, bad);
+}
 
 /* CSP yalnız HTML üçün — API cavablarını ağırlaşdırmır */
 ok('CSP yalnız HTML cavablarına qoşulur',
@@ -68,7 +72,9 @@ ok('CSP yalnız HTML cavablarına qoşulur',
 ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html', 'Landing Page.dc.html'].forEach((f) => {
   const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const ext = (s.match(/<script[^>]+src="https?:\/\/[^"]+"/g) || []);
-  ok(f + ': xarici skript istinadı yoxdur', ext.length === 0, ext.slice(0, 2));
+  /* Yalnız Google Sign-In (GIS) skriptinə icazə var — CSP-də də açıqdır. */
+  const bad = ext.filter((t) => !/src="https:\/\/accounts\.google\.com\/gsi\/client"/.test(t));
+  ok(f + ': yalnız icazəli (GIS) xarici skript', bad.length === 0, bad.slice(0, 2));
 });
 
 /* ---------------------------------------------------------------

@@ -235,6 +235,41 @@ function login(email, password) {
   return { ok: true, token, account: acc };
 }
 
+/* Google Sign-In: e-poçt Google tərəfindən təsdiqlənib. Hesab varsa giriş,
+   yoxdursa təsdiqlənmiş tələbə hesabı yaradılır (təsadüfi parol — istəsə
+   sonra parol bərpası ilə təyin edə bilər). Bloklanmış/silinmiş hesab rədd. */
+function loginGoogle(email, name) {
+  const em = normalizeEmail(email);
+  if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { ok: false, err: 'invalid_email' };
+  let acc = store.accountByEmail(em);
+  const isNew = !acc;
+  if (acc) {
+    if (acc.status === 'blocked') return { ok: false, err: 'blocked' };
+    const ms = moderationStatus(acc.email);
+    if (ms !== 'active') return { ok: false, err: ms };
+    if (!acc.emailVerified) {
+      acc.emailVerified = true; acc.verifiedAt = new Date().toISOString();
+      acc.verifyHash = null; acc.verifyExp = null; store.putAccount(acc);
+    }
+  } else {
+    const nm = String(name || '').trim();
+    const sp = nm.split(/\s+/).filter(Boolean);
+    const { salt, hash } = hashPassword(crypto.randomBytes(24).toString('hex'));
+    acc = {
+      id: newId(), email: em, role: 'student', salt, hash,
+      name: nm, firstName: sp[0] || '', lastName: sp.slice(1).join(' ') || '',
+      phone: '', group: '', gender: 'm', subject: '', school: '', grade: '',
+      teacherCode: '', requestedRole: '', status: 'active',
+      emailVerified: true, verifyHash: null, verifyExp: null, verifiedAt: new Date().toISOString(),
+      google: true, createdAt: new Date().toISOString()
+    };
+    store.putAccount(acc);
+  }
+  const token = newToken();
+  store.putSession(token, acc.id, SESSION_TTL);
+  return { ok: true, token, account: acc, isNew };
+}
+
 function setPassword(acc, password) {
   const { salt, hash } = hashPassword(password);
   acc.salt = salt; acc.hash = hash;
@@ -247,5 +282,5 @@ module.exports = {
   SESSION_TTL, COOKIE, normalizeEmail, makeTeacherCode, createAccount,
   hashPassword, verifyPassword, newToken, newId,
   parseCookies, sessionCookie, clearCookie,
-  currentUser, publicAccount, register, login, setPassword
+  currentUser, publicAccount, register, login, loginGoogle, setPassword
 };

@@ -18,6 +18,7 @@
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
   <script src="./abtr-sync.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     html { scroll-behavior:smooth; }
     body { margin:0; font-family:'Manrope',system-ui,sans-serif; color:#0b1b3f; background:#f4f7fd; -webkit-font-smoothing:antialiased; }
@@ -505,6 +506,11 @@
             <label style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:700; color:var(--lp-ink2);">Şifrə<input type="password" value="{{ fPass }}" onInput="{{ setPass }}" onChange="{{ setPass }}" placeholder="Şifrənizi daxil edin" autocomplete="current-password" style="width:100%; box-sizing:border-box; padding:13px 14px; border-radius:12px; border:1px solid var(--lp-line); background:var(--lp-card); font-family:inherit; font-size:14.5px; color:var(--lp-ink); outline:none;"></label>
             <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="grid-column:1/-1; font-size:13px; font-weight:600; color:var(--lp-cbe123c); background:var(--lp-fff1f2); border:1px solid var(--lp-fecdd3); padding:10px 12px; border-radius:10px;">{{ errMsg }}</div></sc-if>
             <button type="submit" style="grid-column:1/-1; margin-top:4px; padding:15px; border-radius:13px; border:0; cursor:pointer; font-family:inherit; font-size:15.5px; font-weight:800; color:#fff; background:linear-gradient(180deg,#3b82f6,#2563eb); box-shadow:0 14px 30px -14px rgba(37,99,235,.95);" style-hover="filter:brightness(1.07);">{{ submitLabel }}</button>
+            <sc-if value="{{ googleOn }}" hint-placeholder-val="{{ false }}">
+              <div style="grid-column:1/-1; display:flex; align-items:center; gap:12px; margin:4px 0 2px;"><span style="flex:1; height:1px; background:var(--lp-line);"></span><span style="font-size:12px; color:var(--lp-mut2); font-weight:700;">və ya</span><span style="flex:1; height:1px; background:var(--lp-line);"></span></div>
+              <div style="grid-column:1/-1; display:flex; justify-content:center;"><div id="abtr-gsi-btn"></div></div>
+              <sc-if value="{{ googleErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="grid-column:1/-1; font-size:12.5px; font-weight:600; color:var(--lp-cbe123c); text-align:center;">{{ googleErr }}</div></sc-if>
+            </sc-if>
             <sc-if value="{{ isLogin }}" hint-placeholder-val="{{ false }}">
               <div style="grid-column:1/-1; font-size:12.5px; color:var(--lp-mut); padding:10px 12px; border-radius:10px; background:var(--lp-soft); border:1px dashed rgba(15,23,42,.14);">Demo: <b style="color:var(--lp-ink);">{{ demoEmail }}</b> / <b style="color:var(--lp-ink);">12345</b></div>
             </sc-if>
@@ -531,8 +537,39 @@ class Component extends DCLogic {
     window.addEventListener('resize', this._onResize); window.addEventListener('keydown', this._onKey);
     this.fit(); setTimeout(() => this.fit(), 400); setTimeout(() => this.fit(), 1500);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fit());
+    /* Google Sign-In: Client ID varsa düymə göstərilir (server konfiqi). */
+    try { fetch('/api/auth/config', { credentials: 'same-origin' }).then(r => r.json()).then(c => { if (c && c.googleClientId) this.setState({ googleClientId: c.googleClientId }); }).catch(() => {}); } catch (e) {}
   }
-  componentDidUpdate() { this.fit(); }
+  componentDidUpdate() { this.fit(); this._googleRender(); }
+  /* GIS düyməsini bir dəfə #abtr-gsi-btn-ə çək (skript və div hazır olanda). */
+  _googleRender = () => {
+    try {
+      const cid = this.state.googleClientId;
+      if (!cid || this._gsiDone) return;
+      if (!(window.google && window.google.accounts && window.google.accounts.id)) {
+        if (!this._gsiWait) this._gsiWait = setInterval(() => this._googleRender(), 400);
+        return;
+      }
+      const el = document.getElementById('abtr-gsi-btn');
+      if (!el) return;   /* konteyner hələ render olunmayıb (başqa bölmədə) */
+      if (this._gsiWait) { clearInterval(this._gsiWait); this._gsiWait = null; }
+      window.google.accounts.id.initialize({ client_id: cid, callback: this._googleCb });
+      window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 300 });
+      this._gsiDone = true;
+    } catch (e) {}
+  };
+  _googleCb = (resp) => {
+    if (!resp || !resp.credential) return;
+    this.setState({ googleErr: '' });
+    fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential }) })
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok && d.user) { this._authDone(d); return; }
+        const E = { google_not_configured: 'Google girişi konfiqurasiya olunmayıb.', google_verify_failed: 'Google yoxlaması alınmadı.', google_aud_mismatch: 'Google Client ID uyğun deyil.', google_email_unverified: 'Google e-poçtu təsdiqlənməyib.', blocked: 'Hesab bloklanıb.', deleted: 'Hesab silinib.', too_many_attempts: 'Çox cəhd — bir az sonra yenidən.', db_write_failed: 'Baza xətası, yenidən cəhd edin.' };
+        this.setState({ googleErr: (d && E[d.err]) || 'Google ilə giriş alınmadı.' });
+      })
+      .catch(() => this.setState({ googleErr: 'Şəbəkə xətası.' }));
+  };
   componentWillUnmount() { window.removeEventListener('resize', this._onResize); window.removeEventListener('keydown', this._onKey); document.body.style.overflow = ''; }
   fit = () => { const avail = window.innerHeight - 104; document.querySelectorAll('[data-fit]').forEach(el => { const h = el.offsetHeight; const s = h > avail ? Math.max(.5, avail / h) : 1; const t = s === 1 ? 'none' : 'scale(' + s.toFixed(3) + ')'; if (el.style.transform !== t) el.style.transform = t; }); };
   to = (i) => { const n = Math.max(0, Math.min(10, i)); if (n === this.state.active) return; this._lock = Date.now(); this.setState({ active: n }); try { history.replaceState(null, '', '#sec' + n); } catch (e) {} };
@@ -637,6 +674,7 @@ class Component extends DCLogic {
     const seg = (on, g) => 'padding:11px 8px; border-radius:10px; border:' + (on ? '0' : '1px solid rgba(15,23,42,.12)') + '; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:800; ' + (on ? 'color:#fff; background:' + g + '; box-shadow:0 8px 18px -10px rgba(37,99,235,.8);' : 'color:var(--lp-ink2); background:var(--lp-card);');
     const auth = {
       goAuth: this.goAuthTab('register'), goLogin: this.goAuthTab('login'), submitAuth: this.submitAuth,
+      googleOn: !!this.state.googleClientId, googleErr: this.state.googleErr || '',
       isReg, isLogin: !isReg, regStudent: isReg && !teacher, regTeacher: isReg && teacher,
       roleOpts: [{ id: 'student', l: 'Abituriyent' }, { id: 'teacher', l: 'Müəllim' }].map(r => { const on = (st.role || 'student') === r.id; return { l: r.l, pick: () => this.setState({ role: r.id, err: '' }), style: 'padding:11px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:14px; font-weight:800; ' + (on ? 'background:var(--lp-card); color:var(--lp-ink); box-shadow:0 4px 12px -6px rgba(15,23,42,.3);' : 'background:transparent; color:var(--lp-mut);') }; }),
       tabOpts: [{ id: 'register', l: 'Qeydiyyat' }, { id: 'login', l: 'Giriş' }].map(t => { const on = (st.authTab || 'register') === t.id; return { l: t.l, pick: () => this.setState({ authTab: t.id, err: '' }), style: 'padding:0 0 12px; margin-bottom:-1px; border:0; border-bottom:2px solid ' + (on ? '#2563eb' : 'transparent') + '; background:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800; color:' + (on ? 'var(--lp-ink)' : 'var(--lp-mut2)') + ';' }; }),

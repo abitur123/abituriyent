@@ -116,6 +116,10 @@ const config = {
   RL_VERIFY_MAX: Number(process.env.RL_VERIFY_MAX || 5),
   RL_VERIFY_WINDOW_MS: Number(process.env.RL_VERIFY_WINDOW_MS || 60 * 60 * 1000),
 
+  /* Google Sign-In (OAuth) — Client ID Google Cloud Console-dan alınır.
+     Verilmirsə «Google ilə davam et» düyməsi görünmür. */
+  GOOGLE_CLIENT_ID: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+
   /* Baza */
   BACKUP_KEEP: Number(process.env.BACKUP_KEEP || 10),
   BACKUP_EVERY_MS: Number(process.env.BACKUP_EVERY_MS || 30 * 60 * 1000)

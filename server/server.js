@@ -325,6 +325,26 @@ async function api(req, res, url) {
         store.writeJSON('abtr_moderation', _mod, null, false);
       }
     } catch (e) {}
+    /* Admin panelinin QALICI «silindi» işarəsini də təmizlə. Admin müəllimi/
+       tələbəni siləndə id = «u:<email>» abtr_admin.admTchDel/admStuDel-ə düşür
+       və bu siyahı qalıcıdır. Eyni e-poçtla yenidən qeydiyyat id-ni dəyişmədiyi
+       üçün yeni, aktiv hesab admin siyahısında HƏMİŞƏLİK gizli qalırdı
+       (canlı ölçüldü: mecidbagirli@gmail.com). Override-ları da silirik ki,
+       köhnə ad/fənn yeni hesaba yapışmasın. */
+    try {
+      const _uid = 'u:' + String(r.account.email).toLowerCase();
+      const _adm = store.readJSON('abtr_admin', {}, null, false) || {};
+      let _ch = false;
+      ['admTchDel', 'admStuDel'].forEach((k) => {
+        if (Array.isArray(_adm[k]) && _adm[k].some((x) => String(x).toLowerCase() === _uid)) {
+          _adm[k] = _adm[k].filter((x) => String(x).toLowerCase() !== _uid); _ch = true;
+        }
+      });
+      ['admTchOv', 'admStuOv'].forEach((k) => {
+        if (_adm[k] && _adm[k][_uid]) { delete _adm[k][_uid]; _ch = true; }
+      });
+      if (_ch) store.writeJSON('abtr_admin', _adm, null, false);
+    } catch (e) {}
     /* Qeydiyyatda müəllim kodu ARTIQ soruşulmur (Landing-dən çıxarıldı).
        Köhnə client-dən kod gəlsə də bağlantı QURULMUR: tələbə kodu
        profilində yazır, müəllim təsdiqləyəndən sonra bağlanır.
@@ -429,6 +449,23 @@ async function api(req, res, url) {
       subject: String(b.subject || '')
     });
     if (!r.ok) return json(res, 401, r);
+    /* Google ilə (yenidən) yaradılan hesab da admin panelinin qalıcı «silindi»
+       işarəsinə (abtr_admin.admTchDel/admStuDel) görə gizli qala bilərdi — eyni
+       e-poçt, eyni «u:<email>» id. Aktiv hesab üçün bu işarəni təmizləyirik. */
+    try {
+      const _uid = 'u:' + String(info.email).toLowerCase();
+      const _adm = store.readJSON('abtr_admin', {}, null, false) || {};
+      let _ch = false;
+      ['admTchDel', 'admStuDel'].forEach((k) => {
+        if (Array.isArray(_adm[k]) && _adm[k].some((x) => String(x).toLowerCase() === _uid)) {
+          _adm[k] = _adm[k].filter((x) => String(x).toLowerCase() !== _uid); _ch = true;
+        }
+      });
+      ['admTchOv', 'admStuOv'].forEach((k) => {
+        if (_adm[k] && _adm[k][_uid]) { delete _adm[k][_uid]; _ch = true; }
+      });
+      if (_ch) store.writeJSON('abtr_admin', _adm, null, false);
+    } catch (e) {}
     rl.loginOk(req, info.email);
     try { seed.syncUsersKey(); } catch (e) {}
     broadcast('users', { at: Date.now() });

@@ -424,7 +424,10 @@ async function api(req, res, url) {
     if (!(info.email_verified === true || String(info.email_verified) === 'true')) return json(res, 401, { ok: false, err: 'google_email_unverified' });
     if (info.exp && Number(info.exp) * 1000 < Date.now()) return json(res, 401, { ok: false, err: 'google_token_expired' });
 
-    const r = auth.loginGoogle(info.email, info.name || '');
+    const r = auth.loginGoogle(info.email, info.name || '', {
+      requestedRole: (String(b.role || '') === 'teacher' ? 'teacher' : ''),
+      subject: String(b.subject || '')
+    });
     if (!r.ok) return json(res, 401, r);
     rl.loginOk(req, info.email);
     try { seed.syncUsersKey(); } catch (e) {}
@@ -433,6 +436,9 @@ async function api(req, res, url) {
       try { await store.flushWrites(); await store.pushChanges(); }
       catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
     }
+    /* Müəllim istəyi admin təsdiqinə qədər gözləmədədir — sessiya yox,
+       client «admin təsdiqləyəndən sonra girə bilərsiniz» mesajını göstərir. */
+    if (r.pendingTeacher) return json(res, 200, { ok: true, needsVerification: true });
     return json(res, 200, { ok: true, user: auth.publicAccount(r.account), isNew: r.isNew },
       { 'Set-Cookie': auth.sessionCookie(r.token) });
   }

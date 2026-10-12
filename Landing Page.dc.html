@@ -561,10 +561,14 @@ class Component extends DCLogic {
   _googleCb = (resp) => {
     if (!resp || !resp.credential) return;
     this.setState({ googleErr: '' });
-    fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential }) })
+    /* Müəllim tabı seçilibsə rol İSTƏK kimi göndərilir — server yeni hesabı
+       tələbə yaradır, requestedRole='teacher' qeyd edir, admin təsdiqləyənə
+       qədər gözləmədə saxlayır (needsVerification cavabı). */
+    const teacher = this.state.role === 'teacher';
+    fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential, role: teacher ? 'teacher' : 'student', subject: teacher ? (this.state.subj || 'Kimya') : '' }) })
       .then(r => r.json())
       .then(d => {
-        if (d && d.ok && d.user) { this._authDone(d); return; }
+        if (d && d.ok) { this._authDone(d); return; }
         const E = { google_not_configured: 'Google girişi konfiqurasiya olunmayıb.', google_verify_failed: 'Google yoxlaması alınmadı.', google_aud_mismatch: 'Google Client ID uyğun deyil.', google_email_unverified: 'Google e-poçtu təsdiqlənməyib.', blocked: 'Hesab bloklanıb.', deleted: 'Hesab silinib.', too_many_attempts: 'Çox cəhd — bir az sonra yenidən.', db_write_failed: 'Baza xətası, yenidən cəhd edin.' };
         this.setState({ googleErr: (d && E[d.err]) || 'Google ilə giriş alınmadı.' });
       })

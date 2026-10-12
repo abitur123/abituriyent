@@ -105,6 +105,22 @@ ok('set-role: müəllim edəndə e-poçt da təsdiqlənir',
     && /\{\{ u\.verifyLabel \}\}<\/button>/.test(adm));
 }
 
+/* ---------- Google Sign-In də eyni qapıya tabedir ---------- */
+const lg = auth.slice(auth.indexOf('function loginGoogle'), auth.indexOf('function setPassword'));
+ok('loginGoogle: müəllim seçimi yalnız İSTƏK (rol həmişə student)',
+  /role: 'student'/.test(lg) && lg.indexOf("role: 'teacher'") < 0);
+ok('loginGoogle: yeni müəllim istəyi requestedRole=teacher qeyd edir',
+  /requestedRole: wantTeacher \? 'teacher' : ''/.test(lg));
+ok('loginGoogle: müəllim istəyi gözləmədə — sessiya açılmır',
+  /pendingTeacher: true/.test(lg) && /if \(wantTeacher\) \{\s*return \{ ok: true, pendingTeacher: true/.test(lg));
+ok('loginGoogle: gözləmədə olan müəllim tələbə panelinə buraxılmır',
+  /acc\.role !== 'teacher' && String\(acc\.requestedRole \|\| ''\) === 'teacher'/.test(lg));
+const ga = srv.slice(srv.indexOf("if (p === '/api/auth/google'"), srv.indexOf("if (p === '/api/auth/verify'"));
+ok('/api/auth/google: rol client-dən İSTƏK kimi ötürülür',
+  /requestedRole: \(String\(b\.role \|\| ''\) === 'teacher' \? 'teacher' : ''\)/.test(ga));
+ok('/api/auth/google: gözləmədə müəllimə sessiya/cookie verilmir',
+  /if \(r\.pendingTeacher\) return json\(res, 200, \{ ok: true, needsVerification: true \}\);/.test(ga));
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

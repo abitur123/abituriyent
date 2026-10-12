@@ -238,9 +238,15 @@ function login(email, password) {
 /* Google Sign-In: e-poçt Google tərəfindən təsdiqlənib. Hesab varsa giriş,
    yoxdursa təsdiqlənmiş tələbə hesabı yaradılır (təsadüfi parol — istəsə
    sonra parol bərpası ilə təyin edə bilər). Bloklanmış/silinmiş hesab rədd. */
-function loginGoogle(email, name) {
+function loginGoogle(email, name, opts) {
   const em = normalizeEmail(email);
   if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { ok: false, err: 'invalid_email' };
+  /* Rol MÜƏLLİM seçimi yalnız İSTƏK kimi qəbul olunur (register() ilə eyni
+     təhlükəsizlik qaydası): Google ilə gələn də dərhal müəllim OLMUR — hesab
+     tələbə yaranır, requestedRole='teacher' qeyd olunur, admin təsdiqləyənə
+     qədər panelə buraxılmır. Rol client-dən gəldiyi üçün başqa cür olmaz. */
+  const wantTeacher = !!(opts && String(opts.requestedRole || '') === 'teacher');
+  const wantSubject = String((opts && opts.subject) || '').trim();
   let acc = store.accountByEmail(em);
   const isNew = !acc;
   if (acc) {
@@ -251,6 +257,11 @@ function loginGoogle(email, name) {
       acc.emailVerified = true; acc.verifiedAt = new Date().toISOString();
       acc.verifyHash = null; acc.verifyExp = null; store.putAccount(acc);
     }
+    /* Müəllim istəyi qeyd olunub, amma admin hələ təsdiqləməyib — tələbə
+       panelinə buraxmırıq, «gözləmədə» cavabı qaytarırıq (sessiya açmırıq). */
+    if (acc.role !== 'teacher' && String(acc.requestedRole || '') === 'teacher') {
+      return { ok: true, pendingTeacher: true, account: acc, isNew: false };
+    }
   } else {
     const nm = String(name || '').trim();
     const sp = nm.split(/\s+/).filter(Boolean);
@@ -258,12 +269,17 @@ function loginGoogle(email, name) {
     acc = {
       id: newId(), email: em, role: 'student', salt, hash,
       name: nm, firstName: sp[0] || '', lastName: sp.slice(1).join(' ') || '',
-      phone: '', group: '', gender: 'm', subject: '', school: '', grade: '',
-      teacherCode: '', requestedRole: '', status: 'active',
+      phone: '', group: '', gender: 'm',
+      subject: wantTeacher ? (wantSubject || 'Kimya') : '', school: '', grade: '',
+      teacherCode: '', requestedRole: wantTeacher ? 'teacher' : '', status: 'active',
       emailVerified: true, verifyHash: null, verifyExp: null, verifiedAt: new Date().toISOString(),
       google: true, createdAt: new Date().toISOString()
     };
     store.putAccount(acc);
+    /* Yeni müəllim istəyi — admin təsdiqinə qədər gözləmədə, sessiya yox. */
+    if (wantTeacher) {
+      return { ok: true, pendingTeacher: true, account: acc, isNew: true };
+    }
   }
   const token = newToken();
   store.putSession(token, acc.id, SESSION_TTL);

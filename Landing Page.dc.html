@@ -690,7 +690,7 @@ class Component extends DCLogic {
       roleOpts: [{ id: 'student', l: 'Tələbə' }, { id: 'teacher', l: 'Müəllim' }].map(r => { const on = (st.role || 'student') === r.id; return { l: r.l, pick: () => this.setState({ role: r.id, err: '' }), style: 'padding:13px 11px; border-radius:11px; border:1.5px solid ' + (on ? '#2563eb' : 'var(--lp-line)') + '; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; ' + (on ? 'background:linear-gradient(180deg,rgba(59,130,246,.14),rgba(37,99,235,.08)); color:var(--lp-ink);' : 'background:var(--lp-card); color:var(--lp-mut);') }; }),
       authGridCols: isReg ? 'repeat(2,minmax(0,1fr))' : '1fr',
       authTitle: isReg ? 'Qeydiyyat' : 'Daxil ol',
-      authSubtitle: isReg ? (teacher ? 'Müəllim kimi yeni hesab yaradın' : 'Tələbə kimi yeni hesab yaradın') : 'Hesabınıza daxil olun — tələbə, müəllim və ya admin',
+      authSubtitle: isReg ? (teacher ? 'Müəllim kimi yeni hesab yaradın' : 'Tələbə kimi yeni hesab yaradın') : 'Hesabınıza daxil olun',
       groupOpts: ['I', 'II', 'III', 'IV'].map(g => ({ l: g + ' qrup', pick: () => this.setState({ group: g }), style: seg((st.group || 'I') === g, 'linear-gradient(135deg,#2563eb,#3b82f6)') })),
       genderOpts: [{ v: 'm', l: 'Kişi' }, { v: 'f', l: 'Qadın' }].map(g => ({ l: g.l, pick: () => this.setState({ gender: g.v }), style: seg((st.gender || 'm') === g.v, 'linear-gradient(135deg,#0b1b3f,#1e3a8a)') })),
       subjOpts: ['Riyaziyyat', 'Fizika', 'Kimya', 'Biologiya', 'Azərbaycan dili', 'Ədəbiyyat', 'Tarix', 'Coğrafiya', 'İngilis dili', 'Rus dili', 'İnformatika'],

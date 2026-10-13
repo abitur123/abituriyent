@@ -556,7 +556,12 @@ class Component extends DCLogic {
       const el = document.getElementById('abtr-gsi-btn');
       if (!el) return;   /* konteyner hələ render olunmayıb (başqa bölmədə) */
       if (this._gsiWait) { clearInterval(this._gsiWait); this._gsiWait = null; }
-      window.google.accounts.id.initialize({ client_id: cid, callback: this._googleCb });
+      /* auto_select:false + disableAutoSelect: bir dəfə girəndən sonra Google
+         həmin hesabı YADDA saxlayıb daim «bu poçtla gir» təklifini (One Tap /
+         avtomatik seçim) göstərirdi. Söndürülür — yalnız düymə qalır, istifadəçi
+         özü hesab seçir. */
+      window.google.accounts.id.initialize({ client_id: cid, callback: this._googleCb, auto_select: false, cancel_on_tap_outside: true, itp_support: true });
+      try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
       window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 300 });
       this._gsiDone = true;
     } catch (e) {}

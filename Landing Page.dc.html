@@ -354,7 +354,7 @@
       </div>
       <div style="display:inline-flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center; margin-top:30px; padding:10px 12px 10px 18px; border-radius:9999px; background:var(--lp-card); border:1px solid var(--lp-line); box-shadow:0 14px 34px -24px rgba(15,23,42,.4);">
         <span style="font-size:13.5px; font-weight:600; color:var(--lp-mut);">İlk addım 1 dəqiqə çəkir</span>
-        <a href="#sec10" onClick="{{ goAuth }}" style="font-size:13.5px; font-weight:800; color:#fff; padding:9px 16px; border-radius:9999px; background:linear-gradient(90deg,#2563eb,#3b82f6); text-decoration:none; box-shadow:0 10px 22px -10px rgba(37,99,235,.7);">Qeydiyyatdan keç →</a>
+        <a href="#sec10" onClick="{{ goRegister }}" style="font-size:13.5px; font-weight:800; color:#fff; padding:9px 16px; border-radius:9999px; background:linear-gradient(90deg,#2563eb,#3b82f6); text-decoration:none; box-shadow:0 10px 22px -10px rgba(37,99,235,.7);">Qeydiyyatdan keç →</a>
       </div>
     </div></section>
 
@@ -392,7 +392,7 @@
             <div style="display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:13px; background:var(--lp-card-a); border:1px solid var(--lp-line); box-shadow:0 12px 26px -22px rgba(15,23,42,.45); transition:transform .2s;" style-hover="transform:translateY(-2px);"><span style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:{{ x.g }}; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 16px -8px {{ x.sh }};"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{ x.ic }}"></path></svg></span><span style="font-size:14px; font-weight:600; color:var(--lp-ink2); line-height:1.35;">{{ x.t }}</span></div>
           </sc-for>
         </div>
-        <a href="#sec10" onClick="{{ goAuth }}" style="display:inline-flex; align-items:center; gap:8px; margin-top:28px; font-size:16px; font-weight:800; color:var(--lp-c059669);">Müəllim kimi qoşul →</a>
+        <a href="#sec10" onClick="{{ goRegisterTeacher }}" style="display:inline-flex; align-items:center; gap:8px; margin-top:28px; font-size:16px; font-weight:800; color:var(--lp-c059669);">Müəllim kimi qoşul →</a>
       </div>
     </div></section>
 
@@ -413,7 +413,7 @@
                 <div style="display:flex; align-items:center; gap:10px; font-size:14.5px;"><span style="width:20px; height:20px; border-radius:6px; background:{{ p.chk }}; color:{{ p.accent }}; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800;">✓</span>{{ f }}</div>
               </sc-for>
             </div>
-            <a href="#sec10" onClick="{{ goAuth }}" style="{{ p.btn }}">Abunə ol →</a>
+            <a href="#sec10" onClick="{{ goRegister }}" style="{{ p.btn }}">Abunə ol →</a>
           </div>
         </sc-for>
       </div>
@@ -480,13 +480,19 @@
       <div style="position:relative;">
         <div style="position:absolute; inset:-30px; background:radial-gradient(ellipse at center, rgba(59,130,246,.22), transparent 65%); pointer-events:none;"></div>
         <form onSubmit="{{ submitAuth }}" style="position:relative; padding:22px; max-width:560px; margin:0 auto; border-radius:22px; border:1.5px solid transparent; background:linear-gradient(var(--lp-card),var(--lp-card)) padding-box, linear-gradient(135deg,#93c5fd,#c4b5fd,#67e8f9) border-box; box-shadow:0 40px 80px -36px rgba(15,23,42,.45);">
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:5px; border-radius:14px; background:var(--lp-soft);">
-            <sc-for list="{{ roleOpts }}" as="r" hint-placeholder-count="2"><button type="button" onClick="{{ r.pick }}" style="{{ r.style }}">{{ r.l }}</button></sc-for>
+          <div style="margin-bottom:16px;">
+            <div style="font-size:20px; font-weight:800; color:var(--lp-ink);">{{ authTitle }}</div>
+            <div style="font-size:13px; color:var(--lp-mut); margin-top:3px;">{{ authSubtitle }}</div>
           </div>
-          <div style="display:flex; gap:22px; margin:16px 0 14px; border-bottom:1px solid var(--lp-line);">
-            <sc-for list="{{ tabOpts }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.l }}</button></sc-for>
-          </div>
-          <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;">
+          <sc-if value="{{ isReg }}" hint-placeholder-val="{{ false }}">
+            <div style="margin-bottom:16px;">
+              <div style="font-size:12.5px; font-weight:700; color:var(--lp-ink2); margin-bottom:8px;">Kim kimi qeydiyyatdan keçirsiniz?</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <sc-for list="{{ roleOpts }}" as="r" hint-placeholder-count="2"><button type="button" onClick="{{ r.pick }}" style="{{ r.style }}">{{ r.l }}</button></sc-for>
+              </div>
+            </div>
+          </sc-if>
+          <div style="display:grid; grid-template-columns:{{ authGridCols }}; gap:12px;">
             <sc-if value="{{ isReg }}" hint-placeholder-val="{{ true }}">
               <label style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:700; color:var(--lp-ink2);">Ad və soyad<input value="{{ fName }}" onInput="{{ setName }}" onChange="{{ setName }}" placeholder="Məs. Xəzər Bağırlı" autocomplete="name" style="width:100%; box-sizing:border-box; padding:13px 14px; border-radius:12px; border:1px solid var(--lp-line); background:var(--lp-card); font-family:inherit; font-size:14.5px; color:var(--lp-ink); outline:none;"></label>
             </sc-if>
@@ -576,6 +582,8 @@ class Component extends DCLogic {
   to = (i) => { const n = Math.max(0, Math.min(10, i)); if (n === this.state.active) return; this._lock = Date.now(); this.setState({ active: n }); try { history.replaceState(null, '', '#sec' + n); } catch (e) {} };
   step = (d) => { if (Date.now() - (this._lock || 0) < 950) return; this.to(this.state.active + d); };
   goAuthTab = (tab) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ authTab: tab, err: '' }); this.to(10); };
+  /* Qeydiyyatı konkret rol ilə aç (məs. «Müəllim kimi qoşul» → müəllim seçili). */
+  goAuthRole = (tab, role) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ authTab: tab, role: role, err: '' }); this.to(10); };
   /* İNTEQRASİYA: qeydiyyat/giriş artıq REAL backend-ə gedir (abtr-backend.js).
      Rol SERVERDƏN gəlir — müəllim qeydiyyatı tələbə yaradır, admin təsdiqinə
      qədər tələbə qalır; parol və e-poçt təsdiqi serverdə yoxlanılır. Panelə
@@ -599,7 +607,7 @@ class Component extends DCLogic {
     this.setState({ err: (r && ERR[r.err]) || 'Əməliyyat alınmadı, yenidən cəhd edin.' });
   };
   submitAuth = (e) => { if (e && e.preventDefault) e.preventDefault();
-    const s = this.state, teacher = s.role === 'teacher', reg = s.authTab !== 'login';
+    const s = this.state, teacher = s.role === 'teacher', reg = s.authTab === 'register';
     const email = String(s.email || '').trim(), name = String(s.name || '').trim(), pass = String(s.pass || '');
     if (reg && name.split(/\s+/).length < 2) return this.setState({ err: 'Ad və soyadı tam yazın.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return this.setState({ err: 'Düzgün e-poçt ünvanı yazın.' });
@@ -671,14 +679,18 @@ class Component extends DCLogic {
       secOut['sec' + i] = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:88px 0 16px; box-sizing:border-box; transition:opacity .8s cubic-bezier(.2,.7,.2,1), transform .95s cubic-bezier(.2,.7,.2,1), filter .8s; ' +
         (d === 0 ? 'opacity:1; transform:none; filter:none; pointer-events:auto; z-index:2;' : 'opacity:0; transform:translateY(' + (d > 0 ? 70 : -70) + 'px) scale(.97); filter:blur(6px); pointer-events:none; z-index:1;');
       secOut['hid' + i] = d === 0 ? 'false' : 'true'; }
-    const st = this.state, teacher = st.role === 'teacher', isReg = st.authTab !== 'login';
+    const st = this.state, teacher = st.role === 'teacher', isReg = st.authTab === 'register';
     const seg = (on, g) => 'padding:11px 8px; border-radius:10px; border:' + (on ? '0' : '1px solid rgba(15,23,42,.12)') + '; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:800; ' + (on ? 'color:#fff; background:' + g + '; box-shadow:0 8px 18px -10px rgba(37,99,235,.8);' : 'color:var(--lp-ink2); background:var(--lp-card);');
     const auth = {
-      goAuth: this.goAuthTab('register'), goLogin: this.goAuthTab('login'), submitAuth: this.submitAuth,
+      goAuth: this.goAuthTab('login'), goLogin: this.goAuthTab('login'),
+      goRegister: this.goAuthTab('register'), goRegisterTeacher: this.goAuthRole('register', 'teacher'),
+      submitAuth: this.submitAuth,
       googleOn: !!this.state.googleClientId, googleErr: this.state.googleErr || '',
       isReg, isLogin: !isReg, regStudent: isReg && !teacher, regTeacher: isReg && teacher,
-      roleOpts: [{ id: 'student', l: 'Abituriyent' }, { id: 'teacher', l: 'Müəllim' }].map(r => { const on = (st.role || 'student') === r.id; return { l: r.l, pick: () => this.setState({ role: r.id, err: '' }), style: 'padding:11px; border-radius:10px; border:0; cursor:pointer; font-family:inherit; font-size:14px; font-weight:800; ' + (on ? 'background:var(--lp-card); color:var(--lp-ink); box-shadow:0 4px 12px -6px rgba(15,23,42,.3);' : 'background:transparent; color:var(--lp-mut);') }; }),
-      tabOpts: [{ id: 'register', l: 'Qeydiyyat' }, { id: 'login', l: 'Giriş' }].map(t => { const on = (st.authTab || 'register') === t.id; return { l: t.l, pick: () => this.setState({ authTab: t.id, err: '' }), style: 'padding:0 0 12px; margin-bottom:-1px; border:0; border-bottom:2px solid ' + (on ? '#2563eb' : 'transparent') + '; background:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800; color:' + (on ? 'var(--lp-ink)' : 'var(--lp-mut2)') + ';' }; }),
+      roleOpts: [{ id: 'student', l: 'Tələbə' }, { id: 'teacher', l: 'Müəllim' }].map(r => { const on = (st.role || 'student') === r.id; return { l: r.l, pick: () => this.setState({ role: r.id, err: '' }), style: 'padding:13px 11px; border-radius:11px; border:1.5px solid ' + (on ? '#2563eb' : 'var(--lp-line)') + '; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; ' + (on ? 'background:linear-gradient(180deg,rgba(59,130,246,.14),rgba(37,99,235,.08)); color:var(--lp-ink);' : 'background:var(--lp-card); color:var(--lp-mut);') }; }),
+      authGridCols: isReg ? 'repeat(2,minmax(0,1fr))' : '1fr',
+      authTitle: isReg ? 'Qeydiyyat' : 'Daxil ol',
+      authSubtitle: isReg ? (teacher ? 'Müəllim kimi yeni hesab yaradın' : 'Tələbə kimi yeni hesab yaradın') : 'Hesabınıza daxil olun — tələbə, müəllim və ya admin',
       groupOpts: ['I', 'II', 'III', 'IV'].map(g => ({ l: g + ' qrup', pick: () => this.setState({ group: g }), style: seg((st.group || 'I') === g, 'linear-gradient(135deg,#2563eb,#3b82f6)') })),
       genderOpts: [{ v: 'm', l: 'Kişi' }, { v: 'f', l: 'Qadın' }].map(g => ({ l: g.l, pick: () => this.setState({ gender: g.v }), style: seg((st.gender || 'm') === g.v, 'linear-gradient(135deg,#0b1b3f,#1e3a8a)') })),
       subjOpts: ['Riyaziyyat', 'Fizika', 'Kimya', 'Biologiya', 'Azərbaycan dili', 'Ədəbiyyat', 'Tarix', 'Coğrafiya', 'İngilis dili', 'Rus dili', 'İnformatika'],

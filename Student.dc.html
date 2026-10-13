@@ -6554,6 +6554,13 @@ class Component extends DCLogic {
       blok: { az:{c:20,k:0,w:10}, math:{c:13,k:5,w:7}, eng:{c:23,k:0,w:7} },
       main: {} } };
 
+  /* Müəllim datasını (paketlər, bank, ödəniş) abtr_teacher-dən state-ə çək.
+     ƏVVƏL yalnız componentDidMount-da idi: müəllim yeni paket DƏRC edəndə və ya
+     tələbə təzə təsdiqlənəndə açıq tələbə paneli onları GÖRMÜRDÜ, çünki fon
+     sinxronu yalnız keşi yeniləyir, state-i yox. İndi abtr:sync-də də çağırılır. */
+  _hydrateTeacher = () => {
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tPkgs)) p.tchPkgs=t.tPkgs; if(Array.isArray(t.tQBank)) p.tchQBank=t.tQBank; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+  };
   componentDidMount() {
     /* Yenilənmədən sonra son menyu bölməsinə qayıt. ƏN ƏVVƏLDƏ — sonrakı
        məntiq (məs. yarımçıq imtahanın bərpası) onun üstünə yaza bilsin. */
@@ -6565,6 +6572,9 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 }), this._autosaveExam); }, 1000);
     this._beforeUnload = () => this._autosaveExam();
     window.addEventListener('beforeunload', this._beforeUnload);
+    /* Müəllim paketləri/bağlantısı canlı dəyişəndə (DƏRC, təsdiq) dərhal çək. */
+    this._onAbtrSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0) this._hydrateTeacher(); };
+    window.addEventListener('abtr:sync', this._onAbtrSync);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     /* Sual bankı artıq ayrıca açardadır (abtr_qbank). Köhnə yazılarda o,
        abtr_admin.adminQList içində idi — geriyə uyğunluq saxlanılır. */
@@ -6578,7 +6588,7 @@ class Component extends DCLogic {
       if (Array.isArray(_qb) && _qb.length) this.setState({ adminQList: _qb });
     } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tPkgs)) p.tchPkgs=t.tPkgs; if(Array.isArray(t.tQBank)) p.tchQBank=t.tQBank; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    this._hydrateTeacher();
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -6759,7 +6769,7 @@ class Component extends DCLogic {
     };
     frame();
   }
-  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); }
+  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); }
 
   go = (screen) => {
     if (this.state.screen === 'exam' && screen !== 'exam') { this.setState({ examLeaveTo: screen, menuOpen:false }); return; }

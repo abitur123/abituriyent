@@ -503,16 +503,13 @@
             <sc-if value="{{ isReg }}" hint-placeholder-val="{{ true }}">
               <div style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:700; color:var(--lp-ink2);">Cins<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"><sc-for list="{{ genderOpts }}" as="g" hint-placeholder-count="2"><button type="button" onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.l }}</button></sc-for></div></div>
             </sc-if>
-            <label style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:700; color:var(--lp-ink2);">Şifrə<input type="password" value="{{ fPass }}" onInput="{{ setPass }}" onChange="{{ setPass }}" placeholder="Şifrənizi daxil edin" autocomplete="current-password" style="width:100%; box-sizing:border-box; padding:13px 14px; border-radius:12px; border:1px solid var(--lp-line); background:var(--lp-card); font-family:inherit; font-size:14.5px; color:var(--lp-ink); outline:none;"></label>
+            <label style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:700; color:var(--lp-ink2);">Şifrə<span style="position:relative; display:block;"><input type="{{ passType }}" value="{{ fPass }}" onInput="{{ setPass }}" onChange="{{ setPass }}" placeholder="Şifrənizi daxil edin" autocomplete="current-password" style="width:100%; box-sizing:border-box; padding:13px 44px 13px 14px; border-radius:12px; border:1px solid var(--lp-line); background:var(--lp-card); font-family:inherit; font-size:14.5px; color:var(--lp-ink); outline:none;"><button type="button" onClick="{{ toggleShowPass }}" aria-label="Şifrəni göstər/gizlət" style="position:absolute; top:50%; right:8px; transform:translateY(-50%); display:flex; align-items:center; justify-content:center; width:30px; height:30px; border:0; background:none; cursor:pointer; color:var(--lp-mut); padding:0;"><sc-if value="{{ showPass }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg></sc-if><sc-if value="{{ passHidden }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if></button></span></label>
             <sc-if value="{{ hasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="grid-column:1/-1; font-size:13px; font-weight:600; color:var(--lp-cbe123c); background:var(--lp-fff1f2); border:1px solid var(--lp-fecdd3); padding:10px 12px; border-radius:10px;">{{ errMsg }}</div></sc-if>
             <button type="submit" style="grid-column:1/-1; margin-top:4px; padding:15px; border-radius:13px; border:0; cursor:pointer; font-family:inherit; font-size:15.5px; font-weight:800; color:#fff; background:linear-gradient(180deg,#3b82f6,#2563eb); box-shadow:0 14px 30px -14px rgba(37,99,235,.95);" style-hover="filter:brightness(1.07);">{{ submitLabel }}</button>
             <sc-if value="{{ googleOn }}" hint-placeholder-val="{{ false }}">
               <div style="grid-column:1/-1; display:flex; align-items:center; gap:12px; margin:4px 0 2px;"><span style="flex:1; height:1px; background:var(--lp-line);"></span><span style="font-size:12px; color:var(--lp-mut2); font-weight:700;">və ya</span><span style="flex:1; height:1px; background:var(--lp-line);"></span></div>
               <div style="grid-column:1/-1; display:flex; justify-content:center;"><div id="abtr-gsi-btn"></div></div>
               <sc-if value="{{ googleErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="grid-column:1/-1; font-size:12.5px; font-weight:600; color:var(--lp-cbe123c); text-align:center;">{{ googleErr }}</div></sc-if>
-            </sc-if>
-            <sc-if value="{{ isLogin }}" hint-placeholder-val="{{ false }}">
-              <div style="grid-column:1/-1; font-size:12.5px; color:var(--lp-mut); padding:10px 12px; border-radius:10px; background:var(--lp-soft); border:1px dashed rgba(15,23,42,.14);">Demo: <b style="color:var(--lp-ink);">{{ demoEmail }}</b> / <b style="color:var(--lp-ink);">12345</b></div>
             </sc-if>
             <div style="grid-column:1/-1; font-size:13px; color:var(--lp-mut); text-align:center;">{{ switchQ }} <button type="button" onClick="{{ switchTab }}" style="border:0; background:none; padding:0; font-family:inherit; font-size:13px; font-weight:800; color:var(--lp-c2563eb); cursor:pointer;">{{ switchL }}</button></div>
           </div>
@@ -689,10 +686,11 @@ class Component extends DCLogic {
       fEmail: st.email || '', setEmail: (e) => this.setState({ email: e.target.value, err: '' }),
       fPhone: st.phone || '', setPhone: (e) => this.setState({ phone: e.target.value }),
       fPass: st.pass || '', setPass: (e) => this.setState({ pass: e.target.value, err: '' }),
+      showPass: !!st.showPass, passHidden: !st.showPass, passType: st.showPass ? 'text' : 'password',
+      toggleShowPass: () => this.setState(s => ({ showPass: !s.showPass })),
       fSubj: st.subj || 'Kimya', setSubj: (e) => this.setState({ subj: e.target.value }),
       hasErr: !!st.err, errMsg: st.err || '',
       submitLabel: isReg ? 'Hesab yarat →' : 'Daxil ol →',
-      demoEmail: teacher ? 'muellim@abituriyent.az' : 'abituriyent@abituriyent.az',
       switchQ: isReg ? 'Artıq hesabın var?' : 'Hesabın yoxdur?', switchL: isReg ? 'Daxil ol' : 'Qeydiyyatdan keç',
       switchTab: () => this.setState({ authTab: isReg ? 'login' : 'register', err: '' }) };
     return {

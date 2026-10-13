@@ -40,3 +40,6 @@ audit/regrade-report.md
 
 # sual bankı ehtiyat nüsxələri (import skripti)
 backups/
+
+# local Claude Code tooling
+.claude/

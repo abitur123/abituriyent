@@ -31,15 +31,32 @@
     [data-lp-theme="dark"] { --lp-h1a:#ffffff; --lp-h1b:#93c5fd; --lp-ink:#ffffff;--lp-ink2:#e2e8f0;--lp-mut:rgba(207,231,255,.78);--lp-mut2:rgba(207,231,255,.55);--lp-card:#23262f;--lp-card-a:rgba(35,38,47,.9);--lp-soft:#2b2f3a;--lp-page:#1a1c22;--lp-line:rgba(255,255,255,.12);--lp-grid:rgba(255,255,255,.035);--lp-c2563eb:#60a5fa;--lp-c1d4ed8:#93c5fd;--lp-c1e3a8a:#bfdbfe;--lp-c6d28d9:#c4b5fd;--lp-c5b21b6:#c4b5fd;--lp-c4c1d95:#ddd6fe;--lp-c7c3aed:#a78bfa;--lp-c047857:#6ee7b7;--lp-c065f46:#a7f3d0;--lp-c059669:#34d399;--lp-c0e7490:#67e8f9;--lp-c0891b2:#22d3ee;--lp-cb45309:#fcd34d;--lp-cd97706:#fbbf24;--lp-cbe123c:#fda4af;--lp-ce11d48:#fb7185;--lp-cbe185d:#f9a8d4;--lp-cdb2777:#f472b6;--lp-dbeafe:rgba(59,130,246,.16);--lp-eff6ff:rgba(59,130,246,.16);--lp-bfdbfe:rgba(59,130,246,.38);--lp-ede9fe:rgba(139,92,246,.16);--lp-f5f3ff:rgba(139,92,246,.16);--lp-ddd6fe:rgba(139,92,246,.38);--lp-d1fae5:rgba(16,185,129,.16);--lp-ecfdf5:rgba(16,185,129,.16);--lp-a7f3d0:rgba(16,185,129,.38);--lp-cffafe:rgba(6,182,212,.16);--lp-ecfeff:rgba(6,182,212,.16);--lp-a5f3fc:rgba(6,182,212,.38);--lp-fef3c7:rgba(245,158,11,.16);--lp-fffbeb:rgba(245,158,11,.16);--lp-fde68a:rgba(245,158,11,.38);--lp-fff1f2:rgba(244,63,94,.16);--lp-ffe4e6:rgba(244,63,94,.16);--lp-fecdd3:rgba(244,63,94,.38);--lp-fce7f3:rgba(236,72,153,.16);--lp-fdf2f8:rgba(236,72,153,.16);--lp-fbcfe8:rgba(236,72,153,.38);--lp-e2e8f0:rgba(255,255,255,.12);--lp-cbd5e1:rgba(255,255,255,.22); background-color:#1a1c22 !important; }
     [data-lp-theme="dark"] a:hover { color:#93c5fd; }
     [data-lp-theme="dark"] input, [data-lp-theme="dark"] select { color-scheme:dark; }
+    /* ===== MOBİL/PLANŞET qatı (≤1100px fullpage söndürülür, normal scroll) ===== */
+    [data-lp-mob="1"] { overflow-y:auto !important; overflow-x:hidden !important; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; }
+    [data-lp-mob="1"] > main { position:relative !important; inset:auto !important; display:flex; flex-direction:column; }
+    [data-lp-mob="1"] [data-fit] { transform:none !important; padding-left:16px !important; padding-right:16px !important; }
+    [data-lp-mob="1"] [data-lp-head] { position:sticky !important; padding:10px 0 !important; background:var(--lp-card-a); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid var(--lp-line); }
+    [data-lp-mob="1"] [data-lp-head] > div { padding:0 12px !important; gap:8px !important; }
+    [data-lp-mob="1"] [data-lp-hide-m] { display:none !important; }
+    [data-lp-mob="1"] [data-lp-stack] { grid-template-columns:minmax(0,1fr) !important; }
+    [data-lp-mob="1"] [data-lp-stack] button { white-space:nowrap; padding-left:4px !important; padding-right:4px !important; min-height:46px; }
+    [data-lp-mob="1"] h2 { font-size:clamp(28px,8vw,36px) !important; overflow-wrap:break-word; hyphens:auto; }
+    [data-lp-mob="1"] #sec9 h2 { font-size:26px !important; }
+    [data-lp-mob="1"] #sec10 { order:9; }
+    [data-lp-mob="1"] #sec9 { order:10; }
+    [data-lp-mob="1"] p { font-size:15.5px !important; }
+    [data-lp-mob="1"] input, [data-lp-mob="1"] select { font-size:16px !important; min-height:48px; }
+    [data-lp-mob="1"] form button, [data-lp-mob="1"] main a[href^="#sec"] { min-height:44px; }
+    [data-lp-mob="1"] form { padding:18px !important; }
   </style>
 </helmet>
 
-<div data-lp-theme="{{ lpTheme }}" onWheel="{{ onWheel }}" onTouchStart="{{ onTouchStart }}" onTouchEnd="{{ onTouchEnd }}" style="position:fixed; inset:0; overflow:hidden; background-color:var(--lp-soft); background-image:linear-gradient(var(--lp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--lp-grid) 1px, transparent 1px); background-size:56px 56px; background-position:0 {{ bgY }}; transition:background-position 1s cubic-bezier(.2,.7,.2,1);">
+<div id="lp-root" data-lp-theme="{{ lpTheme }}" data-lp-mob="{{ lpMob }}" onWheel="{{ onWheel }}" onTouchStart="{{ onTouchStart }}" onTouchEnd="{{ onTouchEnd }}" style="position:fixed; inset:0; overflow:hidden; background-color:var(--lp-soft); background-image:linear-gradient(var(--lp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--lp-grid) 1px, transparent 1px); background-size:56px 56px; background-position:0 {{ bgY }}; transition:background-position 1s cubic-bezier(.2,.7,.2,1);">
   <div style="position:absolute; top:-200px; left:-160px; width:720px; height:720px; border-radius:9999px; background:radial-gradient(circle, rgba(96,165,250,.28), transparent 65%); pointer-events:none; transform:{{ glowA }}; transition:transform 1.2s cubic-bezier(.2,.7,.2,1);"></div>
   <div style="position:absolute; bottom:-300px; right:-220px; width:760px; height:760px; border-radius:9999px; background:radial-gradient(circle, rgba(34,211,238,.18), transparent 65%); pointer-events:none; transform:{{ glowB }}; transition:transform 1.2s cubic-bezier(.2,.7,.2,1);"></div>
 
   <!-- NAV -->
-  <header style="position:absolute; top:0; left:0; right:0; z-index:50; padding:16px 0;">
+  <header data-lp-head="" style="position:absolute; top:0; left:0; right:0; z-index:50; padding:16px 0;">
     <div style="max-width:1320px; margin:0 auto; display:flex; align-items:center; gap:16px; padding:0 20px; overflow-x:auto;">
       <a href="#sec0" onClick="{{ goTop }}" aria-label="Abituriyent ana səhifə" style="display:flex; align-items:center; gap:10px; color:var(--lp-ink); flex-shrink:0;">
         <span style="width:38px; height:38px; border-radius:11px; background:linear-gradient(145deg,#1e3a8a,#2563eb); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 20px -8px rgba(37,99,235,.8);">
@@ -61,9 +78,9 @@
           <sc-if value="{{ lpIsDark }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></sc-if>
           <sc-if value="{{ lpIsLight }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg></sc-if>
         </button>
-        <span style="font-size:13px; font-weight:700; color:var(--lp-mut); padding:8px 10px;">AZ</span>
+        <span data-lp-hide-m="" style="font-size:13px; font-weight:700; color:var(--lp-mut); padding:8px 10px;">AZ</span>
         <a href="#sec10" onClick="{{ goLogin }}" style="font-size:14px; font-weight:700; color:var(--lp-ink); padding:9px 12px;">Giriş</a>
-        <a href="#sec10" onClick="{{ goAuth }}" style="display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; background:linear-gradient(180deg,#3b82f6,#2563eb); color:#fff; font-size:14px; font-weight:800; box-shadow:0 10px 24px -10px rgba(37,99,235,.9), inset 0 1px 0 rgba(255,255,255,.25); white-space:nowrap;" style-hover="filter:brightness(1.07);">İmtahana başla →</a>
+        <a href="#sec10" onClick="{{ goAuth }}" data-lp-hide-m="" style="display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; background:linear-gradient(180deg,#3b82f6,#2563eb); color:#fff; font-size:14px; font-weight:800; box-shadow:0 10px 24px -10px rgba(37,99,235,.9), inset 0 1px 0 rgba(255,255,255,.25); white-space:nowrap;" style-hover="filter:brightness(1.07);">İmtahana başla →</a>
       </div>
     </div>
   </header>
@@ -492,7 +509,7 @@
               </div>
             </div>
           </sc-if>
-          <div style="display:grid; grid-template-columns:{{ authGridCols }}; gap:12px;">
+          <div data-lp-stack="" style="display:grid; grid-template-columns:{{ authGridCols }}; gap:12px;">
             <sc-if value="{{ isReg }}" hint-placeholder-val="{{ true }}">
               <label style="display:flex; flex-direction:column; gap:6px; font-size:12.5px; font-weight:700; color:var(--lp-ink2);">Ad və soyad<input value="{{ fName }}" onInput="{{ setName }}" onChange="{{ setName }}" placeholder="Məs. Xəzər Bağırlı" autocomplete="name" style="width:100%; box-sizing:border-box; padding:13px 14px; border-radius:12px; border:1px solid var(--lp-line); background:var(--lp-card); font-family:inherit; font-size:14.5px; color:var(--lp-ink); outline:none;"></label>
             </sc-if>
@@ -584,7 +601,11 @@ class Component extends DCLogic {
   };
   componentWillUnmount() { window.removeEventListener('resize', this._onResize); window.removeEventListener('keydown', this._onKey); document.body.style.overflow = ''; }
   fit = () => { const avail = window.innerHeight - 104; document.querySelectorAll('[data-fit]').forEach(el => { const h = el.offsetHeight; const s = h > avail ? Math.max(.5, avail / h) : 1; const t = s === 1 ? 'none' : 'scale(' + s.toFixed(3) + ')'; if (el.style.transform !== t) el.style.transform = t; }); };
-  to = (i) => { const n = Math.max(0, Math.min(10, i)); if (n === this.state.active) return; this._lock = Date.now(); this.setState({ active: n }); try { history.replaceState(null, '', '#sec' + n); } catch (e) {} };
+  _mob = () => (this.state.w || (typeof window !== 'undefined' ? window.innerWidth : 1440)) < 768;
+  to = (i) => { const n = Math.max(0, Math.min(10, i));
+    /* Mobil/planşet: fullpage yoxdur — #secN-ə hamar scroll. */
+    if (this._mob()) { try { const r = document.getElementById('lp-root'), el = document.getElementById('sec' + n); if (r && el) r.scrollTo({ top: Math.max(0, el.offsetTop - (n === 0 ? 0 : 60)), behavior: 'smooth' }); history.replaceState(null, '', '#sec' + n); } catch (e) {} if (n !== this.state.active) this.setState({ active: n }); return; }
+    if (n === this.state.active) return; this._lock = Date.now(); this.setState({ active: n }); try { history.replaceState(null, '', '#sec' + n); } catch (e) {} };
   step = (d) => { if (Date.now() - (this._lock || 0) < 950) return; this.to(this.state.active + d); };
   goAuthTab = (tab) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ authTab: tab, err: '' }); this.to(10); };
   /* Qeydiyyatı konkret rol ilə aç (məs. «Müəllim kimi qoşul» → müəllim seçili). */
@@ -649,9 +670,9 @@ class Component extends DCLogic {
     else if (email.toLowerCase() === 'admin@abituriyent.az') { window.location.href = 'Admin.dc.html'; return; }
     window.location.href = teacher ? 'Teacher.dc.html' : 'Student.dc.html?role=student'; };
   go = (i) => (e) => { if (e && e.preventDefault) e.preventDefault(); this.to(i); };
-  onWheel = (e) => { if (Math.abs(e.deltaY) < 12) return; this.step(e.deltaY > 0 ? 1 : -1); };
+  onWheel = (e) => { if (this._mob()) return; if (Math.abs(e.deltaY) < 12) return; this.step(e.deltaY > 0 ? 1 : -1); };
   onTouchStart = (e) => { this._ty = e.touches[0].clientY; };
-  onTouchEnd = (e) => { const dy = this._ty - e.changedTouches[0].clientY; if (Math.abs(dy) > 50) this.step(dy > 0 ? 1 : -1); };
+  onTouchEnd = (e) => { if (this._mob()) return; const dy = this._ty - e.changedTouches[0].clientY; if (Math.abs(dy) > 50) this.step(dy > 0 ? 1 : -1); };
   renderVals() {
     const a = this.state.active, wide = this.state.w >= 1100;
     const navMap = [{ l: 'Ana səhifə', i: 0 }, { l: 'Platforma', i: 1 }, { l: 'İmtahanlar', i: 5 }, { l: 'Analitika', i: 3 }, { l: 'Müəllimlər', i: 7 }, { l: 'Qiymətlər', i: 8 }, { l: 'Qoşul', i: 10 }];
@@ -679,8 +700,9 @@ class Component extends DCLogic {
       return { n: String(n), style: 'height:28px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; ' + (cur ? 'background:#0b1b3f; color:#fff;' : mk ? 'background:var(--lp-fef3c7); color:var(--lp-cb45309); border:1px solid #fcd34d;' : ans ? 'background:var(--lp-dbeafe); color:var(--lp-c1d4ed8);' : 'background:var(--lp-soft); color:var(--lp-mut2); border:1px solid var(--lp-e2e8f0);') }; });
     const sv = [412, 455, 438, 489, 521, 507, 566, 612];
     const scoreBars = sv.map((v, i) => ({ v: String(v), h: Math.round(v / 700 * 120) + 'px', bg: i === sv.length - 1 ? 'linear-gradient(180deg,#22d3ee,#2563eb)' : 'linear-gradient(180deg,var(--lp-bfdbfe),#93c5fd)' }));
-    const secOut = {};
+    const secOut = {}; const mob = this.state.w < 768;
     for (let i = 0; i < 11; i++) { const d = i - a;
+      if (mob) { secOut['sec' + i] = 'position:relative; display:block; padding:' + (i === 0 ? '28px' : '44px') + ' 0 12px; box-sizing:border-box;'; secOut['hid' + i] = 'false'; continue; }
       secOut['sec' + i] = 'position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:88px 0 16px; box-sizing:border-box; transition:opacity .8s cubic-bezier(.2,.7,.2,1), transform .95s cubic-bezier(.2,.7,.2,1), filter .8s; ' +
         (d === 0 ? 'opacity:1; transform:none; filter:none; pointer-events:auto; z-index:2;' : 'opacity:0; transform:translateY(' + (d > 0 ? 70 : -70) + 'px) scale(.97); filter:blur(6px); pointer-events:none; z-index:1;');
       secOut['hid' + i] = d === 0 ? 'false' : 'true'; }
@@ -713,7 +735,7 @@ class Component extends DCLogic {
     return {
       lpTheme: this.state.lpTheme, lpIsDark: this.state.lpTheme === 'dark', lpIsLight: this.state.lpTheme !== 'dark', lpThemeLabel: this.state.lpTheme === 'dark' ? 'İşıqlı rejim' : 'Qaranlıq rejim',
       toggleLpTheme: () => { const t = this.state.lpTheme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('abtr_lp_theme', t); } catch(e) {} this.setState({ lpTheme: t }); },
-      ...auth, ...secOut, showHint: a === 0, bgY: (-a * 28) + 'px', glowA: 'translate(' + (a * 26) + 'px,' + (a * 18) + 'px)', glowB: 'translate(' + (-a * 22) + 'px,' + (-a * 14) + 'px)',
+      ...auth, ...secOut, lpMob: mob ? '1' : '', showHint: a === 0, bgY: (-a * 28) + 'px', glowA: 'translate(' + (a * 26) + 'px,' + (a * 18) + 'px)', glowB: 'translate(' + (-a * 22) + 'px,' + (-a * 14) + 'px)',
       onWheel: this.onWheel, onTouchStart: this.onTouchStart, onTouchEnd: this.onTouchEnd,
       wide, navPad: this.state.scrolled ? '10px 0' : '18px 0', dashCols: wide ? '210px minmax(0,1fr)' : 'minmax(0,1fr)', visOrder: wide ? '0' : '2',
       navItems, indicator, plans, qNav, scoreBars,

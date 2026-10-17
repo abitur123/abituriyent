@@ -12164,10 +12164,9 @@ _aiPlain = (s) => String(s||'')
     const blogAccentOpts = this.blogAccents.map(a => ({ accent:a, pick:()=>this.setBlogDraft({accent:a}), style:'width:34px; height:34px; border:0; border-radius:9999px; cursor:pointer; background:'+a+'; '+(bd.accent===a?'box-shadow:0 0 0 3px var(--surface),0 0 0 5px '+a+';':'box-shadow:0 0 0 2px var(--border);') }));
 
     /* ===== Mobil qabıq/naviqasiya wiring (≤1100px) ===== */
-    const _mPf = this.state.pf || {};
-    const _mNm = String(_mPf.name || this.USER.name || this.USER.email || '').trim().split(/\s+/).filter(Boolean);
-    const _mUser = { firstName: _mPf.firstName || _mNm[0] || '', lastName: _mPf.lastName || _mNm.slice(1).join(' ') || '', email: this.USER.email || '',
-      initials: (((_mNm[0]||' ')[0] || '') + (_mNm.length>1 ? ((_mNm[_mNm.length-1]||'')[0] || '') : '')).toUpperCase() || 'U' };
+    const _mU0 = this.USER || {};
+    const _mUser = { firstName: _mU0.firstName || '', lastName: _mU0.lastName || '', email: _mU0.email || '',
+      initials: _mU0.initials || (((_mU0.firstName||' ')[0]||'') + ((_mU0.lastName||'')[0]||'')).toUpperCase() || 'U' };
     const _mTabDefs = [
       {id:'home', label:(lang==='az'?'Ana səhifə':'Главная'), icon:'#i-home'},
       {id:'results', label:tr.results, icon:'#i-bar'},

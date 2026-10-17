@@ -12879,10 +12879,9 @@ class Component extends DCLogic {
     const blogAccentOpts = this.blogAccents.map(a => ({ accent:a, pick:()=>this.setBlogDraft({accent:a}), style:'width:34px; height:34px; border:0; border-radius:9999px; cursor:pointer; background:'+a+'; '+(bd.accent===a?'box-shadow:0 0 0 3px var(--surface),0 0 0 5px '+a+';':'box-shadow:0 0 0 2px var(--border);') }));
 
     /* ===== Mobil qabıq/naviqasiya wiring (≤1100px) ===== */
-    const _mPf = this.state.pf || {};
-    const _mNmA = String(_mPf.name || this.USER.name || this.USER.email || '').trim().split(/\s+/).filter(Boolean);
-    const _mUser = { firstName: _mPf.firstName || _mNmA[0] || '', lastName: _mPf.lastName || _mNmA.slice(1).join(' ') || '', email: this.USER.email || '',
-      initials: (((_mNmA[0]||' ')[0] || '') + (_mNmA.length>1 ? ((_mNmA[_mNmA.length-1]||'')[0] || '') : '')).toUpperCase() || 'A' };
+    const _mU0 = this.USER || {};
+    const _mUser = { firstName: _mU0.firstName || '', lastName: _mU0.lastName || '', email: _mU0.email || '',
+      initials: _mU0.initials || (((_mU0.firstName||' ')[0]||'') + ((_mU0.lastName||'')[0]||'')).toUpperCase() || 'A' };
     const _mTStyle = (on) => 'display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-width:0; min-height:52px; padding:4px 2px; border:0; background:transparent; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; color:' + (on ? '#22d3ee' : 'var(--muted)') + ';';
     const _mIconWrap = (c) => c ? 'width:50px; height:50px; margin-top:-24px; border-radius:16px; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6 55%,#a855f7); box-shadow:0 10px 24px -8px rgba(59,130,246,.7); border:3px solid var(--page-bg);' : 'width:28px; height:28px; display:flex; align-items:center; justify-content:center;';
     const _mSheetStyle = (on) => 'display:flex; align-items:center; gap:10px; min-width:0; min-height:52px; padding:10px 12px; border-radius:13px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:600; text-align:left; color:var(--ink); ' + (on ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); border:1px solid rgba(34,211,238,.45);' : 'background:var(--surface-2); border:1px solid var(--border-soft);');

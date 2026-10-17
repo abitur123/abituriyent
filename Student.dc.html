@@ -1938,9 +1938,27 @@
 
     <!-- EXAM INTERFACE -->
     <sc-if value="{{ isExam }}" hint-placeholder-val="{{ false }}">
-      <div style="display:grid; grid-template-columns:1fr 280px; gap:24px; align-items:start;">
+      <!-- MOBİL exam bar: çıxış · sual x/n · taymer · navigator -->
+      <div data-mob="" style="position:sticky; top:0; z-index:200; margin:0 -16px 14px; background:var(--header-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--border-soft);">
+        <div style="display:flex; align-items:center; gap:6px; padding:6px 8px 6px 4px;">
+          <button onClick="{{ goHome }}" aria-label="{{ mTx.exit }}" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:12px; border:0; background:transparent; color:var(--ink); cursor:pointer;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"></use></svg></button>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:14.5px; font-weight:700; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums;">{{ tr.question }} {{ qNum }} {{ tr.of }} {{ total }}</div>
+            <div style="font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ curSubject }}</div>
+          </div>
+          <div role="timer" style="{{ mTimerStyle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-timer"></use></svg>{{ examTimerStr }}</div>
+          <button onClick="{{ mOpenNav }}" aria-label="{{ tr.questionNavigator }}" aria-haspopup="dialog" style="position:relative; width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-mgrid"></use></svg></button>
+        </div>
+        <sc-if value="{{ mHasMultiSubj }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; gap:6px; overflow-x:auto; padding:0 12px 10px; scrollbar-width:none;">
+            <sc-for list="{{ mSubjChips }}" as="s" hint-placeholder-count="3"><button onClick="{{ s.go }}" style="{{ s.style }}">{{ s.name }}<span style="font-weight:600; opacity:.8; font-variant-numeric:tabular-nums;">{{ s.meta }}</span></button></sc-for>
+          </div>
+        </sc-if>
+        <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ mProgPct }}" style="height:3px; background:var(--surface-2);"><div style="height:100%; width:{{ mProgPct }}%; background:linear-gradient(90deg,#22d3ee,#3b82f6,#a855f7); transition:width .3s;"></div></div>
+      </div>
+      <div data-m-exam-grid="" style="display:grid; grid-template-columns:1fr 280px; gap:24px; align-items:start;">
         <div>
-          <div style="border-radius:18px; padding:16px 22px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div data-desk="" style="border-radius:18px; padding:16px 22px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
             <div style="display:flex; align-items:center; gap:12px;">
               <span style="font-size:13px; padding:5px 14px; border-radius:9999px; background:var(--border-soft); border:1px solid var(--border);">{{ curSubject }}</span>
               <span style="font-weight:700; font-size:18px;">{{ tr.question }} {{ qNum }} {{ tr.of }} {{ total }}</span>
@@ -1951,8 +1969,8 @@
             </div>
           </div>
 
-          <div style="border-radius:18px; padding:32px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px;">
-            
+          <div data-m-qcard="" style="border-radius:18px; padding:32px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px;">
+
             <sc-if value="{{ hasCurAudio }}" hint-placeholder-val="{{ false }}">
               <div style="margin-bottom:20px; padding:14px 16px; border-radius:14px; border:1px solid var(--border); background:var(--surface-2); display:flex; align-items:center; gap:12px;">
                 <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:linear-gradient(135deg,#22d3ee,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
@@ -1968,9 +1986,9 @@
             <sc-if value="{{ hasCurSvg }}" hint-placeholder-val="{{ false }}">
               <div onClick="{{ openQZoom }}" ref="{{ examSvgRef }}" title="Böyütmək üçün klikləyin" style="margin-bottom:20px; border-radius:14px; overflow:hidden; border:1px solid var(--border); background:#fff; padding:12px; cursor:zoom-in; text-align:center;"></div>
             </sc-if>
-            <h2 style="font-size:24px; font-weight:600; line-height:1.4; margin:0 0 28px;">{{ curQuestion }}</h2>
+            <h2 data-m-qtext="" style="font-size:24px; font-weight:600; line-height:1.4; margin:0 0 28px;">{{ curQuestion }}</h2>
             <sc-if value="{{ isClosedQ }}" hint-placeholder-val="{{ true }}">
-              <div style="display:flex; flex-direction:column; gap:14px;">
+              <div data-m-opts="" role="radiogroup" style="display:flex; flex-direction:column; gap:14px;">
                 <sc-for list="{{ examOptions }}" as="opt" hint-placeholder-count="4">
                   <button onClick="{{ opt.pick }}" style="{{ opt.style }}"><span style="{{ opt.badgeStyle }}">{{ opt.label }}</span><span>{{ opt.text }}</span></button>
                 </sc-for>
@@ -1984,7 +2002,7 @@
             </sc-if>
           </div>
 
-          <div style="border-radius:18px; padding:20px 22px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px;">
+          <div data-m-note="" style="border-radius:18px; padding:20px 22px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"></use></svg>
               <span style="font-size:14px; font-weight:700;">{{ noteLabel }}</span>
@@ -1992,19 +2010,19 @@
             </div>
             <textarea value="{{ curNote }}" onInput="{{ setNote }}" placeholder="{{ notePlaceholder }}" style="width:100%; box-sizing:border-box; min-height:84px; resize:vertical; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:14px; line-height:1.5;"></textarea>
           </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+          <div data-desk="" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
             <button onClick="{{ prevQ }}" style="display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:15px; font-weight:600;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>{{ tr.previousQuestion }}</button>
             <button onClick="{{ toggleMark }}" style="display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:12px; border:1px solid rgba(245,158,11,.4); background:rgba(245,158,11,.12); color:#fbbf24; cursor:pointer; font-family:inherit; font-size:15px; font-weight:600;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-flag"></use></svg>{{ tr.markForReview }}</button>
             <sc-if value="{{ atLast }}" hint-placeholder-val="{{ false }}">
               <button onClick="{{ submitExam }}" style="display:inline-flex; align-items:center; gap:8px; padding:13px 26px; border-radius:12px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:var(--ink); cursor:pointer; font-family:inherit; font-size:15px; font-weight:700;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg>{{ tr.submitExam }}</button>
             </sc-if>
-            <sc-if value="{{ atLast }}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{ notLast }}" hint-placeholder-val="{{ true }}">
               <button onClick="{{ nextQ }}" style="display:inline-flex; align-items:center; gap:8px; padding:13px 26px; border-radius:12px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:var(--ink); cursor:pointer; font-family:inherit; font-size:15px; font-weight:700;">{{ tr.nextQuestion }}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowright"></use></svg></button>
             </sc-if>
           </div>
         </div>
 
-        <div style="border-radius: 18px; padding: 22px; backdrop-filter: blur(16px); background: var(--surface); border: 1px solid var(--border); position: sticky; top: 88px; width: 311px; height: 579px">
+        <div data-desk="" data-t-exam-nav="" style="border-radius: 18px; padding: 22px; backdrop-filter: blur(16px); background: var(--surface); border: 1px solid var(--border); position: sticky; top: 88px; width: 311px; height: 579px">
           <h3 style="font-size:16px; font-weight:700; margin:0 0 16px;">{{ tr.questionNavigator }}</h3>
           <div style="display:flex; flex-direction:column; gap:10px; font-size:13px; margin-bottom:16px;">
             <div style="display:flex; align-items:center; gap:10px;"><span style="width:16px; height:16px; border-radius:5px; background:linear-gradient(135deg,#22c55e,#10b981);"></span><span style="color:var(--muted);">{{ tr.answered }}: {{ answeredCount }}</span></div>
@@ -2034,6 +2052,96 @@
           </div>
         </div>
       </div>
+      <!-- MOBİL exam: alt əməl barı -->
+      <div data-mob="">
+        <div style="position:fixed; left:0; right:0; bottom:0; z-index:300; display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:var(--header-bg); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-top:1px solid var(--border-soft);">
+          <button onClick="{{ prevQ }}" style="{{ mPrevStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>{{ tr.previousQuestion }}</button>
+          <button onClick="{{ toggleMark }}" aria-pressed="{{ mCurMarked }}" aria-label="{{ tr.markForReview }}" style="{{ mMarkStyle }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-flag"></use></svg></button>
+          <sc-if value="{{ atLast }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ mOpenSubmit }}" aria-haspopup="dialog" style="flex:1; min-width:0; height:52px; display:flex; align-items:center; justify-content:center; gap:7px; border-radius:14px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; font-family:inherit; font-size:15px; font-weight:800; cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg>{{ mTx.submitShort }}</button>
+          </sc-if>
+          <sc-if value="{{ notLast }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ nextQ }}" style="flex:1; min-width:0; height:52px; display:flex; align-items:center; justify-content:center; gap:7px; border-radius:14px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; font-family:inherit; font-size:15px; font-weight:800; cursor:pointer;">{{ tr.nextQuestion }}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowright"></use></svg></button>
+          </sc-if>
+        </div>
+      </div>
+      <!-- MOBİL exam: navigator sheet -->
+      <sc-if value="{{ mNavOpen }}" hint-placeholder-val="{{ false }}">
+        <div data-mob="">
+          <div onClick="{{ mCloseNav }}" style="position:fixed; inset:0; z-index:500; background:rgba(5,8,15,.62); display:flex; align-items:flex-end;">
+            <div role="dialog" aria-modal="true" onClick="{{ stopProp }}" style="width:100%; max-height:88vh; display:flex; flex-direction:column; background:var(--popover); border-top:1px solid var(--border); border-radius:22px 22px 0 0;">
+              <div style="padding:8px 16px 12px; border-bottom:1px solid var(--border-soft);">
+                <div style="width:40px; height:4px; border-radius:9999px; background:var(--border); margin:2px auto 10px;"></div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <h2 style="flex:1; min-width:0; font-size:17px; font-weight:700; margin:0; color:var(--ink);">{{ tr.questionNavigator }}</h2>
+                  <div style="{{ mTimerStyle }}">{{ examTimerStr }}</div>
+                  <button onClick="{{ mCloseNav }}" aria-label="Bağla" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"></use></svg></button>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:12px; color:var(--muted);">
+                  <span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:12px; border-radius:4px; background:linear-gradient(135deg,#22c55e,#10b981);"></span>{{ tr.answered }} · {{ mAnsN }}</span>
+                  <span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:12px; border-radius:4px; background:var(--surface-2); border:1px solid var(--border);"></span>{{ tr.notAnswered }} · {{ mUnansN }}</span>
+                  <span style="display:flex; align-items:center; gap:6px;"><span style="width:12px; height:12px; border-radius:4px; background:linear-gradient(135deg,#f59e0b,#f97316);"></span>{{ tr.markedForReview }} · {{ mMarkedN }}</span>
+                </div>
+                <div role="group" style="display:flex; gap:4px; padding:4px; margin-top:12px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <sc-for list="{{ mNavFilters }}" as="f" hint-placeholder-count="3"><button onClick="{{ f.pick }}" aria-pressed="{{ f.pressed }}" style="{{ f.style }}">{{ f.l }}</button></sc-for>
+                </div>
+              </div>
+              <div style="flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:14px 16px;">
+                <sc-if value="{{ mNavEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:28px 0; text-align:center; font-size:13.5px; color:var(--muted);">{{ mTx.empty }}</div></sc-if>
+                <div style="display:flex; flex-direction:column; gap:18px;">
+                  <sc-for list="{{ mNavGroups }}" as="g" hint-placeholder-count="2">
+                    <div>
+                      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;"><span style="width:9px; height:9px; border-radius:9999px; flex-shrink:0; background:{{ g.dot }};"></span><span style="flex:1; min-width:0; font-size:13.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ g.name }}</span><span style="font-size:12px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums;">{{ g.meta }}</span></div>
+                      <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(44px,1fr)); gap:8px;">
+                        <sc-for list="{{ g.cells }}" as="c" hint-placeholder-count="12"><button onClick="{{ c.go }}" aria-current="{{ c.cur }}" style="{{ c.style }}">{{ c.n }}</button></sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--border-soft);">
+                <button onClick="{{ mOpenSubmit }}" aria-haspopup="dialog" style="width:100%; height:52px; border-radius:14px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; font-family:inherit; font-size:15px; font-weight:800; cursor:pointer;">{{ tr.submitExam }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+      <!-- MOBİL exam: təhvil təsdiqi -->
+      <sc-if value="{{ mSubmitOpen }}" hint-placeholder-val="{{ false }}">
+        <div data-mob="">
+          <div onClick="{{ mCloseSubmit }}" style="position:fixed; inset:0; z-index:600; background:rgba(5,8,15,.72); display:flex; align-items:flex-end;">
+            <div role="alertdialog" aria-modal="true" onClick="{{ stopProp }}" style="width:100%; max-height:90vh; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; background:var(--popover); border-top:1px solid var(--border); border-radius:22px 22px 0 0; padding:8px 18px calc(18px + env(safe-area-inset-bottom));">
+              <div style="width:40px; height:4px; border-radius:9999px; background:var(--border); margin:2px auto 16px;"></div>
+              <div style="display:flex; align-items:flex-start; gap:12px;">
+                <span style="width:44px; height:44px; flex-shrink:0; border-radius:13px; background:rgba(34,197,94,.14); border:1px solid rgba(34,197,94,.35); display:flex; align-items:center; justify-content:center;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></span>
+                <div style="min-width:0;">
+                  <h2 style="font-size:17px; font-weight:700; line-height:1.35; margin:0; color:var(--ink);">{{ tr.confirmSubmit }}</h2>
+                  <p style="font-size:13px; line-height:1.55; color:var(--muted); margin:6px 0 0;">{{ mTx.subDesc }}</p>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:16px;">
+                <div style="padding:10px; border-radius:12px; background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.3);"><div style="font-size:20px; font-weight:800; color:#4ade80; font-variant-numeric:tabular-nums;">{{ mAnsN }}</div><div style="font-size:11px; color:var(--muted);">{{ tr.answered }}</div></div>
+                <div style="padding:10px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);"><div style="font-size:20px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums;">{{ mUnansN }}</div><div style="font-size:11px; color:var(--muted);">{{ tr.notAnswered }}</div></div>
+                <div style="padding:10px; border-radius:12px; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.3);"><div style="font-size:20px; font-weight:800; color:#fbbf24; font-variant-numeric:tabular-nums;">{{ mMarkedN }}</div><div style="font-size:11px; color:var(--muted);">{{ tr.markedForReview }}</div></div>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);"><span style="font-size:13px; color:var(--muted);">{{ mTx.left }}</span><span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:15px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums;">{{ examTimerStr }}</span></div>
+              <sc-if value="{{ mHasUnans }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:14px;">
+                  <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:8px;">{{ mTx.unansTitle }}</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    <sc-for list="{{ mUnansList }}" as="u" hint-placeholder-count="4"><button onClick="{{ u.go }}" style="min-width:44px; height:40px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-weight:700; font-size:13.5px; cursor:pointer;">{{ u.n }}</button></sc-for>
+                    <span style="align-self:center; font-size:12.5px; color:var(--muted);">{{ mUnansMore }}</span>
+                  </div>
+                </div>
+              </sc-if>
+              <div style="display:flex; flex-direction:column; gap:8px; margin-top:18px;">
+                <button onClick="{{ mConfirmSubmit }}" style="width:100%; height:52px; border-radius:14px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; font-family:inherit; font-size:15px; font-weight:800; cursor:pointer;">{{ tr.submitExam }}</button>
+                <button ref="{{ mCancelRef }}" onClick="{{ mCloseSubmit }}" style="width:100%; height:48px; border-radius:14px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:14.5px; font-weight:700; cursor:pointer;">{{ mTx.back }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </sc-if>
     </sc-if>
 
     <!-- RESULTS / ANALYTICS -->
@@ -10828,6 +10936,44 @@ _aiPlain = (s) => String(s||'')
     const subjCounts = {};
     LQ.forEach(q => { subjCounts[q.subj]=(subjCounts[q.subj]||0)+1; });
     const dotOf = (id) => { const s=subjOf(id); const m=s&&s.grad&&s.grad.match(/#[0-9a-f]{3,6}/i); return m?m[0]:'#22d3ee'; };
+    /* ===== MOBİL exam runner (≤767px) wiring ===== */
+    const _mIsAns = (i) => this.state.answers[i] !== undefined && this.state.answers[i] !== '';
+    const _mRemain = Math.max(0, (this.state.examMin||60)*60 - (this.state.timer||0));
+    const mTimerStyle = 'flex-shrink:0; display:flex; align-items:center; gap:6px; height:40px; padding:0 10px; border-radius:11px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; ' + (_mRemain<=300 ? 'background:rgba(239,68,68,.16); border:1px solid rgba(239,68,68,.55); color:#f87171;' : _mRemain<=900 ? 'background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.5); color:#fbbf24;' : 'background:var(--surface); border:1px solid var(--border); color:var(--ink);');
+    const _mUnans = []; let mAnsN = 0, mMarkedN = 0;
+    LQ.forEach((q,i) => { if (_mIsAns(i)) mAnsN++; else _mUnans.push(i); if (this.state.marked[i]) mMarkedN++; });
+    const mUnansN = _mUnans.length;
+    const mProgPct = LQ.length ? Math.round(mAnsN/LQ.length*100) : 0;
+    const _mOrder = Object.keys(subjFirst);
+    const mHasMultiSubj = _mOrder.length > 1;
+    const _mCurSubj = cur ? cur.subj : null;
+    const mSubjChips = _mOrder.map(id => { let a = 0; LQ.forEach((q,i) => { if (q.subj===id && _mIsAns(i)) a++; }); const on = id===_mCurSubj;
+      return { name:subjName(id), meta:a+'/'+(subjCounts[id]||0), go:() => this.jumpToSubject(subjFirst[id]),
+        style:'flex-shrink:0; display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 13px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; white-space:nowrap; ' + (on ? 'background:linear-gradient(90deg,rgba(6,182,212,.22),rgba(168,85,247,.22)); border:1px solid #22d3ee; color:var(--ink);' : 'background:var(--surface-2); border:1px solid var(--border); color:var(--muted);') }; });
+    const _mF = this.state.mNavFilter || 'all';
+    const _mCell = (i) => { const ans = _mIsAns(i), mk = !!this.state.marked[i], on = i===qi;
+      let bg = 'var(--surface-2)', col = 'var(--ink)', bd = '1px solid var(--border)';
+      if (ans) { bg = 'linear-gradient(135deg,#22c55e,#10b981)'; col = '#fff'; bd = '1px solid transparent'; }
+      if (mk) { bg = 'linear-gradient(135deg,#f59e0b,#f97316)'; col = '#fff'; bd = '1px solid transparent'; }
+      return { n:i+1, cur:on?'step':'false', go:() => this.setState({ qIndex:i, mNavOpen:false }, () => window.scrollTo({top:0})),
+        style:'width:100%; height:44px; border-radius:10px; cursor:pointer; font-family:inherit; font-weight:700; font-size:14px; font-variant-numeric:tabular-nums; color:'+col+'; background:'+bg+'; border:'+bd+';' + (on ? ' box-shadow:0 0 0 2px var(--popover),0 0 0 4px #22d3ee;' : '') }; };
+    const mNavGroups = _mOrder.map(id => { const cells = []; let a = 0, n = 0;
+      LQ.forEach((q,i) => { if (q.subj!==id) return; n++; const ans = _mIsAns(i); if (ans) a++; if (_mF==='un' && ans) return; if (_mF==='mk' && !this.state.marked[i]) return; cells.push(_mCell(i)); });
+      return { name:subjName(id), dot:dotOf(id), meta:a+' / '+n, cells }; }).filter(g => g.cells.length);
+    const mNavEmpty = mNavGroups.length===0;
+    const _mFst = (on) => 'flex:1; min-width:0; height:38px; padding:0 6px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ' + (on ? 'background:var(--surface); color:var(--ink); border:1px solid var(--border);' : 'background:transparent; color:var(--muted); border:1px solid transparent;');
+    const mNavFilters = [['all',(lang==='ru'?'Все':'Hamısı')+' · '+LQ.length],['un',(lang==='ru'?'Без ответа':'Cavabsız')+' · '+mUnansN],['mk',(lang==='ru'?'Отмечены':'İşarəli')+' · '+mMarkedN]]
+      .map(([id,l]) => ({ l, pressed:_mF===id, pick:() => this.setState({ mNavFilter:id }), style:_mFst(_mF===id) }));
+    const mUnansList = _mUnans.slice(0,30).map(i => ({ n:i+1, go:() => this.setState({ qIndex:i, mSubmitOpen:false }, () => window.scrollTo({top:0})) }));
+    const mUnansMore = _mUnans.length>30 ? ('+'+(_mUnans.length-30)) : '';
+    const mHasUnans = _mUnans.length>0;
+    const mCurMarked = !!this.state.marked[qi];
+    const mAtFirst = qi===0;
+    const mPrevStyle = 'flex:1; min-width:0; height:52px; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:14px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; white-space:nowrap; ' + (mAtFirst ? 'opacity:.4; cursor:default;' : '');
+    const mMarkStyle = 'flex-shrink:0; width:52px; height:52px; display:flex; align-items:center; justify-content:center; border-radius:14px; cursor:pointer; ' + (mCurMarked ? 'background:linear-gradient(135deg,#f59e0b,#f97316); border:1px solid transparent; color:#fff;' : 'background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.45); color:#fbbf24;');
+    const mTx = lang==='ru'
+      ? { submitShort:'Сдать', back:'Вернуться к экзамену', unansTitle:'Вопросы без ответа', subDesc:'После сдачи изменить ответы нельзя. Результат рассчитывается сразу.', left:'Осталось времени', empty:'Нет вопросов по фильтру', exit:'Выйти из экзамена' }
+      : { submitShort:'Təhvil ver', back:'İmtahana qayıt', unansTitle:'Cavablanmamış suallar', subDesc:'Təhvil verdikdən sonra cavabları dəyişmək mümkün olmayacaq. Nəticə dərhal hesablanır.', left:'Qalan vaxt', empty:'Bu filtrə uyğun sual yoxdur', exit:'İmtahandan çıx' };
     // only subjects that belong to THIS exam: single→selected subjects, group→that group's subjects
     const groupObj = this.state.selectedGroup ? this.EXAM_GROUPS.find(g=>g.id===this.state.selectedGroup) : null;
     let groupSubs = groupObj ? groupObj.subs : [];
@@ -12532,7 +12678,9 @@ _aiPlain = (s) => String(s||'')
       subjPickerOpen:this.state.subjPickerOpen, toggleSubjPicker:this.toggleSubjPicker, subjJumpList, changeSubjLabel, examHistoryLabel, subjChevStyle,
       curNote, setNote:this.setNote, noteLabel, noteHint, notePlaceholder,
       examOptions, navCells, answeredCount, markedCount, unansweredCount: total-answeredCount, examTimerStr,
-      isMarked: !!this.state.marked[qi], atFirst: qi===0, atLast: qi===total-1,
+      isMarked: !!this.state.marked[qi], atFirst: qi===0, atLast: qi===total-1, notLast: qi!==total-1,
+      mTimerStyle, mAnsN, mUnansN, mMarkedN, mProgPct, mHasMultiSubj, mSubjChips, mNavGroups, mNavEmpty, mNavFilters, mUnansList, mUnansMore, mHasUnans, mCurMarked, mAtFirst, mPrevStyle, mMarkStyle, mTx,
+      mNavOpen: !!this.state.mNavOpen, mSubmitOpen: !!this.state.mSubmitOpen, mOpenNav: this.mOpenNav, mCloseNav: this.mCloseNav, mOpenSubmit: this.mOpenSubmit, mCloseSubmit: this.mCloseSubmit, mConfirmSubmit: this.mConfirmSubmit, mCancelRef: this._mCancelRef, stopProp: this.stopProp,
       // results
       qrepNote:(this.state.qrepNote||''), setQrepNote:(e)=>this.setState({qrepNote:e.target.value}),
       hwRepNote:(this.state.hwRepNote||''), setHwRepNote:(e)=>this.setState({hwRepNote:e.target.value}),

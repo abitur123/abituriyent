@@ -71,6 +71,7 @@
     @media (max-width:1024px){ .dash-outer{ grid-template-columns:1fr; } }
   @keyframes admPulse { 0%,100%{opacity:1} 50%{opacity:.45} }
     /* ======================= MOBİL / PLANŞET QATI ======================= */
+    [data-mob] { display:none; }   /* default gizli — media query aşağıda block edir (sıra vacibdir) */
     @media (max-width:767px){
       [data-mob] { display:block; }
       [data-desk] { display:none !important; }
@@ -113,9 +114,8 @@
       [data-m-shell] { z-index:auto !important; }
       [data-m-main] { padding:80px 24px 112px !important; }
     }
-    [data-mob] { display:none; }
 </style>
-  <link rel="stylesheet" href="./abtr-view.css">
+  <link rel="stylesheet" href="./abtr-view.css">
   <script src="./abtr-fit-hint.js" defer></script>
 </helmet>
 

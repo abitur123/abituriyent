@@ -12,6 +12,7 @@
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
   <script src="./abtr-sync.js"></script>
+  <script src="./abtr-i18n-ru.js"></script>
   <link rel="stylesheet" href="./vendor/fonts/poppins.css">
   <style>
     * { box-sizing: border-box; }
@@ -380,7 +381,7 @@
         </div>
         <div style="position:relative;">
           <button onClick="{{ toggleMenu }}" style="position: relative; overflow: hidden; display: flex; align-items: center; gap: 13px; width: 100%; padding: 14px 14px; border: 1px solid var(--border); cursor: pointer; background: linear-gradient(120deg,var(--surface),var(--surface-2)); border-radius: 14px; text-align: left; transition: transform .18s, box-shadow .18s, border-color .18s;" style-hover="transform:translateY(-2px); box-shadow:0 8px 22px rgba(59,130,246,.22); border-color:rgba(59,130,246,.4);">
-            <span style="position:relative; width:52px; height:52px; flex-shrink:0;"><span style="position:absolute; inset:-3px; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#3b82f6,#a855f7); animation:gradShift 6s linear infinite; background-size:300% 100%;"></span><span style="position:absolute; inset:0; border-radius:9999px; overflow:hidden; background:linear-gradient(135deg,#06b6d4,#a855f7); color:#fff; font-weight:800; font-size:18px; display:flex; align-items:center; justify-content:center; border:2px solid var(--page-bg);">{{ user.initials }}<span style="position:absolute; inset:0;"><x-import component-from-global-scope="image-slot" from="./image-slot.js" id="profile-avatar" shape="circle" placeholder="" hint-size="48px,48px"></x-import></span></span></span>
+            <span style="position:relative; width:52px; height:52px; flex-shrink:0;"><span style="position:absolute; inset:-3px; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#3b82f6,#a855f7); animation:gradShift 6s linear infinite; background-size:300% 100%;"></span><span style="position:absolute; inset:0; border-radius:9999px; overflow:hidden; background:{{ stuAvatarBg }}; color:#fff; font-weight:800; font-size:18px; display:flex; align-items:center; justify-content:center; border:2px solid var(--page-bg);">{{ stuAvatarInitials }}</span></span>
             <span style="min-width:0;"><span style="display:block; font-size:13px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ user.firstName }} {{ user.lastName }}</span><span style="display:block; font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ user.email }}</span></span>
           </button>
           <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
@@ -3529,9 +3530,7 @@
 
         <div style="position:relative; overflow:hidden; border-radius:22px; padding:28px; background:linear-gradient(120deg,rgba(6,182,212,.14),rgba(59,130,246,.1),rgba(168,85,247,.14)); border:1px solid var(--border); margin-bottom:20px;">
           <div style="display:flex; align-items:center; gap:22px; flex-wrap:wrap;">
-            <div style="width:112px; height:112px; flex-shrink:0; border-radius:9999px; overflow:hidden; background:linear-gradient(135deg,#06b6d4,#a855f7); border:4px solid rgba(34,211,238,.55); box-shadow:0 12px 30px -10px rgba(6,182,212,.6);">
-              <x-import component-from-global-scope="image-slot" from="./image-slot.js" id="profile-avatar" shape="circle" placeholder="Şəkil yüklə" hint-size="104px,104px"></x-import>
-            </div>
+            <label title="{{ tr.uploadPhoto }}" style="position:relative; width:112px; height:112px; flex-shrink:0; border-radius:9999px; overflow:hidden; cursor:pointer; background:{{ stuAvatarBg }}; border:4px solid rgba(34,211,238,.55); box-shadow:0 12px 30px -10px rgba(6,182,212,.6); display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-size:38px;">{{ stuAvatarInitials }}<span style="position:absolute; left:0; right:0; bottom:0; height:30px; background:rgba(0,0,0,.42); display:flex; align-items:center; justify-content:center; color:#fff;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-upload"></use></svg></span><input type="file" accept="image/png,image/jpeg,image/webp" onChange="{{ setStuPhoto }}" style="display:none;"></label>
             <div style="flex:1; min-width:220px;">
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:5px;">
                 <span style="font-size:26px; font-weight:800; color:var(--ink);">{{ profFullName }}</span>
@@ -7126,6 +7125,27 @@ class Component extends DCLogic {
   PF_BASE = { first:'Rəşad', last:'İbrahimov', email:'admin@abituriyent.az', phone:'+994 50 123 45 67', group:'Qrup I', school:'Bakı, 158 nömrəli tam orta məktəb', birth:'2008-04-12', targetUni:'Bakı Dövlət Universiteti', targetSpec:'Kompüter elmləri', targetScore:'650' };
   PF_PREF_DEF = { exam:true, hw:true, weekly:false, tips:true };
   setPf = (k) => (e) => this.setState(s => ({ pf: {...(s.pf||this.PF_DEF), [k]: e.target.value} }));
+  /* Runtime-persistent profil şəkli — image-slot dizayn-vaxtı idi (refreshdə itirdi),
+     real istifadəçidə read-only. Şəkli data URL kimi pf.photo-ya yazırıq → _saveUserState
+     onu abtr_user_student içində AbtrDB write-through keşlə davamlı saxlayır. */
+  setStuPhoto = (e) => { const f = e.target && e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) { try{ e.target.value=''; }catch(x){} return; }
+    if (f.size > 8*1024*1024) { try { window.AbtrToast && window.AbtrToast(this.state.lang==='ru'?'Фото должно быть меньше 8 МБ.':'Şəkil 8 MB-dan kiçik olmalıdır.', false); } catch(x){} try{ e.target.value=''; }catch(x2){} return; }
+    const apply = (dataUrl) => this.setState(s => ({ pf: {...(s.pf||this.PF_DEF), photo: dataUrl} }), () => { try { this._saveUserState(); } catch(x){} });
+    /* Avatar üçün kiçik thumbnail-a çevirir: abtr_user_student server limiti
+       256 KB-dır — tam ölçülü base64 şəkil onu aşıb bütün profil yazısını
+       rədd etdirərdi. 320px JPEG ~20-50 KB tutur, limitin çox altında. */
+    const r = new FileReader();
+    r.onload = () => { const img = new Image(); img.onload = () => {
+        try { const MAX = 320; let w = img.width, h = img.height; const sc = Math.min(1, MAX/Math.max(w,h));
+          w = Math.round(w*sc); h = Math.round(h*sc);
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, w, h);
+          apply(c.toDataURL('image/jpeg', 0.82));
+        } catch(x){ apply(r.result); } };
+      img.onerror = () => apply(r.result); img.src = r.result; };
+    r.readAsDataURL(f); try { e.target.value=''; } catch(x){} };
+  clearStuPhoto = () => this.setState(s => ({ pf: {...(s.pf||this.PF_DEF), photo: ''} }), () => { try { this._saveUserState(); } catch(x){} });
   TCODE_DEF = { math:'', physics:'', chem:'', bio:'', az:'', lit:'', hist:'', geo:'', eng:'' };
   /* Müəllim adı ƏVVƏL bu sabit siyahıdan oxunurdu: yeni müəllimin real kodu
      tanınmır (qırmızı «yanlış kod»), MCB-2481 isə həmişə «Məcid Bağırov»
@@ -7445,7 +7465,7 @@ class Component extends DCLogic {
       learningTitle:'Təlim materialları', learningDesc:'Video dərslər, məqalələr və testlərlə hazırlaşın', watch:'Bax', read:'Oxu',
       addMaterial:'Material əlavə et', addMember:'Üzv əlavə et', memName:'Ad, Soyad', memRoleAz:'Vəzifə (AZ)', memRoleRu:'Vəzifə (RU)', memColor:'Rəng', memBio:'Haqqında (abzasları boş sətirlə ayırın)', memFacts:'Faktlar', addBlog:'Yazı əlavə et', blTagAz:'Teq (AZ)', blTagRu:'Teq (RU)', blTitleAz:'Başlıq (AZ)', blTitleRu:'Başlıq (RU)', blExcerptAz:'Qısa mətn (AZ)', blExcerptRu:'Qısa mətn (RU)', blDate:'Tarix', blMin:'Oxu (dəq)', blColor:'Rəng', blBodyAz:'Məqalə mətni (AZ)', blBodyRu:'Məqalə mətni (RU)', matType:'Növ', matSubject:'Fənn', matTitleAz:'Başlıq (AZ)', matTitleRu:'Başlıq (RU)', matTopic:'Mövzu', matMin:'Dəq', matDiff:'Çətinlik', cancel:'Ləğv et',
       mistakesTitle:'Səhvlərin təkrarı', mistakesDesc:'Səhv cavabladığınız suallar fənn üzrə', reviewSubject:'Bax',
-      profileTitle:'Profil', save:'Yadda saxla', fullName:'Ad, Soyad', email:'E-poçt', phone:'Telefon', examGroupLabel:'İmtahan qrupu',
+      profileTitle:'Profil', save:'Yadda saxla', uploadPhoto:'Şəkil yüklə', fullName:'Ad, Soyad', email:'E-poçt', phone:'Telefon', examGroupLabel:'İmtahan qrupu',
       teacherTitle:'Müəllim paneli', teacherDesc:'Sual təqdim edin və tələbələrin nəticələrini izləyin', myStudents:'Tələbələrim', submitQuestion:'Sual təqdim et', pendingQuestionsLabel:'Gözləyən suallar' },
     ru: { dashboard:'Панель', results:'Результаты', mistakes:'Ошибки', learning:'Материалы', leaderboard:'Лидеры', teacher:'Учитель', adminPanel:'Админ', team:'Команда', contact:'Контакты', blog:'Блог', blogDesc:'Статьи о поступлении, мотивации и техниках чтения', blogFeatured:'Избранная статья', blogReadMore:'Читать', blogMinRead:'мин чтения', blogAll:'Все статьи',
       trendVsGroup:'Мой тренд vs. Средний по группе', last7mo:'7 мес', last1mo:'1 мес', groupAvg:'Ср. группы', barBreakdown:'Столбчатый анализ (вы vs. группа)', facultyGoal:'Для факультета Географии +15 баллов', dayStreak:'дн. серия',
@@ -7497,7 +7517,7 @@ class Component extends DCLogic {
       learningTitle:'Учебные материалы', learningDesc:'Готовьтесь с видео, статьями и тестами', watch:'Смотреть', read:'Читать',
       addMaterial:'Добавить материал', addMember:'Добавить участника', memName:'Имя, Фамилия', memRoleAz:'Должность (AZ)', memRoleRu:'Должность (RU)', memColor:'Цвет', memBio:'О себе (абзацы через пустую строку)', memFacts:'Факты', addBlog:'Добавить запись', blTagAz:'Тег (AZ)', blTagRu:'Тег (RU)', blTitleAz:'Заголовок (AZ)', blTitleRu:'Заголовок (RU)', blExcerptAz:'Краткий текст (AZ)', blExcerptRu:'Краткий текст (RU)', blDate:'Дата', blMin:'Чтение (мин)', blColor:'Цвет', blBodyAz:'Текст статьи (AZ)', blBodyRu:'Текст статьи (RU)', matType:'Тип', matSubject:'Предмет', matTitleAz:'Заголовок (AZ)', matTitleRu:'Заголовок (RU)', matTopic:'Тема', matMin:'Мин', matDiff:'Сложность', cancel:'Отмена',
       mistakesTitle:'Разбор ошибок', mistakesDesc:'Вопросы с ошибками по предметам', reviewSubject:'Смотреть',
-      profileTitle:'Профиль', save:'Сохранить', fullName:'Имя, Фамилия', email:'Эл. почта', phone:'Телефон', examGroupLabel:'Группа',
+      profileTitle:'Профиль', save:'Сохранить', uploadPhoto:'Загрузить фото', fullName:'Имя, Фамилия', email:'Эл. почта', phone:'Телефон', examGroupLabel:'Группа',
       teacherTitle:'Панель учителя', teacherDesc:'Отправляйте вопросы и следите за студентами', myStudents:'Мои студенты', submitQuestion:'Отправить вопрос', pendingQuestionsLabel:'Ожидающие вопросы' }
   };
 
@@ -10004,6 +10024,7 @@ _aiPlain = (s) => String(s||'')
       streakN:String(streak), streakText, streakDots } };
   }
   renderVals() {
+    try { document.documentElement.setAttribute('data-abtr-lang', this.state.lang||'az'); } catch(e){}
     const _b = this._renderValsBase();
     return { ..._b,
       adminView: !!this.state.adminView,
@@ -12956,6 +12977,9 @@ _aiPlain = (s) => String(s||'')
           style:'flex:1; padding:10px 6px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; white-space:nowrap; transition:all .15s; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff;':'background:var(--surface-2); color:var(--muted);') }; }),
       setPfUni:this.setPf('targetUni'), setPfSpec:this.setPf('targetSpec'), setPfScore:this.setPf('targetScore'),
       profFullName: ((this.state.pf||this.PF_DEF).first+' '+(this.state.pf||this.PF_DEF).last),
+      stuAvatarBg: (this.state.pf||this.PF_DEF).photo ? ('#fff center/cover no-repeat url("'+(this.state.pf||this.PF_DEF).photo+'")') : 'linear-gradient(135deg,#06b6d4,#a855f7)',
+      stuAvatarInitials: (this.state.pf||this.PF_DEF).photo ? '' : (this.USER.initials || (((this.state.pf||this.PF_DEF).first||' ')[0]+((this.state.pf||this.PF_DEF).last||' ')[0]).toUpperCase()),
+      setStuPhoto: this.setStuPhoto, clearStuPhoto: this.clearStuPhoto,
       profLevel: _pfLevel, profLevelName: _pfLevelName, profXp: _pfXp, profXpNext: _pfXpNext, profXpPct: _pfXpPct+'%',
       profStats: _pfStats, profBadges: _pfBadges, profPrefs: _pfPrefs, profTimeline: _pfTimeline,
       profSubjCodes: _pfSubjCodes, profLinkedCount: _pfLinkedCount, profSubjTotal: _pfSubjCodes.length,

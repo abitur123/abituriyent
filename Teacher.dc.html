@@ -12,6 +12,7 @@
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
   <script src="./abtr-sync.js"></script>
+  <script src="./abtr-i18n-ru.js"></script>
   <link rel="stylesheet" href="./vendor/fonts/poppins.css">
   <style>
     * { box-sizing: border-box; }
@@ -13395,6 +13396,7 @@ _aiPlain = (s) => String(s||'')
         knobStyle:'position:absolute; top:2px; left:'+(o?'18px':'2px')+'; width:18px; height:18px; border-radius:9999px; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); display:block;' }; }) };
   }
   renderVals() {
+    try { document.documentElement.setAttribute('data-abtr-lang', this.state.lang||'az'); } catch(e){}
     const _b = this._renderValsBase();
     return { ..._b,
       adminView: !!this.state.adminView,

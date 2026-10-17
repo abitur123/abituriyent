@@ -12,6 +12,7 @@
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
   <script src="./abtr-sync.js"></script>
+  <script src="./abtr-i18n-ru.js"></script>
   <link rel="stylesheet" href="./vendor/fonts/poppins.css">
   <style>
     * { box-sizing: border-box; }
@@ -10551,6 +10552,7 @@ class Component extends DCLogic {
   cfmRun = () => { const c = this.state.cfmDlg; this.setState({ cfmDlg:null }, () => { try { c && c.onOk && c.onOk(); } catch(e){ console.error(e); } }); };
 
   renderVals() {
+    try { document.documentElement.setAttribute('data-abtr-lang', this.state.lang||'az'); } catch(e){}
     const lang = this.state.lang, tr = this.T[lang], scr = this.state.screen;
     const pill = (a) => 'padding:5px 14px; border:0; border-radius:9999px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; ' + (a ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:var(--ink);' : 'background:transparent; color:var(--muted);');
 

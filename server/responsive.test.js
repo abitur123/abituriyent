@@ -55,13 +55,18 @@ const good = src.match(/minmax\(min\(\d+px,\s*100%\),\s*1fr\)/g) || [];
 ok('sərt minmax(Npx,1fr) qalmayıb', bad.length === 0, bad.slice(0, 4));
 ok('auto-fit sütunları dar ekranda kiçilə bilir', good.length >= 6, { say: good.length });
 
-/* 3. Panellər mobildə açılmır — ona görə bu düzəliş yalnız Landing-ə aiddir.
-      Əgər hansısa panel masaüstü mühafizəsini itirsə, mobil çatılmazlıq
-      birdən-birə həmin panelə də aid olar. */
+/* 3. Panellər İNDİ mobil/planşet qatı ilə tam responsivdir — köhnə
+      «masaüstü mühafizəsi» (abtr-desktop-only.js) çıxarıldı, əvəzinə
+      data-mob mobil qabıq + alt tab nav gəldi. Həmin skript yenidən
+      qayıtsa, mobil panel bloklanardı. */
 ['Student.dc.html', 'Teacher.dc.html', 'Admin.dc.html'].forEach((f) => {
   const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  ok(f + ': masaüstü mühafizəsi yerindədir',
-    s.indexOf('abtr-desktop-only.js') !== -1);
+  ok(f + ': köhnə masaüstü-only bloku çıxarılıb',
+    s.indexOf('abtr-desktop-only.js') === -1);
+  ok(f + ': mobil qabıq (data-mnav-phone) var',
+    s.indexOf('data-mnav-phone') !== -1);
+  ok(f + ': mobil əsas məzmun işarəsi (data-m-main) var',
+    s.indexOf('data-m-main') !== -1);
 });
 
 console.log('──────────────────────────────────────────────────');

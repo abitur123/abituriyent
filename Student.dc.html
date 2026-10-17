@@ -72,6 +72,81 @@
     @media (max-width:1100px){ .ai-grid{ grid-template-columns:minmax(0,1fr); } }
     @media (max-width:1200px){ .dash-inner{ grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); align-items:start; } }
     @media (max-width:1024px){ .dash-outer{ grid-template-columns:1fr; } }
+    /* ======================= MOBİL / PLANŞET QATI ======================= */
+    @media (max-width:767px){
+      [data-mob] { display:block; }
+      [data-desk] { display:none !important; }
+      [data-m-main="shell"] { padding:72px 16px 108px !important; }
+      [data-m-main="exam"] { padding:0 16px 116px !important; }
+      [data-m-exam-grid] { grid-template-columns:minmax(0,1fr) !important; gap:0 !important; }
+      [data-m-qcard] { padding:18px 16px !important; border-radius:16px !important; margin-bottom:14px !important; }
+      [data-m-qcard] img { max-height:300px !important; }
+      [data-m-qtext] { font-size:17px !important; font-weight:500 !important; line-height:1.65 !important; margin:0 0 18px !important; overflow-wrap:break-word; hyphens:auto; }
+      [data-m-qtext] sub, [data-m-qtext] sup { line-height:0; }
+      [data-m-qcard] .katex-display, [data-m-qcard] pre, [data-m-qcard] table { display:block; max-width:100%; overflow-x:auto; }
+      [data-m-opts] { gap:10px !important; }
+      [data-m-opts] button { min-height:56px; padding:12px 14px !important; font-size:15.5px !important; line-height:1.5; gap:12px !important; color:var(--ink) !important; overflow-wrap:anywhere; -webkit-tap-highlight-color:transparent; }
+      [data-m-opts] button > span:first-child { width:32px !important; height:32px !important; }
+      [data-m-note] { padding:14px 16px !important; border-radius:16px !important; }
+      input, textarea, select { font-size:16px !important; }
+      [data-m-card] { padding:18px 16px !important; min-height:0 !important; }
+      [data-m-wrap] { flex-wrap:wrap !important; gap:8px 12px !important; }
+      [data-m-wrap] button { white-space:nowrap; }
+      .dash-outer, .dash-inner { gap:14px !important; }
+      [data-m-stack] { grid-template-columns:minmax(0,1fr) !important; }
+      [data-m-stack] > * { min-width:0; }
+      [data-m-modes] { display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px !important; }
+      [data-m-modes] > button { min-width:0; min-height:64px; padding:10px 6px !important; flex-direction:column; justify-content:center; gap:4px !important; font-size:12.5px !important; white-space:normal; text-align:center; line-height:1.25; }
+      [data-m-exrow] { flex-wrap:wrap !important; gap:10px 12px !important; padding:14px !important; }
+      [data-m-exrow] > :first-child { width:40px !important; height:40px !important; }
+      [data-m-exrow] > :nth-child(2) { flex:1 1 calc(100% - 56px) !important; min-width:0; }
+      [data-m-exrow] > :nth-child(3) { order:3; flex:1 1 auto; }
+      [data-m-exrow] > :nth-child(4) { order:4; text-align:right; min-width:0 !important; }
+      [data-m-exrow] > :nth-child(5) { display:none; }
+      [data-m-exrow] span { white-space:nowrap; }
+      [data-m-exrow] > :nth-child(2) > div { flex-wrap:wrap; gap:6px; }
+      [data-m-ring] { width:min(190px,100%) !important; height:auto !important; aspect-ratio:1; margin:0 auto; }
+      [data-m-ring] > svg { width:100% !important; height:100% !important; }
+      [data-m-daterow] { flex:1 1 100%; min-width:0; }
+      [data-m-daterow] > div:last-child { display:grid !important; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); }
+      [data-m-daterow] input { width:100%; min-width:0; box-sizing:border-box; }
+      [data-m-2col] { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+      [data-m-2col] > * { padding:13px 14px !important; min-width:0; }
+      [data-m-main="shell"] h1 { font-size:26px !important; line-height:1.2 !important; }
+      [data-m-main="shell"] table { display:block; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    }
+    @media (max-width:767px){
+      [data-m-chart] text { font-size:15px !important; }
+      [data-m-chart] { overflow:visible; }
+    }
+    @media (min-width:768px) and (max-width:1100px){
+      [data-m-exam-grid] { grid-template-columns:minmax(0,1fr) !important; }
+      [data-t-exam-nav] { position:static !important; width:auto !important; height:auto !important; }
+    }
+    @media (max-width:767px){
+      [data-m-cards] { min-width:0 !important; }
+      [data-m-cards] > [data-m-hd], [data-m-tcards] thead { display:none !important; }
+      [data-m-row] { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px 14px !important; padding:14px !important; margin-bottom:10px; border:1px solid var(--border-soft) !important; border-radius:14px !important; background:var(--surface); transform:none !important; }
+      [data-m-row] > :first-child { grid-column:1/-1; }
+      [data-m-row] > :last-child:not(:first-child) { grid-column:1/-1; justify-self:stretch !important; justify-content:flex-end; }
+      [data-m-row] > * { min-width:0; justify-self:start !important; text-align:left !important; }
+      [data-m-row] [data-l] { flex-wrap:wrap; }
+      [data-m-row] [data-l]::before { content:attr(data-l); display:block; flex-basis:100%; width:100%; font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; line-height:1.2; }
+      [data-m-tcards] tbody { display:block; }
+      [data-m-tcards] tr { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 14px; padding:14px; margin-bottom:10px; border:1px solid var(--border-soft) !important; border-radius:14px; background:var(--surface); }
+      [data-m-tcards] td { display:block; padding:0 !important; white-space:normal !important; text-align:left !important; min-width:0; position:static !important; background:transparent !important; overflow-wrap:anywhere; }
+      [data-m-tcards] td:first-child { grid-column:1/-1; }
+      [data-m-tcards] td:last-child:not(:first-child) { grid-column:1/-1; }
+      [data-m-tcards] td[data-l]::before { content:attr(data-l); display:block; font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+    }
+    @media (min-width:768px) and (max-width:1100px){
+      [data-mob] { display:block; }
+      [data-desk], [data-mnav-phone] { display:none !important; }
+      [data-mnav-tab] { display:flex !important; }
+      [data-m-main], [data-m-main="shell"] { padding:80px 24px 112px !important; }
+      [data-m-main="exam"] { padding:0 16px 116px !important; }
+    }
+    [data-mob] { display:none; }
   </style>
   <link rel="stylesheet" href="./abtr-view.css">
   <script src="./abtr-desktop-only.js" defer></script>
@@ -173,6 +248,8 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></symbol>
+    <symbol id="i-mgrid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></symbol>
   </defs></svg>
@@ -199,9 +276,56 @@
       </a>
     </div>
   </sc-if>
+  <!-- ===== MOBİL QABIQ (≤767px: üst bar + alt tab; planşet: geniş tab) ===== -->
+  <sc-if value="{{ mShowShell }}" hint-placeholder-val="{{ true }}">
+    <div data-mob="">
+      <header style="position:fixed; top:0; left:0; right:0; z-index:300; display:flex; align-items:center; gap:6px; height:56px; padding:0 8px 0 14px; background:var(--header-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--border-soft);">
+        <button onClick="{{ goHome }}" aria-label="Abituriyent" style="display:flex; align-items:center; gap:9px; min-width:0; height:44px; border:0; background:transparent; padding:0; cursor:pointer; font-family:inherit;">
+          <span style="width:34px; height:34px; flex-shrink:0; border-radius:10px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-book"></use></svg></span>
+          <span style="font-size:17px; font-weight:800; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap;">Abituriyent</span>
+        </button>
+        <span style="flex:1;"></span>
+        <button onClick="{{ openNotifs }}" aria-label="Bildirişlər" style="position:relative; width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9999px; border:0; background:transparent; color:var(--ink); cursor:pointer;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"></use></svg></button>
+        <button onClick="{{ goProfile }}" aria-label="Profil" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border:0; background:transparent; padding:0; cursor:pointer;"><span style="width:34px; height:34px; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#a855f7); color:#fff; font-family:inherit; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center;">{{ mUser.initials }}</span></button>
+      </header>
+      <nav data-mnav-tab="" aria-label="Naviqasiya" style="position:fixed; left:0; right:0; bottom:0; z-index:300; display:none; gap:4px; padding:6px 10px calc(6px + env(safe-area-inset-bottom)); background:var(--header-bg); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-top:1px solid var(--border-soft);">
+        <sc-for list="{{ mTabsWide }}" as="t" hint-placeholder-count="6">
+          <button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="{{ t.style }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.icon }}"></use></svg><span style="max-width:100%; font-size:11px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.label }}</span></button>
+        </sc-for>
+      </nav>
+      <nav data-mnav-phone="" aria-label="Naviqasiya" style="position:fixed; left:0; right:0; bottom:0; z-index:300; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:end; padding:6px 4px calc(6px + env(safe-area-inset-bottom)); background:var(--header-bg); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-top:1px solid var(--border-soft);">
+        <sc-for list="{{ mTabs }}" as="t" hint-placeholder-count="5">
+          <button onClick="{{ t.go }}" aria-current="{{ t.cur }}" style="{{ t.style }}"><span style="{{ t.iconWrap }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.icon }}"></use></svg></span><span style="max-width:100%; font-size:10.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ t.label }}</span></button>
+        </sc-for>
+      </nav>
+      <sc-if value="{{ mMenuOpen }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ mMenuClose }}" style="position:fixed; inset:0; z-index:450; background:rgba(5,8,15,.62); display:flex; align-items:flex-end;">
+          <div role="dialog" aria-modal="true" aria-label="Menyu" onClick="{{ stopProp }}" style="width:100%; max-height:90vh; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; background:var(--popover); border-top:1px solid var(--border); border-radius:22px 22px 0 0; padding:8px 16px calc(20px + env(safe-area-inset-bottom));">
+            <div style="width:40px; height:4px; border-radius:9999px; background:var(--border); margin:2px auto 12px;"></div>
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+              <span style="width:46px; height:46px; flex-shrink:0; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#a855f7); color:#fff; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center;">{{ mUser.initials }}</span>
+              <div style="flex:1; min-width:0;"><div style="font-size:15px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ mUser.firstName }} {{ mUser.lastName }}</div><div style="font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ mUser.email }}</div></div>
+              <button onClick="{{ mMenuClose }}" aria-label="Bağla" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-close"></use></svg></button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;">
+              <sc-for list="{{ mMenuItems }}" as="nav" hint-placeholder-count="8">
+                <button onClick="{{ nav.go }}" style="{{ nav.style }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="{{ nav.iconColor }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="{{ nav.iconHref }}"></use></svg><span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ nav.label }}</span></button>
+              </sc-for>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; min-height:56px; margin-top:12px; padding:6px 6px 6px 14px; border-radius:14px; border:1px solid var(--border-soft); background:var(--surface-2);">
+              <span style="flex:1; font-size:13.5px; font-weight:700; color:var(--ink);">Tema · Dil</span>
+              <button onClick="{{ toggleTheme }}" aria-label="Tema" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9999px; cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--ink);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ themeIcon }}"></use></svg></button>
+              <div style="display:flex; align-items:center; gap:4px; padding:3px; border-radius:9999px; background:var(--surface); border:1px solid var(--border-soft);"><button onClick="{{ setAz }}" style="{{ mAzStyle }}">AZ</button><button onClick="{{ setRu }}" style="{{ mRuStyle }}">RU</button></div>
+            </div>
+            <a href="Landing Page.dc.html" style="display:flex; align-items:center; justify-content:center; gap:9px; min-height:52px; margin-top:8px; border-radius:14px; border:1px solid rgba(248,113,113,.35); background:rgba(248,113,113,.08); color:#f87171; font-size:14px; font-weight:700; text-decoration:none;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-logout"></use></svg>{{ tr.logout }}</a>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
   <!-- Navigation -->
   <div style="display:flex; position:relative; z-index:10; min-height:100vh;">
-    <aside style="width: 258px; flex-shrink: 0; align-self: stretch; min-height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--surface); backdrop-filter: blur(16px); background: var(--header-bg);">
+    <aside data-desk="" style="width: 258px; flex-shrink: 0; align-self: stretch; min-height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--surface); backdrop-filter: blur(16px); background: var(--header-bg);">
       <div onClick="{{ goHome }}" style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:20px 20px 18px;">
         <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-book"></use></svg>
@@ -273,7 +397,7 @@
           <span style="min-width:0;"><span style="display:block; font-size:13px; font-weight:700; color:var(--ink);">{{ tr.supportChat }}</span><span style="display:block; font-size:11px; color:var(--muted);">{{ tr.stChatHint }}</span></span>
         </button>
       </div>
-    </aside><main style="flex: 1; min-width: 0; position: relative; z-index: 10; margin: 0 auto; padding: 32px 32px 80px;">
+    </aside><main data-m-main="{{ mMainMode }}" style="flex: 1; min-width: 0; position: relative; z-index: 10; margin: 0 auto; padding: 32px 32px 80px;">
 
     <!-- STUDENT SUPPORT CHAT DRAWER -->
     <sc-if value="{{ stChatOpen }}" hint-placeholder-val="{{ false }}">
@@ -6449,6 +6573,7 @@
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:900}}">
 class Component extends DCLogic {
   state = { lang: 'az', screen: ((typeof location!=='undefined' && /[?&]role=teacher/.test(location.search)) ? 'teacher' : 'home'), menuOpen: false, sessionSecs: 0,
+    mMenuOpen: false, mNavOpen: false, mSubmitOpen: false, mNavFilter: 'all', mVw: (typeof window!=='undefined' ? window.innerWidth : 1024),
     examMode: 'single', selectedSubjects: [], selectedGroup: null, examPart: 'all',
     pkgOpenId: null, pkgAnswers: {}, pkgSubmitted: false,
     gpPart: 'blok', mktQuery: '', mktFilter: 'all', mktSort: 'new', mktPage: 0,
@@ -6561,6 +6686,15 @@ class Component extends DCLogic {
   _hydrateTeacher = () => {
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tPkgs)) p.tchPkgs=t.tPkgs; if(Array.isArray(t.tQBank)) p.tchQBank=t.tQBank; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
   };
+  /* ===== Mobil (≤767px) exam/menyu idarəsi ===== */
+  _mCancelRef = React.createRef();
+  mMenuClose = () => this.setState({ mMenuOpen:false });
+  mOpenNav = () => this.setState({ mNavOpen:true });
+  mCloseNav = () => this.setState({ mNavOpen:false });
+  mOpenSubmit = () => this.setState({ mSubmitOpen:true, mNavOpen:false }, () => { try { this._mCancelRef.current && this._mCancelRef.current.focus(); } catch(e){} });
+  mCloseSubmit = () => this.setState({ mSubmitOpen:false });
+  mConfirmSubmit = () => { this.setState({ mSubmitOpen:false, mNavOpen:false }); this.submitExam(); };
+  _mKey = (e) => { if (e.key==='Escape' && (this.state.mSubmitOpen || this.state.mNavOpen || this.state.mMenuOpen)) this.setState({ mSubmitOpen:false, mNavOpen:false, mMenuOpen:false }); };
   componentDidMount() {
     /* Yenilənmədən sonra son menyu bölməsinə qayıt. ƏN ƏVVƏLDƏ — sonrakı
        məntiq (məs. yarımçıq imtahanın bərpası) onun üstünə yaza bilsin. */
@@ -6572,6 +6706,10 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 }), this._autosaveExam); }, 1000);
     this._beforeUnload = () => this._autosaveExam();
     window.addEventListener('beforeunload', this._beforeUnload);
+    /* Mobil: viewport enini izlə (alt nav/planşet uyğunlaşması) + Esc ilə sheet bağla. */
+    this._mResize = () => { const w = window.innerWidth; if (w !== this.state.mVw) this.setState({ mVw: w }); };
+    window.addEventListener('resize', this._mResize);
+    window.addEventListener('keydown', this._mKey);
     /* Müəllim paketləri/bağlantısı canlı dəyişəndə (DƏRC, təsdiq) dərhal çək. */
     this._onAbtrSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0) this._hydrateTeacher(); };
     window.addEventListener('abtr:sync', this._onAbtrSync);
@@ -6769,7 +6907,7 @@ class Component extends DCLogic {
     };
     frame();
   }
-  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); }
+  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); }
 
   go = (screen) => {
     if (this.state.screen === 'exam' && screen !== 'exam') { this.setState({ examLeaveTo: screen, menuOpen:false }); return; }
@@ -11880,7 +12018,37 @@ _aiPlain = (s) => String(s||'')
     const bd = this.state.blogDraft;
     const blogAccentOpts = this.blogAccents.map(a => ({ accent:a, pick:()=>this.setBlogDraft({accent:a}), style:'width:34px; height:34px; border:0; border-radius:9999px; cursor:pointer; background:'+a+'; '+(bd.accent===a?'box-shadow:0 0 0 3px var(--surface),0 0 0 5px '+a+';':'box-shadow:0 0 0 2px var(--border);') }));
 
+    /* ===== Mobil qabıq/naviqasiya wiring (≤1100px) ===== */
+    const _mPf = this.state.pf || {};
+    const _mNm = String(_mPf.name || this.USER.name || this.USER.email || '').trim().split(/\s+/).filter(Boolean);
+    const _mUser = { firstName: _mPf.firstName || _mNm[0] || '', lastName: _mPf.lastName || _mNm.slice(1).join(' ') || '', email: this.USER.email || '',
+      initials: (((_mNm[0]||' ')[0] || '') + (_mNm.length>1 ? ((_mNm[_mNm.length-1]||'')[0] || '') : '')).toUpperCase() || 'U' };
+    const _mTabDefs = [
+      {id:'home', label:(lang==='az'?'Ana səhifə':'Главная'), icon:'#i-home'},
+      {id:'results', label:tr.results, icon:'#i-bar'},
+      {id:'examSetup', label:(lang==='az'?'İmtahan':'Экзамен'), icon:'#i-play', center:true},
+      {id:'mistakes', label:tr.mistakes, icon:'#i-alert'},
+      {id:'__menu', label:(lang==='az'?'Menyu':'Меню'), icon:'#i-menu'}
+    ];
+    const _mTabStyle = (on) => 'display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-width:0; min-height:52px; padding:4px 2px; border:0; background:transparent; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; color:' + (on ? '#22d3ee' : 'var(--muted)') + ';';
+    const _mIconWrap = (c) => c ? 'width:50px; height:50px; margin-top:-24px; border-radius:16px; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6 55%,#a855f7); box-shadow:0 10px 24px -8px rgba(59,130,246,.7); border:3px solid var(--page-bg);' : 'width:28px; height:28px; display:flex; align-items:center; justify-content:center;';
+    const mTabs = _mTabDefs.map(t => { const on = t.id==='__menu' ? !!this.state.mMenuOpen : scr===t.id;
+      return { label:t.label, icon:t.icon, cur:(on && t.id!=='__menu') ? 'page' : 'false', style:_mTabStyle(on), iconWrap:_mIconWrap(t.center),
+        go: t.id==='__menu' ? () => this.setState(s => ({ mMenuOpen:!s.mMenuOpen })) : () => { this.setState({ mMenuOpen:false }); this.go(t.id); } }; });
+    const mMenuItems = navDefs.map(n => ({ label:n.label, iconHref:n.icon, iconColor:n.color, go:() => { this.setState({ mMenuOpen:false }); this.go(n.id); },
+      style:'display:flex; align-items:center; gap:10px; min-width:0; min-height:52px; padding:10px 12px; border-radius:13px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:600; text-align:left; color:var(--ink); ' + (scr===n.id ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); border:1px solid rgba(34,211,238,.45);' : 'background:var(--surface-2); border:1px solid var(--border-soft);') }));
+    const _mVw = this.state.mVw || 1024;
+    const _mFit = Math.max(4, Math.floor((_mVw - 20) / 96) - 1);
+    const _mAll = [{id:'home', label:(lang==='az'?'Ana səhifə':'Главная'), icon:'#i-home'}].concat(navDefs.filter(n => n.id!=='home')).map(n => ({ label:n.label, icon:n.icon, on:scr===n.id, go:() => this.go(n.id) }));
+    const _mWideStyle = (on) => 'flex:1 1 0; min-width:0; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:4px 2px; border-radius:12px; border:0; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; ' + (on ? 'background:linear-gradient(180deg,rgba(6,182,212,.16),rgba(168,85,247,.12)); color:#22d3ee;' : 'background:transparent; color:var(--muted);');
+    const _mHidOn = _mAll.slice(_mFit).some(x => x.on);
+    const mTabsWide = _mAll.slice(0, _mFit).map(x => ({ label:x.label, icon:x.icon, cur:x.on?'page':'false', style:_mWideStyle(x.on), go:() => { this.setState({ mMenuOpen:false }); x.go(); } }))
+      .concat([{ label:(lang==='az'?'Menyu':'Меню'), icon:'#i-menu', cur:'false', style:_mWideStyle(!!this.state.mMenuOpen || _mHidOn), go:() => this.setState(s => ({ mMenuOpen:!s.mMenuOpen })) }]);
     return {
+      mMainMode: scr==='exam' ? 'exam' : 'shell', mShowShell: scr!=='exam',
+      mMenuOpen: !!this.state.mMenuOpen, mMenuClose: this.mMenuClose, mUser: _mUser, mTabs, mTabsWide, mMenuItems,
+      mAzStyle: 'min-width:34px; padding:7px 11px; border-radius:9999px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; ' + (lang==='az' ? 'background:var(--ink); color:var(--page-bg);' : 'background:transparent; color:var(--muted);'),
+      mRuStyle: 'min-width:34px; padding:7px 11px; border-radius:9999px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; ' + (lang!=='az' ? 'background:var(--ink); color:var(--page-bg);' : 'background:transparent; color:var(--muted);'),
       modLocked: (() => { try { return window.AbtrMod ? window.AbtrMod.statusOf(this.USER.email)!=='active' : false; } catch(e){ return false; } })(),
       modLockTitle: (() => { try { return (window.AbtrMod && window.AbtrMod.statusOf(this.USER.email)==='deleted') ? 'Hesab silinib' : 'Hesab bloklanıb'; } catch(e){ return 'Hesab bloklanıb'; } })(),
       modLockMsg: (() => { try { const st = window.AbtrMod && window.AbtrMod.statusOf(this.USER.email);

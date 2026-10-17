@@ -560,6 +560,23 @@ async function api(req, res, url) {
     });
   }
 
+  /* Admin: liderlik/statistika datasını (imtahan nəticələri) serverdə sıfırla.
+     abtr_results `server_only` olduğuna görə adi /api/state yazısı ilə
+     təmizlənə bilmir — köhnə/demo tələbələrin nəticələri liderlikdə qalırdı.
+     Bu endpoint YALNIZ admin üçündür və açarı birbaşa boş massivə yazır. */
+  if (p === '/api/admin/reset-stats' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    try {
+      store.writeKey(null, 'abtr_results', '[]', false);
+      await settle();
+      try { billing.audit(me.email, null, 'admin_reset_stats', null, { by: me.email }); } catch (e) {}
+      broadcast('state', { keys: ['abtr_results'], by: me.id }, null);
+      return json(res, 200, { ok: true, cleared: 'abtr_results' });
+    } catch (e) {
+      return json(res, 500, { ok: false, err: 'reset_failed' });
+    }
+  }
+
   if (p === '/api/auth/logout' && method === 'POST') {
     if (me) store.dropSession(me.token);
     return json(res, 200, { ok: true }, { 'Set-Cookie': auth.clearCookie() });

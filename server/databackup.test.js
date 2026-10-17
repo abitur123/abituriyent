@@ -68,13 +68,13 @@ ok('idxal: server rejimində nə olduğunu düzgün deyir',
 /* ---------- sıfırlama ---------- */
 const rst = admin.slice(admin.indexOf('  dbReset = () =>'), admin.indexOf('  dbVals()'));
 ok('sıfırlama: təsdiq mətni server rejimində xəbərdarlıq edir',
-  rst.indexOf('serverdəki imtahan nəticələri SİLİNMİR') >= 0);
+  rst.indexOf('SERVERDƏN SİLİNƏCƏK') >= 0);
 ok('sıfırlama: nəticə mesajı artıq ŞƏRTSİZ «sıfırlandı» demir',
   rst.indexOf("dbMsg:'Statistika sıfırlandı — səhifə yenilənir…', dbOk:true") < 0);
-ok('sıfırlama: server rejimində nəticələrə toxunulmadığı yazılır',
-  rst.indexOf('Serverdəki imtahan nəticələrinə TOXUNULMADI') >= 0);
-ok('sıfırlama: DATA SİLƏN server çağırışı YOXDUR (endpoint yoxdur)',
-  rst.indexOf('AbtrAdmin') < 0 && rst.indexOf('/api/') < 0);
+ok('sıfırlama: server rejimində STATİSTİKA SERVERDƏ sıfırlanır',
+  rst.indexOf('Statistika serverdə sıfırlandı') >= 0);
+ok('sıfırlama: admin reset-stats endpoint-i çağırılır (server rejimi)',
+  rst.indexOf("/api/admin/reset-stats") >= 0 && rst.indexOf("this.dbRemote()") >= 0);
 
 /* ---------- sayğaclar ---------- */
 const vals = admin.slice(admin.indexOf('  dbVals() {'), admin.indexOf('  TJOIN_DEF'));

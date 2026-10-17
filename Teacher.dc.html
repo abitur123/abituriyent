@@ -4145,10 +4145,10 @@
               <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:22px; align-items:start;">
                 <div style="display:flex; flex-direction:column; gap:22px;">
                   <div style="border-radius:20px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); box-shadow:0 18px 40px -32px rgba(15,23,42,.55); transition:transform .2s, box-shadow .2s;">
-                    <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px;">
+                    <div style="display:flex; align-items:center; gap:16px; margin-bottom:20px; flex-wrap:wrap;">
                       <div style="width:60px; height:60px; border-radius:16px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800; flex-shrink:0;">{{ tStudent.initials }}</div>
-                      <div style="flex:1; min-width:0;"><h2 style="font-size:22px; font-weight:800; margin:0;">{{ tStudent.name }}</h2><div style="font-size:13px; color:var(--muted); margin-top:3px;">Qrup {{ tStudent.group }} • Hədəf: {{ tStudent.target }}</div></div>
-                      <div style="display:flex; gap:8px; flex-shrink:0;">
+                      <div style="flex:1 1 150px; min-width:0;"><h2 style="font-size:22px; font-weight:800; margin:0;">{{ tStudent.name }}</h2><div style="font-size:13px; color:var(--muted); margin-top:3px;">Qrup {{ tStudent.group }} • Hədəf: {{ tStudent.target }}</div></div>
+                      <div style="display:flex; gap:8px; flex-shrink:0; flex-wrap:wrap;">
                         <button onClick="{{ tStudent.onRemove }}" style="display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:10px; border:1px solid rgba(245,158,11,.4); background:rgba(245,158,11,.1); color:#d97706; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-logout"></use></svg>Qrupdan çıxar</button>
                         <button onClick="{{ tStudent.onBan }}" style="display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:10px; border:1px solid rgba(244,63,94,.4); background:rgba(244,63,94,.1); color:#e11d48; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-ban"></use></svg>Banla</button>
                       </div>

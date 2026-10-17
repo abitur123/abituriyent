@@ -2320,7 +2320,7 @@
               <button onClick="{{ goExamSetup }}" style="display:inline-flex; align-items:center; gap:8px; padding:11px 20px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:600;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-play"></use></svg>{{ tr.takeExam }}</button>
             </div>
             <div style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:18px; padding:16px 20px; margin-bottom:18px; border-radius:14px; background:var(--surface); border:1px solid var(--border);">
-              <div><div style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:7px;">{{ tr.filterDateRange }}</div><div style="display:flex; align-items:center; gap:8px;"><input type="date" value="{{ resFrom }}" onInput="{{ setResFrom }}" onChange="{{ setResFrom }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"><span style="color:var(--muted);">–</span><input type="date" value="{{ resTo }}" onInput="{{ setResTo }}" onChange="{{ setResTo }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"></div></div>
+              <div data-m-daterow=""><div style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:7px;">{{ tr.filterDateRange }}</div><div style="display:flex; align-items:center; gap:8px;"><input type="date" value="{{ resFrom }}" onInput="{{ setResFrom }}" onChange="{{ setResFrom }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"><span style="color:var(--muted);">–</span><input type="date" value="{{ resTo }}" onInput="{{ setResTo }}" onChange="{{ setResTo }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;"></div></div>
               <div><div style="font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:7px;">{{ tr.filterSort }}</div><div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ rfSortOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div></div>
               <button onClick="{{ clearResFilters }}" style="padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:600;">{{ tr.filterClear }}</button>
             </div>
@@ -3293,8 +3293,12 @@
           </sc-for>
         </div>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:28px;">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; flex:1; min-width:260px;">
-            <sc-for list="{{ learnTabsUI }}" as="t" hint-placeholder-count="7"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.name }}</button></sc-for>
+          <div style="position:relative; flex:1; min-width:220px; max-width:360px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none;"><use href="#i-book"></use></svg>
+            <select value="{{ learnSubjectValue }}" onChange="{{ setLearnSubjectSel }}" style="width:100%; box-sizing:border-box; padding:11px 36px 11px 38px; border-radius:11px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; outline:none; appearance:none; -webkit-appearance:none;" style-focus="border-color:#22d3ee;">
+              <sc-for list="{{ learnTabsOpts }}" as="t" hint-placeholder-count="7"><option value="{{ t.id }}">{{ t.name }}</option></sc-for>
+            </select>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; right:12px; top:50%; transform:translateY(-50%); pointer-events:none;"><use href="#i-chevdown"></use></svg>
           </div>
           <div style="position:relative; width:230px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:13px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
@@ -3572,7 +3576,7 @@
                 <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Doğum tarixi</label><input value="{{ pf.birth }}" onInput="{{ setPfBirth }}" onChange="{{ setPfBirth }}" type="date" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:20px;">
-                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.examGroupLabel }}</label><div style="display:flex; gap:7px;"><sc-for list="{{ pfGroupOpts }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button></sc-for></div></div>
+                <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">{{ tr.examGroupLabel }}</label><div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ pfGroupOpts }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button></sc-for></div></div>
                 <div><label style="display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px;">Məktəb</label><input value="{{ pf.school }}" onInput="{{ setPfSchool }}" onChange="{{ setPfSchool }}" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14.5px; outline:none;" style-focus="border-color:#22d3ee;"></div>
               </div>
 
@@ -12744,7 +12748,9 @@ _aiPlain = (s) => String(s||'')
       aiTopicTitle:(lang==='az'?'Mövzu üzrə səhv sayı':'Ошибки по темам'),
       backFromAi:() => this.go(this.state.aiOrigin==='advice' ? 'advice' : 'mistakes'),
       // learning
-      learnTabsUI, materialsUI, learnStats, readerData, isReader: scr==='reader',
+      learnTabsUI, learnTabsOpts: learnTabs, learnSubjectValue: (this.state.learnSubject||'all'),
+      setLearnSubjectSel: (e)=>this.setState({ learnSubject: e.target.value }),
+      materialsUI, learnStats, readerData, isReader: scr==='reader',
       learnSearch:this.state.learnSearch||'', setLearnSearch:(e)=>this.setState({learnSearch:e.target.value}),
       openCreateMatFromLearn:this.openCreateMatFromLearn,
       matsEmpty: materialsUI.length===0,

@@ -4778,6 +4778,7 @@
                   <span style="width:7px; height:7px; border-radius:9999px; background:#4ade80; box-shadow:0 0 0 4px rgba(74,222,128,.25);"></span>
                   <span style="font-size:11.5px; font-weight:800; color:#fff;">Lider: {{ admLbTopName }}</span>
                 </div>
+                <button onClick="{{ dbReset }}" title="Bütün imtahan nəticələrini sıfırla" style="display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:9999px; border:1px solid rgba(255,255,255,.5); background:rgba(255,255,255,.16); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; white-space:nowrap;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Statistikanı sıfırla</button>
               </div>
             </div>
 
@@ -7568,7 +7569,7 @@ class Component extends DCLogic {
     rd.readAsText(f); e.target.value = '';
   };
   dbReset = () => {
-    if (!window.confirm((this.dbRemote() ? 'DİQQƏT: server rejimindəsiniz — serverdəki imtahan nəticələri SİLİNMİR (bunu edən server əməliyyatı yoxdur).\nYalnız BU BRAUZERİN yerli datası sıfırlanacaq.\n\n' : '') + 'Bütün fəaliyyət datası və statistikalar sıfırlanacaq (imtahan nəticələri, tapşırıq/ev tapşırığı vəziyyəti, səhv analizi).\n\nPaketlər, suallar, imtahanlar və istifadəçilər saxlanılacaq.\n\nDavam edilsin?')) return;
+    if (!window.confirm((this.dbRemote() ? 'DİQQƏT: server rejimindəsiniz — BÜTÜN tələbələrin imtahan nəticələri SERVERDƏN SİLİNƏCƏK (liderlik və statistikalar sıfırlanır). Bu əməliyyat geri qaytarıla bilməz.\n\n' : '') + 'Bütün fəaliyyət datası və statistikalar sıfırlanacaq (imtahan nəticələri, tapşırıq/ev tapşırığı vəziyyəti, səhv analizi).\n\nPaketlər, suallar, imtahanlar və istifadəçilər saxlanılacaq.\n\nDavam edilsin?')) return;
     try {
       (window.AbtrDB||localStorage).setItem('abtr_results', '[]');
       ['abtr_examDone','abtr_taskDone','abtr_hwDone','abtr_hwSeen'].forEach(k => localStorage.removeItem(k));
@@ -7579,12 +7580,22 @@ class Component extends DCLogic {
         ACT.forEach(p => { if (p in o) delete o[p]; });
         localStorage.setItem(k, JSON.stringify(o));
       });
-      /* ƏVVƏL burada şərtsiz «Statistika sıfırlandı» yazılırdı. Server
-         rejimində isə abtr_results `server_only` olduğuna görə yazı RƏDD
-         olunur və nəticələr yerində qalır — yəni mesaj yalan idi. */
-      this.setState({ dbMsg: this.dbRemote()
-        ? 'Bu brauzerin yerli datası sıfırlandı. Serverdəki imtahan nəticələrinə TOXUNULMADI.'
-        : 'Statistika sıfırlandı — səhifə yenilənir…', dbOk:true });
+      /* Server rejimində abtr_results `server_only`dir — adi yazı rədd olunur.
+         İndi admin-only /api/admin/reset-stats endpoint-i onu serverdə boşaldır
+         ki, köhnə/demo tələbələrin nəticələri liderlikdən də silinsin. */
+      if (this.dbRemote()) {
+        fetch('/api/admin/reset-stats', { method:'POST', credentials:'same-origin' })
+          .then(r => r.json().catch(()=>({})))
+          .then(j => {
+            this.setState({ dbMsg: (j && j.ok)
+              ? 'Statistika serverdə sıfırlandı — səhifə yenilənir…'
+              : 'Serverdə sıfırlama alınmadı (icazə?). Yerli data təmizləndi.', dbOk: !!(j && j.ok) });
+            setTimeout(() => location.reload(), 900);
+          })
+          .catch(() => { this.setState({ dbMsg:'Serverə qoşulmaq alınmadı. Yerli data təmizləndi.', dbOk:false }); setTimeout(() => location.reload(), 1200); });
+        return;
+      }
+      this.setState({ dbMsg: 'Statistika sıfırlandı — səhifə yenilənir…', dbOk:true });
       setTimeout(() => location.reload(), 900);
     } catch (e) { this.setState({ dbMsg:'Sıfırlama alınmadı.', dbOk:false }); }
   };

@@ -18,6 +18,7 @@
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
   <script src="./abtr-sync.js"></script>
+  <script src="./abtr-i18n-ru.js" defer></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     html { scroll-behavior:smooth; }
@@ -42,6 +43,10 @@
     [data-lp-mob="1"] [data-lp-stack] button { white-space:nowrap; padding-left:4px !important; padding-right:4px !important; min-height:46px; }
     [data-lp-mob="1"] h2 { font-size:clamp(28px,8vw,36px) !important; overflow-wrap:break-word; hyphens:auto; }
     [data-lp-mob="1"] #sec9 h2 { font-size:26px !important; }
+    /* Bölmə 05: desktop «span 2» şəkil tracki telefonda ~586px track yaradıb
+       sağdan kəsilirdi — mobildə tək sütuna yığ və span-ı ləğv et. */
+    [data-lp-mob="1"] #sec5 [style*="grid-template-columns:repeat(auto-fit"] { grid-template-columns:minmax(0,1fr) !important; }
+    [data-lp-mob="1"] #sec5 [style*="grid-column:span 2"] { grid-column:1 / -1 !important; }
     [data-lp-mob="1"] #sec10 { order:9; }
     [data-lp-mob="1"] #sec9 { order:10; }
     [data-lp-mob="1"] p { font-size:15.5px !important; }
@@ -78,7 +83,7 @@
           <sc-if value="{{ lpIsDark }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg></sc-if>
           <sc-if value="{{ lpIsLight }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg></sc-if>
         </button>
-        <span data-lp-hide-m="" style="font-size:13px; font-weight:700; color:var(--lp-mut); padding:8px 10px;">AZ</span>
+        <button onClick="{{ toggleLpLang }}" aria-label="{{ lpLangLabel }}" title="{{ lpLangLabel }}" style="min-width:44px; min-height:38px; flex-shrink:0; border-radius:11px; border:1px solid var(--lp-line); background:var(--lp-card-a); color:var(--lp-ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; letter-spacing:.04em; padding:8px 12px;">{{ lpLangBtn }}</button>
         <a href="#sec10" onClick="{{ goLogin }}" style="font-size:14px; font-weight:700; color:var(--lp-ink); padding:9px 12px;">Giriş</a>
         <a href="#sec10" onClick="{{ goAuth }}" data-lp-hide-m="" style="display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; background:linear-gradient(180deg,#3b82f6,#2563eb); color:#fff; font-size:14px; font-weight:800; box-shadow:0 10px 24px -10px rgba(37,99,235,.9), inset 0 1px 0 rgba(255,255,255,.25); white-space:nowrap;" style-hover="filter:brightness(1.07);">İmtahana başla →</a>
       </div>
@@ -546,7 +551,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { active: 0, w: (typeof window !== 'undefined' ? window.innerWidth : 1440), scrolled: false, plans: null, lpTheme: (()=>{ try { return localStorage.getItem('abtr_lp_theme') || 'light'; } catch(e) { return 'light'; } })() };
+  state = { active: 0, w: (typeof window !== 'undefined' ? window.innerWidth : 1440), scrolled: false, plans: null, lpTheme: (()=>{ try { return localStorage.getItem('abtr_lp_theme') || 'light'; } catch(e) { return 'light'; } })(), lpLang: (()=>{ try { return localStorage.getItem('abtr_lp_lang') || 'az'; } catch(e) { return 'az'; } })() };
   SECS = ['Ana səhifə','Platforma','Real imtahan','Analitika','Süni intellekt','İmtahanlar','Yol xəritəsi','Müəllimlər','Qiymətlər','Başla','Qoşul'];
   componentDidMount() {
     try { const P = window.AbtrSub && window.AbtrSub.plans('student'); if (P && P.length) this.setState({ plans: P.filter(p => p.active !== false) }); } catch (e) {}
@@ -732,9 +737,14 @@ class Component extends DCLogic {
       submitLabel: isReg ? 'Hesab yarat →' : 'Daxil ol →',
       switchQ: isReg ? 'Artıq hesabın var?' : 'Hesabın yoxdur?', switchL: isReg ? 'Daxil ol' : 'Qeydiyyatdan keç',
       switchTab: () => this.setState({ authTab: isReg ? 'login' : 'register', err: '' }) };
+    /* Dil atributunu hər render-də <html>-ə yaz — abtr-i18n-ru.js bunu
+       oxuyub mətn qovşaqlarını RU-ya çevirir (yalnız 'ru' olanda). */
+    try { if (typeof document !== 'undefined') document.documentElement.setAttribute('data-abtr-lang', this.state.lpLang || 'az'); } catch(e) {}
     return {
       lpTheme: this.state.lpTheme, lpIsDark: this.state.lpTheme === 'dark', lpIsLight: this.state.lpTheme !== 'dark', lpThemeLabel: this.state.lpTheme === 'dark' ? 'İşıqlı rejim' : 'Qaranlıq rejim',
       toggleLpTheme: () => { const t = this.state.lpTheme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('abtr_lp_theme', t); } catch(e) {} this.setState({ lpTheme: t }); },
+      lpLangBtn: this.state.lpLang === 'ru' ? 'RU' : 'AZ', lpLangLabel: this.state.lpLang === 'ru' ? 'Azərbaycanca' : 'На русском',
+      toggleLpLang: () => { const l = this.state.lpLang === 'ru' ? 'az' : 'ru'; try { localStorage.setItem('abtr_lp_lang', l); } catch(e) {} try { if (typeof document !== 'undefined') document.documentElement.setAttribute('data-abtr-lang', l); } catch(e) {} this.setState({ lpLang: l }); },
       ...auth, ...secOut, lpMob: mob ? '1' : '', showHint: a === 0, bgY: (-a * 28) + 'px', glowA: 'translate(' + (a * 26) + 'px,' + (a * 18) + 'px)', glowB: 'translate(' + (-a * 22) + 'px,' + (-a * 14) + 'px)',
       onWheel: this.onWheel, onTouchStart: this.onTouchStart, onTouchEnd: this.onTouchEnd,
       wide, navPad: this.state.scrolled ? '10px 0' : '18px 0', dashCols: wide ? '210px minmax(0,1fr)' : 'minmax(0,1fr)', visOrder: wide ? '0' : '2',

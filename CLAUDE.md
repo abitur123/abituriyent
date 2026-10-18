@@ -6,6 +6,13 @@ entrance mock-exam platform (multilingual: AZ/EN/RU). Build as Design Component(
 ## Actual design tokens (from client/src/index.css — SOURCE OF TRUTH; the
 ## design_guidelines.md navy/cyan text is OUTDATED, the app uses a warm coral theme)
 
+> REALLIQ (2026-10 mobil audit): aşağıdakı coral tokenlər HƏDƏFDİR, kodda tam
+> tətbiq olunmayıb. Faktiki implementasiya — Landing: **Manrope + navy/mavi
+> (#2563eb)**, default **light**; Student/Teacher/Admin: Poppins + **navy/cyan**
+> (#22d3ee / #06b6d4 / #a855f7), Admin fon #313848. Coral hsl(9 75% 61%) heç bir
+> panelin aktiv/CTA rənglərində yoxdur. Tema vahidləşdirilməsi (coral-a keçid və
+> ya navy/cyan-ın rəsmiləşməsi) açıq iş kimi qalır.
+
 Font: **Poppins** (Google Fonts), also Inter loaded. Radius: 0.8rem.
 
 ### Dark mode (DEFAULT)
@@ -69,5 +76,9 @@ Backend quruldu — detallar: `BACKEND.md`. `npm start` (port 5173), `npm test` 
 İnteqrasiya nöqtəsi: `abtr-backend.js` (AbtrDB write-through cache) + `abtr-sync.js`.
 Server yoxdursa avtomatik localStorage rejiminə düşür — UI dəyişmir.
 Yerləşdirmə: `DEPLOY.md`. Konfiqurasiya: `.env.example`. Test: `npm test` (63 yoxlama).
-Mobil: panellərdə «kompüterdən giriş» bildirişi (`abtr-desktop-only.js`); Landing mobildə açıqdır.
+Mobil: panellər (Student/Teacher/Admin) ARTIQ bloklanmır — tam responsiv mobil
+örtükləri var (alt tab-nav + `data-m-*` markerləri, `@media (max-width:767px)`),
+`server/responsive.test.js` təsbit edir. `abtr-desktop-only.js` = köhnə/istifadəsiz
+kod (heç bir panel yükləmir). `abtr-fit-hint.js` yalnız 905–1300px (laptop) aralığına
+aiddir. Landing mobildə açıqdır və AZ/RU keçidi var (`abtr-i18n-ru.js`).
 Vercel + Supabase: `VERCEL.md`. Supabase sxemi: `supabase/schema.sql`. Yoxlama: `npm run check`.

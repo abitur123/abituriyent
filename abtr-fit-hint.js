@@ -22,7 +22,7 @@
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   var REC_WIDTH = 1300;   /* bundan dar → məsləhət göstər (tövsiyə ~1360px) */
-  var MIN_BLOCK = 905;    /* abtr-desktop-only.js bundan aşağını onsuz da bağlayır */
+  var MIN_BLOCK = 905;    /* <905px artıq panelin öz responsiv mobil örtüyünə düşür (data-m-*) */
   var DISMISS_KEY = 'abtr_fit_hint_off';
   var bar = null;
 

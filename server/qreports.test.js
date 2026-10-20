@@ -100,6 +100,21 @@ ok('müəllim halı switch-də bağlanıb',
 ok('panelin süzgəci ilə eyni meyar (target===teacher)',
   /teacherReports[\s\S]{0,700}String\(r\.target \|\| ''\) !== 'teacher'/.test(src));
 
+/* ---------- imtahan içi «Səhv bildir» (runner, web+mobil) ---------- */
+{
+  const stu = fs.readFileSync(path.join(__dirname, '..', 'Student.dc.html'), 'utf8');
+  ok('runner-də «Səhv bildir» düyməsi var (markup)', /\{\{ exRepToggle \}\}/.test(stu) && /\{\{ exRepLabel \}\}/.test(stu));
+  ok('runner report AbtrQReport.add çağırır', /exRepSend:[\s\S]{0,200}window\.AbtrQReport\.add\(/.test(stu));
+  ok('runner etiketi «Səhv bildir»-dir', /exRepLabel: lang==='az'\?'Səhv bildir'/.test(stu));
+  ok('tək fənn → müəllim, ümumi → admin marşrutu',
+    /const _toT=\(this\.state\.examStage==='single'\|\|!this\.state\.examStage\)/.test(stu) &&
+    /target:\(_toT\?'teacher':'admin'\)/.test(stu));
+  ok('runner report sual mətni və fənni cari sualdan (cur) götürür',
+    /exRepSend:[\s\S]{0,320}qText:\(lang==='az'\?cur\.qAz:cur\.qRu\)[\s\S]{0,80}subj:\(cur\.subj/.test(stu));
+  ok('markup tək paylaşılan sual kartındadır (web+mobil) — data-desk/data-mob ilə qapanmayıb',
+    stu.indexOf('{{ exRepToggle }}') < stu.indexOf('data-desk="" style="display:flex; align-items:center; justify-content:space-between'));
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

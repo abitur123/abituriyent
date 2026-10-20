@@ -2010,6 +2010,25 @@
             </div>
             <textarea value="{{ curNote }}" onInput="{{ setNote }}" placeholder="{{ notePlaceholder }}" style="width:100%; box-sizing:border-box; min-height:84px; resize:vertical; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:14px; line-height:1.5;"></textarea>
           </div>
+          <div style="margin-bottom:20px;">
+            <sc-if value="{{ exRepDone }}" hint-placeholder-val="{{ false }}">
+              <span style="display:inline-block; margin-bottom:10px; font-size:12.5px; font-weight:800; color:#059669;">{{ exRepDoneText }}</span>
+            </sc-if>
+            <sc-if value="{{ exRepOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:9px; padding:13px 15px; border-radius:12px; background:var(--surface); border:1px solid var(--border); margin-bottom:10px;">
+                <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);">{{ exRepReasonLabel }}</div>
+                <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                  <sc-for list="{{ exRepReasons }}" as="rn" hint-placeholder-count="4"><button onClick="{{ rn.pick }}" style="{{ rn.style }}">{{ rn.label }}</button></sc-for>
+                </div>
+                <textarea value="{{ exRepNote }}" onInput="{{ setExRepNote }}" rows="2" placeholder="{{ exRepNotePh }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; resize:vertical;"></textarea>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <button onClick="{{ exRepSend }}" style="padding:10px 22px; border-radius:10px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; min-height:40px;">{{ exRepSendLabel }}</button>
+                  <span style="font-size:11px; color:var(--muted);">{{ exRepTargetHint }}</span>
+                </div>
+              </div>
+            </sc-if>
+            <button onClick="{{ exRepToggle }}" aria-label="{{ exRepLabel }}" style="display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; min-height:40px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M12 17h.01"></path><circle cx="12" cy="12" r="9"></circle></svg>{{ exRepLabel }}</button>
+          </div>
           <div data-desk="" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
             <button onClick="{{ prevQ }}" style="display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:15px; font-weight:600;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>{{ tr.previousQuestion }}</button>
             <button onClick="{{ toggleMark }}" style="display:inline-flex; align-items:center; gap:8px; padding:13px 22px; border-radius:12px; border:1px solid rgba(245,158,11,.4); background:rgba(245,158,11,.12); color:#fbbf24; cursor:pointer; font-family:inherit; font-size:15px; font-weight:600;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-flag"></use></svg>{{ tr.markForReview }}</button>
@@ -12701,6 +12720,29 @@ _aiPlain = (s) => String(s||'')
       writtenPlaceholder: lang==='ru'?'Впишите ваш ответ…':'Cavabınızı yazın…',
       subjPickerOpen:this.state.subjPickerOpen, toggleSubjPicker:this.toggleSubjPicker, subjJumpList, changeSubjLabel, examHistoryLabel, subjChevStyle,
       curNote, setNote:this.setNote, noteLabel, noteHint, notePlaceholder,
+      /* Sual altında «Səhv bildir» — tək fənn (single) → müəllimə, ümumi
+         (blok/main) → admin panelə. Nəticə ekranındakı report ilə eyni
+         AbtrQReport boru xətti; cari suala (cur) görə göndərilir. */
+      exRepOpen: this.state.examRepIdx === qi,
+      exRepDone: this.state.examRepDoneIdx === qi,
+      exRepDoneText: lang==='az'?'Bildirildi ✓ — göndərildi':'Отправлено ✓',
+      exRepLabel: lang==='az'?'Səhv bildir':'Сообщить об ошибке',
+      exRepReasonLabel: lang==='az'?'Səbəb seçin':'Выберите причину',
+      exRepSendLabel: lang==='az'?'Göndər':'Отправить',
+      exRepNotePh: lang==='az'?'Sualdakı problemi qısaca yazın (istəyə bağlı)':'Кратко опишите проблему в вопросе (необязательно)',
+      exRepNote:(this.state.examRepNote||''), setExRepNote:(e)=>this.setState({examRepNote:e.target.value}),
+      exRepToggle: () => this.setState(s => ({ examRepIdx: s.examRepIdx===qi?null:qi, examRepReason:null, examRepNote:'' })),
+      exRepTargetHint: (this.state.examStage==='single'||!this.state.examStage||this.state.examStage==='hw') ? (lang==='az'?'Müəlliminizə göndəriləcək':'Будет отправлено вашему преподавателю') : (lang==='az'?'Platforma admininə göndəriləcək':'Будет отправлено администратору платформы'),
+      exRepReasons: (window.AbtrQReport ? window.AbtrQReport.REASONS : []).map(rn => ({ label:rn.az,
+        pick: () => this.setState({ examRepReason: rn.id }),
+        style:'padding:7px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700; border:1px solid '+(this.state.examRepReason===rn.id?'transparent':'var(--border)')+'; '+(this.state.examRepReason===rn.id?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') })),
+      exRepSend: () => { if (!cur) return; const _toT=(this.state.examStage==='single'||!this.state.examStage);
+        try { window.AbtrQReport.add({ qText:(lang==='az'?cur.qAz:cur.qRu), subj:(cur.subj||''), topic:(cur.topic||''),
+          pkg:(this.state.examPkgName||this.state.examPkgNo||''), reason:(this.state.examRepReason||'other'), note:(this.state.examRepNote||''), kind:'exam',
+          by:this.USER.email, byName:(this.USER.firstName+' '+this.USER.lastName), role:'student',
+          target:(_toT?'teacher':'admin'), tCode:(_toT?(((this.state.tcodes||{})[cur.subj])||'MCB-2481'):'') }); } catch(e){}
+        try { if (window.AbtrToast) window.AbtrToast(lang==='az'?'Səhv bildirişi göndərildi ✓':'Сообщение об ошибке отправлено ✓', true); } catch(e){}
+        this.setState({ examRepIdx:null, examRepReason:null, examRepNote:'', examRepDoneIdx:qi }); },
       examOptions, navCells, answeredCount, markedCount, unansweredCount: total-answeredCount, examTimerStr,
       isMarked: !!this.state.marked[qi], atFirst: qi===0, atLast: qi===total-1, notLast: qi!==total-1,
       mTimerStyle, mAnsN, mUnansN, mMarkedN, mProgPct, mHasMultiSubj, mSubjChips, mNavGroups, mNavEmpty, mNavFilters, mUnansList, mUnansMore, mHasUnans, mCurMarked, mAtFirst, mPrevStyle, mMarkStyle, mTx,

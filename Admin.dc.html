@@ -4230,12 +4230,6 @@
                             <sc-if value="{{ p.isDraft }}" hint-placeholder-val="{{ false }}">
                               <span style="padding:9px 13px; border-radius:10px; border:1px dashed var(--border); color:var(--muted); font-size:11.5px; font-weight:800; white-space:nowrap;">Sual bankında doldurun</span>
                             </sc-if>
-                            <sc-if value="{{ p.isReady }}" hint-placeholder-val="{{ false }}">
-                              <button onClick="{{ p.publish }}" style="padding:9px 13px; border-radius:10px; border:0; background:linear-gradient(90deg,#10b981,#0891b2); color:#fff; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">{{ p.publishLabel }}</button>
-                            </sc-if>
-                            <sc-if value="{{ p.isPublished }}" hint-placeholder-val="{{ false }}">
-                              <button onClick="{{ p.publish }}" style="padding:9px 13px; border-radius:10px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#dc2626; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">{{ p.publishLabel }}</button>
-                            </sc-if>
                             <sc-if value="{{ p.isLegacy }}" hint-placeholder-val="{{ false }}">
                               <button onClick="{{ p.toggle }}" style="padding:9px 13px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">{{ p.toggleLabel }}</button>
                             </sc-if>
@@ -4344,6 +4338,92 @@
                 </div>
               </div>
             </sc-if>
+          </div>
+        </sc-if>
+
+        <!-- ===== VAHİD SINAQLAR ===== -->
+        <sc-if value="{{ showAdmVSinaq }}" hint-placeholder-val="{{ false }}">
+          <div>
+            <div style="position:relative; overflow:hidden; border-radius:22px; padding:26px 28px; margin-bottom:22px; background:linear-gradient(120deg,#5b21b6,#7c3aed 45%,#6366f1); box-shadow:0 26px 60px -30px rgba(109,40,217,.75);">
+              <div style="position:absolute; top:-40px; right:-30px; width:220px; height:220px; border-radius:9999px; background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%); pointer-events:none;"></div>
+              <div style="position:relative; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                <span style="width:52px; height:52px; border-radius:15px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-link"></use></svg></span>
+                <div style="flex:1; min-width:220px;">
+                  <h1 style="margin:0; font-size:26px; font-weight:800; color:#fff;">Vahid sınaq yarat</h1>
+                  <p style="margin:6px 0 0; font-size:13.5px; color:rgba(255,255,255,.85); max-width:660px; line-height:1.55;">Hazır Buraxılış (300) və Blok (400) paketlərini bir 700 ballıq DİM sınağında birləşdirin. Nəticə tələbəyə hər iki hissəni bitirdikdən sonra açılır.</p>
+                </div>
+                <span style="font-size:11.5px; font-weight:800; padding:8px 14px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); white-space:nowrap;">{{ vsTotalLabel }}</span>
+              </div>
+            </div>
+
+            <div data-vs-form="" style="display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:20px; margin-bottom:26px;">
+              <div style="border-radius:18px; padding:22px 24px; background:var(--surface); border:1px solid var(--border);">
+                <div style="font-size:17px; font-weight:800; margin-bottom:18px;">{{ vsFormTitle }}</div>
+                <div style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:7px;">Sınağın adı</div>
+                <input value="{{ vsD_name }}" onInput="{{ vsD_setName }}" onChange="{{ vsD_setName }}" placeholder="İxtisas Qrupu I — Sınaq №1" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:14px; outline:none; margin-bottom:18px;">
+                <div style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:7px;">İxtisas qrupu</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;"><sc-for list="{{ vsD_groups }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button></sc-for></div>
+                <div style="display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:7px;"><span style="width:8px; height:8px; border-radius:9999px; background:#06b6d4;"></span>Buraxılış paketi · 300 bal</div>
+                <select value="{{ vsD_buraxilisVal }}" onChange="{{ vsD_setBuraxilis }}" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:14px; outline:none; margin-bottom:16px;"><option value="">Paket seçin…</option><sc-for list="{{ vsD_buraxilisOpts }}" as="o" hint-placeholder-count="2"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select>
+                <div style="display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:7px;"><span style="width:8px; height:8px; border-radius:9999px; background:#a855f7;"></span>Blok paketi · 400 bal · {{ vsD_blokGroupLabel }}</div>
+                <select value="{{ vsD_blokVal }}" onChange="{{ vsD_setBlok }}" style="width:100%; box-sizing:border-box; padding:13px 15px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:14px; outline:none; margin-bottom:18px;"><option value="">Paket seçin…</option><sc-for list="{{ vsD_blokOpts }}" as="o" hint-placeholder-count="2"><option value="{{ o.value }}">{{ o.label }}</option></sc-for></select>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 15px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border);">
+                  <div style="display:flex; align-items:center; gap:11px;"><div onClick="{{ vsD_toggleFree }}" style="{{ vsD_freeStyle }}"><div style="{{ vsD_freeKnob }}"></div></div><span style="font-size:13.5px; font-weight:800;">Pulsuz</span></div>
+                  <sc-if value="{{ vsD_notFree }}" hint-placeholder-val="{{ false }}"><div style="display:flex; align-items:center; gap:8px;"><span style="font-size:12.5px; color:var(--muted);">Qiymət, ₼</span><input value="{{ vsD_price }}" onInput="{{ vsD_setPrice }}" onChange="{{ vsD_setPrice }}" style="width:72px; box-sizing:border-box; padding:9px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-family:inherit; font-size:14px; font-weight:700; outline:none; text-align:center;"></div></sc-if>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
+                  <button onClick="{{ vsSaveDraft }}" style="padding:13px 20px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;">Qaralama kimi saxla</button>
+                  <button onClick="{{ vsPublish }}" style="flex:1; min-width:140px; padding:13px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;">Yayımla</button>
+                  <sc-if value="{{ vsEditMode }}" hint-placeholder-val="{{ false }}"><button onClick="{{ vsCancelEdit }}" style="padding:13px 18px; border-radius:11px; border:1px solid var(--border); background:transparent; color:var(--muted); font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;">Ləğv</button></sc-if>
+                </div>
+              </div>
+
+              <div style="border-radius:18px; padding:22px 24px; background:var(--surface-2); border:1px solid var(--border); align-self:start;">
+                <div style="font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">Tələbə görünüşü</div>
+                <div style="font-size:21px; font-weight:800; margin-bottom:3px;">{{ vsPrev_name }}</div>
+                <div style="font-size:12.5px; color:var(--muted); margin-bottom:16px;">{{ vsPrev_group }}</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-radius:13px; background:var(--surface); border:1px solid var(--border); margin-bottom:10px;"><div style="min-width:0;"><div style="font-size:13.5px; font-weight:800;">Buraxılış imtahanı</div><div style="font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ vsPrev_buraxilis }}</div></div><span style="font-size:12px; font-weight:800; color:#06b6d4; white-space:nowrap;">300 bal</span></div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-radius:13px; background:var(--surface); border:1px solid var(--border); margin-bottom:10px;"><div style="min-width:0;"><div style="font-size:13.5px; font-weight:800;">Blok imtahanı</div><div style="font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ vsPrev_blok }}</div></div><span style="font-size:12px; font-weight:800; color:#a855f7; white-space:nowrap;">400 bal</span></div>
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:16px; border-radius:13px; background:linear-gradient(120deg,rgba(6,182,212,.14),rgba(99,102,241,.14)); border:1px solid var(--border);"><span style="font-size:13.5px; font-weight:800;">Ümumi maksimum</span><span style="font-size:23px; font-weight:800;">700</span></div>
+                <p style="font-size:11px; color:var(--muted); margin:13px 0 0; line-height:1.6;">Tələbə hissələri istənilən ardıcıllıqla verir. Hər iki hissə bitənə qədər nəticə «Nəticələrim»də və liderlik cədvəlində görünmür.</p>
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+              <div style="font-size:19px; font-weight:800;">Yaradılmış vahid sınaqlar</div>
+              <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ vsFilters }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+            </div>
+            <sc-if value="{{ vsNoCards }}" hint-placeholder-val="{{ true }}"><div style="padding:44px; text-align:center; color:var(--muted); border-radius:16px; background:var(--surface); border:1px dashed var(--border); font-size:13.5px;">Hələ bu filtrdə vahid sınaq yoxdur. Yuxarıdakı forma ilə yaradın.</div></sc-if>
+            <div data-vs-cards="" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;">
+              <sc-for list="{{ vsCards }}" as="v" hint-placeholder-count="2">
+                <div style="border-radius:18px; overflow:hidden; background:var(--surface); border:1px solid var(--border);">
+                  <div style="position:relative; padding:17px 20px; background:{{ v.headGrad }};">
+                    <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,.85); margin-bottom:4px;">{{ v.noLabel }}</div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><div style="font-size:19px; font-weight:800; color:#fff;">{{ v.name }}</div><span style="{{ v.badgeStyle }}">{{ v.badgeLabel }}</span></div>
+                  </div>
+                  <div style="padding:16px 18px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:7px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#06b6d4; flex-shrink:0;"></span>{{ v.buraxilisLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.buraxilisPts }}</span></div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:15px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#a855f7; flex-shrink:0;"></span>{{ v.blokLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.blokPts }}</span></div>
+                    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:15px;">
+                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.startN }}</div><div style="font-size:9.5px; color:var(--muted);">Başlayan</div></div>
+                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.progN }}</div><div style="font-size:9.5px; color:var(--muted);">Davam edir</div></div>
+                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.doneN }}</div><div style="font-size:9.5px; color:var(--muted);">Tamamlayan</div></div>
+                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.avgLabel }}</div><div style="font-size:9.5px; color:var(--muted);">Orta</div></div>
+                    </div>
+                    <div style="font-size:12px; color:var(--muted); margin-bottom:13px;">Qiymət <span style="font-weight:800; color:var(--ink);">{{ v.priceLabel }}</span></div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <sc-if value="{{ v.notArchived }}" hint-placeholder-val="{{ true }}">
+                        <button onClick="{{ v.publish }}" style="padding:9px 15px; border-radius:9px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">{{ v.publishLabel }}</button>
+                        <button onClick="{{ v.edit }}" style="padding:9px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Redaktə</button>
+                        <button onClick="{{ v.archive }}" style="padding:9px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Arxivlə</button>
+                      </sc-if>
+                      <sc-if value="{{ v.isArchived }}" hint-placeholder-val="{{ false }}"><button onClick="{{ v.restore }}" style="padding:9px 15px; border-radius:9px; border:1px solid rgba(16,185,129,.4); background:rgba(16,185,129,.1); color:#16a34a; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Bərpa et</button></sc-if>
+                      <button onClick="{{ v.remove }}" style="padding:9px 15px; border-radius:9px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Sil</button>
+                    </div>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
           </div>
         </sc-if>
 
@@ -6878,6 +6958,9 @@ class Component extends DCLogic {
     liveQ: [], examStage: 'single', examGroupId: null, examResult: null, resultExam: null, resultCat: null,
     qIndex: 0, answers: {}, marked: {}, timer: 0, examNotes: {}, lbTab: 'global', resultView: 'cats',
     adminTab: 'dash', planTab: 'monthly', mistakeSubject: null, mistakeExam: null, resultSubject: null, theme: 'light',
+    /* Vahid sınaqlar (Buraxılış+Blok birləşmiş 700 ballıq sınaq) — ayrıca abtr_vahidSinaq açarı */
+    vSinaqs: [], vsFilter: 'all', vsEditId: null,
+    vsDraft: { name:'', group:'I', buraxilisPkgId:'', blokPkgId:'', isFree:true, price:9 },
     aiSubject: null, aiSubjName: '', aiLoading: false, aiResult: null, aiError: false,
     taskSubject: null, readerId: null, readerFrom: 'learning', taskDone: (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_taskDone')||'{}'); } catch(e){ return {}; } })(),
     userSearch: '', subUserId: null, subDraft: null, createQOpen: false,
@@ -6984,7 +7067,7 @@ class Component extends DCLogic {
       main: {} } };
 
   /* Bərpa olunan admin bölmələri — yalnız yan menyunun id-ləri. */
-  NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','questions','scoring','materials','subs','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
+  NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','vsinaq','questions','scoring','materials','subs','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
   mMenuClose = () => this.setState({ mMenuOpen:false });
   _mKey = (e) => { if (e.key==='Escape' && this.state.mMenuOpen) this.setState({ mMenuOpen:false }); };
   componentDidMount() {
@@ -6996,6 +7079,8 @@ class Component extends DCLogic {
     this._supMerge(); this._supT = setInterval(() => this._supMerge(), 4000);
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
+    /* Vahid sınaqlar ayrıca açarda (abtr_vahidSinaq) — publish subset tələbəyə gedir */
+    try { const _vs = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_vahidSinaq')||'null'); if (Array.isArray(_vs)) this.setState({ vSinaqs:_vs }); } catch(e){}
     /* Sual bankı artıq ayrıca açardadır (abtr_qbank). Köhnə yazılarda o,
        abtr_admin.adminQList içində idi — geriyə uyğunluq saxlanılır. */
     try {
@@ -7381,6 +7466,9 @@ class Component extends DCLogic {
       /* Bank ayrıca yazılır — paket/material dəyişikliyi 97 KB-ı yenidən göndərməsin */
       const qstr = JSON.stringify(s.adminQList || []);
       if (qstr !== this._qbankCache) { this._qbankCache = qstr; (window.AbtrDB||localStorage).setItem('abtr_qbank', qstr); }
+      /* Vahid sınaqlar da ayrıca açarda — yayım subset-i readscope ilə tələbəyə gedir */
+      const vstr = JSON.stringify(s.vSinaqs || []);
+      if (vstr !== this._vsinaqCache) { this._vsinaqCache = vstr; (window.AbtrDB||localStorage).setItem('abtr_vahidSinaq', vstr); }
     } catch(e){}
   }
   _saveTeacher = () => {
@@ -9081,6 +9169,34 @@ class Component extends DCLogic {
       pkgGrpSel:null, pkgEditId:null, pkgEditIds:[], pkgEditQuery:'' }; });
   toggleAdmPkg = (id) => this.setState(s => ({ admPkgs: s.admPkgs.map(p => p.id===id ? {...p, active:!p.active} : p) }));
   delAdmPkg = (id) => { if (window.confirm('Paketi silmək istədiyinizə əminsiniz?')) this.setState(s => ({ admPkgs: s.admPkgs.filter(p=>p.id!==id) })); };
+
+  /* ===== VAHİD SINAQLAR (Buraxılış 300 + Blok 400 = 700) ===== */
+  setVsDraft = (k, v) => this.setState(s => ({ vsDraft: { ...s.vsDraft, [k]: v } }));
+  _vsDefault = () => ({ name:'', group:'I', buraxilisPkgId:'', blokPkgId:'', isFree:true, price:9 });
+  openVsEdit = (id) => this.setState(s => { const v=(s.vSinaqs||[]).find(x=>x.id===id); if(!v) return {}; return { vsEditId:id, vsDraft:{ name:v.name||'', group:v.group||'I', buraxilisPkgId:v.buraxilisPkgId||'', blokPkgId:v.blokPkgId||'', isFree:v.isFree!==false, price:v.price||9 } }; }, () => window.scrollTo({top:0}));
+  closeVsEdit = () => this.setState({ vsEditId:null, vsDraft:this._vsDefault() });
+  setVsFilter = (f) => this.setState({ vsFilter:f });
+  saveVSinaq = (publish) => this.setState(s => { const d=s.vsDraft||{}; const nm=(d.name||'').trim();
+    if (!nm) { try{ if(window.AbtrToast) window.AbtrToast('Sınağın adını yazın.', false); }catch(e){} return {}; }
+    if (publish && (!d.buraxilisPkgId || !d.blokPkgId)) { try{ if(window.AbtrToast) window.AbtrToast('Yayım üçün Buraxılış və Blok paketi seçilməlidir.', false); }catch(e){} return {}; }
+    const price = d.isFree ? 0 : (parseInt(d.price)||0);
+    const list=(s.vSinaqs||[]).slice();
+    if (s.vsEditId) { const i=list.findIndex(x=>x.id===s.vsEditId); if(i<0) return {};
+      const keepPub = list[i].status==='published';
+      list[i]={ ...list[i], name:nm, group:d.group||'I', buraxilisPkgId:d.buraxilisPkgId||'', blokPkgId:d.blokPkgId||'', isFree:!!d.isFree, price, status:(publish?'published':(keepPub?'published':'draft')) };
+    } else {
+      list.unshift({ id:'vs'+Date.now()+Math.random().toString(36).slice(2,6), no:(list.length+1), name:nm, group:d.group||'I', buraxilisPkgId:d.buraxilisPkgId||'', blokPkgId:d.blokPkgId||'', isFree:!!d.isFree, price, status:(publish?'published':'draft'), created:new Date().toISOString() });
+    }
+    try{ if(window.AbtrToast) window.AbtrToast(publish?'Vahid sınaq yayımlandı.':'Qaralama saxlanıldı.', true); }catch(e){}
+    try{ window.AbtrAudit && window.AbtrAudit.log('admin', publish?'vsinaq_publish':'vsinaq_save','exams',nm,null,null); }catch(e){}
+    return { vSinaqs:list, vsDraft:this._vsDefault(), vsEditId:null };
+  });
+  togglePublishVS = (id) => this.setState(s => { const v=(s.vSinaqs||[]).find(x=>x.id===id); if(!v) return {};
+    if (v.status!=='published' && (!v.buraxilisPkgId || !v.blokPkgId)) { try{ if(window.AbtrToast) window.AbtrToast('Yayım üçün hər iki paket seçilməlidir.', false); }catch(e){} return {}; }
+    return { vSinaqs:(s.vSinaqs||[]).map(x=>x.id!==id?x:({ ...x, status:(x.status==='published'?'draft':'published') })) }; });
+  archiveVS = (id) => this.askConfirm({ title:'Vahid sınağı arxivlə', msg:'Arxivlənən sınaq tələbələrdə görünməyəcək.', okLabel:'Arxivlə', onOk:()=>this.setState(s=>({ vSinaqs:(s.vSinaqs||[]).map(x=>x.id!==id?x:({...x,status:'archived'})) })) });
+  restoreVS = (id) => this.setState(s=>({ vSinaqs:(s.vSinaqs||[]).map(x=>x.id!==id?x:({...x,status:'draft'})) }));
+  delVS = (id) => this.askConfirm({ title:'Vahid sınağı sil', msg:'Bu əməliyyat geri qaytarılmır.', danger:true, okLabel:'Sil', onOk:()=>this.setState(s=>({ vSinaqs:(s.vSinaqs||[]).filter(x=>x.id!==id) })) });
   deleteMat = (id) => this.setState(s => ({ adminMats: s.adminMats.filter(m => m.id!==id) }));
   openCreateMat = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:false, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
   openCreateMatFromLearn = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:true, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
@@ -10577,6 +10693,7 @@ class Component extends DCLogic {
       {id:'aiusage', label:'AI istifadəsi', icon:'#i-sparkles', color:'#a855f7'},
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
+      {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
       {id:'materials', label:'Materiallar', icon:'#i-file', color:'#38bdf8'},
@@ -13278,7 +13395,64 @@ class Component extends DCLogic {
           admLbTopName:(rowsAll[0]?rowsAll[0].name:'—'), admLbCount:_fRows.length+' / '+rows.length,
           admLbQuery:(this.state.admLbQuery||''), setAdmLbQuery:(e)=>this.setState({admLbQuery:e.target.value}),
           admLbTitle:(scope==='global'?'Platforma üzrə Top 5':scope+' Qrup — Top 5') };
-      })(), showAdmNotifs: at==='notifs', showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', ...this._admVerVals(at), ...this._admAiVals(at), showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
+      })(), showAdmNotifs: at==='notifs', showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', showAdmVSinaq: at==='vsinaq', ...this._admVerVals(at), ...this._admAiVals(at), showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
+      ...(() => {
+        const d = this.state.vsDraft || {}; const allPk = this.state.admPkgs || []; const vs = this.state.vSinaqs || [];
+        const grpName = (g) => (this.EXAM_GROUPS.find(x=>x.id===g)||{}).az || ('Qrup '+g);
+        const grpGrad = (g) => (this.EXAM_GROUPS.find(x=>x.id===g)||{}).grad || 'linear-gradient(135deg,#3b82f6,#06b6d4)';
+        const pkName = (id) => { const p=allPk.find(x=>x.id===id); return p ? (p.name || ('#'+(p.no||''))) : '—'; };
+        const GALL = this.EXAM_GROUPS.map(g => g.id);
+        const seg = (on, grad) => 'flex:1; min-width:70px; padding:11px 10px; border-radius:11px; border:1px solid '+(on?'transparent':'var(--border)')+'; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:800; transition:all .2s; '+(on?('background:'+grad+'; color:#fff; box-shadow:0 8px 20px -10px rgba(14,165,233,.7);'):'background:var(--surface-2); color:var(--muted);');
+        const optFor = (part, selId) => allPk.filter(p => p.part===part && p.group===d.group).map(p => ({ value:p.id, label:(p.name||('#'+(p.no||'')))+' · '+((p.qIds||[]).length)+' sual', selected: selId===p.id }));
+        const counts = { all:vs.length, published:vs.filter(x=>x.status==='published').length, draft:vs.filter(x=>x.status==='draft').length, archived:vs.filter(x=>x.status==='archived').length };
+        const f = this.state.vsFilter || 'all';
+        const filtered = f==='all' ? vs : vs.filter(x => x.status===f);
+        const chip = (key, label) => ({ label: label+' · '+(counts[key===''?'all':key]||0), active:(f===(key||'all')),
+          style:'padding:7px 15px; border-radius:9999px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; '+((f===(key||'all'))?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);'), pick:()=>this.setState({ vsFilter:(key||'all') }) });
+        const stLabel = { published:'Yayımda', draft:'Qaralama', archived:'Arxivdə' };
+        const stStyle = { published:'color:#059669; background:rgba(16,185,129,.16); border:1px solid rgba(16,185,129,.3);',
+          draft:'color:#d97706; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.3);',
+          archived:'color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);' };
+        return {
+          /* FORMA */
+          vsEditMode: !!this.state.vsEditId,
+          vsFormTitle: this.state.vsEditId ? 'Vahid sınağı redaktə et' : 'Yeni vahid sınaq',
+          vsD_name: d.name||'', vsD_setName:(e)=>this.setVsDraft('name', e.target.value),
+          vsD_groups: GALL.map(g => ({ label:grpName(g), style:seg(d.group===g, grpGrad(g)), pick:()=>this.setVsDraft('group', g) })),
+          vsD_buraxilisOpts: optFor('blok', d.buraxilisPkgId), vsD_setBuraxilis:(e)=>this.setVsDraft('buraxilisPkgId', e.target.value), vsD_buraxilisVal: d.buraxilisPkgId||'',
+          vsD_blokOpts: optFor('main', d.blokPkgId), vsD_setBlok:(e)=>this.setVsDraft('blokPkgId', e.target.value), vsD_blokVal: d.blokPkgId||'',
+          vsD_blokGroupLabel: grpName(d.group),
+          vsD_isFree: !!d.isFree, vsD_notFree: !d.isFree, vsD_toggleFree:()=>this.setVsDraft('isFree', !d.isFree),
+          vsD_freeStyle:'width:44px; height:24px; border-radius:9999px; cursor:pointer; position:relative; transition:all .2s; background:'+(d.isFree?'linear-gradient(90deg,#10b981,#0891b2)':'var(--surface-2)')+'; border:1px solid '+(d.isFree?'transparent':'var(--border)')+';',
+          vsD_freeKnob:'position:absolute; top:2px; left:'+(d.isFree?'22px':'2px')+'; width:18px; height:18px; border-radius:9999px; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3);',
+          vsD_price: String(d.price||0), vsD_setPrice:(e)=>this.setVsDraft('price', parseInt(e.target.value)||0),
+          vsSaveDraft: ()=>this.saveVSinaq(false), vsPublish: ()=>this.saveVSinaq(true), vsCancelEdit: this.closeVsEdit,
+          /* ÖNİZLƏMƏ (tələbə görünüşü) */
+          vsPrev_name: (d.name||'').trim() || 'Sınağın adı',
+          vsPrev_group: grpName(d.group),
+          vsPrev_buraxilis: d.buraxilisPkgId ? pkName(d.buraxilisPkgId) : 'Seçilməyib',
+          vsPrev_blok: d.blokPkgId ? pkName(d.blokPkgId) : 'Seçilməyib',
+          /* FİLTR + SİYAHI */
+          vsTotalLabel: counts.all + ' sınaq',
+          vsFilters: [chip('', 'Hamısı'), chip('published','Yayımda'), chip('draft','Qaralama'), chip('archived','Arxiv')],
+          vsHasCards: filtered.length>0, vsNoCards: filtered.length===0,
+          vsCards: filtered.map(v => { const isPub=v.status==='published', isArch=v.status==='archived';
+            return {
+              headGrad:'linear-gradient(120deg,#0e7490,#0891b2 46%,#6366f1)',
+              noLabel:'#'+String(v.no||'').padStart(3,'0')+' · '+grpName(v.group),
+              name: v.name||'Vahid sınaq',
+              badgeLabel: stLabel[v.status]||v.status, badgeStyle:'font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; white-space:nowrap; '+(stStyle[v.status]||stStyle.draft),
+              buraxilisLabel:'#'+(allPk.find(x=>x.id===v.buraxilisPkgId)||{}).no+' · '+pkName(v.buraxilisPkgId), buraxilisPts:'300',
+              blokLabel:'#'+(allPk.find(x=>x.id===v.blokPkgId)||{}).no+' · '+pkName(v.blokPkgId), blokPts:'400',
+              startN:'0', progN:'0', doneN:'0', avgLabel:'— / 700',
+              priceLabel: v.isFree ? 'Pulsuz' : ('₼'+(v.price||0)),
+              isPublished:isPub, notArchived:!isArch, isArchived:isArch,
+              publishLabel: isPub ? 'Yayımdan çıxar' : 'Yayımla', publish:()=>this.togglePublishVS(v.id),
+              edit:()=>this.openVsEdit(v.id), archive:()=>this.archiveVS(v.id), restore:()=>this.restoreVS(v.id), remove:()=>this.delVS(v.id)
+            };
+          })
+        };
+      })(),
       admDashStats, admActivity, admPayments, admNewUsers, admStudents, admTeachers, admPendingTeachers,
       admPeriods, admQuickActions, admHeroKpis, admMiniStats, admRevBars, admDonut, admGroupSplit, admGroupCount, admGroupSubtitle, admRevSubtitle, admRevLineD, admRevAreaD, admRevDots, admRevLineLabels, admRevGrowth, admAcqPeriods, admAcqTotals, admAcqSegs,
       admFunnel, admSubjAcc, admTopTeachers, admHealth, admToday, admHeroLine,

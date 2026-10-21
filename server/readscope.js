@@ -149,6 +149,14 @@ function ownReports(raw, email) {
   return JSON.stringify(all.filter((r) => low(r && r.by) === low(email)));
 }
 
+/* Vahid sınaqlar: tələbə/müəllim YALNIZ yayımlananı görür (qaralama və
+   arxiv admin-də qalır). Admin tam siyahını alır (yuxarıdakı admin budağı). */
+function publishedVSinaq(raw) {
+  const all = parse(raw, []);
+  if (!Array.isArray(all)) return raw;
+  return JSON.stringify(all.filter((v) => v && v.status === 'published'));
+}
+
 /* Dəstək yazışmaları: hər sətir bir istifadəçinin yazışmasıdır
    (id = e-poçt, içində ad, qrup və BÜTÜN mesaj mətni).
    Bu açar üçün dilim YOX İDİ: `default` budağı ilə tam siyahı hamıya
@@ -314,6 +322,10 @@ function scopeSnapshot(snap, user) {
         out[key] = mine ? teacherResults(snap[key], email, mine)
                         : publicResults(snap[key], email); break;
 
+      /* Vahid sınaqlar: non-admin yalnız yayımlananı alır */
+      case 'abtr_vahidSinaq':
+        out[key] = publishedVSinaq(snap[key]); break;
+
       default: out[key] = snap[key];
     }
   }
@@ -434,5 +446,5 @@ module.exports = {
   scopeSnapshot, GUEST_KEYS, ADMIN_ONLY, STAFF_ONLY, isTeacherMap, teacherSlice,
   ownPayments, ownSubs, publicUsers, publicResults, ownReports,
   studentsOf, ownStuTeacher, teacherUsers, teacherResults, teacherReports, ownThreads,
-  teacherModeration
+  teacherModeration, publishedVSinaq
 };

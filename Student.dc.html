@@ -1825,97 +1825,62 @@
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:20px; align-items:stretch; margin-bottom:22px;">
-          <div style="position:relative; overflow:hidden; border-radius:20px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); border-top:4px solid #22d3ee; display:flex; flex-direction:column;">
-            <div style="position:absolute; top:-50px; right:-40px; width:190px; height:190px; border-radius:9999px; background:#22d3ee; opacity:.13; filter:blur(50px); pointer-events:none;"></div>
-            <div style="position:relative; display:flex; align-items:center; gap:13px; margin-bottom:16px;">
-              <div style="width:46px; height:46px; flex-shrink:0; border-radius:13px; background:linear-gradient(135deg,#22d3ee,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg></div>
-              <div style="flex:1; min-width:0;">
-                <div style="font-size:19px; font-weight:800; color:var(--ink);">{{ tr.blokExam }}</div>
-                <div style="font-size:12px; color:var(--muted);">{{ tr.blokExamDesc }}</div>
+        <!-- VAHİD SINAQ — birləşmiş kart -->
+        <div style="position:relative; overflow:hidden; border-radius:22px; padding:24px; margin-bottom:22px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:13px; flex-wrap:wrap; margin-bottom:6px;">
+            <div style="font-size:21px; font-weight:800; color:var(--ink);">Vahid sınaq · Buraxılış + Blok</div>
+            <span style="font-size:11.5px; font-weight:800; padding:6px 13px; border-radius:9999px; color:#fff; background:linear-gradient(90deg,#06b6d4,#6366f1);">700 bal</span>
+          </div>
+          <p style="font-size:12.5px; color:var(--muted); margin:0 0 18px;">Hər sınaq hər iki hissəni əhatə edir. Hissələri istənilən ardıcıllıqla verirsiniz.</p>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px;">
+            <div style="border-radius:18px; overflow:hidden; border:1px solid var(--border); background:var(--surface);">
+              <div style="display:flex; align-items:center; gap:12px; padding:16px 18px; background:linear-gradient(120deg,#0e7490,#0891b2 45%,#3b82f6);">
+                <div style="width:40px; height:40px; flex-shrink:0; border-radius:11px; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg></div>
+                <div style="flex:1; min-width:0;"><div style="font-size:17px; font-weight:800; color:#fff;">{{ tr.blokExam }}</div><div style="font-size:11.5px; color:rgba(255,255,255,.85);">{{ tr.blokExamDesc }}</div></div>
+                <span style="flex-shrink:0; font-size:11px; font-weight:800; padding:5px 11px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.22);">{{ groupPartsUI.blokMaxBal }}</span>
               </div>
-              <span style="flex-shrink:0; font-size:10.5px; font-weight:800; padding:5px 10px; border-radius:9999px; color:#fff; background:linear-gradient(135deg,#22d3ee,#3b82f6);">{{ groupPartsUI.blokMaxBal }}</span>
-            </div>
-
-            <div style="position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px;">
-              <div style="padding:10px 11px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                <div style="font-size:16px; font-weight:800; color:var(--ink); line-height:1.1;">{{ groupPartsUI.blokCount }}</div>
-                <div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.questions }}</div>
-              </div>
-              <div style="padding:10px 11px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                <div style="font-size:16px; font-weight:800; color:var(--ink); line-height:1.1;">{{ groupPartsUI.blokDur }}</div>
-                <div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.duration }}</div>
-              </div>
-              <div style="padding:10px 11px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                <div style="font-size:16px; font-weight:800; color:#22d3ee; line-height:1.1;">{{ groupPartsUI.blokBest }}</div>
-                <div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.gpBestScore }}</div>
-              </div>
-            </div>
-
-            <div style="position:relative; display:flex; flex-direction:column; gap:7px; margin-bottom:14px;">
-              <sc-for list="{{ groupPartsUI.blokSubs }}" as="s" hint-placeholder-count="3">
-                <div style="display:flex; align-items:center; gap:11px; padding:10px 13px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                  <div style="width:32px; height:32px; flex-shrink:0; border-radius:10px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ s.iconHref }}"></use></svg></div>
-                  <span style="flex:1; min-width:0; font-size:13.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</span>
-                  <span style="flex-shrink:0; font-size:10.5px; font-weight:800; color:var(--muted);">{{ s.countLabel }}</span>
-                  <span style="flex-shrink:0; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:9999px; color:{{ s.accColor }}; background:{{ s.accBg }};">{{ s.accLabel }}</span>
+              <div style="padding:16px 18px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+                  <div style="padding:10px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:16px; font-weight:800;">{{ groupPartsUI.blokCount }}</div><div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.questions }}</div></div>
+                  <div style="padding:10px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:16px; font-weight:800;">{{ groupPartsUI.blokDur }}</div><div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.duration }}</div></div>
                 </div>
-              </sc-for>
-            </div>
-
-            <div style="position:relative; margin-top:auto;">
-              <div style="display:flex; align-items:center; gap:7px; padding:9px 12px; border-radius:11px; background:#22d3ee14; border:1px solid #22d3ee33; margin-bottom:12px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="#i-info"></use></svg>
-                <span style="font-size:11px; font-weight:700; color:var(--ink); line-height:1.4;">{{ groupPartsUI.blokNote }}</span>
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                  <sc-for list="{{ groupPartsUI.blokSubs }}" as="s" hint-placeholder-count="3">
+                    <div style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ s.iconHref }}"></use></svg></div>
+                      <span style="flex:1; min-width:0; font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</span>
+                      <span style="flex-shrink:0; font-size:10.5px; font-weight:800; color:var(--muted);">{{ s.countLabel }}</span>
+                      <span style="flex-shrink:0; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:9999px; color:{{ s.accColor }}; background:{{ s.accBg }};">{{ s.accLabel }}</span>
+                    </div>
+                  </sc-for>
+                </div>
               </div>
-              <button onClick="{{ groupPartsUI.openBlokPkgs }}" style="width:100%; padding:14px; border:0; border-radius:13px; background:linear-gradient(90deg,#22d3ee,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 14px 30px -16px #22d3ee;" style-hover="transform:translateY(-2px);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"></use></svg>{{ tr.pkgBrowse }}</button>
+            </div>
+            <div style="border-radius:18px; overflow:hidden; border:1px solid var(--border); background:var(--surface);">
+              <div style="display:flex; align-items:center; gap:12px; padding:16px 18px; background:linear-gradient(120deg,#7c3aed,#a855f7 46%,#ec4899);">
+                <div style="width:40px; height:40px; flex-shrink:0; border-radius:11px; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-brain"></use></svg></div>
+                <div style="flex:1; min-width:0;"><div style="font-size:17px; font-weight:800; color:#fff;">{{ tr.mainExam }}</div><div style="font-size:11.5px; color:rgba(255,255,255,.85);">{{ tr.mainExamDesc }}</div></div>
+                <span style="flex-shrink:0; font-size:11px; font-weight:800; padding:5px 11px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.22);">{{ groupPartsUI.mainMaxBal }}</span>
+              </div>
+              <div style="padding:16px 18px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+                  <div style="padding:10px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:16px; font-weight:800;">{{ groupPartsUI.mainCount }}</div><div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.questions }}</div></div>
+                  <div style="padding:10px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:16px; font-weight:800;">{{ groupPartsUI.mainDur }}</div><div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.duration }}</div></div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                  <sc-for list="{{ groupPartsUI.mainSubs }}" as="s" hint-placeholder-count="3">
+                    <div style="display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ s.iconHref }}"></use></svg></div>
+                      <span style="flex:1; min-width:0; font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</span>
+                      <span style="flex-shrink:0; font-size:10.5px; font-weight:800; color:var(--muted);">{{ s.countLabel }}</span>
+                      <span style="flex-shrink:0; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:9999px; color:{{ s.accColor }}; background:{{ s.accBg }};">{{ s.accLabel }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
             </div>
           </div>
-          <div style="position:relative; overflow:hidden; border-radius:20px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); border-top:4px solid #a855f7; display:flex; flex-direction:column;">
-            <div style="position:absolute; top:-50px; right:-40px; width:190px; height:190px; border-radius:9999px; background:#a855f7; opacity:.13; filter:blur(50px); pointer-events:none;"></div>
-            <div style="position:relative; display:flex; align-items:center; gap:13px; margin-bottom:16px;">
-              <div style="width:46px; height:46px; flex-shrink:0; border-radius:13px; background:linear-gradient(135deg,#a855f7,#ec4899); display:flex; align-items:center; justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-brain"></use></svg></div>
-              <div style="flex:1; min-width:0;">
-                <div style="font-size:19px; font-weight:800; color:var(--ink);">{{ tr.mainExam }}</div>
-                <div style="font-size:12px; color:var(--muted);">{{ tr.mainExamDesc }}</div>
-              </div>
-              <span style="flex-shrink:0; font-size:10.5px; font-weight:800; padding:5px 10px; border-radius:9999px; color:#fff; background:linear-gradient(135deg,#a855f7,#ec4899);">{{ groupPartsUI.mainMaxBal }}</span>
-            </div>
-
-            <div style="position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px;">
-              <div style="padding:10px 11px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                <div style="font-size:16px; font-weight:800; color:var(--ink); line-height:1.1;">{{ groupPartsUI.mainCount }}</div>
-                <div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.questions }}</div>
-              </div>
-              <div style="padding:10px 11px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                <div style="font-size:16px; font-weight:800; color:var(--ink); line-height:1.1;">{{ groupPartsUI.mainDur }}</div>
-                <div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.duration }}</div>
-              </div>
-              <div style="padding:10px 11px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                <div style="font-size:16px; font-weight:800; color:#a855f7; line-height:1.1;">{{ groupPartsUI.mainBest }}</div>
-                <div style="font-size:10px; font-weight:700; color:var(--muted);">{{ tr.gpBestScore }}</div>
-              </div>
-            </div>
-
-            <div style="position:relative; display:flex; flex-direction:column; gap:7px; margin-bottom:14px;">
-              <sc-for list="{{ groupPartsUI.mainSubs }}" as="s" hint-placeholder-count="3">
-                <div style="display:flex; align-items:center; gap:11px; padding:10px 13px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                  <div style="width:32px; height:32px; flex-shrink:0; border-radius:10px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ s.iconHref }}"></use></svg></div>
-                  <span style="flex:1; min-width:0; font-size:13.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</span>
-                  <span style="flex-shrink:0; font-size:10.5px; font-weight:800; color:var(--muted);">{{ s.countLabel }}</span>
-                  <span style="flex-shrink:0; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:9999px; color:{{ s.accColor }}; background:{{ s.accBg }};">{{ s.accLabel }}</span>
-                </div>
-              </sc-for>
-            </div>
-
-            <div style="position:relative; margin-top:auto;">
-              <div style="display:flex; align-items:center; gap:7px; padding:9px 12px; border-radius:11px; background:#a855f714; border:1px solid #a855f733; margin-bottom:12px;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="#i-info"></use></svg>
-                <span style="font-size:11px; font-weight:700; color:var(--ink); line-height:1.4;">{{ groupPartsUI.mainNote }}</span>
-              </div>
-              <button onClick="{{ groupPartsUI.openMainPkgs }}" style="width:100%; padding:14px; border:0; border-radius:13px; background:linear-gradient(90deg,#a855f7,#ec4899); color:#fff; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 14px 30px -16px #a855f7;" style-hover="transform:translateY(-2px);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"></use></svg>{{ tr.pkgBrowse }}</button>
-            </div>
-          </div>
+          <button onClick="{{ groupPartsUI.openVsList }}" style="width:100%; margin-top:18px; padding:15px; border:0; border-radius:14px; background:linear-gradient(90deg,#06b6d4,#3b82f6 55%,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:9px; box-shadow:0 16px 34px -18px #3b82f6;" style-hover="transform:translateY(-2px);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"></use></svg>{{ tr.pkgBrowse }}<span style="font-size:11px; font-weight:800; padding:2px 9px; border-radius:9999px; background:rgba(255,255,255,.25);">{{ groupPartsUI.vsCount }}</span></button>
         </div>
 
         <div style="border-radius:18px; padding:24px; background:linear-gradient(150deg,rgba(14,116,144,.09),rgba(2,132,199,.07),rgba(124,58,237,.08)); border:1px solid rgba(2,132,199,.24);">
@@ -1933,6 +1898,119 @@
             </sc-for>
           </div>
         </div>
+      </div>
+    </sc-if>
+
+    <!-- VAHİD SINAQLAR SİYAHISI -->
+    <sc-if value="{{ isVsList }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width:1320px; margin:0 auto; padding:0 4px;">
+        <button onClick="{{ vsListBack }}" style="display:inline-flex; align-items:center; gap:8px; margin-bottom:18px; padding:9px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>{{ vsListGroupName }}</button>
+        <div style="position:relative; overflow:hidden; border-radius:24px; padding:30px 32px; margin-bottom:22px; background:linear-gradient(130deg,#1e1b4b,#312e81 45%,#4c1d95); box-shadow:0 30px 70px -34px rgba(49,46,129,.9);">
+          <div style="position:absolute; top:-60px; right:-40px; width:260px; height:260px; border-radius:9999px; background:radial-gradient(circle,rgba(139,92,246,.35),transparent 70%); pointer-events:none;"></div>
+          <div style="position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap;">
+            <div style="min-width:240px;">
+              <span style="display:inline-block; font-size:10.5px; font-weight:800; letter-spacing:.08em; padding:6px 13px; border-radius:9999px; color:#c4b5fd; background:rgba(139,92,246,.2); border:1px solid rgba(139,92,246,.4); margin-bottom:12px;">{{ vsListGroupName }} · DİM FORMATI</span>
+              <h1 style="margin:0; font-size:34px; font-weight:800; color:#fff; letter-spacing:-.02em;">Vahid sınaqlar</h1>
+              <p style="margin:8px 0 0; font-size:13px; color:rgba(255,255,255,.8); max-width:520px; line-height:1.55;">Hər sınaq Buraxılış (300) və Blok (400) imtahanından ibarətdir. Ümumi nəticə hər iki hissə bitəndən sonra açılır.</p>
+              <div style="display:flex; align-items:center; gap:8px; margin-top:16px;"><span style="font-size:11.5px; font-weight:800; padding:7px 12px; border-radius:9px; color:#fff; background:rgba(6,182,212,.3); border:1px solid rgba(6,182,212,.5);">Buraxılış 300</span><span style="color:#c4b5fd; font-weight:800;">+</span><span style="font-size:11.5px; font-weight:800; padding:7px 12px; border-radius:9px; color:#fff; background:rgba(168,85,247,.3); border:1px solid rgba(168,85,247,.5);">Blok 400</span><span style="color:#c4b5fd; font-weight:800;">=</span><span style="font-size:11.5px; font-weight:800; padding:7px 12px; border-radius:9px; color:#fff; background:linear-gradient(90deg,#06b6d4,#a855f7);">700 bal</span></div>
+            </div>
+            <div style="display:flex; gap:10px;">
+              <div style="text-align:center; min-width:76px; padding:14px 10px; border-radius:14px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);"><div style="font-size:22px; font-weight:800; color:#fff;">{{ vsListCountN }}</div><div style="font-size:10px; color:rgba(255,255,255,.7);">sınaq</div></div>
+              <div style="text-align:center; min-width:76px; padding:14px 10px; border-radius:14px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);"><div style="font-size:22px; font-weight:800; color:#fff;">{{ vsListDoneN }}</div><div style="font-size:10px; color:rgba(255,255,255,.7);">tamamlandı</div></div>
+              <div style="text-align:center; min-width:76px; padding:14px 10px; border-radius:14px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);"><div style="font-size:22px; font-weight:800; color:#fff;">{{ vsListBest }}</div><div style="font-size:10px; color:rgba(255,255,255,.7);">ən yaxşı / 700</div></div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px;"><sc-for list="{{ vsListFilters }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+        <sc-if value="{{ vsListEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:48px; text-align:center; color:var(--muted); border-radius:18px; background:var(--surface); border:1px dashed var(--border); font-size:14px;">Bu filtrdə vahid sınaq yoxdur.</div></sc-if>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:20px;">
+          <sc-for list="{{ vsListCards }}" as="v" hint-placeholder-count="2">
+            <div onClick="{{ v.open }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:var(--surface); border:1px solid var(--border); box-shadow:0 18px 44px -28px rgba(15,23,42,.5);" style-hover="transform:translateY(-3px);">
+              <div style="position:relative; overflow:hidden; padding:20px 22px; background:linear-gradient(120deg,#0ea5e9,#3b82f6 55%,#6366f1);">
+                <div style="position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:10px;"><div><div style="font-size:11px; font-weight:800; color:rgba(255,255,255,.85); margin-bottom:5px;">#{{ v.no }} · {{ vsListGroupName }}</div><div style="font-size:22px; font-weight:800; color:#fff;">{{ v.name }}</div><div style="font-size:12px; color:rgba(255,255,255,.85); margin-top:3px;">{{ v.metaLabel }}</div></div><span style="{{ v.badgeStyle }}">{{ v.badge }}</span></div>
+              </div>
+              <div style="padding:18px 22px;">
+                <div style="display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:14px;">
+                  <div style="width:52px; height:52px; flex-shrink:0; border-radius:9999px; border:3px solid #06b6d4; display:flex; flex-direction:column; align-items:center; justify-content:center;"><div style="font-size:14px; font-weight:800; line-height:1;">{{ v.best700 }}</div><div style="font-size:8px; color:var(--muted);">ən yaxşı</div></div>
+                  <div><div style="font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.05em;">Maksimum bal</div><div style="font-size:24px; font-weight:800;">700 <span style="font-size:11px; font-weight:700; color:var(--muted);">· {{ v.doneN }}/2 hissə</span></div></div>
+                </div>
+                <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:9px;"><div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><span style="display:flex; align-items:center; gap:9px; min-width:0;"><span style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:linear-gradient(135deg,#06b6d4,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg></span><span style="min-width:0;"><span style="display:block; font-size:13px; font-weight:800;">Buraxılış imtahanı</span><span style="display:block; font-size:10.5px; color:var(--muted);">{{ v.burQ }} sual · 300 bal</span></span></span><span style="flex-shrink:0; font-size:11px; font-weight:800; color:{{ v.burTagColor }};">{{ v.burTag }}</span></div></div>
+                <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><span style="display:flex; align-items:center; gap:9px; min-width:0;"><span style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:linear-gradient(135deg,#a855f7,#ec4899); display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-brain"></use></svg></span><span style="min-width:0;"><span style="display:block; font-size:13px; font-weight:800;">Blok imtahanı</span><span style="display:block; font-size:10.5px; color:var(--muted);">{{ v.blokQ }} sual · 400 bal</span></span></span><span style="flex-shrink:0; font-size:11px; font-weight:800; color:{{ v.blokTagColor }};">{{ v.blokTag }}</span></div></div>
+                <div style="display:flex; align-items:center; gap:10px; margin-top:14px;"><span style="font-size:11.5px; font-weight:800; padding:7px 13px; border-radius:9px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);">{{ v.freeLabel }}</span><span style="flex:1; text-align:center; padding:11px; border-radius:11px; background:linear-gradient(90deg,#06b6d4,#3b82f6 55%,#a855f7); color:#fff; font-size:13.5px; font-weight:800;">Aç →</span></div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- VAHİD SINAQ HUB (Sınaq səhifəsi) -->
+    <sc-if value="{{ isVsHub }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width:1320px; margin:0 auto; padding:0 4px;">
+        <button onClick="{{ vsHub.back }}" style="display:inline-flex; align-items:center; gap:8px; margin-bottom:18px; padding:9px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>Vahid sınaqlara qayıt</button>
+        <div style="position:relative; overflow:hidden; border-radius:24px; padding:30px 32px; margin-bottom:18px; background:linear-gradient(130deg,#1e1b4b,#312e81 45%,#4c1d95); box-shadow:0 30px 70px -34px rgba(49,46,129,.9);">
+          <div style="position:absolute; top:-60px; right:40px; width:220px; height:220px; border-radius:9999px; background:radial-gradient(circle,rgba(139,92,246,.4),transparent 70%); pointer-events:none;"></div>
+          <div style="position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:24px; flex-wrap:wrap;">
+            <div style="min-width:280px; flex:1;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"><span style="font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; color:#c4b5fd; background:rgba(139,92,246,.2); border:1px solid rgba(139,92,246,.4);">#{{ vsHub.no }} · {{ vsHub.grpName }}</span><span style="font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.14);">{{ vsHub.freeLabel }}</span></div>
+              <h1 style="margin:0; font-size:34px; font-weight:800; color:#fff; letter-spacing:-.02em;">{{ vsHub.name }}</h1>
+              <p style="margin:8px 0 18px; font-size:13px; color:rgba(255,255,255,.8); max-width:520px;">İki hissədən ibarət 700 ballıq DİM sınağı. Hissələri istənilən ardıcıllıqla verə bilərsiniz.</p>
+              <div style="display:flex; align-items:center; gap:0;">
+                <span style="display:flex; align-items:center; gap:9px;"><span style="width:28px; height:28px; border-radius:9999px; background:#06b6d4; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800;">1</span><span><span style="display:block; font-size:12px; font-weight:800; color:#fff;">Buraxılış</span><span style="display:block; font-size:11px; color:rgba(255,255,255,.75);">{{ vsHub.stepBur }}</span></span></span>
+                <span style="flex:1; height:3px; margin:0 14px; border-radius:9999px; background:linear-gradient(90deg,#06b6d4,#a855f7); min-width:40px;"></span>
+                <span style="display:flex; align-items:center; gap:9px;"><span style="width:28px; height:28px; border-radius:9999px; background:#a855f7; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800;">2</span><span><span style="display:block; font-size:12px; font-weight:800; color:#fff;">Blok</span><span style="display:block; font-size:11px; color:rgba(255,255,255,.75);">{{ vsHub.stepBlok }}</span></span></span>
+              </div>
+            </div>
+            <div style="text-align:center;">
+              <div style="width:130px; height:130px; border-radius:9999px; border:6px solid rgba(139,92,246,.5); display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(255,255,255,.04);"><div style="font-size:30px; font-weight:800; color:#fff; line-height:1;">{{ vsHub.best700 }}</div><div style="font-size:11px; color:rgba(255,255,255,.7);">/ 700 bal</div></div>
+              <div style="font-size:11px; color:rgba(255,255,255,.75); margin-top:10px;">{{ vsHub.progressLabel }}</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:18px 22px; border-radius:18px; margin-bottom:20px; background:linear-gradient(120deg,rgba(6,182,212,.1),rgba(168,85,247,.1)); border:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:14px;"><span style="width:44px; height:44px; flex-shrink:0; border-radius:12px; background:linear-gradient(135deg,#f59e0b,#f97316); display:flex; align-items:center; justify-content:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trophy"></use></svg></span><div><div style="font-size:10.5px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.05em;">Son nəticə</div><div style="font-size:15px; font-weight:800;"><span style="font-size:22px; color:#f59e0b;">{{ vsHub.best700 }}</span> / 700 · Buraxılış {{ vsHub.sonBur }}/300 · Blok {{ vsHub.sonBlok }}/400</div></div></div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:20px;">
+          <div style="border-radius:20px; overflow:hidden; background:var(--surface); border:1px solid var(--border);">
+            <div style="position:relative; overflow:hidden; padding:22px 24px; background:linear-gradient(120deg,#0e7490,#0891b2 50%,#3b82f6);">
+              <div style="font-size:10.5px; font-weight:800; color:rgba(255,255,255,.8); letter-spacing:.06em; text-transform:uppercase;">Hissə 1</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><div style="font-size:21px; font-weight:800; color:#fff;">Buraxılış imtahanı</div><sc-if value="{{ vsHub.burDone }}" hint-placeholder-val="{{ false }}"><span style="font-size:10.5px; font-weight:800; padding:5px 11px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.22);">Tamamlandı</span></sc-if></div>
+              <div style="font-size:30px; font-weight:800; color:rgba(255,255,255,.95); margin-top:6px;">300 <span style="font-size:13px; font-weight:700; color:rgba(255,255,255,.75);">bal maksimum</span></div>
+            </div>
+            <div style="padding:18px 22px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:12px;"><div style="padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:17px; font-weight:800;">{{ vsHub.burQ }}</div><div style="font-size:10px; color:var(--muted);">sual</div></div><div style="padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:17px; font-weight:800;">{{ vsHub.burHours }}</div><div style="font-size:10px; color:var(--muted);">müddət</div></div></div>
+              <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px;"><sc-for list="{{ vsHub.burSubs }}" as="s" hint-placeholder-count="3"><span style="display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; padding:5px 11px; border-radius:9999px; color:#fff; background:{{ s.grad }};">{{ s.name }}</span></sc-for></div>
+              <sc-if value="{{ vsHub.burDone }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:14px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;"><span style="font-size:10.5px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.05em;">Hissənin nəticəsi</span><span style="font-size:17px; font-weight:800;">{{ vsHub.burBest }}</span></div>
+                  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;"><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:#059669;">{{ vsHub.burDet.c }}</div><div style="font-size:9px; color:var(--muted);">düz</div></div><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:#dc2626;">{{ vsHub.burDet.w }}</div><div style="font-size:9px; color:var(--muted);">səhv</div></div><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:var(--muted);">{{ vsHub.burDet.blank }}</div><div style="font-size:9px; color:var(--muted);">boş</div></div><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:#06b6d4;">{{ vsHub.burDet.acc }}%</div><div style="font-size:9px; color:var(--muted);">dəqiqlik</div></div></div>
+                </div>
+                <button onClick="{{ vsHub.resBur }}" style="width:100%; margin-bottom:9px; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bar"></use></svg>Nəticəyə bax</button>
+              </sc-if>
+              <button onClick="{{ vsHub.startBur }}" style="width:100%; padding:13px; border:0; border-radius:12px; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:14px; font-weight:800;">{{ vsHub.burBtn }}</button>
+            </div>
+          </div>
+          <div style="border-radius:20px; overflow:hidden; background:var(--surface); border:1px solid var(--border);">
+            <div style="position:relative; overflow:hidden; padding:22px 24px; background:linear-gradient(120deg,#7c3aed,#a855f7 50%,#ec4899);">
+              <div style="font-size:10.5px; font-weight:800; color:rgba(255,255,255,.8); letter-spacing:.06em; text-transform:uppercase;">Hissə 2</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><div style="font-size:21px; font-weight:800; color:#fff;">Blok imtahanı</div><sc-if value="{{ vsHub.blokDone }}" hint-placeholder-val="{{ false }}"><span style="font-size:10.5px; font-weight:800; padding:5px 11px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.22);">Tamamlandı</span></sc-if></div>
+              <div style="font-size:30px; font-weight:800; color:rgba(255,255,255,.95); margin-top:6px;">400 <span style="font-size:13px; font-weight:700; color:rgba(255,255,255,.75);">bal maksimum</span></div>
+            </div>
+            <div style="padding:18px 22px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:12px;"><div style="padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:17px; font-weight:800;">{{ vsHub.blokQ }}</div><div style="font-size:10px; color:var(--muted);">sual</div></div><div style="padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:17px; font-weight:800;">{{ vsHub.blokHours }}</div><div style="font-size:10px; color:var(--muted);">müddət</div></div></div>
+              <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px;"><sc-for list="{{ vsHub.blokSubs }}" as="s" hint-placeholder-count="3"><span style="display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; padding:5px 11px; border-radius:9999px; color:#fff; background:{{ s.grad }};">{{ s.name }}</span></sc-for></div>
+              <sc-if value="{{ vsHub.blokDone }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:14px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;"><span style="font-size:10.5px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.05em;">Hissənin nəticəsi</span><span style="font-size:17px; font-weight:800;">{{ vsHub.blokBest }}</span></div>
+                  <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;"><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:#059669;">{{ vsHub.blokDet.c }}</div><div style="font-size:9px; color:var(--muted);">düz</div></div><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:#dc2626;">{{ vsHub.blokDet.w }}</div><div style="font-size:9px; color:var(--muted);">səhv</div></div><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:var(--muted);">{{ vsHub.blokDet.blank }}</div><div style="font-size:9px; color:var(--muted);">boş</div></div><div style="text-align:center; padding:9px 4px; border-radius:9px; background:var(--surface);"><div style="font-size:15px; font-weight:800; color:#a855f7;">{{ vsHub.blokDet.acc }}%</div><div style="font-size:9px; color:var(--muted);">dəqiqlik</div></div></div>
+                </div>
+                <button onClick="{{ vsHub.resBlk }}" style="width:100%; margin-bottom:9px; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bar"></use></svg>Nəticəyə bax</button>
+              </sc-if>
+              <button onClick="{{ vsHub.startBlk }}" style="width:100%; padding:13px; border:0; border-radius:12px; background:linear-gradient(90deg,#a855f7,#ec4899); color:#fff; cursor:pointer; font-family:inherit; font-size:14px; font-weight:800;">{{ vsHub.blokBtn }}</button>
+            </div>
+          </div>
+        </div>
+        <p style="font-size:11.5px; color:var(--muted); margin:16px 2px 0; line-height:1.6; display:flex; align-items:flex-start; gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:1px;"><use href="#i-info"></use></svg><span>Hər hissənin analizinə kartdakı «Nəticəyə bax» ilə baxa bilərsiniz. Ümumi 700 ballıq nəticə yalnız hər iki hissə tamamlandıqdan sonra «Nəticələrim» bölməsinə və liderlik cədvəlinə düşür.</span></p>
       </div>
     </sc-if>
 
@@ -6737,7 +6815,7 @@ class Component extends DCLogic {
       {id:'u1', first:'Xəzər', last:'Bağırlı', email:'abituriyent@abituriyent.az', phone:'+994 50 111 22 33', role:'student', status:'active', sub:'active', credits:999, expires:'2026-09-01T00:00'},
       {id:'u2', first:'Məcid', last:'Bağırov', email:'muellim@abituriyent.az', phone:'+994 55 214 08 76', role:'teacher', status:'active', sub:'active', credits:999, expires:''}
     ],
-    adminQList: [], admPkgs: [],
+    adminQList: [], admPkgs: [], vSinaqs: [], vsListGroup: null, vsHubId: null, vsFilter: 'all',
     adminMats: [
       {id:'m1', type:'video', subj:'math', titleAz:'Törəmə anlayışı', titleRu:'Понятие производной', topic:'Analiz', min:18, diff:'medium'},
       {id:'m2', type:'pdf', subj:'phys', titleAz:'Mexanika qanunları', titleRu:'Законы механики', topic:'Mexanika', min:25, diff:'hard'},
@@ -6815,6 +6893,8 @@ class Component extends DCLogic {
   _hydrateTeacher = () => {
     try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tPkgs)) p.tchPkgs=t.tPkgs; if(Array.isArray(t.tQBank)) p.tchQBank=t.tQBank; if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Object.keys(p).length) this.setState(p); } } catch(e){}
   };
+  /* Vahid sınaqlar — serverdən yalnız yayımlanan gəlir (readscope). Oxu-only. */
+  _hydrateVSinaq = () => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_vahidSinaq')||'null'); if (Array.isArray(v)) this.setState({ vSinaqs: v }); } catch(e){} };
   /* ===== Mobil (≤767px) exam/menyu idarəsi ===== */
   _mCancelRef = React.createRef();
   mMenuClose = () => this.setState({ mMenuOpen:false });
@@ -6840,8 +6920,10 @@ class Component extends DCLogic {
     window.addEventListener('resize', this._mResize);
     window.addEventListener('keydown', this._mKey);
     /* Müəllim paketləri/bağlantısı canlı dəyişəndə (DƏRC, təsdiq) dərhal çək. */
-    this._onAbtrSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0) this._hydrateTeacher(); };
+    this._onAbtrSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0) this._hydrateTeacher();
+      if (!ks.length || ks.indexOf('abtr_vahidSinaq') >= 0 || ks.indexOf('abtr_admin') >= 0) this._hydrateVSinaq(); };
     window.addEventListener('abtr:sync', this._onAbtrSync);
+    this._hydrateVSinaq();
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     /* Sual bankı artıq ayrıca açardadır (abtr_qbank). Köhnə yazılarda o,
        abtr_admin.adminQList içində idi — geriyə uyğunluq saxlanılır. */
@@ -8032,6 +8114,83 @@ class Component extends DCLogic {
   };
   openPkgMarket = (part) => this.setState({ screen:'pkgMarket', gpPart:part, mktQuery:'', mktFilter:'all', mktPage:0 }, () => window.scrollTo({top:0}));
   openPkgDetail = (id) => this.setState({ screen:'pkgDetail', pkgDetailId:id }, () => window.scrollTo({top:0}));
+  /* ===== VAHİD SINAQLAR (Buraxılış+Blok = 700) — tələbə ===== */
+  openVsList = (groupId) => this.setState({ screen:'vsList', vsListGroup:(groupId||this.state.selectedGroup), vsFilter:'all' }, () => window.scrollTo({top:0}));
+  openVsHub = (vsId) => this.setState({ screen:'vsHub', vsHubId:vsId }, () => window.scrollTo({top:0}));
+  backToVsList = () => this.setState({ screen:'vsList', vsHubId:null }, () => window.scrollTo({top:0}));
+  _vsPartPkgId = (v, part) => v ? (part==='blok' ? v.buraxilisPkgId : v.blokPkgId) : null;
+  _vsOfPkg = (pid) => (this.state.vSinaqs||[]).find(v => v && (v.buraxilisPkgId===pid || v.blokPkgId===pid)) || null;
+  startVsPart = (vsId, part) => { const v=(this.state.vSinaqs||[]).find(x=>x.id===vsId); const pid=this._vsPartPkgId(v, part); if(!pid) return; this.startAdmPkgExam(pid, part, null); };
+  openVsPartResult = (vsId, part) => { const v=(this.state.vSinaqs||[]).find(x=>x.id===vsId); const pid=this._vsPartPkgId(v, part);
+    const mr=this.MY_RESULTS; const ix=mr.findIndex(r => r.pkgId===pid); if(ix<0) return;
+    this.setState({ resultExam:'lv'+ix, resultSubject:null }, () => window.scrollTo({top:0})); };
+  /* Vahid sınaq — tələbə render dəyərləri (siyahı + hub). Yalnız aid ekranda qurulur. */
+  _vsStudentVals = (scr, lang) => {
+    if (scr!=='vsList' && scr!=='vsHub') return {};
+    const az = lang==='az';
+    const vs = this.state.vSinaqs || []; const allPk = this.state.admPkgs || [];
+    const grpName = (g) => { const x=this.EXAM_GROUPS.find(y=>y.id===g); return x?(az?x.az:x.ru):('Qrup '+g); };
+    const pk = (id) => allPk.find(x=>x.id===id) || null;
+    const done = this.state.stExamDone || {}; const mr = this.MY_RESULTS;
+    const bestOf = (pid) => { const rs=mr.filter(r=>r.pkgId===pid); return rs.length?this.round1(Math.max(...rs.map(r=>r.dim||0))):null; };
+    const detOf = (pid) => { const rs=mr.filter(r=>r.pkgId===pid); if(!rs.length) return null; const b=rs.reduce((a,r)=>((r.dim||0)>(a.dim||0)?r:a)); return { c:b.correct||0, w:b.wrong||0, blank:Math.max(0,(b.total||0)-(b.answered||0)), acc:(b.answered?Math.round((b.correct||0)/b.answered*100):0), dim:this.round1(b.dim||0) }; };
+    const partInfo = (v, part) => { const pid=this._vsPartPkgId(v,part); const p=pk(pid);
+      const isDone = (!!done[pid]) || mr.some(r=>r.pkgId===pid);
+      return { pid, isDone, best:bestOf(pid), det:detOf(pid), name:(p?(p.name||('#'+p.no)):'—'),
+        q:(p?((p.qIds||[]).length):0), hours:(p?(p.hours||3):3), subjIds:(p?(p.subjIds||[]):[]), max:(part==='blok'?300:400) }; };
+    const vsCard = (v) => { const b=partInfo(v,'blok'), m=partInfo(v,'main');
+      const doneN=(b.isDone?1:0)+(m.isDone?1:0);
+      const total=(b.best!=null && m.best!=null)?this.round1((b.best||0)+(m.best||0)):null;
+      const status=doneN===2?'done':(doneN>0?'progress':'new');
+      return { id:v.id, no:v.no, name:v.name, group:v.group, doneN, bothDone:doneN===2, status,
+        badge:(doneN===2?(az?'Tamamlandı':'Завершён'):(doneN>0?(az?'Davam edir':'В процессе'):(az?'Yeni':'Новый'))),
+        badgeStyle:'font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; white-space:nowrap; '+(doneN===2?'color:#fff; background:rgba(255,255,255,.22);':doneN>0?'color:#fff; background:rgba(255,255,255,.22);':'color:#fff; background:rgba(255,255,255,.28);'),
+        metaLabel:(b.q+m.q)+(az?' sual · ':' вопр. · ')+(b.hours+m.hours)+(az?' saat':' ч.'),
+        best700:(total!=null?String(total):'—'), freeLabel:(v.isFree?(az?'Pulsuz':'Бесплатно'):('₼'+(v.price||0))),
+        burName:b.name, burDone:b.isDone, burQ:b.q, blokName:m.name, blokDone:m.isDone, blokQ:m.q,
+        burTag:(b.isDone?(az?'Bitib':'Готово'):(az?'Başlanmayıb':'Не начато')), blokTag:(m.isDone?(az?'Bitib':'Готово'):(az?'Başlanmayıb':'Не начато')),
+        burTagColor:(b.isDone?'#059669':'var(--muted)'), blokTagColor:(m.isDone?'#059669':'var(--muted)'),
+        open:()=>this.openVsHub(v.id), bur:b, blok:m }; };
+    const out = {};
+    if (scr==='vsList') {
+      const grp = this.EXAM_GROUPS.find(g=>g.id===this.state.vsListGroup) || null;
+      const list = vs.filter(v => v.status==='published' && (!grp || v.group===grp.id)).map(vsCard);
+      const f = this.state.vsFilter||'all';
+      const filtered = f==='all'?list:list.filter(x=>x.status===f);
+      const cnt = { all:list.length, new:list.filter(x=>x.status==='new').length, progress:list.filter(x=>x.status==='progress').length, done:list.filter(x=>x.status==='done').length };
+      const chip=(k,l)=>({ label:l+' '+(cnt[k]||0), pick:()=>this.setState({vsFilter:k}),
+        style:'padding:7px 15px; border-radius:9999px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; '+((f===k)?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+      const bestVals = list.filter(x=>x.best700!=='—').map(x=>parseFloat(x.best700));
+      Object.assign(out, {
+        vsListGroupName: grp?grpName(grp.id):(az?'Vahid sınaqlar':'Экзамены'),
+        vsListCountN:String(list.length), vsListDoneN:String(cnt.done), vsListBest:(bestVals.length?String(Math.max(...bestVals)):'—'),
+        vsListFilters:[chip('all',az?'Hamısı':'Все'),chip('new',az?'Yeni':'Новые'),chip('progress',az?'Davam edən':'В процессе'),chip('done',az?'Tamamlanmış':'Завершённые')],
+        vsListHas: filtered.length>0, vsListEmpty: filtered.length===0, vsListCards: filtered,
+        vsListBack: () => this.setState({ screen:'groupParts' }, ()=>window.scrollTo({top:0}))
+      });
+    }
+    if (scr==='vsHub') {
+      const v = vs.find(x=>x.id===this.state.vsHubId) || null;
+      if (v) { const c=vsCard(v); const b=c.bur, m=c.blok;
+        Object.assign(out, { vsHub: { id:v.id, no:v.no, name:v.name, grpName:grpName(v.group), freeLabel:c.freeLabel,
+          doneN:c.doneN, bothDone:c.bothDone, best700:c.best700,
+          stepBur:(b.best!=null?b.best+' / 300':'— / 300'), stepBlok:(m.best!=null?m.best+' / 400':'— / 400'),
+          progressLabel:(c.doneN+' / 2 '+(az?'hissə tamamlandı':'части завершено')),
+          sonBur:(b.best!=null?String(b.best):'—'), sonBlok:(m.best!=null?String(m.best):'—'),
+          burName:b.name, burQ:String(b.q), burHours:b.hours+(az?' saat':' ч.'), burDone:b.isDone, burBest:(b.best!=null?b.best+' / 300':'— / 300'),
+          burSubs:(b.subjIds||[]).map(id=>{const s=this.EXAM_SUBJECTS.find(x=>x.id===id)||{};return {name:(az?s.az:s.ru)||id, grad:(s.grad||'linear-gradient(135deg,#06b6d4,#3b82f6)')};}),
+          burDet:b.det, blokDet:m.det,
+          blokName:m.name, blokQ:String(m.q), blokHours:m.hours+(az?' saat':' ч.'), blokDone:m.isDone, blokBest:(m.best!=null?m.best+' / 400':'— / 400'),
+          blokSubs:(m.subjIds||[]).map(id=>{const s=this.EXAM_SUBJECTS.find(x=>x.id===id)||{};return {name:(az?s.az:s.ru)||id, grad:(s.grad||'linear-gradient(135deg,#a855f7,#ec4899)')};}),
+          back:this.backToVsList,
+          startBur:()=>this.startVsPart(v.id,'blok'), startBlk:()=>this.startVsPart(v.id,'main'),
+          resBur:()=>this.openVsPartResult(v.id,'blok'), resBlk:()=>this.openVsPartResult(v.id,'main'),
+          burBtn:(b.isDone?(az?'Yenidən ver →':'Пройти снова →'):(az?'İmtahana başla →':'Начать →')),
+          blokBtn:(m.isDone?(az?'Yenidən ver →':'Пройти снова →'):(az?'İmtahana başla →':'Начать →')) } });
+      }
+    }
+    return out;
+  };
   /* DİM sınağı 700-lükdür: buraxılış (300) + blok (400). Bir alış hər İKİ
      hissəni açır — tələbə bir ödənişlə tam imtahanı götürür. Cüt = eyni
      qrup + eyni nömrə, DİGƏR hissə (part). Cüt yoxdursa tək paket alınır. */
@@ -8172,7 +8331,10 @@ class Component extends DCLogic {
       const rec = { user:(this.USER.email||''), name:((this.USER.firstName||'')+' '+(this.USER.lastName||'')).trim(), sid:(this.USER.id||this.USER.email||''), role:'student', pkg:(this.state.examPkgName || (['exam','main','blok','all','single'].includes(String(this.state.examPart||'').toLowerCase()) ? '' : (this.state.examPart||'')) || ''), pkgId:(this.state.examPkgId||null),
         pkgNo:(this.state.examPkgNo || (_pkgObj && _pkgObj.no) || null), attempt:_attempt, hours:(this.state.examPkgHours || (_pkgObj && _pkgObj.hours) || null),
         stage:stg||null, group:(this.state.examGroupId||null), subjects, tc, topicMiss, qa:qaLog, dim, dimMax,
-        total:qs.length, answered, correct, wrong:answered-correct, secs:(this.state.timer||0), date:new Date().toISOString() };
+        total:qs.length, answered, correct, wrong:answered-correct, secs:(this.state.timer||0), date:new Date().toISOString(),
+        /* Hissə hansı vahid sınağa aiddirsə, qeyd et — Nəticələrimdə yalnız
+           hər iki hissə bitəndə birləşmiş 700 kimi görünməsi üçün. */
+        vsId:((this._vsOfPkg(this.state.examPkgId)||{}).id || null) };
       const all = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]');
       all.push(rec);
       (window.AbtrDB||localStorage).setItem('abtr_results', JSON.stringify(all.slice(-200)));
@@ -10922,6 +11084,8 @@ _aiPlain = (s) => String(s||'')
       blokMin: this.BLOK_MIN, mainMin: this.MAIN_MIN,
       blokDur: this.fmtDur(this.BLOK_MIN, lang), mainDur: this.fmtDur(this.MAIN_MIN, lang),
       startBlok: () => this.startExamPart('blok'), startMain: () => this.startExamPart('main'),
+      openVsList: () => this.openVsList(gpGroup && gpGroup.id),
+      vsCount: (this.state.vSinaqs||[]).filter(v => v.status==='published' && v.group===(gpGroup&&gpGroup.id)).length,
       back: this.backToGroups
     };
     const gpRules = lang==='az' ? [
@@ -12261,6 +12425,7 @@ _aiPlain = (s) => String(s||'')
       isDashboard: scr==='dashboard', isExamSetup: scr==='examSetup', isExam: scr==='exam',
       isResults: scr==='results', isMistakes: scr==='mistakes', isLearning: scr==='learning', taskSubjCards,
       isGroupParts: scr==='groupParts', groupPartsUI, gpRules,
+      isVsList: scr==='vsList', isVsHub: scr==='vsHub', ...this._vsStudentVals(scr, lang, nm),
       ...(() => {
         const az = lang==='az';
         const part = this.state.gpPart || 'blok';

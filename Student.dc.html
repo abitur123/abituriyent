@@ -2074,10 +2074,60 @@
               </div>
             </sc-if>
             <sc-if value="{{ isCodedQ }}" hint-placeholder-val="{{ false }}">
-              <input value="{{ curTextAnswer }}" onInput="{{ answerText }}" onChange="{{ answerText }}" placeholder="{{ codedPlaceholder }}" style="width:100%; box-sizing:border-box; padding:18px 20px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:18px; font-weight:600;">
+              <input ref="{{ skRef }}" onKeyDown="{{ skKeyDown }}" onSelect="{{ skTrackSel }}" onBlur="{{ skTrackSel }}" aria-label="Cavab" value="{{ curTextAnswer }}" onInput="{{ answerText }}" onChange="{{ answerText }}" placeholder="{{ codedPlaceholder }}" style="width:100%; box-sizing:border-box; padding:18px 20px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:18px; font-weight:600;">
             </sc-if>
             <sc-if value="{{ isWrittenQ }}" hint-placeholder-val="{{ false }}">
-              <textarea value="{{ curTextAnswer }}" onInput="{{ answerText }}" placeholder="{{ writtenPlaceholder }}" style="width:100%; box-sizing:border-box; min-height:120px; resize:vertical; padding:16px 18px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:16px; line-height:1.5;"></textarea>
+              <textarea ref="{{ skRef }}" onKeyDown="{{ skKeyDown }}" onSelect="{{ skTrackSel }}" onBlur="{{ skTrackSel }}" aria-label="Cavab" value="{{ curTextAnswer }}" onInput="{{ answerText }}" placeholder="{{ writtenPlaceholder }}" style="width:100%; box-sizing:border-box; min-height:120px; resize:vertical; padding:16px 18px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:16px; line-height:1.5;"></textarea>
+            </sc-if>
+            <sc-if value="{{ skShow }}" hint-placeholder-val="{{ false }}">
+              <div data-sk="" style="margin-top:12px; min-width:0; max-width:100%;">
+                <sc-if value="{{ skHasPh }}" hint-placeholder-val="{{ false }}">
+                  <div role="alert" style="display:flex; align-items:flex-start; gap:8px; margin-bottom:8px; padding:9px 12px; border-radius:12px; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.45); color:#b45309; font-size:12.5px; font-weight:600; line-height:1.45;"><span aria-hidden="true" style="font-size:15px; line-height:1;">□</span><span>Cavabda doldurulmamış □ yer tutucu qalıb. Onu öz dəyərinizlə əvəz edin və ya silin.</span></div>
+                </sc-if>
+                <button onClick="{{ skToggle }}" aria-expanded="{{ skExp }}" aria-controls="sk-panel" style="{{ skToggleStyle }}">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M9 15.5h6"></path></svg>
+                  <span style="flex:1; min-width:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Xüsusi simvollar və düstur klaviaturası</span>
+                  <span style="flex-shrink:0; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:9999px; background:rgba(34,211,238,.14); color:#0891b2; border:1px solid rgba(34,211,238,.35);">{{ skSubjLabel }}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="{{ skChevStyle }}"><path d="m6 9 6 6 6-6"></path></svg>
+                </button>
+                <sc-if value="{{ skOpen }}" hint-placeholder-val="{{ false }}">
+                  <div id="sk-panel" role="region" aria-label="Simvol klaviaturası" style="min-width:0; max-width:100%; margin-top:8px; border-radius:16px; border:1px solid var(--border); background:var(--surface-2); overflow:hidden;">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--border-soft);">
+                      <label style="display:flex; align-items:center; gap:6px; flex:0 1 auto; min-width:0;">
+                        <span style="font-size:12px; font-weight:700; color:var(--muted);">Fənn</span>
+                        <select value="{{ skSubjId }}" onChange="{{ skPickSubj }}" aria-label="Fənn seçin" style="min-height:40px; max-width:170px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-family:inherit; font-size:13px; font-weight:600;">
+                          <sc-for list="{{ skSubjOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.l }}</option></sc-for>
+                        </select>
+                      </label>
+                      <div style="position:relative; flex:1 1 180px; min-width:0;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                        <input type="search" value="{{ skQ }}" onInput="{{ skSearch }}" onChange="{{ skSearch }}" placeholder="Simvol axtar: kök, sulfat, λ…" aria-label="Simvol axtar" style="width:100%; box-sizing:border-box; min-height:40px; padding:0 10px 0 32px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      </div>
+                      <div role="group" aria-label="İndeks rejimi" style="display:flex; gap:4px;">
+                        <button onMouseDown="{{ skNoBlur }}" onClick="{{ skSubMode }}" aria-pressed="{{ skSubOn }}" title="Alt indeks rejimi: klaviaturada yazdığınız rəqəmlər ₂ kimi yazılır" style="{{ skSubStyle }}">x<span style="font-size:11px; vertical-align:-3px;">₂</span></button>
+                        <button onMouseDown="{{ skNoBlur }}" onClick="{{ skSupMode }}" aria-pressed="{{ skSupOn }}" title="Üst indeks rejimi: klaviaturada yazdığınız rəqəmlər və +/− ² kimi yazılır" style="{{ skSupStyle }}">x<span style="font-size:11px; vertical-align:6px;">²</span></button>
+                      </div>
+                      <button onClick="{{ skClose }}" aria-label="Klaviaturanı bağla" style="width:40px; height:40px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                    </div>
+                    <sc-if value="{{ skShowTabs }}" hint-placeholder-val="{{ true }}">
+                      <div role="tablist" aria-label="Kateqoriyalar" style="display:flex; gap:6px; overflow-x:auto; padding:8px 10px; border-bottom:1px solid var(--border-soft); scrollbar-width:thin;">
+                        <sc-for list="{{ skTabs }}" as="t" hint-placeholder-count="6"><button role="tab" aria-selected="{{ t.sel }}" onMouseDown="{{ skNoBlur }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.l }}</button></sc-for>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{ skModeOn }}" hint-placeholder-val="{{ false }}">
+                      <div role="status" style="padding:8px 12px; font-size:12px; font-weight:600; color:#0891b2; background:rgba(34,211,238,.08); border-bottom:1px solid var(--border-soft);">{{ skModeHint }}</div>
+                    </sc-if>
+                    <div style="display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; padding:10px; max-height:236px; overflow-y:auto; overscroll-behavior:contain;">
+                      <sc-for list="{{ skKeys }}" as="k" hint-placeholder-count="16"><button onMouseDown="{{ skNoBlur }}" onClick="{{ k.ins }}" title="{{ k.n }}" aria-label="{{ k.n }}" style="{{ k.style }}" style-hover="border-color:#22d3ee; background:var(--surface-2);">{{ k.s }}</button></sc-for>
+                    </div>
+                    <sc-if value="{{ skEmpty }}" hint-placeholder-val="{{ false }}">
+                      <div style="padding:6px 12px 14px; font-size:13px; color:var(--muted);">{{ skEmptyText }}</div>
+                    </sc-if>
+                    <sc-if value="{{ skCodedNote }}" hint-placeholder-val="{{ false }}"><div style="padding:8px 12px 0; font-size:11.5px; line-height:1.5; color:#0891b2; font-weight:600;">Kodlaşdırılan sual: cavabı ədəd kimi yazın, məsələn -2,5 və ya 3/4. Mənfi işarəsi adi «-» kimi əlavə olunur.</div></sc-if>
+                    <div style="padding:8px 12px 10px; font-size:11.5px; line-height:1.5; color:var(--muted); border-top:1px solid var(--border-soft);">□ yer tutucudur: seçilir, üstündən yazın. Növbəti □-yə <b>Tab</b> ilə keçin. Simvol kursorun olduğu yerə əlavə olunur.</div>
+                  </div>
+                </sc-if>
+              </div>
             </sc-if>
           </div>
 
@@ -6774,6 +6824,7 @@ class Component extends DCLogic {
     ownedPkgs: [], pkgDetailId: null, myPkgTab: 'all', pkgProgress: {},
     liveQ: [], examStage: 'single', examGroupId: null, examResult: null, resultExam: null, resultCat: null,
     qIndex: 0, answers: {}, marked: {}, timer: 0, examNotes: {}, lbTab: 'global', resultView: 'cats',
+    skOpen: false, skMode: null, skSubj: null, skSubjFor: null, skCat: null, skQ: '',
     adminTab: 'questions', planTab: 'monthly', mistakeSubject: null, mistakeExam: null, resultSubject: null, theme: 'light',
     aiSubject: null, aiSubjName: '', aiStats: null, aiLoading: false, aiResult: null, aiError: false,
     taskSubject: null, readerId: null, readerFrom: 'learning', taskDone: (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_taskDone')||'{}'); } catch(e){ return {}; } })(),
@@ -8261,6 +8312,55 @@ class Component extends DCLogic {
     }
   });
   answerText = (e) => { const v=e.target.value; this.setState(s => ({ answers: { ...s.answers, [s.qIndex]: v } })); };
+  /* ===== Simvol klaviaturası — insert mühərriki (imtahan açıq cavab) ===== */
+  _skEl = null;
+  skRef = (el) => { if (el) this._skEl = el; };
+  skNoBlur = (e) => { e.preventDefault(); };
+  _skSel = null;
+  skTrackSel = (e) => { const el = e.target; if (typeof el.selectionStart==='number') this._skSel = { s:el.selectionStart, e:el.selectionEnd, q:this.state.qIndex }; };
+  _skRecentGet() { try { const r = JSON.parse(localStorage.getItem('abtr_sk_recent')||'[]'); return Array.isArray(r) ? r : []; } catch(e){ return []; } }
+  _skRecentPush(it) { try { const r = this._skRecentGet().filter(x => !(x.ins===it.ins && x.n===it.n)); r.unshift({ s:it.s, n:it.n, ins:it.ins, w:!!it.w }); localStorage.setItem('abtr_sk_recent', JSON.stringify(r.slice(0,24))); } catch(e){} }
+  _skInsert(ins) {
+    const el = this._skEl; if (!el || !document.body.contains(el)) return;
+    if (this._skCoded) ins = ins.replace(/−/g, '-');
+    const P = '□'; const v = el.value;
+    let st = (typeof el.selectionStart==='number') ? el.selectionStart : v.length, en = (typeof el.selectionEnd==='number') ? el.selectionEnd : v.length;
+    const coarse = (() => { try { return window.matchMedia('(pointer:coarse)').matches; } catch(e){ return false; } })();
+    if (coarse && document.activeElement !== el) {
+      const sv = (this._skSel && this._skSel.q===this.state.qIndex) ? this._skSel : { s:v.length, e:v.length };
+      st = Math.min(sv.s, v.length); en = Math.min(sv.e, v.length);
+      const sel2 = v.slice(st, en); if (sel2 && sel2!==P && ins.indexOf(P) >= 0) ins = ins.replace(P, sel2);
+      const nv = v.slice(0,st) + ins + v.slice(en); const p = ins.indexOf(P);
+      this._skSel = p >= 0 ? { s:st+p, e:st+p+1, q:this.state.qIndex } : { s:st+ins.length, e:st+ins.length, q:this.state.qIndex };
+      this.setState(s => ({ answers: { ...s.answers, [s.qIndex]: nv } }));
+      return;
+    }
+    const selTxt = v.slice(st, en);
+    if (selTxt && selTxt!==P && ins.indexOf(P) >= 0) ins = ins.replace(P, selTxt);
+    el.focus(); try { el.setSelectionRange(st, en); } catch(e){}
+    let ok = false; try { ok = document.execCommand('insertText', false, ins); } catch(e){}
+    const place = () => { const p = ins.indexOf(P); try { if (p >= 0) el.setSelectionRange(st+p, st+p+1); else el.setSelectionRange(st+ins.length, st+ins.length); } catch(e){} };
+    if (!ok || el.value === v) { const nv = v.slice(0,st) + ins + v.slice(en); this.setState(s => ({ answers: { ...s.answers, [s.qIndex]: nv } }), () => { el.focus(); place(); }); }
+    else place();
+  }
+  skKeyDown = (e) => {
+    const el = e.target; const P = '□';
+    if (e.key === 'Tab' && el.value.indexOf(P) >= 0) {
+      const v = el.value; let i = e.shiftKey ? v.lastIndexOf(P, Math.max(0, el.selectionStart-1)) : v.indexOf(P, el.selectionEnd);
+      if (i < 0) i = e.shiftKey ? v.lastIndexOf(P) : v.indexOf(P);
+      if (i >= 0) { e.preventDefault(); el.setSelectionRange(i, i+1); }
+      return;
+    }
+    const S0 = window.AbtrSymbols;
+    if (S0 && e.key && e.key.length===1 && !e.ctrlKey && !e.metaKey && !e.altKey && el.value.charAt(el.selectionEnd)==='√') {
+      const before = el.value.slice(0, el.selectionStart);
+      const ch = S0.sup[e.key];
+      if (ch && (before==='' || /[\s(=+\-−×·:,;⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣᵏᵐ]$/.test(before))) { e.preventDefault(); this._skInsert(ch); return; }
+    }
+    const m = this.state.skMode; const S = window.AbtrSymbols;
+    if (m && S && e.key && e.key.length===1 && !e.ctrlKey && !e.metaKey && !e.altKey) { const ch = (m==='sub' ? S.sub : S.sup)[e.key]; if (ch) { e.preventDefault(); this._skInsert(ch); } }
+    if (m && e.key === 'Escape') this.setState({ skMode:null });
+  };
   gotoQ = (i) => this.setState({ qIndex: i });
   setNote = (e) => { const v = e.target.value; this.setState(s => ({ examNotes: { ...s.examNotes, [s.qIndex]: v } })); };
   toggleSubjPicker = () => this.setState(s => ({ subjPickerOpen: !s.subjPickerOpen }));
@@ -11147,6 +11247,43 @@ _aiPlain = (s) => String(s||'')
     const isWrittenQ = curType==='written';
     const curTextAnswer = (curSel!==undefined && typeof curSel!=='number') ? curSel : '';
     const qTypeLabel = isCodedQ ? (lang==='ru'?'Открытый (кодируемый)':'Kodlaşdırılan açıq') : isWrittenQ ? (lang==='ru'?'Открытый (письменный)':'Yazılı açıq') : (lang==='ru'?'Закрытый':'Qapalı');
+    /* ===== Simvol klaviaturası — render dəyərləri (coded/written sualda) ===== */
+    const _SK = window.AbtrSymbols;
+    const skShow = !!(_SK && cur && (isCodedQ || isWrittenQ));
+    let _skVals = { skShow:false };
+    if (skShow) {
+      const _skMap = { math:'math', phys:'phys', chem:'chem', bio:'bio', geo:'geo', hist:'hist', az:'az', lit:'lit', eng:'eng', rus:'rus', inf:'inf', informatics:'inf' };
+      const _auto = _skMap[cur.subj] || 'general';
+      const skSubjId = (this.state.skSubjFor===qi && this.state.skSubj && _SK.byId[this.state.skSubj]) ? this.state.skSubj : _auto;
+      const _subj = _SK.byId[skSubjId];
+      const _recent = this._skRecentGet();
+      this._skCoded = !!isCodedQ;
+      const _cats = isCodedQ && _SK.coded ? [_SK.coded].concat(_subj.cats) : _subj.cats;
+      const _catIds = _cats.map(c => c.id);
+      let _cat = this.state.skCat; if (_cat!=='recent' && _catIds.indexOf(_cat) < 0) _cat = _catIds[0];
+      const _q = this.state.skQ || '';
+      let _items = _q ? _SK.search(_q, skSubjId) : (_cat==='recent' ? _recent : (_cats.find(c => c.id===_cat) || _cats[0]).items);
+      const _keyStyle = (w) => 'flex:0 0 auto; min-width:48px; max-width:100%; min-height:44px; padding:6px 10px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:"Cambria Math","STIX Two Math","Segoe UI Symbol","Noto Sans Math",Poppins,sans-serif; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-tap-highlight-color:transparent; ' + (w ? 'font-size:14.5px;' : 'font-size:18px;');
+      const skKeys = _items.map(it => ({ s:it.s, n:it.n, style:_keyStyle(it.w || it.s.length>4) + (/^[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₙ]+$/.test(it.s) ? ' font-size:24px;' : ''), ins:() => { this._skRecentPush(it); this._skInsert(it.ins); } }));
+      const _tabSt = (on) => 'flex-shrink:0; min-height:36px; padding:0 12px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; white-space:nowrap; ' + (on ? 'border:1px solid transparent; color:#fff; background:linear-gradient(90deg,#06b6d4,#3b82f6);' : 'border:1px solid var(--border); color:var(--muted); background:var(--surface);');
+      const _tabs = _cats.map(c => ({ id:c.id, l:(lang==='ru' ? c.ru : c.az) }));
+      if (_recent.length) _tabs.splice(1, 0, { id:'recent', l:(lang==='ru'?'Недавние':'Son istifadə') });
+      const skTabs = _tabs.map(t => ({ l:t.l, sel:String(!_q && t.id===_cat), style:_tabSt(!_q && t.id===_cat), pick:() => this.setState({ skCat:t.id, skQ:'' }) }));
+      const _mode = this.state.skMode;
+      const _modeSt = (on) => 'width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; font-family:"Cambria Math",Poppins,serif; font-size:16px; font-weight:700; font-style:italic; ' + (on ? 'border:1px solid transparent; color:#fff; background:linear-gradient(135deg,#06b6d4,#a855f7);' : 'border:1px solid var(--border); color:var(--ink); background:var(--surface);');
+      const _open = !!this.state.skOpen;
+      _skVals = { skShow:true, skOpen:_open, skHasPh:String(curTextAnswer||'').indexOf('□') >= 0, skCodedNote:!!isCodedQ, skExp:String(_open), skSubjId, skSubjLabel:(lang==='ru' ? _subj.ru : _subj.az),
+        skToggle:() => this.setState(s => ({ skOpen:!s.skOpen })), skClose:() => this.setState({ skOpen:false, skMode:null }),
+        skToggleStyle:'width:100%; min-height:46px; display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:12px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; color:var(--ink); background:var(--surface-2); ' + (_open ? 'border:1px solid #22d3ee;' : 'border:1px dashed var(--border);'),
+        skChevStyle:'flex-shrink:0; transition:transform .2s;' + (_open ? 'transform:rotate(180deg);' : ''),
+        skSubjOpts:_SK.subjects.map(x => ({ id:x.id, l:(lang==='ru' ? x.ru : x.az) })),
+        skPickSubj:(e) => this.setState({ skSubj:e.target.value, skSubjFor:qi, skCat:null, skQ:'' }),
+        skQ:_q, skSearch:(e) => this.setState({ skQ:e.target.value }),
+        skTabs, skShowTabs:!_q, skKeys, skEmpty:skKeys.length===0, skEmptyText:(_q ? 'Uyğun simvol tapılmadı.' : 'Hələ simvol istifadə etməmisiniz.'),
+        skSubOn:String(_mode==='sub'), skSupOn:String(_mode==='sup'), skSubStyle:_modeSt(_mode==='sub'), skSupStyle:_modeSt(_mode==='sup'),
+        skSubMode:() => this.setState(s => ({ skMode: s.skMode==='sub' ? null : 'sub' })), skSupMode:() => this.setState(s => ({ skMode: s.skMode==='sup' ? null : 'sup' })),
+        skModeOn:!!_mode, skModeHint:(_mode==='sub' ? 'Alt indeks rejimi açıqdır: rəqəmlər ₂ kimi yazılır. Söndürmək üçün x₂ və ya Esc.' : 'Üst indeks rejimi açıqdır: rəqəmlər və + − ² kimi yazılır. Söndürmək üçün x² və ya Esc.') };
+    }
     const examOptions = (cur && isClosedQ && cur.opts) ? cur.opts.map((o,idx) => {
       const chosen = curSel === idx;
       const L = ['A','B','C','D','E'][idx];
@@ -12937,6 +13074,7 @@ _aiPlain = (s) => String(s||'')
       hasCurAudio: !!(cur && cur.audio),
       examAudioRef: (el) => { if (el && cur && cur.audio && el.getAttribute('src') !== cur.audio) { el.setAttribute('src', cur.audio); } },
       isClosedQ, isCodedQ, isWrittenQ, curTextAnswer, answerText:this.answerText, qTypeLabel,
+      ..._skVals, skRef:this.skRef, skKeyDown:this.skKeyDown, skNoBlur:this.skNoBlur, skTrackSel:this.skTrackSel,
       codedPlaceholder: lang==='ru'?'Введите ответ (число/код)…':'Cavabı yazın (rəqəm/kod)…',
       writtenPlaceholder: lang==='ru'?'Впишите ваш ответ…':'Cavabınızı yazın…',
       subjPickerOpen:this.state.subjPickerOpen, toggleSubjPicker:this.toggleSubjPicker, subjJumpList, changeSubjLabel, examHistoryLabel, subjChevStyle,

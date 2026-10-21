@@ -60,6 +60,21 @@ ok('coded: yanlış ədəd rədd', sc.gradeOne({type:'coded', ans:'42'}, '43') =
 }
 ok('server/scoring.js: coded minus normalizasiyası var', /_cn = \(x\) => String\(x\)\.replace\(\/\[−–\]\/g/.test(fs.readFileSync(path.join(__dirname,'scoring.js'),'utf8')));
 
+/* ---------- Mərhələ B: Student imtahan klaviaturası ---------- */
+{
+  const stu = fs.readFileSync(path.join(__dirname, '..', 'Student.dc.html'), 'utf8');
+  ok('Student: klaviatura yalnız coded/written-də (skShow)', /const skShow = !!\(_SK && cur && \(isCodedQ \|\| isWrittenQ\)\)/.test(stu));
+  ok('Student: data-sk markup bloku var', /data-sk=""/.test(stu) && /Xüsusi simvollar və düstur klaviaturası/.test(stu));
+  ok('Student: input/textarea skRef + skKeyDown qoşulub', /ref="\{\{ skRef \}\}" onKeyDown="\{\{ skKeyDown \}\}"/.test(stu));
+  ok('Student: insert mühərriki execCommand istifadə edir', /document\.execCommand\('insertText', false, ins\)/.test(stu));
+  ok('Student: Tab ilə □ keçid (skKeyDown)', /if \(e\.key === 'Tab' && el\.value\.indexOf\(P\) >= 0\)/.test(stu));
+  ok('Student: x₂/x² rejim (skMode sub/sup)', /skSubMode:\(\) => this\.setState/.test(stu) && /skSupMode:\(\) => this\.setState/.test(stu));
+  ok('Student: ⁿ√ dərəcə məntiqi (√ qarşısında üst indeks)', /el\.value\.charAt\(el\.selectionEnd\)==='√'/.test(stu));
+  ok('Student: son istifadə localStorage abtr_sk_recent', /abtr_sk_recent/.test(stu));
+  ok('Student: coded insert-də − → - (touch/engine)', /this\._skCoded.*ins = ins\.replace\(\/−\/g, '-'\)/.test(stu.replace(/\n/g,' ')));
+  ok('Student: ..._skVals return-a spread olunur', /\.\.\._skVals, skRef:this\.skRef/.test(stu));
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

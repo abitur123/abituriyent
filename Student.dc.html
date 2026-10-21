@@ -1925,7 +1925,7 @@
         <sc-if value="{{ vsListEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:48px; text-align:center; color:var(--muted); border-radius:18px; background:var(--surface); border:1px dashed var(--border); font-size:14px;">Bu filtrdə vahid sınaq yoxdur.</div></sc-if>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:20px;">
           <sc-for list="{{ vsListCards }}" as="v" hint-placeholder-count="2">
-            <div onClick="{{ v.open }}" style="cursor:pointer; border-radius:20px; overflow:hidden; background:var(--surface); border:1px solid var(--border); box-shadow:0 18px 44px -28px rgba(15,23,42,.5);" style-hover="transform:translateY(-3px);">
+            <div style="border-radius:20px; overflow:hidden; background:var(--surface); border:1px solid var(--border); box-shadow:0 18px 44px -28px rgba(15,23,42,.5);">
               <div style="position:relative; overflow:hidden; padding:20px 22px; background:linear-gradient(120deg,#0ea5e9,#3b82f6 55%,#6366f1);">
                 <div style="position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:10px;"><div><div style="font-size:11px; font-weight:800; color:rgba(255,255,255,.85); margin-bottom:5px;">#{{ v.no }} · {{ vsListGroupName }}</div><div style="font-size:22px; font-weight:800; color:#fff;">{{ v.name }}</div><div style="font-size:12px; color:rgba(255,255,255,.85); margin-top:3px;">{{ v.metaLabel }}</div></div><span style="{{ v.badgeStyle }}">{{ v.badge }}</span></div>
               </div>
@@ -1936,7 +1936,7 @@
                 </div>
                 <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:9px;"><div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><span style="display:flex; align-items:center; gap:9px; min-width:0;"><span style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:linear-gradient(135deg,#06b6d4,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg></span><span style="min-width:0;"><span style="display:block; font-size:13px; font-weight:800;">Buraxılış imtahanı</span><span style="display:block; font-size:10.5px; color:var(--muted);">{{ v.burQ }} sual · 300 bal</span></span></span><span style="flex-shrink:0; font-size:11px; font-weight:800; color:{{ v.burTagColor }};">{{ v.burTag }}</span></div></div>
                 <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><span style="display:flex; align-items:center; gap:9px; min-width:0;"><span style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:linear-gradient(135deg,#a855f7,#ec4899); display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-brain"></use></svg></span><span style="min-width:0;"><span style="display:block; font-size:13px; font-weight:800;">Blok imtahanı</span><span style="display:block; font-size:10.5px; color:var(--muted);">{{ v.blokQ }} sual · 400 bal</span></span></span><span style="flex-shrink:0; font-size:11px; font-weight:800; color:{{ v.blokTagColor }};">{{ v.blokTag }}</span></div></div>
-                <div style="display:flex; align-items:center; gap:10px; margin-top:14px;"><span style="font-size:11.5px; font-weight:800; padding:7px 13px; border-radius:9px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);">{{ v.freeLabel }}</span><span style="flex:1; text-align:center; padding:11px; border-radius:11px; background:linear-gradient(90deg,#06b6d4,#3b82f6 55%,#a855f7); color:#fff; font-size:13.5px; font-weight:800;">Aç →</span></div>
+                <div style="display:flex; align-items:center; gap:10px; margin-top:14px;"><span style="font-size:11.5px; font-weight:800; padding:7px 13px; border-radius:9px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);">{{ v.priceLabel }}</span><button onClick="{{ v.cta }}" style="{{ v.ctaStyle }}">{{ v.ctaLabel }}</button></div>
               </div>
             </div>
           </sc-for>
@@ -8107,6 +8107,13 @@ class Component extends DCLogic {
   _vsPartPkgId = (v, part) => v ? (part==='blok' ? v.buraxilisPkgId : v.blokPkgId) : null;
   _vsOfPkg = (pid) => (this.state.vSinaqs||[]).find(v => v && (v.buraxilisPkgId===pid || v.blokPkgId===pid)) || null;
   startVsPart = (vsId, part) => { const v=(this.state.vSinaqs||[]).find(x=>x.id===vsId); const pid=this._vsPartPkgId(v, part); if(!pid) return; this.startAdmPkgExam(pid, part, null); };
+  buyVs = (vsId) => this.setState(s => { const v=(s.vSinaqs||[]).find(x=>x.id===vsId); if(!v) return {};
+    const ids=[v.buraxilisPkgId, v.blokPkgId].filter(Boolean);
+    if (ids.length && ids.every(id=>(s.ownedPkgs||[]).includes(id))) return {};
+    try { if (Number(v.price)>0 && window.AbtrSub) window.AbtrSub.pay(String(this.USER.email||'').toLowerCase(), { type:'exam', label:(v.name||'Vahid sınaq')+' (700)', amount:Number(v.price), status:'ok' }); } catch(e){}
+    const owned=(s.ownedPkgs||[]).slice(); ids.forEach(id=>{ if(!owned.includes(id)) owned.push(id); });
+    try { if(window.AbtrToast) window.AbtrToast('Vahid sınaq əldə edildi ✓', true); } catch(e){}
+    return { ownedPkgs: owned }; }, () => this.openVsHub(vsId));
   openVsPartResult = (vsId, part) => { const v=(this.state.vSinaqs||[]).find(x=>x.id===vsId); const pid=this._vsPartPkgId(v, part);
     const mr=this.MY_RESULTS; const ix=mr.findIndex(r => r.pkgId===pid); if(ix<0) return;
     this.setState({ resultExam:'lv'+ix, resultSubject:null }, () => window.scrollTo({top:0})); };
@@ -8123,12 +8130,12 @@ class Component extends DCLogic {
       const doneN=(bD?1:0)+(mD?1:0); const bb=bestOf(bpid), mb=bestOf(mpid); const t=(bb!=null&&mb!=null)?this.round1(bb+mb):null;
       const bp=pk(bpid), mp=pk(mpid);
       return { id:v.id, no:v.no, name:v.name, group:v.group, grpName:grpName(v.group), doneN,
-        badge:(doneN===2?(az?'Tamamlandı':'Завершён'):(doneN>0?(az?'Davam edir':'В процессе'):(az?'Yeni':'Новый'))),
+        badge:(doneN===2?(az?'Tamamlandı':'Завершён'):(doneN>0?(az?'Davam edir':'В процессе'):(az?'Başlanmayıb':'Не начато'))),
         badgeStyle:'font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.22);',
         metaLabel:(((bp.qIds||[]).length)+((mp.qIds||[]).length))+(az?' sual · ':' вопр. · ')+(((bp.hours||3)+(mp.hours||3)))+(az?' saat':' ч.'),
         best700:(t!=null?String(t):'—'), freeLabel:(v.isFree?(az?'Pulsuz':'Бесплатно'):('₼'+(v.price||0))),
         burQ:String((bp.qIds||[]).length), blokQ:String((mp.qIds||[]).length),
-        burTag:(bD?(az?'Bitib':'Готово'):(az?'Başlanmayıb':'—')), blokTag:(mD?(az?'Bitib':'Готово'):(az?'Başlanmayıb':'—')),
+        burTag:(bD?(az?'Bitib':'Готово'):(az?'Gözləyir':'Ожидает')), blokTag:(mD?(az?'Bitib':'Готово'):(az?'Gözləyir':'Ожидает')),
         burTagColor:(bD?'#059669':'var(--muted)'), blokTagColor:(mD?'#059669':'var(--muted)'),
         open:()=>this.openVsHub(v.id) }; });
     const cnt={ total:cards.length, done:cards.filter(c=>c.doneN===2).length, prog:cards.filter(c=>c.doneN===1).length, none:cards.filter(c=>c.doneN===0).length };
@@ -8153,18 +8160,25 @@ class Component extends DCLogic {
       const isDone = (!!done[pid]) || mr.some(r=>r.pkgId===pid);
       return { pid, isDone, best:bestOf(pid), det:detOf(pid), name:(p?(p.name||('#'+p.no)):'—'),
         q:(p?((p.qIds||[]).length):0), hours:(p?(p.hours||3):3), subjIds:(p?(p.subjIds||[]):[]), max:(part==='blok'?300:400) }; };
+    const owned0 = this.state.ownedPkgs || [];
     const vsCard = (v) => { const b=partInfo(v,'blok'), m=partInfo(v,'main');
       const doneN=(b.isDone?1:0)+(m.isDone?1:0);
       const total=(b.best!=null && m.best!=null)?this.round1((b.best||0)+(m.best||0)):null;
       const status=doneN===2?'done':(doneN>0?'progress':'new');
-      return { id:v.id, no:v.no, name:v.name, group:v.group, doneN, bothDone:doneN===2, status,
-        badge:(doneN===2?(az?'Tamamlandı':'Завершён'):(doneN>0?(az?'Davam edir':'В процессе'):(az?'Yeni':'Новый'))),
-        badgeStyle:'font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; white-space:nowrap; '+(doneN===2?'color:#fff; background:rgba(255,255,255,.22);':doneN>0?'color:#fff; background:rgba(255,255,255,.22);':'color:#fff; background:rgba(255,255,255,.28);'),
+      const owned = v.isFree || (owned0.includes(v.buraxilisPkgId) && owned0.includes(v.blokPkgId));
+      const needBuy = !v.isFree && (v.price>0) && !owned;
+      const priceLabel = v.isFree ? (az?'Pulsuz':'Бесплатно') : ('₼'+(v.price||0));
+      return { id:v.id, no:v.no, name:v.name, group:v.group, doneN, bothDone:doneN===2, status, owned, needBuy,
+        badge:(doneN===2?(az?'Tamamlandı':'Завершён'):(doneN>0?(az?'Davam edir':'В процессе'):(az?'Başlanmayıb':'Не начато'))),
+        badgeStyle:'font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; white-space:nowrap; color:#fff; background:rgba(255,255,255,.24);',
         metaLabel:(b.q+m.q)+(az?' sual · ':' вопр. · ')+(b.hours+m.hours)+(az?' saat':' ч.'),
-        best700:(total!=null?String(total):'—'), freeLabel:(v.isFree?(az?'Pulsuz':'Бесплатно'):('₼'+(v.price||0))),
+        best700:(total!=null?String(total):'—'), priceLabel, freeLabel:priceLabel,
         burName:b.name, burDone:b.isDone, burQ:b.q, blokName:m.name, blokDone:m.isDone, blokQ:m.q,
-        burTag:(b.isDone?(az?'Bitib':'Готово'):(az?'Başlanmayıb':'Не начато')), blokTag:(m.isDone?(az?'Bitib':'Готово'):(az?'Başlanmayıb':'Не начато')),
+        burTag:(b.isDone?(az?'Bitib':'Готово'):(az?'Gözləyir':'Ожидает')), blokTag:(m.isDone?(az?'Bitib':'Готово'):(az?'Gözləyir':'Ожидает')),
         burTagColor:(b.isDone?'#059669':'var(--muted)'), blokTagColor:(m.isDone?'#059669':'var(--muted)'),
+        ctaLabel:(needBuy?((az?'Əldə et · ':'Купить · ')+priceLabel+' →'):(owned && doneN>0?(az?'Davam et →':'Продолжить →'):(az?'Aç →':'Открыть →'))),
+        ctaStyle:'flex:1; text-align:center; padding:12px; border-radius:12px; color:#fff; font-size:13.5px; font-weight:800; cursor:pointer; '+(needBuy?'background:linear-gradient(90deg,#f59e0b,#f97316);':'background:linear-gradient(90deg,#06b6d4,#3b82f6 55%,#a855f7);'),
+        cta:(needBuy?(()=>this.buyVs(v.id)):(()=>this.openVsHub(v.id))),
         open:()=>this.openVsHub(v.id), bur:b, blok:m }; };
     const out = {};
     if (scr==='vsList') {

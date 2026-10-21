@@ -41,8 +41,12 @@ function gradeOne(q, a) {
   /* Açıq/kodlu sualda da açar (ans) boşdursa qiymətləndirmə yoxdur. */
   if (q.ans === null || q.ans === undefined || q.ans === '') return false;
   if (type === 'coded') {
-    const pa = parseFloat(String(a).replace(',', '.'));
-    const pb = parseFloat(String(q.ans).replace(',', '.'));
+    /* Simvol klaviaturası riyazi minus (− U+2212) və ya tire (– U+2013)
+       daxil edə bilər — parseFloat-dan əvvəl adi «-»-ə normallaşdırırıq ki,
+       «−2,5» və «-2,5» eyni qiymətləndirilsin. */
+    const _cn = (x) => String(x).replace(/[−–]/g, '-').replace(',', '.');
+    const pa = parseFloat(_cn(a));
+    const pb = parseFloat(_cn(q.ans));
     if (!isNaN(pa) && !isNaN(pb)) return pa === pb;
     return norm(a) === norm(q.ans);
   }

@@ -11,6 +11,7 @@
 <helmet>
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
+  <script src="./symbol-keyboard.js"></script>
   <script src="./abtr-sync.js"></script>
   <script src="./abtr-i18n-ru.js"></script>
   <link rel="stylesheet" href="./vendor/fonts/poppins.css">
@@ -7943,7 +7944,7 @@ class Component extends DCLogic {
        verir. Əvvəl ekranın gradeQ-si bunu silmirdi, _gradeText və server
        silir — «İSTİLİK» ekranda səhv, qeyddə düz görünürdü. İndi eynidir. */
     const norm = (x)=>String(x).trim().toLowerCase().replace(/̇/g,'').replace(/\s+/g,' ');
-    if (q.type==='coded') { const pa=parseFloat(String(a).replace(',','.')); const pb=parseFloat(String(q.ans).replace(',','.'));
+    if (q.type==='coded') { const _cn=(x)=>String(x).replace(/[−–]/g,'-').replace(',','.'); const pa=parseFloat(_cn(a)); const pb=parseFloat(_cn(q.ans));
       if (!isNaN(pa)&&!isNaN(pb)) return pa===pb; return norm(a)===norm(q.ans); }
     return norm(a)===norm(q.ans);
   }
@@ -8303,7 +8304,7 @@ class Component extends DCLogic {
     if (typeof a !== 'string' && typeof a !== 'number') return false;
     if (q.ans === undefined || q.ans === null || q.ans === '') return false;
     const norm = (x) => String(x).trim().toLowerCase().replace(/\u0307/g, '').replace(/\s+/g, ' ');
-    if (q.type==='coded') { const pa=parseFloat(String(a).replace(',','.')); const pb=parseFloat(String(q.ans).replace(',','.'));
+    if (q.type==='coded') { const _cn=(x)=>String(x).replace(/[−–]/g,'-').replace(',','.'); const pa=parseFloat(_cn(a)); const pb=parseFloat(_cn(q.ans));
       if (!isNaN(pa) && !isNaN(pb)) return pa === pb; }
     return norm(a) === norm(q.ans);
   };

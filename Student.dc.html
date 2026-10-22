@@ -2035,7 +2035,7 @@
         </sc-if>
         <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ mProgPct }}" style="height:3px; background:var(--surface-2);"><div style="height:100%; width:{{ mProgPct }}%; background:linear-gradient(90deg,#22d3ee,#3b82f6,#a855f7); transition:width .3s;"></div></div>
       </div>
-      <div data-m-exam-grid="" style="display:grid; grid-template-columns:1fr 280px; gap:24px; align-items:start;">
+      <div data-m-exam-grid="" style="display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:24px; align-items:start;">
         <div>
           <div data-desk="" style="border-radius:18px; padding:16px 22px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
             <div style="display:flex; align-items:center; gap:12px;">
@@ -10364,7 +10364,6 @@ _aiPlain = (s) => String(s||'')
       {id:'leaderboard', label:tr.leaderboard, icon:'#i-trophy', color:'#facc15'},
       {id:'learning', label:tr.learning, icon:'#i-book', color:'#4ade80'},
       {id:'blog', label:tr.blog, icon:'#i-megaphone', color:'#6366f1'},
-      {id:'team', label:tr.team, icon:'#i-users', color:'#ec4899'},
       {id:'contact', label:tr.contact, icon:'#i-mail', color:'#14b8a6'},
       {id:'admin', label:tr.adminPanel, icon:'#i-settings', color:'#94a3b8', adminOnly:true}
     ].filter(n => !n.adminOnly || isAdminUser);
@@ -12317,7 +12316,6 @@ _aiPlain = (s) => String(s||'')
       {id:'pending', label:tr.pendingApproval, icon:'#i-clock', grad:'linear-gradient(90deg,#f97316,#eab308)'},
       {id:'users', label:tr.manageUsers, icon:'#i-users', grad:'linear-gradient(90deg,#a855f7,#ec4899)'},
       {id:'materials', label:tr.learning, icon:'#i-file', grad:'linear-gradient(90deg,#22c55e,#10b981)'},
-      {id:'team', label:tr.team, icon:'#i-users', grad:'linear-gradient(90deg,#0ea5e9,#8b5cf6)'},
       {id:'blog', label:tr.blog, icon:'#i-file', grad:'linear-gradient(90deg,#f59e0b,#ef4444)'},
       {id:'analytics', label:tr.analytics, icon:'#i-bar', grad:'linear-gradient(90deg,#6366f1,#a855f7)'},
       {id:'support', label:tr.supportChat, icon:'#i-send', grad:'linear-gradient(90deg,#ef4444,#ec4899)'},
@@ -12857,8 +12855,8 @@ _aiPlain = (s) => String(s||'')
       })(),
       isLeaderboard: scr==='leaderboard', isProfile: scr==='profile', isSubscribe: scr==='subscribe',
       isTeacher: scr==='teacher', isAdmin: scr==='admin',
-      isTeam: scr==='team', isContact: scr==='contact', isBlog: scr==='blog',
-      goTeam:() => this.go('team'), goContact:() => this.go('contact'), goBlog:() => this.go('blog'),
+      isTeam: false, /* Komanda yalnız Admin-də — tələbə/müəllimdə gizli */ isContact: scr==='contact', isBlog: scr==='blog',
+      goTeam:() => {}, goContact:() => this.go('contact'), goBlog:() => this.go('blog'),
       blogPosts, blogFeatured, blogTagChips, blogPostsEmpty,
       blogCountLabel: blogPosts.length + (lang==='az'?' məqalə':' статей'),
       blogSearch:this.state.blogSearch||'', setBlogSearch:(e)=>this.setState({blogSearch:e.target.value}),

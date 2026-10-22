@@ -13574,7 +13574,6 @@ _aiPlain = (s) => String(s||'')
       {id:'leaderboard', label:tr.leaderboard, icon:'#i-trophy', color:'#facc15', hideForTeacher:true},
       {id:'learning', label:tr.learning, icon:'#i-book', color:'#4ade80'},
       {id:'blog', label:tr.blog, icon:'#i-megaphone', color:'#6366f1'},
-      {id:'team', label:tr.team, icon:'#i-users', color:'#ec4899'},
       {id:'contact', label:tr.contact, icon:'#i-mail', color:'#14b8a6'},
       {id:'admin', label:tr.adminPanel, icon:'#i-settings', color:'#94a3b8', adminOnly:true}
     ].filter(n => !n.adminOnly || isAdminUser).filter(n => !(n.hideForTeacher && isTeacherUser));
@@ -15056,7 +15055,6 @@ _aiPlain = (s) => String(s||'')
       {id:'pending', label:tr.pendingApproval, icon:'#i-clock', grad:'linear-gradient(90deg,#f97316,#eab308)'},
       {id:'users', label:tr.manageUsers, icon:'#i-users', grad:'linear-gradient(90deg,#a855f7,#ec4899)'},
       {id:'materials', label:tr.learning, icon:'#i-file', grad:'linear-gradient(90deg,#22c55e,#10b981)'},
-      {id:'team', label:tr.team, icon:'#i-users', grad:'linear-gradient(90deg,#0ea5e9,#8b5cf6)'},
       {id:'blog', label:tr.blog, icon:'#i-file', grad:'linear-gradient(90deg,#f59e0b,#ef4444)'},
       {id:'analytics', label:tr.analytics, icon:'#i-bar', grad:'linear-gradient(90deg,#6366f1,#a855f7)'},
       {id:'support', label:tr.supportChat, icon:'#i-send', grad:'linear-gradient(90deg,#ef4444,#ec4899)'},
@@ -15983,8 +15981,8 @@ _aiPlain = (s) => String(s||'')
       tpSaved: !!this.state.tpSaved,
       tpSaveLabel: this.state.tpSaved ? 'Yadda saxlanıldı ✓' : 'Yadda saxla',
       tpSave: () => { this._saveUserState(); this._saveTeacher(); this.setState({ tpSaved:true }); setTimeout(()=>this.setState({tpSaved:false}), 1800); },
-      isTeam: scr==='team', isContact: scr==='contact', isBlog: scr==='blog',
-      goTeam:() => this.go('team'), goContact:() => this.go('contact'), goBlog:() => this.go('blog'),
+      isTeam: false, /* Komanda yalnız Admin-də — tələbə/müəllimdə gizli */ isContact: scr==='contact', isBlog: scr==='blog',
+      goTeam:() => {}, goContact:() => this.go('contact'), goBlog:() => this.go('blog'),
       blogPosts, blogFeatured, blogTagChips, blogPostsEmpty,
       blogCountLabel: blogPosts.length + (lang==='az'?' məqalə':' статей'),
       blogSearch:this.state.blogSearch||'', setBlogSearch:(e)=>this.setState({blogSearch:e.target.value}),

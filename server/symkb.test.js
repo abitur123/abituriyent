@@ -88,6 +88,14 @@ ok('server/scoring.js: coded minus normalizasiyası var', /_cn = \(x\) => String
   ok(p + ': qkTarget state-i var', /qkOpen: false, qkMode: null/.test(src));
 });
 
+/* ---------- Mərhələ D: layout + a11y ---------- */
+{
+  const stu = fs.readFileSync(path.join(__dirname, '..', 'Student.dc.html'), 'utf8');
+  ok('Student: imtahan grid sütunu minmax(0,1fr) (tab sırası səhifəni genişlətmir)', /data-m-exam-grid="" style="display:grid; grid-template-columns:minmax\(0,1fr\) 280px/.test(stu));
+  ok('Student: klaviatura panelləri role=tablist/tab a11y', /role="tablist"/.test(stu) && /role="tab" aria-selected/.test(stu));
+  ok('Student: açıq/bağlı aria-expanded', /aria-expanded="\{\{ skExp \}\}"/.test(stu));
+}
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

@@ -75,6 +75,19 @@ ok('server/scoring.js: coded minus normalizasiyası var', /_cn = \(x\) => String
   ok('Student: ..._skVals return-a spread olunur', /\.\.\._skVals, skRef:this\.skRef/.test(stu));
 }
 
+/* ---------- Mərhələ C: Teacher + Admin editor klaviaturası ---------- */
+['Teacher','Admin'].forEach(p => {
+  const src = fs.readFileSync(path.join(__dirname, '..', p + '.dc.html'), 'utf8');
+  ok(p + ': editor _qkUI metodu var', /_qkUI\(lang, subj\)/.test(src));
+  ok(p + ': qkInsert execCommand istifadə edir', /document\.execCommand\('insertText', false, ins\)/.test(src));
+  ok(p + ': data-qk markup bloku (hər iki forma)', (src.split('data-qk-top').length - 1) === 2);
+  ok(p + ': sual mətni textarea-sı qkFocus/qkKeyDown ilə', /data-qk-l="Sual mətni"[\s\S]{0,180}onKeyDown="\{\{ qkKeyDown \}\}"/.test(src));
+  ok(p + ': option inputları qkFocus ilə', /onChange="\{\{ o\.set \}\}" onFocus="\{\{ qkFocus \}\}"/.test(src));
+  ok(p + ': «Simvol bu xanaya əlavə olunur» göstəricisi', /Simvol bu xanaya əlavə olunur/.test(src));
+  ok(p + ': _qkUI render-a spread olunur', /\.\.\.this\._qkUI\(lang, qd\.subj\)/.test(src));
+  ok(p + ': qkTarget state-i var', /qkOpen: false, qkMode: null/.test(src));
+});
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

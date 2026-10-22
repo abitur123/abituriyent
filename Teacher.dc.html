@@ -6679,14 +6679,59 @@
                     <input onChange="{{ setAqVideo }}" type="file" accept="video/*" style="display:none;">
                   </label>
                 </sc-if>
+                <div data-qk="" data-qk-top="" style="min-width:0; max-width:100%; margin:0 0 14px;">
+                  <button onClick="{{ qkToggle }}" aria-expanded="{{ qkExp }}" style="{{ qkToggleStyle }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M9 15.5h6"></path></svg>
+                    <span style="flex:1; min-width:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Xüsusi simvollar və düstur klaviaturası</span>
+                    <span style="flex-shrink:0; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:9999px; background:rgba(34,211,238,.14); color:#0891b2; border:1px solid rgba(34,211,238,.35);">{{ qkSubjLabel }}</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="{{ qkChevStyle }}"><path d="m6 9 6 6 6-6"></path></svg>
+                  </button>
+                  <sc-if value="{{ qkOpen }}" hint-placeholder-val="{{ false }}">
+                    <div role="region" aria-label="Simvol klaviaturası" style="min-width:0; max-width:100%; margin-top:8px; border-radius:16px; border:1px solid var(--border); background:var(--surface-2); overflow:hidden;">
+                      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--border-soft);">
+                        <label style="display:flex; align-items:center; gap:6px; flex:0 1 auto; min-width:0;">
+                          <span style="font-size:12px; font-weight:700; color:var(--muted);">Fənn</span>
+                          <select value="{{ qkSubjId }}" onChange="{{ qkPickSubj }}" aria-label="Fənn seçin" style="min-height:40px; max-width:170px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-family:inherit; font-size:13px; font-weight:600;">
+                            <sc-for list="{{ qkSubjOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.l }}</option></sc-for>
+                          </select>
+                        </label>
+                        <div style="position:relative; flex:1 1 180px; min-width:0;">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                          <input type="search" value="{{ qkQ }}" onInput="{{ qkSearch }}" onChange="{{ qkSearch }}" placeholder="Simvol axtar: kök, sulfat, λ…" aria-label="Simvol axtar" style="width:100%; box-sizing:border-box; min-height:40px; padding:0 10px 0 32px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                        </div>
+                        <div role="group" aria-label="İndeks rejimi" style="display:flex; gap:4px;">
+                          <button onMouseDown="{{ qkNoBlur }}" onClick="{{ qkSubMode }}" aria-pressed="{{ qkSubOn }}" title="Alt indeks rejimi" style="{{ qkSubStyle }}">x<span style="font-size:11px; vertical-align:-3px;">₂</span></button>
+                          <button onMouseDown="{{ qkNoBlur }}" onClick="{{ qkSupMode }}" aria-pressed="{{ qkSupOn }}" title="Üst indeks rejimi" style="{{ qkSupStyle }}">x<span style="font-size:11px; vertical-align:6px;">²</span></button>
+                        </div>
+                        <button onClick="{{ qkClose }}" aria-label="Klaviaturanı bağla" style="width:40px; height:40px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                      </div>
+                      <div role="status" style="padding:7px 12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--border-soft);">Simvol bu xanaya əlavə olunur: <b style="color:#0891b2;">{{ qkTargetLabel }}</b></div>
+                      <sc-if value="{{ qkShowTabs }}" hint-placeholder-val="{{ true }}">
+                        <div role="tablist" aria-label="Kateqoriyalar" style="display:flex; gap:6px; overflow-x:auto; padding:8px 10px; border-bottom:1px solid var(--border-soft); scrollbar-width:thin;">
+                          <sc-for list="{{ qkTabs }}" as="t" hint-placeholder-count="6"><button role="tab" aria-selected="{{ t.sel }}" onMouseDown="{{ qkNoBlur }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.l }}</button></sc-for>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ qkModeOn }}" hint-placeholder-val="{{ false }}">
+                        <div role="status" style="padding:8px 12px; font-size:12px; font-weight:600; color:#0891b2; background:rgba(34,211,238,.08); border-bottom:1px solid var(--border-soft);">{{ qkModeHint }}</div>
+                      </sc-if>
+                      <div style="display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; padding:10px; max-height:236px; overflow-y:auto; overscroll-behavior:contain;">
+                        <sc-for list="{{ qkKeys }}" as="k" hint-placeholder-count="16"><button onMouseDown="{{ qkNoBlur }}" onClick="{{ k.ins }}" title="{{ k.n }}" aria-label="{{ k.n }}" style="{{ k.style }}" style-hover="border-color:#22d3ee;">{{ k.s }}</button></sc-for>
+                      </div>
+                      <sc-if value="{{ qkEmpty }}" hint-placeholder-val="{{ false }}">
+                        <div style="padding:6px 12px 14px; font-size:13px; color:var(--muted);">{{ qkEmptyText }}</div>
+                      </sc-if>
+                      <div style="padding:8px 12px 10px; font-size:11.5px; line-height:1.5; color:var(--muted); border-top:1px solid var(--border-soft);">Əvvəl sual mətninə və ya variant xanasına klikləyin, sonra simvol seçin. □ yer tutucudur, <b>Tab</b> ilə növbəti □-yə keçin.</div>
+                    </div>
+                  </sc-if>
+                </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual mətni</label>
-                <textarea value="{{ qdText }}" onInput="{{ setQText }}" rows="2" placeholder="Sualı yazın..." style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; resize:vertical; margin-bottom:16px;"></textarea>
+                <textarea data-qk-l="Sual mətni" value="{{ qdText }}" onInput="{{ setQText }}" onFocus="{{ qkFocus }}" onSelect="{{ qkTrackSel }}" onBlur="{{ qkTrackSel }}" onKeyDown="{{ qkKeyDown }}" rows="2" placeholder="Sualı yazın..." style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; resize:vertical; margin-bottom:16px;"></textarea>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Variantlar (düzgün olanı seçin)</label>
                 <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdOpts }}" as="o" hint-placeholder-count="4">
                     <div style="display:flex; align-items:center; gap:8px;">
                       <button onClick="{{ o.pickCorrect }}" style="width:30px; height:30px; flex-shrink:0; border-radius:9999px; border:0; cursor:pointer; font-weight:700; font-family:inherit; background:var(--surface-2); color:var(--muted);">{{ o.label }}</button>
-                      <input value="{{ o.val }}" onInput="{{ o.set }}" onChange="{{ o.set }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                      <input value="{{ o.val }}" onInput="{{ o.set }}" onChange="{{ o.set }}" onFocus="{{ qkFocus }}" onSelect="{{ qkTrackSel }}" onBlur="{{ qkTrackSel }}" onKeyDown="{{ qkKeyDown }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
                       <sc-if value="{{ o.correct }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg></sc-if>
                     </div>
                   </sc-for>
@@ -6898,14 +6943,59 @@
                     <input onChange="{{ setAqVideo }}" type="file" accept="video/*" style="display:none;">
                   </label>
                 </sc-if>
+                <div data-qk="" data-qk-top="" style="min-width:0; max-width:100%; margin:0 0 14px;">
+                  <button onClick="{{ qkToggle }}" aria-expanded="{{ qkExp }}" style="{{ qkToggleStyle }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M9 15.5h6"></path></svg>
+                    <span style="flex:1; min-width:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Xüsusi simvollar və düstur klaviaturası</span>
+                    <span style="flex-shrink:0; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:9999px; background:rgba(34,211,238,.14); color:#0891b2; border:1px solid rgba(34,211,238,.35);">{{ qkSubjLabel }}</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="{{ qkChevStyle }}"><path d="m6 9 6 6 6-6"></path></svg>
+                  </button>
+                  <sc-if value="{{ qkOpen }}" hint-placeholder-val="{{ false }}">
+                    <div role="region" aria-label="Simvol klaviaturası" style="min-width:0; max-width:100%; margin-top:8px; border-radius:16px; border:1px solid var(--border); background:var(--surface-2); overflow:hidden;">
+                      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 10px 8px; border-bottom:1px solid var(--border-soft);">
+                        <label style="display:flex; align-items:center; gap:6px; flex:0 1 auto; min-width:0;">
+                          <span style="font-size:12px; font-weight:700; color:var(--muted);">Fənn</span>
+                          <select value="{{ qkSubjId }}" onChange="{{ qkPickSubj }}" aria-label="Fənn seçin" style="min-height:40px; max-width:170px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-family:inherit; font-size:13px; font-weight:600;">
+                            <sc-for list="{{ qkSubjOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.l }}</option></sc-for>
+                          </select>
+                        </label>
+                        <div style="position:relative; flex:1 1 180px; min-width:0;">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none;"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+                          <input type="search" value="{{ qkQ }}" onInput="{{ qkSearch }}" onChange="{{ qkSearch }}" placeholder="Simvol axtar: kök, sulfat, λ…" aria-label="Simvol axtar" style="width:100%; box-sizing:border-box; min-height:40px; padding:0 10px 0 32px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                        </div>
+                        <div role="group" aria-label="İndeks rejimi" style="display:flex; gap:4px;">
+                          <button onMouseDown="{{ qkNoBlur }}" onClick="{{ qkSubMode }}" aria-pressed="{{ qkSubOn }}" title="Alt indeks rejimi" style="{{ qkSubStyle }}">x<span style="font-size:11px; vertical-align:-3px;">₂</span></button>
+                          <button onMouseDown="{{ qkNoBlur }}" onClick="{{ qkSupMode }}" aria-pressed="{{ qkSupOn }}" title="Üst indeks rejimi" style="{{ qkSupStyle }}">x<span style="font-size:11px; vertical-align:6px;">²</span></button>
+                        </div>
+                        <button onClick="{{ qkClose }}" aria-label="Klaviaturanı bağla" style="width:40px; height:40px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+                      </div>
+                      <div role="status" style="padding:7px 12px; font-size:12px; font-weight:600; color:var(--muted); border-bottom:1px solid var(--border-soft);">Simvol bu xanaya əlavə olunur: <b style="color:#0891b2;">{{ qkTargetLabel }}</b></div>
+                      <sc-if value="{{ qkShowTabs }}" hint-placeholder-val="{{ true }}">
+                        <div role="tablist" aria-label="Kateqoriyalar" style="display:flex; gap:6px; overflow-x:auto; padding:8px 10px; border-bottom:1px solid var(--border-soft); scrollbar-width:thin;">
+                          <sc-for list="{{ qkTabs }}" as="t" hint-placeholder-count="6"><button role="tab" aria-selected="{{ t.sel }}" onMouseDown="{{ qkNoBlur }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.l }}</button></sc-for>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{ qkModeOn }}" hint-placeholder-val="{{ false }}">
+                        <div role="status" style="padding:8px 12px; font-size:12px; font-weight:600; color:#0891b2; background:rgba(34,211,238,.08); border-bottom:1px solid var(--border-soft);">{{ qkModeHint }}</div>
+                      </sc-if>
+                      <div style="display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; padding:10px; max-height:236px; overflow-y:auto; overscroll-behavior:contain;">
+                        <sc-for list="{{ qkKeys }}" as="k" hint-placeholder-count="16"><button onMouseDown="{{ qkNoBlur }}" onClick="{{ k.ins }}" title="{{ k.n }}" aria-label="{{ k.n }}" style="{{ k.style }}" style-hover="border-color:#22d3ee;">{{ k.s }}</button></sc-for>
+                      </div>
+                      <sc-if value="{{ qkEmpty }}" hint-placeholder-val="{{ false }}">
+                        <div style="padding:6px 12px 14px; font-size:13px; color:var(--muted);">{{ qkEmptyText }}</div>
+                      </sc-if>
+                      <div style="padding:8px 12px 10px; font-size:11.5px; line-height:1.5; color:var(--muted); border-top:1px solid var(--border-soft);">Əvvəl sual mətninə və ya variant xanasına klikləyin, sonra simvol seçin. □ yer tutucudur, <b>Tab</b> ilə növbəti □-yə keçin.</div>
+                    </div>
+                  </sc-if>
+                </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual mətni</label>
-                <textarea value="{{ qdText }}" onInput="{{ setQText }}" rows="2" placeholder="Sualı yazın..." style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; resize:vertical; margin-bottom:16px;"></textarea>
+                <textarea data-qk-l="Sual mətni" value="{{ qdText }}" onInput="{{ setQText }}" onFocus="{{ qkFocus }}" onSelect="{{ qkTrackSel }}" onBlur="{{ qkTrackSel }}" onKeyDown="{{ qkKeyDown }}" rows="2" placeholder="Sualı yazın..." style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:15px; resize:vertical; margin-bottom:16px;"></textarea>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Variantlar (düzgün olanı seçin)</label>
                 <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdOpts }}" as="o" hint-placeholder-count="4">
                     <div style="display:flex; align-items:center; gap:8px;">
                       <button onClick="{{ o.pickCorrect }}" style="width:30px; height:30px; flex-shrink:0; border-radius:9999px; border:0; cursor:pointer; font-weight:700; font-family:inherit; background:var(--surface-2); color:var(--muted);">{{ o.label }}</button>
-                      <input value="{{ o.val }}" onInput="{{ o.set }}" onChange="{{ o.set }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                      <input value="{{ o.val }}" onInput="{{ o.set }}" onChange="{{ o.set }}" onFocus="{{ qkFocus }}" onSelect="{{ qkTrackSel }}" onBlur="{{ qkTrackSel }}" onKeyDown="{{ qkKeyDown }}" placeholder="Variant {{ o.label }}" style="flex:1; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
                       <sc-if value="{{ o.correct }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg></sc-if>
                     </div>
                   </sc-for>
@@ -8019,6 +8109,7 @@ class Component extends DCLogic {
     aiSubject: null, aiSubjName: '', aiLoading: false, aiResult: null, aiError: false,
     taskSubject: null, readerId: null, readerFrom: 'learning', taskDone: (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_taskDone')||'{}'); } catch(e){ return {}; } })(),
     userSearch: '', subUserId: null, subDraft: null, createQOpen: false,
+    qkOpen: false, qkMode: null, qkSubj: null, qkSubjFor: null, qkCat: null, qkQ: '', qkTarget: null,
     qDraft: { subj:'math', topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', imageName:'', videoName:'', explain:'', group:'all', points:1 },
     aqMode:'manual', aqAiTopic:'', aqAiCount:'10', aqAiDiff:'medium', aqAiGroup:'all', aqAiLang:'az', aqAiImageName:'', aqAiImageData:'', aqAiLoading:false,
     aqFillImg:'', aqFillName:'', aqFillLoading:false, aqFillErr:'',
@@ -9341,6 +9432,70 @@ class Component extends DCLogic {
   });
   rejectQ = (i) => this.setState(s => { const q=s.adminQList[i]; return { adminQList: s.adminQList.filter((x,idx) => idx!==i), admPkgs: q?this._dropQFromPkgs(s.admPkgs, q.id):s.admPkgs }; }, this._saveTeacher);
   deleteQ = (i) => this.setState(s => { const q=s.adminQList[i]; return { adminQList: s.adminQList.filter((x,idx) => idx!==i), admPkgs: q?this._dropQFromPkgs(s.admPkgs, q.id):s.admPkgs }; }, this._saveTeacher);
+  /* ===== Simvol klaviaturası — editor (Sual yarat) ===== */
+  _qkEl = null; _qkSel = null;
+  qkFocus = (e) => { const el = e.target; if (!el || !('selectionStart' in el)) return; this._qkEl = el; this._qkSel = { s:el.selectionStart, e:el.selectionEnd };
+    const lbl = el.tagName==='TEXTAREA' ? (el.getAttribute('data-qk-l') || 'Sual mətni') : (el.getAttribute('placeholder') || 'Xana');
+    if (this.state.qkTarget !== lbl) this.setState({ qkTarget:lbl }); };
+  qkTrackSel = (e) => { const el = e.target; if (el && typeof el.selectionStart==='number') this._qkSel = { s:el.selectionStart, e:el.selectionEnd }; };
+  qkNoBlur = (e) => { e.preventDefault(); };
+  _qkRecentGet() { try { const r = JSON.parse(localStorage.getItem('abtr_qk_recent')||'[]'); return Array.isArray(r) ? r : []; } catch(e){ return []; } }
+  _qkRecentPush(it) { try { const r = this._qkRecentGet().filter(x => !(x.ins===it.ins && x.n===it.n)); r.unshift({ s:it.s, n:it.n, ins:it.ins, w:!!it.w }); localStorage.setItem('abtr_qk_recent', JSON.stringify(r.slice(0,24))); } catch(e){} }
+  _qkSetNative(el, nv) { const proto = el.tagName==='TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const set = Object.getOwnPropertyDescriptor(proto, 'value').set; set.call(el, nv); el.dispatchEvent(new Event('input', { bubbles:true })); }
+  _qkInsert(ins) {
+    const el = this._qkEl; if (!el || !document.body.contains(el)) { this.setState({ qkTarget:'— əvvəl xanaya klikləyin —' }); return; }
+    const P = '□'; const v = el.value; const sv = this._qkSel || { s:v.length, e:v.length };
+    let st = Math.min(document.activeElement===el ? el.selectionStart : sv.s, v.length), en = Math.min(document.activeElement===el ? el.selectionEnd : sv.e, v.length);
+    const selTxt = v.slice(st, en); if (selTxt && selTxt!==P && ins.indexOf(P) >= 0) ins = ins.replace(P, selTxt);
+    const p = ins.indexOf(P); const ns = p >= 0 ? st+p : st+ins.length, ne = p >= 0 ? st+p+1 : st+ins.length;
+    const coarse = (() => { try { return window.matchMedia('(pointer:coarse)').matches; } catch(e){ return false; } })();
+    if (coarse && document.activeElement !== el) { this._qkSetNative(el, v.slice(0,st) + ins + v.slice(en)); this._qkSel = { s:ns, e:ne }; return; }
+    el.focus(); try { el.setSelectionRange(st, en); } catch(e){}
+    let ok = false; try { ok = document.execCommand('insertText', false, ins); } catch(e){}
+    if (!ok || el.value === v) this._qkSetNative(el, v.slice(0,st) + ins + v.slice(en));
+    try { el.setSelectionRange(ns, ne); } catch(e){} this._qkSel = { s:ns, e:ne };
+  }
+  qkKeyDown = (e) => {
+    const el = e.target; const P = '□'; const S = window.AbtrSymbols; if (!S) return;
+    if (e.key === 'Tab' && el.value.indexOf(P) >= 0) { const v = el.value; let i = e.shiftKey ? v.lastIndexOf(P, Math.max(0, el.selectionStart-1)) : v.indexOf(P, el.selectionEnd);
+      if (i < 0) i = e.shiftKey ? v.lastIndexOf(P) : v.indexOf(P); if (i >= 0) { e.preventDefault(); el.setSelectionRange(i, i+1); } return; }
+    const plain = e.key && e.key.length===1 && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if (plain && el.value.charAt(el.selectionEnd)==='√') { const before = el.value.slice(0, el.selectionStart); const ch = S.sup[e.key];
+      if (ch && (before==='' || /[\s(=+\-−×·:,;⁰¹²³⁴⁵⁶⁷⁸⁹ⁿˣᵏᵐ]$/.test(before))) { e.preventDefault(); this._qkEl = el; this._qkInsert(ch); return; } }
+    const m = this.state.qkMode;
+    if (m && plain) { const ch = (m==='sub' ? S.sub : S.sup)[e.key]; if (ch) { e.preventDefault(); this._qkEl = el; this._qkInsert(ch); } }
+    if (m && e.key === 'Escape') this.setState({ qkMode:null });
+  };
+  _qkUI(lang, subj) {
+    const _SK = window.AbtrSymbols; if (!_SK) return { qkOpen:false, qkExp:'false', qkToggle:()=>{}, qkToggleStyle:'display:none;', qkFocus:this.qkFocus, qkTrackSel:this.qkTrackSel, qkKeyDown:this.qkKeyDown, qkNoBlur:this.qkNoBlur };
+    const _auto = _SK.byId[subj] ? subj : 'general';
+    const id = (this.state.qkSubj && _SK.byId[this.state.qkSubj] && this.state.qkSubjFor===subj) ? this.state.qkSubj : _auto;
+    const S = _SK.byId[id]; const recent = this._qkRecentGet(); const ids = S.cats.map(c => c.id);
+    let cat = this.state.qkCat; if (cat!=='recent' && ids.indexOf(cat) < 0) cat = ids[0];
+    const q = this.state.qkQ || '';
+    const items = q ? _SK.search(q, id) : (cat==='recent' ? recent : (S.cats.find(c => c.id===cat) || S.cats[0]).items);
+    const kst = (w, big) => 'flex:0 0 auto; min-width:48px; max-width:100%; min-height:44px; padding:6px 10px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:"Cambria Math","STIX Two Math","Segoe UI Symbol","Noto Sans Math",Poppins,sans-serif; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ' + (big ? 'font-size:24px;' : w ? 'font-size:14.5px;' : 'font-size:18px;');
+    const tst = (on) => 'flex-shrink:0; min-height:36px; padding:0 12px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; white-space:nowrap; ' + (on ? 'border:1px solid transparent; color:#fff; background:linear-gradient(90deg,#06b6d4,#3b82f6);' : 'border:1px solid var(--border); color:var(--muted); background:var(--surface);');
+    const tabs = S.cats.map(c => ({ id:c.id, l:(lang==='ru' ? c.ru : c.az) })); if (recent.length) tabs.splice(1, 0, { id:'recent', l:(lang==='ru'?'Недавние':'Son istifadə') });
+    const mode = this.state.qkMode; const open = !!this.state.qkOpen;
+    const mst = (on) => 'width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; font-family:"Cambria Math",Poppins,serif; font-size:16px; font-weight:700; font-style:italic; ' + (on ? 'border:1px solid transparent; color:#fff; background:linear-gradient(135deg,#06b6d4,#a855f7);' : 'border:1px solid var(--border); color:var(--ink); background:var(--surface);');
+    const keys = items.map(it => ({ s:it.s, n:it.n, style:kst(it.w || it.s.length>4, /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₙ]+$/.test(it.s)), ins:() => { this._qkRecentPush(it); this._qkInsert(it.ins); } }));
+    return { qkOpen:open, qkExp:String(open), qkSubjId:id, qkSubjLabel:(lang==='ru' ? S.ru : S.az),
+      qkToggle:() => this.setState(s => ({ qkOpen:!s.qkOpen })), qkClose:() => this.setState({ qkOpen:false, qkMode:null }),
+      qkToggleStyle:'width:100%; min-height:46px; display:flex; align-items:center; gap:10px; padding:8px 14px; border-radius:12px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; color:var(--ink); background:var(--surface-2); ' + (open ? 'border:1px solid #22d3ee;' : 'border:1px dashed var(--border);'),
+      qkChevStyle:'flex-shrink:0; transition:transform .2s;' + (open ? 'transform:rotate(180deg);' : ''),
+      qkSubjOpts:_SK.subjects.map(x => ({ id:x.id, l:(lang==='ru' ? x.ru : x.az) })),
+      qkPickSubj:(e) => this.setState({ qkSubj:e.target.value, qkSubjFor:subj, qkCat:null, qkQ:'' }),
+      qkQ:q, qkSearch:(e) => this.setState({ qkQ:e.target.value }),
+      qkTabs:tabs.map(t => ({ l:t.l, sel:String(!q && t.id===cat), style:tst(!q && t.id===cat), pick:() => this.setState({ qkCat:t.id, qkQ:'' }) })), qkShowTabs:!q,
+      qkKeys:keys, qkEmpty:keys.length===0, qkEmptyText:(q ? 'Uyğun simvol tapılmadı.' : 'Hələ simvol istifadə etməmisiniz.'),
+      qkSubOn:String(mode==='sub'), qkSupOn:String(mode==='sup'), qkSubStyle:mst(mode==='sub'), qkSupStyle:mst(mode==='sup'),
+      qkSubMode:() => this.setState(s => ({ qkMode: s.qkMode==='sub' ? null : 'sub' })), qkSupMode:() => this.setState(s => ({ qkMode: s.qkMode==='sup' ? null : 'sup' })),
+      qkModeOn:!!mode, qkModeHint:(mode==='sub' ? 'Alt indeks rejimi: yazdığınız rəqəmlər ₂ kimi olur. Söndürmək üçün x₂ və ya Esc.' : 'Üst indeks rejimi: rəqəmlər və + − ² kimi olur. Söndürmək üçün x² və ya Esc.'),
+      qkTargetLabel:this.state.qkTarget || 'Sual mətni', qkFocus:this.qkFocus, qkTrackSel:this.qkTrackSel, qkKeyDown:this.qkKeyDown, qkNoBlur:this.qkNoBlur };
+  }
+
   openCreateQ = () => this.setState(s => ({ createQOpen:true, editQIdx:null, aqMode:'manual', qDraft:{ subj:(s.qAdminSubj||'math'), topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', imageName:'', videoName:'', explain:'', group:'all', points:1 } }));
   openEditQ = (i) => this.setState(s => { const q = s.adminQList[i]; const o=(q.opts && q.opts.length? q.opts.slice():['','','','','']); while(o.length<5)o.push(''); return { qFromPkg:false, createQOpen:true, editQIdx:i, qDraft:{ subj:q.subj||'math', topic:q.topic||'', diff:q.diff||'medium', qAz:q.qAz||'', opts:o, correct:((q.correct===0||q.correct)?q.correct:null), type:q.type==='image'||q.type==='video'?q.type:'theory', imageName:q.imageName||'', image:q.image||'', svg:q.svg||q.svgCode||'', videoName:q.videoName||'', explain:q.explain||'', group:q.group||'all', points:q.points||1 } }; });
   closeCreateQ = () => this.setState({ createQOpen:false, editQIdx:null, qFromPkg:false });
@@ -15250,7 +15405,7 @@ _aiPlain = (s) => String(s||'')
       qdVisRef: (el) => { if (el && qd.svg && el.__svgFor!==qd.svg) { window.AbtrSafeSVG.set(el, qd.svg); el.__svgFor = qd.svg; const sv = el.querySelector('svg'); if (sv) { sv.style.maxWidth='100%'; sv.style.height='auto'; } } },
       qdVisRemove: () => this.setQDraft({ svg:'', image:'', imageName:'' }),
       saveQLabel: this.state.editQIdx!=null ? (lang==='az'?'Yadda saxla':'Сохранить') : (lang==='az'?'Yarat':'Создать'),
-      qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts,
+      qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts, ...this._qkUI(lang, qd.subj),
       qdExplain:qd.explain, setQExplain:(e) => this.setQDraft({explain:e.target.value}),
       aqFillImgRef:(el)=>{ const v=this.state.aqFillImg; if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); },
       aqAiImgRef:(el)=>{ const v=this.state.aqAiImageData; if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); },
@@ -16091,7 +16246,7 @@ _aiPlain = (s) => String(s||'')
       qdVisRef: (el) => { if (el && qd.svg && el.__svgFor!==qd.svg) { window.AbtrSafeSVG.set(el, qd.svg); el.__svgFor = qd.svg; const sv = el.querySelector('svg'); if (sv) { sv.style.maxWidth='100%'; sv.style.height='auto'; } } },
       qdVisRemove: () => this.setQDraft({ svg:'', image:'', imageName:'' }),
       saveQLabel: this.state.editQIdx!=null ? (lang==='az'?'Yadda saxla':'Сохранить') : (lang==='az'?'Yarat':'Создать'),
-      qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts,
+      qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts, ...this._qkUI(lang, qd.subj),
       qdExplain:qd.explain, setQExplain:(e) => this.setQDraft({explain:e.target.value}),
       aqFillImgRef:(el)=>{ const v=this.state.aqFillImg; if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); },
       aqAiImgRef:(el)=>{ const v=this.state.aqAiImageData; if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); },

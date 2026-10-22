@@ -9338,7 +9338,9 @@ class Component extends DCLogic {
     const price = d.isFree ? 0 : (parseInt(d.price)||0);
     const list=(s.vSinaqs||[]).slice();
     if (s.vsEditId) { const i=list.findIndex(x=>x.id===s.vsEditId); if(i<0) return {};
-      const keepPub = list[i].status==='published';
+      /* Redaktədə paket boşaldılıbsa (və ya qaralamaya salınırsa) published
+         qalmamalıdır — yoxsa tələbə yarımçıq/boş sınaq görür. */
+      const keepPub = list[i].status==='published' && d.buraxilisPkgId && d.blokPkgId;
       list[i]={ ...list[i], name:nm, group:d.group||'I', buraxilisPkgId:d.buraxilisPkgId||'', blokPkgId:d.blokPkgId||'', isFree:!!d.isFree, price, status:(publish?'published':(keepPub?'published':'draft')) };
     } else {
       list.unshift({ id:'vs'+Date.now()+Math.random().toString(36).slice(2,6), no:(list.length+1), name:nm, group:d.group||'I', buraxilisPkgId:d.buraxilisPkgId||'', blokPkgId:d.blokPkgId||'', isFree:!!d.isFree, price, status:(publish?'published':'draft'), created:new Date().toISOString() });

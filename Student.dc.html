@@ -7173,7 +7173,7 @@ class Component extends DCLogic {
      paket detalı kimi ekranlar yaddaşdakı keçici vəziyyətə bağlıdır
      (imtahan öz bərpa mexanizmi ilə qayıdır). 'teacher'/'admin' rola
      bağlıdır — bərpa yolu ilə açılmamalıdır. */
-  NAV_KEEP = ['home','myPkgs','results','mistakes','leaderboard','learning','blog','team','contact'];
+  NAV_KEEP = ['home','myPkgs','results','mistakes','leaderboard','learning','blog','contact'];
   _examSnapshot = (s) => ({ liveQ:s.liveQ, answers:s.answers, marked:s.marked, qIndex:s.qIndex, timer:s.timer,
     examMin:s.examMin, examStage:s.examStage, examMode:s.examMode, examPart:s.examPart,
     examGroupId:s.examGroupId, examPkgId:s.examPkgId, examPkgName:s.examPkgName,
@@ -8167,7 +8167,9 @@ class Component extends DCLogic {
     try { if(window.AbtrToast) window.AbtrToast('Vahid sınaq əldə edildi ✓', true); } catch(e){}
     return { ownedPkgs: owned }; }, () => this.openVsHub(vsId));
   openVsPartResult = (vsId, part) => { const v=(this.state.vSinaqs||[]).find(x=>x.id===vsId); const pid=this._vsPartPkgId(v, part);
-    const mr=this.MY_RESULTS; const ix=mr.findIndex(r => r.pkgId===pid);
+    /* Hub ƏN YAXŞI cəhdin balını göstərir — «Nəticəyə bax» da həmin ən yaxşı
+       cəhdi açmalıdır (əvvəl ilk/köhnə cəhd açılırdı). */
+    const mr=this.MY_RESULTS; let ix=-1, best=-1; mr.forEach((r,i)=>{ if(r.pkgId===pid && (r.dim||0)>=best){ best=r.dim||0; ix=i; } });
     if(ix<0){ try{ if(window.AbtrToast) window.AbtrToast('Bu hissənin nəticəsi hələ yoxdur.', false); }catch(e){} return; }
     this.setState({ screen:'results', resultExam:'lv'+ix, resultSubject:null }, () => window.scrollTo({top:0})); };
   /* Paketlərim → «Vahid sınaqlarım» */
@@ -8261,7 +8263,7 @@ class Component extends DCLogic {
           sonBur:(b.best!=null?String(b.best):'—'), sonBlok:(m.best!=null?String(m.best):'—'),
           burName:b.name, burQ:String(b.q), burHours:b.hours+(az?' saat':' ч.'), burDone:b.isDone, burBest:(b.best!=null?b.best+' / 300':'— / 300'),
           burSubs:(b.subjIds||[]).map(id=>{const s=this.EXAM_SUBJECTS.find(x=>x.id===id)||{};return {name:(az?s.az:s.ru)||id, grad:(s.grad||'linear-gradient(135deg,#06b6d4,#3b82f6)')};}),
-          burDet:b.det, blokDet:m.det,
+          burDet:(b.det||{c:0,w:0,blank:0,acc:0}), blokDet:(m.det||{c:0,w:0,blank:0,acc:0}),
           blokName:m.name, blokQ:String(m.q), blokHours:m.hours+(az?' saat':' ч.'), blokDone:m.isDone, blokBest:(m.best!=null?m.best+' / 400':'— / 400'),
           blokSubs:(m.subjIds||[]).map(id=>{const s=this.EXAM_SUBJECTS.find(x=>x.id===id)||{};return {name:(az?s.az:s.ru)||id, grad:(s.grad||'linear-gradient(135deg,#a855f7,#ec4899)')};}),
           back:this.backToVsList,

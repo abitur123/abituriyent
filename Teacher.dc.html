@@ -8410,7 +8410,7 @@ class Component extends DCLogic {
     try { if (this.NAV_KEEP.indexOf(screen) >= 0) sessionStorage.setItem('abtr_nav_teacher', screen); } catch(e){}
   };
   /* Bərpa olunan bölmələr — YALNIZ menyu ekranları; 'admin' rola bağlıdır. */
-  NAV_KEEP = ['teacher','results','mistakes','leaderboard','learning','blog','team','contact'];
+  NAV_KEEP = ['teacher','results','mistakes','leaderboard','learning','blog','contact'];
   _admView = () => { try { return /[?&]adminview=1/.test(location.search); } catch(e) { return false; } };
   _admViewName = () => { try { const m = /[?&]vn=([^&]*)/.exec(location.search); return m ? decodeURIComponent(m[1].replace(/\+/g,' ')) : '—'; } catch(e) { return '—'; } };
 

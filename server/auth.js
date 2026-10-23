@@ -235,16 +235,51 @@ function login(email, password) {
   return { ok: true, token, account: acc };
 }
 
-/* Onboarding tokeni: rolu hələ seçilməmiş Google hesabını (role='onboarding')
-   təyin edən qısa-ömürlü token. Yalnız hash-i bazada saxlanılır. */
+/* Onboarding tokeni — VƏZİYYƏTSİZ (stateless) imzalı token.
+   «Siz kimsiniz?» ekranı üçün hesab YARADILMIR; token yalnız Google ilə
+   təsdiqlənmiş e-poçtu daşıyır. Serverless-də (Vercel) bir sorğuda yazılan
+   müvəqqəti sahə növbəti sorğuda itirdiyi (və Supabase sütunu olmadığı) üçün
+   hesaba bağlı token işləmirdi — imzalı token bu problemi aradan qaldırır və
+   artıq yazı/sütun tələb etmir (baza xətası yox). Açar server-only Supabase
+   service-role açarıdır (stabil, brauzerə getmir). */
 const ONB_TTL_MS = 10 * 60 * 1000;
-function hashOnb(t) { return crypto.createHash('sha256').update(String(t)).digest('hex'); }
-function issueOnbToken(acc) {
-  const tok = newToken();
-  acc.onbHash = hashOnb(tok);
-  acc.onbExp = Date.now() + ONB_TTL_MS;
-  store.putAccount(acc);
-  return tok;
+function onbSecret() {
+  return String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.ABTR_ONB_SECRET || 'abtr-onb-local-v1');
+}
+function _b64u(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function _b64uDecode(s) { return Buffer.from(String(s).replace(/-/g, '+').replace(/_/g, '/'), 'base64'); }
+function issueOnbToken(email, name) {
+  const body = _b64u(JSON.stringify({ e: normalizeEmail(email), n: String(name || ''), x: Date.now() + ONB_TTL_MS }));
+  const sig = _b64u(crypto.createHmac('sha256', onbSecret()).update(body).digest());
+  return body + '.' + sig;
+}
+function verifyOnbToken(token) {
+  const t = String(token || ''); const i = t.indexOf('.');
+  if (i < 0) return null;
+  const body = t.slice(0, i), sig = t.slice(i + 1);
+  const exp = _b64u(crypto.createHmac('sha256', onbSecret()).update(body).digest());
+  let a, b;
+  try { a = Buffer.from(sig); b = Buffer.from(exp); } catch (e) { return null; }
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  let obj = null;
+  try { obj = JSON.parse(_b64uDecode(body).toString('utf8')); } catch (e) { return null; }
+  if (!obj || !obj.e || !obj.x || Number(obj.x) < Date.now()) return null;
+  return { email: obj.e, name: obj.n || '' };
+}
+
+/* Google ilə təsdiqlənmiş e-poçt üçün yeni hesab obyekti (təsadüfi parol). */
+function _newGoogleAccount(em, name, extra) {
+  const nm = String(name || '').trim();
+  const sp = nm.split(/\s+/).filter(Boolean);
+  const { salt, hash } = hashPassword(crypto.randomBytes(24).toString('hex'));
+  return Object.assign({
+    id: newId(), email: em, salt, hash,
+    name: nm, firstName: sp[0] || '', lastName: sp.slice(1).join(' ') || '',
+    phone: '', group: '', gender: 'm', school: '', grade: '', teacherCode: '',
+    subject: '', requestedRole: '', status: 'active',
+    emailVerified: true, verifyHash: null, verifyExp: null, verifiedAt: new Date().toISOString(),
+    google: true, createdAt: new Date().toISOString()
+  }, extra || {});
 }
 
 /* Google Sign-In: e-poçt Google tərəfindən təsdiqlənib. Hesab varsa giriş.
@@ -252,8 +287,9 @@ function issueOnbToken(acc) {
      • roleChoice='teacher' (Qeydiyyat forması) → requestedRole=teacher, admin
        təsdiqinə qədər gözləmədə (sessiya yox);
      • roleChoice='student' (Qeydiyyat forması) → aktiv tələbə, sessiya;
-     • roleChoice boş (Daxil ol forması) → rol SEÇİLMƏMİŞ onboarding hesabı
-       yaradılır, sessiya verilmir, client «Siz kimsiniz?» ekranını göstərir.
+     • roleChoice boş (Daxil ol forması) → HESAB YARADILMIR; imzalı onbToken
+       qaytarılır, client «Siz kimsiniz?» ekranını göstərir, rol seçiləndən
+       sonra hesab yaradılır.
    Rol client-dən yalnız İSTƏK kimi gəlir — müəllim dərhal müəllim olmur. */
 function loginGoogle(email, name, opts) {
   const em = normalizeEmail(email);
@@ -272,10 +308,11 @@ function loginGoogle(email, name, opts) {
       acc.emailVerified = true; acc.verifiedAt = new Date().toISOString();
       acc.verifyHash = null; acc.verifyExp = null; store.putAccount(acc);
     }
-    /* Rolu hələ seçilməmiş onboarding hesabı — yenə də «Siz kimsiniz?»
-       ekranına yönləndiririk, panelə buraxmırıq (sessiya yox). */
+    /* Köhnə «onboarding» hesabı (əvvəlki versiyadan qalıb) — rol hələ yoxdur,
+       «Siz kimsiniz?» ekranına yönləndiririk; rol seçiləndə həmin hesab
+       finalize olunur. Sessiya yox. */
     if (acc.role === 'onboarding' || acc.status === 'onboarding') {
-      return { ok: true, needRole: true, onbToken: issueOnbToken(acc), account: acc, isNew: false };
+      return { ok: true, needRole: true, onbToken: issueOnbToken(em, acc.name || name), account: acc, isNew: false };
     }
     /* Müəllim istəyi qeyd olunub, amma admin hələ təsdiqləməyib — panelə
        buraxmırıq, «gözləmədə» cavabı qaytarırıq (sessiya açmırıq). */
@@ -283,30 +320,18 @@ function loginGoogle(email, name, opts) {
       return { ok: true, pendingTeacher: true, account: acc, isNew: false };
     }
   } else {
-    const nm = String(name || '').trim();
-    const sp = nm.split(/\s+/).filter(Boolean);
-    const { salt, hash } = hashPassword(crypto.randomBytes(24).toString('hex'));
-    const base = {
-      id: newId(), email: em, salt, hash,
-      name: nm, firstName: sp[0] || '', lastName: sp.slice(1).join(' ') || '',
-      phone: '', group: '', gender: 'm', school: '', grade: '', teacherCode: '',
-      emailVerified: true, verifyHash: null, verifyExp: null, verifiedAt: new Date().toISOString(),
-      google: true, createdAt: new Date().toISOString()
-    };
     if (wantTeacher) {
-      acc = Object.assign(base, { role: 'student', subject: wantSubject || 'Kimya', requestedRole: 'teacher', status: 'active' });
+      acc = _newGoogleAccount(em, name, { role: 'student', subject: wantSubject || 'Kimya', requestedRole: 'teacher' });
       store.putAccount(acc);
       return { ok: true, pendingTeacher: true, account: acc, isNew: true };
     }
     if (wantStudent) {
-      acc = Object.assign(base, { role: 'student', subject: '', requestedRole: '', status: 'active' });
+      acc = _newGoogleAccount(em, name, { role: 'student' });
       store.putAccount(acc);
     } else {
-      /* Rol seçilməyib (Daxil ol formasından yeni Google hesabı) → onboarding:
-         rol yoxdur, heç bir panelə girə bilmir, sessiya verilmir. */
-      acc = Object.assign(base, { role: 'onboarding', subject: '', requestedRole: '', status: 'onboarding' });
-      store.putAccount(acc);
-      return { ok: true, needRole: true, onbToken: issueOnbToken(acc), account: acc, isNew: true };
+      /* Rol seçilməyib (Daxil ol forması) → HESAB YARADILMIR, imzalı token
+         qaytarılır. Heç bir yazı yoxdur (baza xətası riski yoxdur). */
+      return { ok: true, needRole: true, onbToken: issueOnbToken(em, name), isNew: true };
     }
   }
   const token = newToken();
@@ -314,30 +339,30 @@ function loginGoogle(email, name, opts) {
   return { ok: true, token, account: acc, isNew };
 }
 
-/* Onboarding rol seçimini tətbiq edir. Token Google ilə təsdiqlənmiş kimliyə
-   bağlıdır — rol/e-poçt client-dən GƏLMİR, token-dən tapılır (forged rol ilə
-   başqa hesabı dəyişmək mümkün deyil). */
+/* Onboarding rol seçimini tətbiq edir. Kimlik imzalı token-dən gəlir (Google
+   ilə təsdiqlənmiş) — rol/e-poçt client-dən ETİBAR EDİLMİR. Token etibarlıdırsa
+   hesab yaradılır (yoxdursa) və ya mövcud «onboarding» hesabı finalize olunur:
+   teacher → requestedRole, admin təsdiqinə gözləmədə; student → aktiv+sessiya. */
 function onboardRole(onbToken, roleChoice) {
-  const t = String(onbToken || '');
-  if (!t) return { ok: false, err: 'no_token' };
-  const h = hashOnb(t);
-  const accounts = store.accounts();
-  let acc = null;
-  for (const em of Object.keys(accounts)) { const a = accounts[em]; if (a && a.onbHash === h) { acc = a; break; } }
-  if (!acc) return { ok: false, err: 'invalid' };
-  if (!acc.onbExp || acc.onbExp < Date.now()) return { ok: false, err: 'expired' };
-  if (acc.role !== 'onboarding' && acc.status !== 'onboarding') return { ok: false, err: 'invalid' };
-  const ms = moderationStatus(acc.email);
+  const payload = verifyOnbToken(onbToken);
+  if (!payload) return { ok: false, err: 'invalid' };
+  const em = normalizeEmail(payload.email);
+  if (!em) return { ok: false, err: 'invalid' };
+  const ms = moderationStatus(em);
   if (ms !== 'active') return { ok: false, err: ms };
-  acc.onbHash = null; acc.onbExp = null;
-  if (String(roleChoice || '').trim() === 'teacher') {
-    acc.role = 'student'; acc.requestedRole = 'teacher'; acc.status = 'active';
-    if (!acc.subject) acc.subject = 'Kimya';
-    store.putAccount(acc);
-    return { ok: true, pendingTeacher: true, account: acc };
+  let acc = store.accountByEmail(em);
+  if (acc && acc.status === 'blocked') return { ok: false, err: 'blocked' };
+  const teacher = String(roleChoice || '').trim() === 'teacher';
+  if (!acc) {
+    acc = _newGoogleAccount(em, payload.name, teacher ? { role: 'student', subject: 'Kimya', requestedRole: 'teacher' } : { role: 'student' });
+  } else {
+    acc.role = 'student'; acc.status = 'active';
+    acc.requestedRole = teacher ? 'teacher' : '';
+    if (teacher && !acc.subject) acc.subject = 'Kimya';
+    if (!acc.emailVerified) { acc.emailVerified = true; acc.verifiedAt = new Date().toISOString(); }
   }
-  acc.role = 'student'; acc.requestedRole = ''; acc.status = 'active';
   store.putAccount(acc);
+  if (teacher) return { ok: true, pendingTeacher: true, account: acc };
   const token = newToken();
   store.putSession(token, acc.id, SESSION_TTL);
   return { ok: true, token, account: acc };

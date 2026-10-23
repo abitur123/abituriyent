@@ -115,19 +115,25 @@ ok('loginGoogle: müəllim istəyi gözləmədə — sessiya açılmır',
   /if \(wantTeacher\) \{[\s\S]{0,220}return \{ ok: true, pendingTeacher: true/.test(lg));
 ok('loginGoogle: gözləmədə olan müəllim tələbə panelinə buraxılmır',
   /acc\.role !== 'teacher' && String\(acc\.requestedRole \|\| ''\) === 'teacher'/.test(lg));
-/* ---------- Onboarding: rolsuz Google hesabı (Daxil ol forması) ---------- */
-ok('loginGoogle: rol seçilməyib → onboarding hesabı + onbToken (sessiya yox)',
-  /status: 'onboarding'/.test(lg) && /needRole: true, onbToken: issueOnbToken\(acc\)/.test(lg));
-ok('loginGoogle: mövcud onboarding hesabı yenə rol seçiminə yönəlir',
+/* ---------- Onboarding: rolsuz Google hesabı — VƏZİYYƏTSİZ imzalı token ---- */
+ok('loginGoogle: rol seçilməyib → HESAB YARADILMIR, needRole + imzalı token',
+  /return \{ ok: true, needRole: true, onbToken: issueOnbToken\(em, name\), isNew: true \}/.test(lg)
+  && lg.indexOf("status: 'onboarding'") < 0);
+ok('loginGoogle: köhnə onboarding hesabı yenə rol seçiminə yönəlir',
   /acc\.role === 'onboarding' \|\| acc\.status === 'onboarding'/.test(lg));
+/* İmzalı token helperləri: HMAC + müddət yoxlaması */
+const tokhelp = auth.slice(auth.indexOf('function issueOnbToken'), auth.indexOf('function loginGoogle'));
+ok('onbToken HMAC ilə imzalanır, müddət tokenin içindədir',
+  /createHmac\('sha256', onbSecret\(\)\)/.test(tokhelp) && /Date\.now\(\) \+ ONB_TTL_MS/.test(tokhelp));
+ok('verifyOnbToken: imza timingSafeEqual + müddət yoxlanılır',
+  /crypto\.timingSafeEqual/.test(auth) && /Number\(obj\.x\) < Date\.now\(\)/.test(auth));
 const onb = auth.slice(auth.indexOf('function onboardRole'), auth.indexOf('function setPassword'));
-ok('onboardRole: kimlik token-dən tapılır (forged rol/e-poçt yox)',
-  /a\.onbHash === h/.test(onb) && onb.indexOf('b.email') < 0);
-ok('onboardRole: müəllim seçimi gözləmədə, tələbə seçimi aktiv+sessiya',
-  /=== 'teacher'[\s\S]{0,160}requestedRole = 'teacher'[\s\S]{0,120}pendingTeacher: true/.test(onb)
-  && /acc\.role = 'student'; acc\.requestedRole = '';[\s\S]{0,160}putSession/.test(onb));
-ok('onboardRole: onbToken vaxt həddi yoxlanılır',
-  /acc\.onbExp < Date\.now\(\)[\s\S]{0,40}expired/.test(onb));
+ok('onboardRole: kimlik imzalı token-dən (forged rol/e-poçt yox)',
+  /verifyOnbToken\(onbToken\)/.test(onb) && onb.indexOf('roleChoice.email') < 0);
+ok('onboardRole: müəllim → pending, tələbə → aktiv+sessiya',
+  /requestedRole = teacher \? 'teacher' : ''/.test(onb)
+  && /if \(teacher\) return \{ ok: true, pendingTeacher: true/.test(onb)
+  && /putSession/.test(onb));
 const ga = srv.slice(srv.indexOf("if (p === '/api/auth/google'"), srv.indexOf("if (p === '/api/auth/verify'"));
 ok('/api/auth/google: rol client-dən İSTƏK kimi ötürülür (roleChoice)',
   /roleChoice: \(_rc === 'teacher' \? 'teacher' : \(_rc === 'student' \? 'student' : ''\)\)/.test(ga));

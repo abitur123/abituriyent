@@ -110,16 +110,35 @@ const lg = auth.slice(auth.indexOf('function loginGoogle'), auth.indexOf('functi
 ok('loginGoogle: müəllim seçimi yalnız İSTƏK (rol həmişə student)',
   /role: 'student'/.test(lg) && lg.indexOf("role: 'teacher'") < 0);
 ok('loginGoogle: yeni müəllim istəyi requestedRole=teacher qeyd edir',
-  /requestedRole: wantTeacher \? 'teacher' : ''/.test(lg));
+  /wantTeacher[\s\S]{0,160}requestedRole: 'teacher'/.test(lg));
 ok('loginGoogle: müəllim istəyi gözləmədə — sessiya açılmır',
-  /pendingTeacher: true/.test(lg) && /if \(wantTeacher\) \{\s*return \{ ok: true, pendingTeacher: true/.test(lg));
+  /if \(wantTeacher\) \{[\s\S]{0,220}return \{ ok: true, pendingTeacher: true/.test(lg));
 ok('loginGoogle: gözləmədə olan müəllim tələbə panelinə buraxılmır',
   /acc\.role !== 'teacher' && String\(acc\.requestedRole \|\| ''\) === 'teacher'/.test(lg));
+/* ---------- Onboarding: rolsuz Google hesabı (Daxil ol forması) ---------- */
+ok('loginGoogle: rol seçilməyib → onboarding hesabı + onbToken (sessiya yox)',
+  /status: 'onboarding'/.test(lg) && /needRole: true, onbToken: issueOnbToken\(acc\)/.test(lg));
+ok('loginGoogle: mövcud onboarding hesabı yenə rol seçiminə yönəlir',
+  /acc\.role === 'onboarding' \|\| acc\.status === 'onboarding'/.test(lg));
+const onb = auth.slice(auth.indexOf('function onboardRole'), auth.indexOf('function setPassword'));
+ok('onboardRole: kimlik token-dən tapılır (forged rol/e-poçt yox)',
+  /a\.onbHash === h/.test(onb) && onb.indexOf('b.email') < 0);
+ok('onboardRole: müəllim seçimi gözləmədə, tələbə seçimi aktiv+sessiya',
+  /=== 'teacher'[\s\S]{0,160}requestedRole = 'teacher'[\s\S]{0,120}pendingTeacher: true/.test(onb)
+  && /acc\.role = 'student'; acc\.requestedRole = '';[\s\S]{0,160}putSession/.test(onb));
+ok('onboardRole: onbToken vaxt həddi yoxlanılır',
+  /acc\.onbExp < Date\.now\(\)[\s\S]{0,40}expired/.test(onb));
 const ga = srv.slice(srv.indexOf("if (p === '/api/auth/google'"), srv.indexOf("if (p === '/api/auth/verify'"));
-ok('/api/auth/google: rol client-dən İSTƏK kimi ötürülür',
-  /requestedRole: \(String\(b\.role \|\| ''\) === 'teacher' \? 'teacher' : ''\)/.test(ga));
+ok('/api/auth/google: rol client-dən İSTƏK kimi ötürülür (roleChoice)',
+  /roleChoice: \(_rc === 'teacher' \? 'teacher' : \(_rc === 'student' \? 'student' : ''\)\)/.test(ga));
+ok('/api/auth/google: rolsuz yeni hesab needRole+onbToken qaytarır (sessiya yox)',
+  /if \(r\.needRole\) return json\(res, 200, \{ ok: true, needRole: true, onbToken: r\.onbToken \}\);/.test(ga));
 ok('/api/auth/google: gözləmədə müəllimə sessiya/cookie verilmir',
-  /if \(r\.pendingTeacher\) return json\(res, 200, \{ ok: true, needsVerification: true \}\);/.test(ga));
+  /if \(r\.pendingTeacher\) return json\(res, 200, \{ ok: true, needsVerification: true, pendingTeacher: true \}\);/.test(ga));
+const gob = srv.slice(srv.indexOf("if (p === '/api/auth/google/onboard'"), srv.indexOf("if (p === '/api/auth/verify'"));
+ok('/api/auth/google/onboard: onboardRole çağırılır, pending-ə sessiya yox',
+  /auth\.onboardRole\(String\(b\.onbToken \|\| ''\), String\(b\.role \|\| ''\)\)/.test(gob)
+  && /if \(r\.pendingTeacher\) return json\(res, 200, \{ ok: true, needsVerification: true, pendingTeacher: true \}\);/.test(gob));
 
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');

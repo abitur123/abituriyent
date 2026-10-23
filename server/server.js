@@ -444,8 +444,11 @@ async function api(req, res, url) {
     if (!(info.email_verified === true || String(info.email_verified) === 'true')) return json(res, 401, { ok: false, err: 'google_email_unverified' });
     if (info.exp && Number(info.exp) * 1000 < Date.now()) return json(res, 401, { ok: false, err: 'google_token_expired' });
 
+    /* Rol client-dən yalnız İSTƏK kimi gəlir: teacher | student | '' (boş =
+       Daxil ol forması, rol seçimi serverdə onboarding ilə aparılır). */
+    const _rc = String(b.role || '');
     const r = auth.loginGoogle(info.email, info.name || '', {
-      requestedRole: (String(b.role || '') === 'teacher' ? 'teacher' : ''),
+      roleChoice: (_rc === 'teacher' ? 'teacher' : (_rc === 'student' ? 'student' : '')),
       subject: String(b.subject || '')
     });
     if (!r.ok) return json(res, 401, r);
@@ -473,10 +476,36 @@ async function api(req, res, url) {
       try { await store.flushWrites(); await store.pushChanges(); }
       catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
     }
+    /* Rolu seçilməmiş yeni Google hesabı (Daxil ol forması) — «Siz kimsiniz?»
+       ekranı. Sessiya YOXDUR; client onbToken ilə /api/auth/google/onboard-a
+       müraciət edir. */
+    if (r.needRole) return json(res, 200, { ok: true, needRole: true, onbToken: r.onbToken });
     /* Müəllim istəyi admin təsdiqinə qədər gözləmədədir — sessiya yox,
-       client «admin təsdiqləyəndən sonra girə bilərsiniz» mesajını göstərir. */
-    if (r.pendingTeacher) return json(res, 200, { ok: true, needsVerification: true });
+       client «Hesabınız yoxlanılır» ekranını göstərir. pendingTeacher flag-i
+       bunu e-poçt təsdiqindən ayırır. */
+    if (r.pendingTeacher) return json(res, 200, { ok: true, needsVerification: true, pendingTeacher: true });
     return json(res, 200, { ok: true, user: auth.publicAccount(r.account), isNew: r.isNew },
+      { 'Set-Cookie': auth.sessionCookie(r.token) });
+  }
+
+  /* Onboarding rol seçimi: «Siz kimsiniz?» ekranından gələn seçim. Kimlik
+     onbToken-dən tapılır (Google ilə təsdiqlənmiş) — rol/e-poçt client-dən
+     etibar edilmir. teacher → admin təsdiqinə gözləmədə; student → aktiv. */
+  if (p === '/api/auth/google/onboard' && method === 'POST') {
+    const byIp = rl.loginIp(req);
+    if (!byIp.ok) return json(res, 429, { ok: false, err: 'too_many_attempts', retryAfter: byIp.retryAfter },
+      { 'Retry-After': String(byIp.retryAfter) });
+    const b = await readBody(req);
+    const r = auth.onboardRole(String(b.onbToken || ''), String(b.role || ''));
+    if (!r.ok) return json(res, (r.err === 'expired' || r.err === 'invalid' || r.err === 'no_token') ? 400 : 401, r);
+    try { seed.syncUsersKey(); } catch (e) {}
+    broadcast('users', { at: Date.now() });
+    if (store.isRemote()) {
+      try { await store.flushWrites(); await store.pushChanges(); }
+      catch (e) { return json(res, 503, { ok: false, err: 'db_write_failed' }); }
+    }
+    if (r.pendingTeacher) return json(res, 200, { ok: true, needsVerification: true, pendingTeacher: true });
+    return json(res, 200, { ok: true, user: auth.publicAccount(r.account) },
       { 'Set-Cookie': auth.sessionCookie(r.token) });
   }
 

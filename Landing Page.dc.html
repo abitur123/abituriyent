@@ -502,6 +502,42 @@
       </sc-if>
       <div style="position:relative;">
         <div style="position:absolute; inset:-30px; background:radial-gradient(ellipse at center, rgba(59,130,246,.22), transparent 65%); pointer-events:none;"></div>
+
+        <!-- ONBOARDING: «Siz kimsiniz?» rol seçici (Google ilə yeni hesab, rol seçilməyib) -->
+        <sc-if value="{{ showRolePick }}" hint-placeholder-val="{{ false }}">
+          <div style="position:relative; padding:28px 24px; max-width:560px; margin:0 auto; border-radius:22px; border:1.5px solid transparent; background:linear-gradient(var(--lp-card),var(--lp-card)) padding-box, linear-gradient(135deg,#93c5fd,#c4b5fd,#67e8f9) border-box; box-shadow:0 40px 80px -36px rgba(15,23,42,.45);">
+            <div style="text-align:center; margin-bottom:22px;">
+              <div style="font-size:21px; font-weight:800; color:var(--lp-ink);">Siz kimsiniz?</div>
+              <div style="font-size:13px; color:var(--lp-mut); margin-top:5px;">Google hesabınız təsdiqləndi. Davam etmək üçün rolunuzu seçin.</div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <button type="button" onClick="{{ onbStudent }}" style="{{ onbStuStyle }}" style-hover="transform:translateY(-3px); border-color:#2563eb;">
+                <span style="width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg,#2563eb,#60a5fa); display:flex; align-items:center; justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5zM6 12v5c0 1 2.5 3 6 3s6-2 6-3v-5"></path></svg></span>
+                <span style="font-size:15.5px; font-weight:800; color:var(--lp-ink);">Tələbə</span>
+                <span style="font-size:11.5px; color:var(--lp-mut); text-align:center; line-height:1.45;">Dərhal aktivləşir, tələbə paneli açılır.</span>
+              </button>
+              <button type="button" onClick="{{ onbTeacher }}" style="{{ onbTchStyle }}" style-hover="transform:translateY(-3px); border-color:#7c3aed;">
+                <span style="width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg,#7c3aed,#db2777); display:flex; align-items:center; justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+                <span style="font-size:15.5px; font-weight:800; color:var(--lp-ink);">Müəllim</span>
+                <span style="font-size:11.5px; color:var(--lp-mut); text-align:center; line-height:1.45;">Admin təsdiqindən sonra aktivləşir.</span>
+              </button>
+            </div>
+            <sc-if value="{{ googleErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size:12.5px; font-weight:600; color:var(--lp-cbe123c); text-align:center; margin-top:14px;">{{ googleErr }}</div></sc-if>
+            <div style="text-align:center; margin-top:16px;"><button type="button" onClick="{{ backLogin }}" style="border:0; background:none; padding:0; font-family:inherit; font-size:13px; font-weight:800; color:var(--lp-c2563eb); cursor:pointer;">← Geri</button></div>
+          </div>
+        </sc-if>
+
+        <!-- MÜƏLLİM GÖZLƏMƏDƏ: «Hesabınız yoxlanılır» -->
+        <sc-if value="{{ showPendingTch }}" hint-placeholder-val="{{ false }}">
+          <div style="position:relative; padding:34px 26px; max-width:560px; margin:0 auto; border-radius:22px; border:1.5px solid transparent; background:linear-gradient(var(--lp-card),var(--lp-card)) padding-box, linear-gradient(135deg,#93c5fd,#c4b5fd,#67e8f9) border-box; box-shadow:0 40px 80px -36px rgba(15,23,42,.45); text-align:center;">
+            <span style="display:inline-flex; width:60px; height:60px; border-radius:18px; background:linear-gradient(135deg,#f59e0b,#fbbf24); align-items:center; justify-content:center; margin-bottom:16px; box-shadow:0 16px 30px -14px rgba(245,158,11,.9);"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span>
+            <div style="font-size:21px; font-weight:800; color:var(--lp-ink);">Hesabınız yoxlanılır</div>
+            <div style="font-size:13.5px; color:var(--lp-mut); margin-top:8px; line-height:1.6; max-width:420px; margin-left:auto; margin-right:auto;">Admin müəllim hesabınızı təsdiqlədikdən sonra müəllim panelinə daxil ola biləcəksiniz.</div>
+            <button type="button" onClick="{{ backLogin }}" style="margin-top:22px; padding:12px 26px; border:0; border-radius:12px; background:linear-gradient(180deg,#3b82f6,#2563eb); color:#fff; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; box-shadow:0 14px 30px -14px rgba(37,99,235,.95);">Çıxış</button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showAuthForm }}" hint-placeholder-val="{{ true }}">
         <form onSubmit="{{ submitAuth }}" style="position:relative; padding:22px; max-width:560px; margin:0 auto; border-radius:22px; border:1.5px solid transparent; background:linear-gradient(var(--lp-card),var(--lp-card)) padding-box, linear-gradient(135deg,#93c5fd,#c4b5fd,#67e8f9) border-box; box-shadow:0 40px 80px -36px rgba(15,23,42,.45);">
           <div style="margin-bottom:16px;">
             <div style="font-size:20px; font-weight:800; color:var(--lp-ink);">{{ authTitle }}</div>
@@ -538,11 +574,13 @@
             <sc-if value="{{ googleOn }}" hint-placeholder-val="{{ false }}">
               <div style="grid-column:1/-1; display:flex; align-items:center; gap:12px; margin:4px 0 2px;"><span style="flex:1; height:1px; background:var(--lp-line);"></span><span style="font-size:12px; color:var(--lp-mut2); font-weight:700;">və ya</span><span style="flex:1; height:1px; background:var(--lp-line);"></span></div>
               <div style="grid-column:1/-1; display:flex; justify-content:center;"><div id="abtr-gsi-btn"></div></div>
+              <sc-if value="{{ isReg }}" hint-placeholder-val="{{ false }}"><div style="grid-column:1/-1; font-size:12px; color:var(--lp-mut); text-align:center; line-height:1.5; margin-top:-2px;">{{ googleRoleHint }}</div></sc-if>
               <sc-if value="{{ googleErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="grid-column:1/-1; font-size:12.5px; font-weight:600; color:var(--lp-cbe123c); text-align:center;">{{ googleErr }}</div></sc-if>
             </sc-if>
             <div style="grid-column:1/-1; font-size:13px; color:var(--lp-mut); text-align:center;">{{ switchQ }} <button type="button" onClick="{{ switchTab }}" style="border:0; background:none; padding:0; font-family:inherit; font-size:13px; font-weight:800; color:var(--lp-c2563eb); cursor:pointer;">{{ switchL }}</button></div>
           </div>
         </form>
+        </sc-if>
       </div>
     </div></section>
   </main>
@@ -552,7 +590,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  state = { active: 0, w: (typeof window !== 'undefined' ? window.innerWidth : 1440), scrolled: false, plans: null, lpTheme: (()=>{ try { return localStorage.getItem('abtr_lp_theme') || 'light'; } catch(e) { return 'light'; } })(), lpLang: (()=>{ try { return localStorage.getItem('abtr_lp_lang') || 'az'; } catch(e) { return 'az'; } })(), authBusy: false };
+  state = { active: 0, w: (typeof window !== 'undefined' ? window.innerWidth : 1440), scrolled: false, plans: null, lpTheme: (()=>{ try { return localStorage.getItem('abtr_lp_theme') || 'light'; } catch(e) { return 'light'; } })(), lpLang: (()=>{ try { return localStorage.getItem('abtr_lp_lang') || 'az'; } catch(e) { return 'az'; } })(), authBusy: false, authView: null, onbToken: null, onbBusy: false };
   SECS = ['Ana səhifə','Platforma','Real imtahan','Analitika','Süni intellekt','İmtahanlar','Yol xəritəsi','Müəllimlər','Qiymətlər','Başla','Qoşul'];
   componentDidMount() {
     try { const P = window.AbtrSub && window.AbtrSub.plans('student'); if (P && P.length) this.setState({ plans: P.filter(p => p.active !== false) }); } catch (e) {}
@@ -578,33 +616,60 @@ class Component extends DCLogic {
       }
       const el = document.getElementById('abtr-gsi-btn');
       if (!el) return;   /* konteyner hələ render olunmayıb (başqa bölmədə) */
+      const tab = this.state.authTab === 'login' ? 'login' : 'register';
+      /* Tab dəyişəndə düyməni yenidən çək (yazı dəyişir: davam et / daxil ol). */
+      if (this._gsiDone && this._gsiTab === tab) {
+        if (this._gsiWait) { clearInterval(this._gsiWait); this._gsiWait = null; }
+        return;
+      }
       if (this._gsiWait) { clearInterval(this._gsiWait); this._gsiWait = null; }
-      /* auto_select:false + disableAutoSelect: bir dəfə girəndən sonra Google
-         həmin hesabı YADDA saxlayıb daim «bu poçtla gir» təklifini (One Tap /
-         avtomatik seçim) göstərirdi. Söndürülür — yalnız düymə qalır, istifadəçi
-         özü hesab seçir. */
-      window.google.accounts.id.initialize({ client_id: cid, callback: this._googleCb, auto_select: false, cancel_on_tap_outside: true, itp_support: true });
+      /* locale:'az' — düymə yazısı Azərbaycanca ('Google ilə davam et' /
+         'Google ilə daxil ol'); əvvəl brauzer dilinə görə rusca çıxırdı. */
+      window.google.accounts.id.initialize({ client_id: cid, callback: this._googleCb, auto_select: false, cancel_on_tap_outside: true, itp_support: true, locale: 'az' });
       try { window.google.accounts.id.disableAutoSelect(); } catch (e) {}
-      window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 300 });
-      this._gsiDone = true;
+      try { el.innerHTML = ''; } catch (e) {}
+      window.google.accounts.id.renderButton(el, { theme: 'outline', size: 'large', shape: 'pill', text: tab === 'login' ? 'signin_with' : 'continue_with', locale: 'az', width: 300 });
+      this._gsiDone = true; this._gsiTab = tab;
     } catch (e) {}
   };
   _googleCb = (resp) => {
     if (!resp || !resp.credential) return;
     this.setState({ googleErr: '' });
-    /* Müəllim tabı seçilibsə rol İSTƏK kimi göndərilir — server yeni hesabı
-       tələbə yaradır, requestedRole='teacher' qeyd edir, admin təsdiqləyənə
-       qədər gözləmədə saxlayır (needsVerification cavabı). */
-    const teacher = this.state.role === 'teacher';
-    fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential, role: teacher ? 'teacher' : 'student', subject: teacher ? (this.state.subj || 'Kimya') : '' }) })
+    /* Rol yalnız QEYDİYYAT formasından göndərilir (seçilmiş tab/rol). DAXIL OL
+       formasında rol toggle-i yoxdur — boş göndəririk; yeni Google hesabı üçün
+       server «Siz kimsiniz?» ekranı (needRole) qaytarır, mövcud hesab öz roluna
+       düşür. Müəllim yalnız İSTƏK kimi — admin təsdiqinə qədər gözləmədə. */
+    const isLogin = this.state.authTab === 'login';
+    const teacher = !isLogin && this.state.role === 'teacher';
+    const roleField = isLogin ? '' : (teacher ? 'teacher' : 'student');
+    fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential, role: roleField, subject: teacher ? (this.state.subj || 'Kimya') : '' }) })
       .then(r => r.json())
       .then(d => {
+        if (d && d.ok && d.needRole) { this.setState({ authView: 'rolePick', onbToken: d.onbToken, googleErr: '' }); return; }
         if (d && d.ok) { this._authDone(d); return; }
         const E = { google_not_configured: 'Google girişi konfiqurasiya olunmayıb.', google_verify_failed: 'Google yoxlaması alınmadı.', google_aud_mismatch: 'Google Client ID uyğun deyil.', google_email_unverified: 'Google e-poçtu təsdiqlənməyib.', blocked: 'Hesab bloklanıb.', deleted: 'Hesab silinib.', too_many_attempts: 'Çox cəhd — bir az sonra yenidən.', db_write_failed: 'Baza xətası, yenidən cəhd edin.' };
         this.setState({ googleErr: (d && E[d.err]) || 'Google ilə giriş alınmadı.' });
       })
       .catch(() => this.setState({ googleErr: 'Şəbəkə xətası.' }));
   };
+  /* «Siz kimsiniz?» ekranından rol seçimi. Kimlik onbToken-dədir — rol
+     serverdə token-ə bağlanır (forged rol başqa hesabı dəyişə bilməz). */
+  pickOnbRole = (role) => () => {
+    if (this.state.onbBusy || !this.state.onbToken) return;
+    this.setState({ onbBusy: true, googleErr: '' });
+    fetch('/api/auth/google/onboard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ onbToken: this.state.onbToken, role: role }) })
+      .then(r => r.json())
+      .then(d => {
+        this.setState({ onbBusy: false });
+        if (d && d.ok && d.needsVerification && d.pendingTeacher) { this.setState({ authView: 'pendingTeacher', onbToken: null }); return; }
+        if (d && d.ok) { this.setState({ authView: null, onbToken: null }); this._authDone(d); return; }
+        const E = { expired: 'Seçim vaxtı bitdi — Google ilə yenidən daxil olun.', invalid: 'Sessiya tapılmadı — yenidən cəhd edin.', too_many_attempts: 'Çox cəhd — bir az sonra.', db_write_failed: 'Baza xətası, yenidən cəhd edin.' };
+        this.setState({ googleErr: (d && E[d.err]) || 'Rol seçimi alınmadı.' });
+      })
+      .catch(() => this.setState({ onbBusy: false, googleErr: 'Şəbəkə xətası.' }));
+  };
+  /* Onboarding/gözləmə ekranlarından geriyə (başqa hesab / login). */
+  backToAuth = (tab) => () => this.setState({ authView: null, onbToken: null, onbBusy: false, authTab: tab || 'login', googleErr: '', err: '' });
   componentWillUnmount() { window.removeEventListener('resize', this._onResize); window.removeEventListener('keydown', this._onKey); document.body.style.overflow = ''; }
   fit = () => { const avail = window.innerHeight - 104; document.querySelectorAll('[data-fit]').forEach(el => { const h = el.offsetHeight; const s = h > avail ? Math.max(.5, avail / h) : 1; const t = s === 1 ? 'none' : 'scale(' + s.toFixed(3) + ')'; if (el.style.transform !== t) el.style.transform = t; }); };
   _mob = () => (this.state.w || (typeof window !== 'undefined' ? window.innerWidth : 1440)) < 768;
@@ -622,6 +687,9 @@ class Component extends DCLogic {
      keçid yalnız uğurlu girişdən sonra, SERVER roluna görə olur. */
   _authDone = (r) => {
     if (r && r.ok && r.needsVerification) {
+      /* Müəllim admin təsdiqini gözləyir — ayrıca «Hesabınız yoxlanılır»
+         ekranı (e-poçt təsdiqindən fərqli). */
+      if (r.pendingTeacher) { this.setState({ authBusy: false, authView: 'pendingTeacher', onbToken: null, err: '' }); return; }
       this.setState({ authBusy: false, authTab: 'login', err: r.mailed
         ? 'Təsdiq məktubu göndərildi. Poçtunuzu yoxlayın, sonra daxil olun.'
         : 'Hesabınız yaradıldı. Administrator təsdiqlədikdən sonra daxil ola biləcəksiniz.' });
@@ -743,7 +811,15 @@ class Component extends DCLogic {
       submitBtnLabel: st.authBusy ? (isReg ? 'Hesab yaradılır…' : 'Daxil olunur…') : (isReg ? 'Hesab yarat →' : 'Daxil ol →'),
       submitBtnStyle: 'grid-column:1/-1; margin-top:4px; padding:15px; border-radius:13px; border:0; font-family:inherit; font-size:15.5px; font-weight:800; color:#fff; background:linear-gradient(180deg,#3b82f6,#2563eb); box-shadow:0 14px 30px -14px rgba(37,99,235,.95); transition:transform .08s, filter .15s, opacity .15s; ' + (st.authBusy ? 'cursor:progress; opacity:.72; filter:saturate(.8); pointer-events:none;' : 'cursor:pointer;'),
       switchQ: isReg ? 'Artıq hesabın var?' : 'Hesabın yoxdur?', switchL: isReg ? 'Daxil ol' : 'Qeydiyyatdan keç',
-      switchTab: () => this.setState({ authTab: isReg ? 'login' : 'register', err: '' }) };
+      switchTab: () => this.setState({ authTab: isReg ? 'login' : 'register', err: '' }),
+      /* Onboarding / gözləmə ekranları (Google) */
+      showRolePick: st.authView === 'rolePick', showPendingTch: st.authView === 'pendingTeacher', showAuthForm: !st.authView,
+      /* Google düyməsi altında seçilmiş rola uyğun qeyd (yalnız qeydiyyat). */
+      googleRoleHint: isReg ? (teacher ? 'Google ilə müəllim kimi qeydiyyatdan keçəcəksiniz. Hesab admin təsdiqindən sonra aktivləşir.' : 'Google ilə tələbə kimi qeydiyyatdan keçəcəksiniz.') : '',
+      onbStudent: this.pickOnbRole('student'), onbTeacher: this.pickOnbRole('teacher'), onbBusy: !!st.onbBusy,
+      onbStuStyle: 'cursor:' + (st.onbBusy ? 'progress' : 'pointer') + '; display:flex; flex-direction:column; align-items:center; gap:10px; padding:24px 18px; border-radius:16px; border:1.5px solid var(--lp-line); background:var(--lp-card); font-family:inherit; transition:transform .12s, border-color .15s;' + (st.onbBusy ? ' opacity:.7; pointer-events:none;' : ''),
+      onbTchStyle: 'cursor:' + (st.onbBusy ? 'progress' : 'pointer') + '; display:flex; flex-direction:column; align-items:center; gap:10px; padding:24px 18px; border-radius:16px; border:1.5px solid var(--lp-line); background:var(--lp-card); font-family:inherit; transition:transform .12s, border-color .15s;' + (st.onbBusy ? ' opacity:.7; pointer-events:none;' : ''),
+      backLogin: this.backToAuth('login'), backRegister: this.backToAuth('register') };
     /* Dil atributunu hər render-də <html>-ə yaz — abtr-i18n-ru.js bunu
        oxuyub mətn qovşaqlarını RU-ya çevirir (yalnız 'ru' olanda). */
     try { if (typeof document !== 'undefined') document.documentElement.setAttribute('data-abtr-lang', this.state.lpLang || 'az'); } catch(e) {}

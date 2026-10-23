@@ -131,6 +131,8 @@ ok('onboardRole: onbToken vaxt həddi yoxlanılır',
 const ga = srv.slice(srv.indexOf("if (p === '/api/auth/google'"), srv.indexOf("if (p === '/api/auth/verify'"));
 ok('/api/auth/google: rol client-dən İSTƏK kimi ötürülür (roleChoice)',
   /roleChoice: \(_rc === 'teacher' \? 'teacher' : \(_rc === 'student' \? 'student' : ''\)\)/.test(ga));
+ok('/api/auth/google: «silindi» qeydi təmizlənir, BLOK saxlanılır (silinib düzəlişi)',
+  /\['stuDeleted', 'tchDeleted'\]\.forEach/.test(ga) && ga.indexOf('stuBlocked') < 0 && ga.indexOf('tchBlocked') < 0);
 ok('/api/auth/google: rolsuz yeni hesab needRole+onbToken qaytarır (sessiya yox)',
   /if \(r\.needRole\) return json\(res, 200, \{ ok: true, needRole: true, onbToken: r\.onbToken \}\);/.test(ga));
 ok('/api/auth/google: gözləmədə müəllimə sessiya/cookie verilmir',

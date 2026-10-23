@@ -444,6 +444,25 @@ async function api(req, res, url) {
     if (!(info.email_verified === true || String(info.email_verified) === 'true')) return json(res, 401, { ok: false, err: 'google_email_unverified' });
     if (info.exp && Number(info.exp) * 1000 < Date.now()) return json(res, 401, { ok: false, err: 'google_token_expired' });
 
+    /* «Hesab silinib» düzəlişi: Google ilə təsdiqlənmiş e-poçtun KÖHNƏ
+       «silindi» moderasiya qeydini təmizləyirik (register() ilə eyni məntiq) —
+       əks halda bir dəfə silinmiş istifadəçi parolla yenidən qeydiyyatdan keçə
+       bilir, amma Google ilə «Hesab silinib» alırdı. BLOK qeydi SAXLANILIR:
+       admin bloku Google ilə də keçmir (təhlükəsizlik). */
+    try {
+      const _em = String(info.email).toLowerCase();
+      const _mod = store.readJSON('abtr_moderation', {}, null, false) || {};
+      if (_mod && typeof _mod === 'object') {
+        let _mch = false;
+        ['stuDeleted', 'tchDeleted'].forEach((k) => {
+          if (Array.isArray(_mod[k]) && _mod[k].some((x) => String(x).toLowerCase() === _em)) {
+            _mod[k] = _mod[k].filter((x) => String(x).toLowerCase() !== _em); _mch = true;
+          }
+        });
+        if (_mod.meta && _mod.meta[_em]) { delete _mod.meta[_em]; _mch = true; }
+        if (_mch) store.writeJSON('abtr_moderation', _mod, null, false);
+      }
+    } catch (e) {}
     /* Rol client-dən yalnız İSTƏK kimi gəlir: teacher | student | '' (boş =
        Daxil ol forması, rol seçimi serverdə onboarding ilə aparılır). */
     const _rc = String(b.role || '');

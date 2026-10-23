@@ -616,7 +616,9 @@ class Component extends DCLogic {
       }
       const el = document.getElementById('abtr-gsi-btn');
       if (!el) return;   /* konteyner hələ render olunmayıb (başqa bölmədə) */
-      const tab = this.state.authTab === 'login' ? 'login' : 'register';
+      /* Default (authTab təyin olunmayıb) = Daxil ol — isReg (=== 'register')
+         ilə eyni məntiq. Yalnız açıq-aşkar 'register' qeydiyyatdır. */
+      const tab = this.state.authTab === 'register' ? 'register' : 'login';
       /* Tab dəyişəndə düyməni yenidən çək (yazı dəyişir: davam et / daxil ol). */
       if (this._gsiDone && this._gsiTab === tab) {
         if (this._gsiWait) { clearInterval(this._gsiWait); this._gsiWait = null; }
@@ -639,7 +641,10 @@ class Component extends DCLogic {
        formasında rol toggle-i yoxdur — boş göndəririk; yeni Google hesabı üçün
        server «Siz kimsiniz?» ekranı (needRole) qaytarır, mövcud hesab öz roluna
        düşür. Müəllim yalnız İSTƏK kimi — admin təsdiqinə qədər gözləmədə. */
-    const isLogin = this.state.authTab === 'login';
+    /* Default (authTab təyin olunmayıb) = Daxil ol forması → rol GÖNDƏRİLMİR,
+       yeni Google hesabı «Siz kimsiniz?» ekranına düşür. Yalnız açıq-aşkar
+       'register' tabında rol İSTƏK kimi gedir. */
+    const isLogin = this.state.authTab !== 'register';
     const teacher = !isLogin && this.state.role === 'teacher';
     const roleField = isLogin ? '' : (teacher ? 'teacher' : 'student');
     fetch('/api/auth/google', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ credential: resp.credential, role: roleField, subject: teacher ? (this.state.subj || 'Kimya') : '' }) })

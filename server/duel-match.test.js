@@ -88,10 +88,14 @@ ok('tarixçəyə hər iki oyunçu üçün yazıldı', duel.history(me1, 5).lengt
 duel.queueJoin({ id: 'q1', role: 'student' }, settings, accById);
 let jj = duel.queueJoin({ id: 'q2', role: 'student' }, settings, accById);
 const mid2 = jj.matchId;
-let cs = duel.matchState({ id: 'q1' }, mid2, Date.now());
+let cs = duel.matchState({ id: 'q1' }, mid2, Date.now()); duel.matchState({ id: 'q2' }, mid2, Date.now());
 let tt = cs.startsAt + 1;
-let pl = duel.matchState({ id: 'q1' }, mid2, tt);            /* play */
-let timedOut = duel.matchState({ id: 'q1' }, mid2, tt + settings.seconds * 1000 + 10);  /* deadline keçdi */
+duel.matchState({ id: 'q1' }, mid2, tt); duel.matchState({ id: 'q2' }, mid2, tt);   /* play — hər ikisi onlayn */
+/* hər ikisi onlayn qalır (hər ~10 san poll), amma cavab vermir → deadline-timeout (grace yox) */
+duel.matchState({ id: 'q1' }, mid2, tt + 10000); duel.matchState({ id: 'q2' }, mid2, tt + 10000);
+const tOut = tt + settings.seconds * 1000 + 10;
+duel.matchState({ id: 'q2' }, mid2, tOut);
+let timedOut = duel.matchState({ id: 'q1' }, mid2, tOut);
 ok('cavabsız deadline keçəndə reveal-a keçir', timedOut.phase === 'reveal' && timedOut.reveal.you.points === 0);
 
 console.log('──────────────────────────────────────────────────');

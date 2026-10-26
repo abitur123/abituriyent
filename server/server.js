@@ -695,6 +695,33 @@ async function api(req, res, url) {
     await settle();
     return json(res, 200, r);
   }
+  /* ---- Dost otağı (kod/dəvət linki) ---- */
+  if (p === '/api/duel/room/create' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = duel.createRoom(me, b.settings || {}, (id) => store.accountById(id));
+    if (!r.ok) return json(res, 400, r);
+    await settle();
+    return json(res, 200, r);
+  }
+  if (p === '/api/duel/room/join' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = duel.joinRoom(me, String(b.code || ''), (id) => store.accountById(id));
+    if (!r.ok) return json(res, (r.err === 'not_found' || r.err === 'expired' || r.err === 'full' || r.err === 'own_room') ? 200 : 400, r);
+    await settle();
+    return json(res, 200, r);
+  }
+  if (p === '/api/duel/room/poll' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    return json(res, 200, duel.roomPoll(me, String(url.searchParams.get('code') || '')));
+  }
+  if (p === '/api/duel/room/close' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const b = await readBody(req);
+    const r = duel.closeRoom(me, String(b.code || '')); await settle();
+    return json(res, 200, r);
+  }
 
   if (p === '/api/auth/password' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });

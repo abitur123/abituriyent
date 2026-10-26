@@ -95,7 +95,8 @@ const SERVER_ONLY = new Set([
   'abtr_duelProfiles',
   'abtr_duelMatches',
   'abtr_duelQueue',
-  'abtr_duelLive'
+  'abtr_duelLive',
+  'abtr_duelRooms'
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -110,7 +111,7 @@ const KNOWN = new Set([
   'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage',
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
-  'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive'
+  'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms'
 ]);
 
 function isPerUser(key) {

@@ -211,6 +211,80 @@ function _activeMatchOf(sid, live) {
   return id ? l[id] : null;
 }
 
+/* Matç obyektini yaradır (quick və otaq üçün ortaq). */
+function _createMatch(p1, p2, settings, accById) {
+  const questions = _buildQuestions(settings);
+  if (!questions.length) return { ok: false, err: 'no_questions' };
+  const now = Date.now();
+  const mid = 'm_' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+  const m = {
+    id: mid, p1, p2, key: matchKey(settings),
+    settings: { kind: settings.kind === 'group' ? 'group' : 'subjects', group: settings.group || '', subjects: _subjList(settings), perSubject: Math.max(1, Math.min(30, parseInt(settings.perSubject, 10) || 3)), seconds: Math.max(5, Math.min(180, parseInt(settings.seconds, 10) || 20)), mode: settings.mode === 'custom' ? 'custom' : 'quick' },
+    questions, createdAt: now, startsAt: now + CD_MS, phase: 'countdown', qIndex: 0,
+    deadline: 0, sentAt: {}, answers: { [p1]: [], [p2]: [] }, scores: { [p1]: 0, [p2]: 0 },
+    streak: { [p1]: 0, [p2]: 0 }, bestStreak: { [p1]: 0, [p2]: 0 }, fast: { [p1]: 0, [p2]: 0 },
+    meta: { [p1]: _meta(accById ? accById(p1) : null, p1), [p2]: _meta(accById ? accById(p2) : null, p2) },
+    lastSeen: { [p1]: now, [p2]: now }, finished: false, winner: null
+  };
+  const live = _live(); live[mid] = m; _saveLive(live);
+  return { ok: true, matchId: mid };
+}
+
+/* ---- Dost otağı (kod/dəvət linki) ---- */
+const ROOM_TTL_MS = 10 * 60 * 1000;
+function _rooms() { try { const o = store.readJSON('abtr_duelRooms', {}, null, false); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
+function _saveRooms(o) { store.writeKey(null, 'abtr_duelRooms', JSON.stringify(o), false); }
+function _genCode(rooms) { let c, g = 0; do { c = 'ABT-' + Math.random().toString(36).slice(2, 6).toUpperCase(); } while (rooms[c] && g++ < 25); return c; }
+
+function createRoom(me, settings, accById) {
+  const sid = sidOf(me); if (!sid) return { ok: false, err: 'no_user' };
+  if (_activeMatchOf(sid)) return { ok: false, err: 'already_in_duel' };
+  const now = Date.now(); const rooms = _rooms();
+  Object.keys(rooms).forEach((c) => { if (now > (rooms[c].expiresAt || 0) || rooms[c].hostId === sid) delete rooms[c]; });
+  const code = _genCode(rooms);
+  rooms[code] = { code, hostId: sid, status: 'waiting', createdAt: now, expiresAt: now + ROOM_TTL_MS, matchId: null,
+    settings: { kind: settings.kind === 'group' ? 'group' : 'subjects', group: settings.group || '', subjects: _subjList(settings), perSubject: Math.max(1, Math.min(30, parseInt(settings.perSubject, 10) || 5)), seconds: Math.max(5, Math.min(180, parseInt(settings.seconds, 10) || 30)), mode: 'custom' } };
+  _saveRooms(rooms);
+  return { ok: true, code, settings: rooms[code].settings, expiresInSec: Math.round(ROOM_TTL_MS / 1000) };
+}
+function roomPoll(me, code) {
+  const sid = sidOf(me);
+  const m = _activeMatchOf(sid);
+  if (m) return { ok: true, matched: true, matchId: m.id };
+  const rooms = _rooms(); const r = rooms[String(code || '').toUpperCase()];
+  if (!r) return { ok: true, matched: false, status: 'closed' };
+  if (Date.now() > r.expiresAt) { delete rooms[r.code]; _saveRooms(rooms); return { ok: true, matched: false, status: 'expired' }; }
+  return { ok: true, matched: false, status: r.status, waitSec: Math.max(0, Math.ceil((r.expiresAt - Date.now()) / 1000)) };
+}
+function joinRoom(me, code, accById) {
+  const sid = sidOf(me); if (!sid) return { ok: false, err: 'no_user' };
+  if (_activeMatchOf(sid)) return { ok: false, err: 'already_in_duel' };
+  const cc = String(code || '').trim().toUpperCase(); const rooms = _rooms(); const r = rooms[cc];
+  if (!r) return { ok: false, err: 'not_found' };
+  if (Date.now() > r.expiresAt) { delete rooms[cc]; _saveRooms(rooms); return { ok: false, err: 'expired' }; }
+  if (r.status !== 'waiting' || r.matchId) return { ok: false, err: 'full' };
+  if (r.hostId === sid) return { ok: false, err: 'own_room' };
+  const cm = _createMatch(r.hostId, sid, r.settings, accById);
+  if (!cm.ok) return cm;
+  r.status = 'playing'; r.matchId = cm.matchId; _saveRooms(rooms);
+  return { ok: true, matchId: cm.matchId };
+}
+function closeRoom(me, code) {
+  const sid = sidOf(me); const rooms = _rooms(); const r = rooms[String(code || '').trim().toUpperCase()];
+  if (r && r.hostId === sid) { delete rooms[r.code]; _saveRooms(rooms); }
+  return { ok: true };
+}
+
+/* Disconnect: bir oyunçu 15 san poll etməzsə, qalan oyunçu qalib (quitter 0 XP). */
+function _graceLoser(m, now) {
+  if (m.phase === 'finished') return null;
+  const ls = m.lastSeen || {};
+  const s1 = now - (ls[m.p1] || m.createdAt), s2 = now - (ls[m.p2] || m.createdAt);
+  if (s1 > 15000 && s2 <= 15000) return { loser: m.p1, winner: m.p2 };
+  if (s2 > 15000 && s1 <= 15000) return { loser: m.p2, winner: m.p1 };
+  return null;
+}
+
 /* Növbəyə qoşul / cütləşdir. accById: id→hesab. */
 function queueJoin(me, settings, accById) {
   const sid = sidOf(me);
@@ -237,22 +311,10 @@ function queueJoin(me, settings, accById) {
   }
 
   if (bestSid) {
-    const opp = q[bestSid];
     delete q[bestSid]; delete q[sid]; _saveQueue(q);
-    const questions = _buildQuestions(settings);
-    if (!questions.length) return { ok: false, err: 'no_questions' };
-    const mid = 'm_' + now.toString(36) + Math.random().toString(36).slice(2, 6);
-    const p1 = bestSid, p2 = sid;            /* p1 = daha əvvəl gözləyən */
-    const m = {
-      id: mid, p1, p2, key, settings: { kind: settings.kind === 'group' ? 'group' : 'subjects', group: settings.group || '', subjects: _subjList(settings), perSubject: Math.max(1, Math.min(30, parseInt(settings.perSubject, 10) || 3)), seconds: Math.max(5, Math.min(180, parseInt(settings.seconds, 10) || 20)), mode: settings.mode === 'custom' ? 'custom' : 'quick' },
-      questions, createdAt: now, startsAt: now + CD_MS, phase: 'countdown', qIndex: 0,
-      deadline: 0, sentAt: {}, answers: { [p1]: [], [p2]: [] }, scores: { [p1]: 0, [p2]: 0 },
-      streak: { [p1]: 0, [p2]: 0 }, bestStreak: { [p1]: 0, [p2]: 0 }, fast: { [p1]: 0, [p2]: 0 },
-      meta: { [p1]: _meta(accById ? accById(p1) : null, p1), [p2]: _meta(accById ? accById(p2) : null, p2) },
-      finished: false, winner: null
-    };
-    const liveNow = _live(); liveNow[mid] = m; _saveLive(liveNow);
-    return { ok: true, matched: true, matchId: mid };
+    const cm = _createMatch(bestSid, sid, settings, accById);   /* p1 = daha əvvəl gözləyən */
+    if (!cm.ok) return cm;
+    return { ok: true, matched: true, matchId: cm.matchId };
   }
 
   /* tapılmadı → növbəyə əlavə et */
@@ -276,6 +338,8 @@ function queuePoll(me) {
 /* Faza maşını — serverin deadline-ına görə irəliləyir (davamlı proses yoxdur). */
 function _advance(m, now) {
   if (!m || m.finished) return m;
+  const g = _graceLoser(m, now);
+  if (g) { _finish(m, now, { [g.loser]: 'quit', [g.winner]: 'win' }); return m; }
   if (m.phase === 'countdown') {
     if (now >= m.startsAt) { m.phase = 'play'; m.qIndex = 0; m.deadline = now + m.settings.seconds * 1000; m.sentAt = { [m.p1]: now, [m.p2]: now }; }
     return m;
@@ -313,25 +377,32 @@ function _resolve(m, now) {
   m.phase = 'reveal'; m.revealAt = now;
 }
 
-function _finish(m, now) {
+function _finish(m, now, overrides) {
+  if (m.finished) return;
   m.finished = true; m.finishedAt = now; m.phase = 'finished';
   const s1 = m.scores[m.p1], s2 = m.scores[m.p2];
   m.winner = s1 > s2 ? m.p1 : s2 > s1 ? m.p2 : null;
+  if (overrides) { const w = Object.keys(overrides).find((k) => overrides[k] === 'win'); if (w) m.winner = w; }
   /* hər oyunçu üçün XP + profil + tarixçə (server-authoritative) */
   const profs = _profiles(); const matches = _matches();
+  const dayAgo = now - 864e5;
   [m.p1, m.p2].forEach((sid) => {
     const oppSid = sid === m.p1 ? m.p2 : m.p1;
-    const res = m.winner == null ? 'draw' : (m.winner === sid ? 'win' : 'lose');
-    const xp = computeXp(res, m.bestStreak[sid], m.fast[sid]);
+    const res = (overrides && overrides[sid]) ? overrides[sid] : (m.winner == null ? 'draw' : (m.winner === sid ? 'win' : 'lose'));
+    let xp = computeXp(res === 'quit' ? 'quit' : res, m.bestStreak[sid], m.fast[sid]);
+    /* anti-abuse: eyni rəqibə qarşı gündə ən çox 5 oyun XP sayılır */
+    const todayVsOpp = matches.filter((x) => x.sid === sid && x.oppSid === oppSid && x.at >= dayAgo).length;
+    const capped = todayVsOpp >= 5;
+    if (capped) xp = { total: 0, lines: [] };
     const p = Object.assign(emptyProfile(), profs[sid] || {});
     p.xp = (p.xp || 0) + xp.total;
     if (res === 'win') { p.wins++; p.winStreak = (p.winStreak || 0) + 1; p.bestStreak = Math.max(p.bestStreak || 0, p.winStreak); }
-    else { if (res === 'lose') p.losses++; else p.draws++; p.winStreak = 0; }
+    else { if (res === 'draw') p.draws++; else p.losses++; p.winStreak = 0; }
     p.updatedAt = new Date().toISOString(); profs[sid] = p;
-    matches.unshift({ id: 'd_' + now.toString(36) + Math.random().toString(36).slice(2, 5), sid, at: now,
+    matches.unshift({ id: 'd_' + now.toString(36) + Math.random().toString(36).slice(2, 5), sid, oppSid, at: now,
       oppName: m.meta[oppSid].name, oppIni: m.meta[oppSid].ini, myScore: m.scores[sid], opScore: m.scores[oppSid],
-      result: res, xp: xp.total, n: m.questions.length, mode: m.settings.mode, group: m.settings.group || '' });
-    m.xpFor = m.xpFor || {}; m.xpFor[sid] = { total: xp.total, lines: xp.lines, profile: publicProfile(p), result: res };
+      result: (res === 'quit' ? 'quit' : res), xp: xp.total, n: m.questions.length, mode: m.settings.mode, group: m.settings.group || '' });
+    m.xpFor = m.xpFor || {}; m.xpFor[sid] = { total: xp.total, lines: xp.lines, profile: publicProfile(p), result: (res === 'quit' ? 'lose' : res), capped: !!capped };
   });
   _saveProfiles(profs); _saveMatches(matches);
 }
@@ -344,6 +415,7 @@ function matchState(me, matchId, now) {
   const m = live[matchId];
   if (!m) return { ok: false, err: 'no_match' };
   if (m.p1 !== sid && m.p2 !== sid) return { ok: false, err: 'forbidden' };
+  m.lastSeen = m.lastSeen || {}; m.lastSeen[sid] = now;   /* disconnect/grace üçün */
   _advance(m, now);
   live[matchId] = m; _saveLive(live);
 
@@ -390,6 +462,7 @@ function answer(me, matchId, qIndex, opt, now) {
   const m = live[matchId];
   if (!m) return { ok: false, err: 'no_match' };
   if (m.p1 !== sid && m.p2 !== sid) return { ok: false, err: 'forbidden' };
+  m.lastSeen = m.lastSeen || {}; m.lastSeen[sid] = now;
   _advance(m, now);
   if (m.phase !== 'play') { live[matchId] = m; _saveLive(live); return { ok: false, err: 'not_playing' }; }
   if (Number(qIndex) !== m.qIndex) { live[matchId] = m; _saveLive(live); return { ok: false, err: 'wrong_question' }; }
@@ -408,5 +481,7 @@ module.exports = {
   getProfile, recordResult, history, leaderboard, publicProfile, computeXp, tierOf, levelOf,
   /* M3 mühərriki */
   matchKey, queueJoin, queueLeave, queuePoll, matchState, answer, _buildQuestions,
-  CD_MS, REVEAL_MS
+  /* M4: otaqlar */
+  createRoom, joinRoom, roomPoll, closeRoom,
+  CD_MS, REVEAL_MS, ROOM_TTL_MS
 };

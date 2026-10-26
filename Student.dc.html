@@ -53,6 +53,17 @@
     @keyframes shimmer { 0%{transform:translateX(-120%)} 100%{transform:translateX(220%)} }
     @keyframes gradShift { 0%{background-position:0% 50%} 100%{background-position:300% 50%} }
     @keyframes btnShine { 0%{left:-60%} 55%,100%{left:130%} }
+    /* ===== 1v1 Duello ===== */
+    html[data-duel-open] [data-mob] > header, html[data-duel-open] nav[aria-label="Əsas naviqasiya"] { display:none !important; }
+    html[data-duel-open] body { overflow:hidden; }
+    @keyframes duelSweep{to{transform:rotate(360deg)}}
+    @keyframes duelPing{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.1);opacity:0}}
+    @keyframes duelBlip{0%,100%{opacity:0;transform:translate(-50%,-50%) scale(.5)}40%,65%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+    @keyframes duelCd{0%{transform:scale(1.9);opacity:0;filter:blur(6px)}35%{transform:scale(.92);opacity:1;filter:blur(0)}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:.95}}
+    @keyframes duelVs{0%{transform:scale(3) rotate(-14deg);opacity:0}60%{transform:scale(.9) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+    @keyframes duelPts{0%{transform:translate(-50%,0) scale(.6);opacity:0}20%{transform:translate(-50%,-10px) scale(1.15);opacity:1}100%{transform:translate(-50%,-80px) scale(1);opacity:0}}
+    @keyframes duelConf{0%{transform:translate3d(0,-12vh,0) rotate(0);opacity:1}100%{transform:translate3d(var(--dx),108vh,0) rotate(760deg);opacity:.9}}
+    @keyframes duelGlow{0%{box-shadow:0 0 0 0 rgba(236,72,153,.6)}100%{box-shadow:0 0 0 14px rgba(236,72,153,0)}}
     @keyframes ticker { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
     @keyframes aiSpin { 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
     @keyframes pdSlideIn { from{transform:translateX(100%)} to{transform:translateX(0)} }
@@ -83,6 +94,20 @@
       [data-m-main="shell"] { padding:72px 16px 108px !important; }
       [data-m-main="exam"] { padding:0 16px 116px !important; }
       [data-m-exam-grid] { grid-template-columns:minmax(0,1fr) !important; gap:0 !important; }
+      /* 1v1 Duello — mobil */
+      [data-m-exam-tabs] { display:grid !important; grid-template-columns:1fr 1fr !important; gap:8px !important; }
+      [data-m-stack] { grid-template-columns:minmax(0,1fr) !important; }
+      [data-m-2col] { flex-basis:auto !important; }
+      [data-duel-hud] { gap:8px !important; }
+      [data-duel-hud] > div:not([style*="flex-direction:column"]) { padding:10px !important; gap:8px !important; border-radius:16px !important; }
+      [data-duel-search] { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; }
+      [data-duel-search] > div:nth-child(2) { grid-column:1 / -1; order:-1; }
+      [data-duel-scard] { padding:14px 10px !important; }
+      [data-duel-hud] [data-duel-name] { display:none; }
+      [data-duel-hud] [data-duel-av] { width:38px !important; height:38px !important; font-size:12px !important; }
+      [data-duel-big] { font-size:22px !important; }
+      [data-duel-opts] { grid-template-columns:minmax(0,1fr) !important; gap:10px !important; }
+      [data-duel-wl] { display:none; }
       [data-m-qcard] { padding:18px 16px !important; border-radius:16px !important; margin-bottom:14px !important; }
       [data-m-qcard] img { max-height:300px !important; }
       [data-m-qtext] { font-size:17px !important; font-weight:500 !important; line-height:1.65 !important; margin:0 0 18px !important; overflow-wrap:break-word; hyphens:auto; }
@@ -432,6 +457,182 @@
         </div>
       </div>
     </sc-if>
+
+<!-- 1v1 DUELLO ARENA (fullscreen overlay) -->
+<sc-if value="{{ da.on }}" hint-placeholder-val="{{ false }}">
+          <div role="dialog" aria-modal="true" aria-label="1v1 Duello arenası" style="position:fixed; inset:0; z-index:900; overflow-y:auto; overscroll-behavior:contain; color:#fff; font-family:inherit; background:radial-gradient(70% 60% at 0% 0%,rgba(6,182,212,.3),transparent 60%),radial-gradient(70% 60% at 100% 100%,rgba(236,72,153,.28),transparent 60%),radial-gradient(60% 50% at 50% 40%,rgba(99,102,241,.16),transparent 70%),#04050d;">
+            <div style="position:fixed; inset:0; pointer-events:none; background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px); background-size:44px 44px;"></div>
+            <div style="position:relative; max-width:1100px; margin:0 auto; padding:14px 16px 28px; min-height:100%; box-sizing:border-box; display:flex; flex-direction:column;">
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+                <span style="width:36px; height:36px; flex-shrink:0; border-radius:11px; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#ec4899,#8b5cf6 55%,#06b6d4); box-shadow:0 0 18px rgba(236,72,153,.5);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" x2="19" y1="19" y2="13"></line><line x1="16" x2="20" y1="16" y2="20"></line><line x1="19" x2="21" y1="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" x2="9" y1="14" y2="18"></line><line x1="7" x2="4" y1="17" y2="20"></line><line x1="3" x2="5" y1="19" y2="21"></line></svg></span>
+                <span style="font-size:13px; font-weight:900; letter-spacing:.14em; white-space:nowrap;">1v1 DUELLO</span>
+                <span style="font-size:11px; font-weight:700; padding:4px 10px; border-radius:9999px; color:#cbd5e1; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); white-space:nowrap;">{{ da.modeLabel }}</span>
+                <span style="flex:1;"></span>
+                <button onClick="{{ da.toggleSound }}" aria-pressed="{{ da.soundOnStr }}" aria-label="Səs effektləri" title="Səs effektləri" style="position:relative; width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:12px; cursor:pointer; color:#fff; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);"><sc-if value="{{ da.soundOn }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path></svg></sc-if><sc-if value="{{ da.muted }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><line x1="22" x2="16" y1="9" y2="15"></line><line x1="16" x2="22" y1="9" y2="15"></line></svg></sc-if></button>
+                <button onClick="{{ da.exit }}" aria-label="{{ da.exitLabel }}" title="{{ da.exitLabel }}" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:12px; cursor:pointer; color:#fff; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+              </div>
+
+              <sc-if value="{{ da.isSearch }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:10px 0 18px; text-align:center;">
+                  <div style="display:inline-flex; align-items:center; gap:10px; padding:8px 16px; border-radius:9999px; font-size:12px; font-weight:900; letter-spacing:.16em; color:#a5f3fc; background:rgba(34,211,238,.08); border:1px solid rgba(34,211,238,.35); box-shadow:0 0 24px rgba(34,211,238,.18);"><span style="width:8px; height:8px; border-radius:9999px; background:#22d3ee; box-shadow:0 0 0 4px rgba(34,211,238,.25),0 0 12px #22d3ee;"></span>{{ da.searchKicker }}</div>
+                  <div data-duel-search="" style="display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:clamp(12px,3vw,36px); width:100%; max-width:980px;">
+                    <div data-duel-scard="" style="position:relative; overflow:hidden; padding:22px 18px; border-radius:26px; background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:0 0 0 1px rgba(34,211,238,.18) inset,0 30px 60px -36px rgba(6,182,212,.9); display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0;">
+                      <div style="position:absolute; top:-50px; left:50%; transform:translateX(-50%); width:180px; height:120px; border-radius:9999px; background:#06b6d4; opacity:.35; filter:blur(40px); pointer-events:none;"></div>
+                      <span style="position:relative; width:86px; height:86px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:900; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6); box-shadow:0 0 0 4px rgba(34,211,238,.35),0 0 40px rgba(34,211,238,.7);">{{ da.meIni }}</span>
+                      <div style="position:relative; max-width:100%; font-size:16px; font-weight:900; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ da.meName }}</div>
+                      <span style="position:relative; font-size:11.5px; font-weight:800; padding:4px 11px; border-radius:9999px; color:{{ da.meTierC }}; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);">{{ da.meTier }}</span>
+                      <span style="position:relative; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:#4ade80;"><span style="width:7px; height:7px; border-radius:9999px; background:#4ade80; box-shadow:0 0 10px #4ade80;"></span>Hazır</span>
+                    </div>
+                    <div style="position:relative; display:flex; align-items:center; justify-content:center;">
+                      {{ da.radarFx }}
+                    </div>
+                    <div data-duel-scard="" style="position:relative; overflow:hidden; padding:22px 18px; border-radius:26px; background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-style:dashed; border-color:rgba(236,72,153,.45); box-shadow:0 30px 60px -36px rgba(236,72,153,.9); display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0;">
+                      <div style="position:absolute; top:-50px; left:50%; transform:translateX(-50%); width:180px; height:120px; border-radius:9999px; background:#ec4899; opacity:.32; filter:blur(40px); pointer-events:none;"></div>
+                      {{ da.cyclerFx }}
+                      <div style="position:relative; font-size:16px; font-weight:900; color:#f9a8d4;">Rəqib axtarılır<span style="display:inline-block; width:18px; text-align:left;">{{ da.dots }}</span></div>
+                      <span style="position:relative; font-size:11.5px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#cbd5e1; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);">{{ da.searchSub2 }}</span>
+                      <span style="position:relative; display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:#fbbf24;"><span style="width:7px; height:7px; border-radius:9999px; background:#fbbf24; box-shadow:0 0 10px #fbbf24;"></span>Gözlənilir</span>
+                    </div>
+                  </div>
+                  <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+                    <h2 style="font-size:clamp(26px,4vw,40px); font-weight:900; letter-spacing:-.03em; margin:0; background:linear-gradient(90deg,#a5f3fc,#e9d5ff,#fbcfe8); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ da.searchTitle }}</h2>
+                    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; max-width:720px;"><sc-for list="{{ da.critChips }}" as="c" hint-placeholder-count="4"><span style="{{ c.style }}">{{ c.l }}</span></sc-for></div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center;">
+                    <div style="display:flex; align-items:center; gap:10px; padding:10px 18px 10px 12px; border-radius:9999px; background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02)); border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);">
+                      <span style="width:34px; height:34px; border-radius:9999px; display:flex; align-items:center; justify-content:center; color:#22d3ee; background:rgba(34,211,238,.12); border:1px solid rgba(34,211,238,.35);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8"></circle></svg></span>
+                      <div style="text-align:left;"><div style="font-size:10.5px; font-weight:800; letter-spacing:.1em; color:#94a3b8;">GÖZLƏMƏ</div><div style="font-family:ui-monospace,Menlo,monospace; font-size:18px; font-weight:900; font-variant-numeric:tabular-nums;">{{ da.searchTime }}</div></div>
+                    </div>
+                    <button onClick="{{ da.cancel }}" style="min-height:50px; padding:0 26px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; color:#fecdd3; background:rgba(244,63,94,.08); border:1px solid rgba(244,63,94,.45);" style-hover="background:rgba(244,63,94,.16);">Axtarışı ləğv et</button>
+                  </div>
+                  <div style="max-width:560px; font-size:12.5px; line-height:1.55; color:#94a3b8;">{{ da.tip }}</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ da.isFound }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:16px 0; text-align:center;">
+                  <div style="font-size:12px; font-weight:800; letter-spacing:.16em; color:#fde68a;">RƏQİB TAPILDI</div>
+                  <div style="display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:clamp(10px,3vw,28px); width:100%; max-width:760px;">
+                <div style="display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; text-align:center;">
+                  <span style="width:clamp(78px,16vw,120px); height:clamp(78px,16vw,120px); border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:clamp(26px,5vw,40px); font-weight:900; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6); box-shadow:0 0 0 4px rgba(34,211,238,.35),0 0 44px rgba(34,211,238,.65);">{{ da.meIni }}</span>
+                  <div style="max-width:100%; font-size:clamp(14px,2.4vw,18px); font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ da.meName }}</div>
+                  <span style="font-size:11.5px; font-weight:800; padding:4px 11px; border-radius:9999px; color:{{ da.meTierC }}; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);">{{ da.meTier }}</span>
+                </div>
+                    {{ da.vsFx }}
+                <div style="display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; text-align:center;">
+                  <span style="width:clamp(78px,16vw,120px); height:clamp(78px,16vw,120px); border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:clamp(26px,5vw,40px); font-weight:900; color:#fff; background:linear-gradient(135deg,#ec4899,#8b5cf6); box-shadow:0 0 0 4px rgba(236,72,153,.35),0 0 44px rgba(236,72,153,.65);">{{ da.opIni }}</span>
+                  <div style="max-width:100%; font-size:clamp(14px,2.4vw,18px); font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ da.opName }}</div>
+                  <span style="font-size:11.5px; font-weight:800; padding:4px 11px; border-radius:9999px; color:{{ da.opTierC }}; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);">{{ da.opTier }}</span>
+                </div>
+                  </div>
+                  <div style="font-size:13px; color:#94a3b8;">{{ da.cfgLabel }}</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ da.isCd }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:8px 0; text-align:center;">
+                  <div style="display:flex; align-items:center; gap:14px; max-width:100%;">
+                    <span style="width:40px; height:40px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; background:linear-gradient(135deg,#06b6d4,#3b82f6); box-shadow:0 0 16px rgba(34,211,238,.6);">{{ da.meIni }}</span>
+                    <span style="font-size:14px; font-weight:900; font-style:italic; color:#fde68a;">VS</span>
+                    <span style="width:40px; height:40px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; background:linear-gradient(135deg,#ec4899,#8b5cf6); box-shadow:0 0 16px rgba(236,72,153,.6);">{{ da.opIni }}</span>
+                  </div>
+                  <div role="timer" aria-live="assertive" aria-label="Başlamağa qalan saniyə" style="position:relative; width:min(68vw,300px); aspect-ratio:1; display:flex; align-items:center; justify-content:center;">
+                    <svg viewBox="0 0 100 100" style="position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg);"><defs><linearGradient id="duelCdGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"></stop><stop offset="1" stop-color="#ec4899"></stop></linearGradient></defs><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"></circle><circle cx="50" cy="50" r="46" fill="none" stroke="url(#duelCdGrad)" stroke-width="3" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="{{ da.cdOffset }}" style="transition:stroke-dashoffset 1s linear;"></circle></svg>
+                    {{ da.cdFx }}
+                  </div>
+                  <div style="font-size:clamp(18px,3vw,24px); font-weight:900; letter-spacing:.22em;">HAZIR OL!</div>
+                  <div style="font-size:13px; color:#94a3b8;">{{ da.cfgLabel }}</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ da.isPlay }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; flex-direction:column; gap:16px;">
+                  <div data-duel-hud="" style="display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:14px;">
+                    <div style="position:relative; overflow:hidden; display:flex; align-items:center; gap:14px; min-width:0; padding:14px 16px; border-radius:22px; background:linear-gradient(110deg,rgba(34,211,238,.16),rgba(255,255,255,.02) 70%); border:1px solid rgba(34,211,238,.3); "><span data-duel-av="" style="position:relative; width:60px; height:60px; flex-shrink:0; border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6); box-shadow:0 0 0 3px rgba(34,211,238,.35),0 0 28px rgba(34,211,238,.6);">{{ da.meIni }}<span style="position:absolute; bottom:-4px; right:-4px; width:16px; height:16px; border-radius:9999px; background:{{ da.myDot }}; border:3px solid #0a0b1a;"></span></span><div style="min-width:0; ">
+                        <div data-duel-name="" style="font-size:13px; font-weight:800; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ da.meName }}</div>
+                        <div style="display:flex; align-items:center; gap:8px; "><span data-duel-big="" style="font-size:34px; font-weight:900; line-height:1.05; color:#67e8f9; font-variant-numeric:tabular-nums; text-shadow:0 0 22px rgba(34,211,238,.75);">{{ da.my }}</span><sc-if value="{{ da.hasStreak }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:9999px; font-size:12px; font-weight:900; color:#fff; background:linear-gradient(90deg,#f97316,#ef4444); box-shadow:0 0 16px rgba(249,115,22,.75);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>{{ da.streak }}</span></sc-if></div>
+                        <div style="{{ da.myStatusStyle }}">{{ da.myStatus }}</div>
+                      </div></div>
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                      <div role="timer" aria-label="Qalan vaxt" style="position:relative; width:92px; height:92px; border-radius:9999px; background:radial-gradient(circle,rgba(10,11,26,.95) 58%,transparent 60%); box-shadow:0 0 40px {{ da.tGlow }};">
+                        <svg viewBox="0 0 92 92" style="position:absolute; inset:0; width:92px; height:92px; transform:rotate(-90deg);"><circle cx="46" cy="46" r="40" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"></circle><circle cx="46" cy="46" r="40" fill="none" stroke="{{ da.tColor }}" stroke-width="7" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="{{ da.tOffset }}" style="transition:stroke-dashoffset .25s linear, stroke .3s; filter:drop-shadow(0 0 6px {{ da.tColor }});"></circle></svg>
+                        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;"><span style="font-size:30px; font-weight:900; line-height:1; font-variant-numeric:tabular-nums; color:{{ da.tColor }}; text-shadow:0 0 16px {{ da.tColor }};">{{ da.tLeft }}</span><span style="font-size:9.5px; font-weight:800; letter-spacing:.14em; color:#94a3b8; margin-top:2px;">SAN</span></div>
+                      </div>
+                      <div style="font-size:11.5px; font-weight:900; letter-spacing:.08em; padding:4px 12px; border-radius:9999px; color:#e0e7ff; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); white-space:nowrap;">{{ da.qNum }}</div>
+                    </div>
+                    <div style="position:relative; overflow:hidden; display:flex; align-items:center; gap:14px; min-width:0; padding:14px 16px; border-radius:22px; background:linear-gradient(250deg,rgba(236,72,153,.16),rgba(255,255,255,.02) 70%); border:1px solid rgba(236,72,153,.3); justify-content:flex-end;"><div style="min-width:0; text-align:right;">
+                        <div data-duel-name="" style="font-size:13px; font-weight:800; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ da.opName }}</div>
+                        <div style="display:flex; align-items:center; gap:8px; justify-content:flex-end;"><sc-if value="{{ da.hasOpStreak }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex; align-items:center; gap:3px; padding:3px 9px; border-radius:9999px; font-size:12px; font-weight:900; color:#fff; background:linear-gradient(90deg,#f97316,#ef4444); box-shadow:0 0 16px rgba(249,115,22,.75);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>{{ da.opStreak }}</span></sc-if><span data-duel-big="" style="font-size:34px; font-weight:900; line-height:1.05; color:#f9a8d4; font-variant-numeric:tabular-nums; text-shadow:0 0 22px rgba(236,72,153,.75);">{{ da.op }}</span></div>
+                        <div style="{{ da.opStatusStyle }}">{{ da.opStatus }}</div>
+                      </div><span data-duel-av="" style="position:relative; width:60px; height:60px; flex-shrink:0; border-radius:20px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900; color:#fff; background:linear-gradient(135deg,#ec4899,#8b5cf6); box-shadow:0 0 0 3px rgba(236,72,153,.35),0 0 28px rgba(236,72,153,.6);">{{ da.opIni }}<span style="position:absolute; bottom:-4px; left:-4px; width:16px; height:16px; border-radius:9999px; background:{{ da.opDot }}; border:3px solid #0a0b1a;"></span></span></div>
+                  </div>
+                  <div aria-label="Xal üstünlüyü" style="position:relative; height:10px; border-radius:9999px; overflow:hidden; background:linear-gradient(90deg,#ec4899,#8b5cf6); box-shadow:0 0 18px rgba(139,92,246,.45);">
+                    <div style="position:absolute; left:0; top:0; bottom:0; width:{{ da.tugPct }}%; background:linear-gradient(90deg,#06b6d4,#3b82f6); box-shadow:0 0 16px rgba(34,211,238,.8); transition:width .6s cubic-bezier(.2,.9,.3,1);"></div>
+                    <div style="position:absolute; top:-3px; bottom:-3px; left:calc({{ da.tugPct }}% - 2px); width:4px; border-radius:9999px; background:#fff; box-shadow:0 0 12px #fff; transition:left .6s cubic-bezier(.2,.9,.3,1);"></div>
+                  </div>
+                  <div role="list" aria-label="Suallar" style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;"><sc-for list="{{ da.qDots }}" as="q" hint-placeholder-count="10"><span role="listitem" aria-label="{{ q.aria }}" style="{{ q.style }}"></span></sc-for></div>
+                  <div style="position:relative; padding:1.5px; border-radius:30px; background:linear-gradient(135deg,rgba(34,211,238,.65),rgba(139,92,246,.35) 45%,rgba(236,72,153,.65)); box-shadow:0 40px 80px -46px rgba(139,92,246,.9);">
+                    <div style="position:relative; overflow:hidden; padding:clamp(20px,3vw,32px); border-radius:29px; background:radial-gradient(80% 90% at 0% 0%,rgba(6,182,212,.14),transparent 60%),radial-gradient(80% 90% at 100% 100%,rgba(236,72,153,.12),transparent 60%),#0a0b1c;">
+                      <div aria-hidden="true" style="position:absolute; right:clamp(10px,3vw,28px); top:-14px; font-size:clamp(90px,14vw,170px); font-weight:900; letter-spacing:-.06em; line-height:1; color:rgba(255,255,255,.035); pointer-events:none;">{{ da.qBig }}</div>
+                      {{ da.ptsFx }}
+                      <div style="position:relative; display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                        <span style="display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:9999px; font-size:12px; font-weight:900; color:#fff; background:{{ da.subjGrad }}; box-shadow:0 8px 20px -10px rgba(0,0,0,.8);">{{ da.subj }}</span>
+                        <span style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:#fde68a;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path></svg>100 + 50 sürət bonusu</span>
+                      </div>
+                      <h2 data-duel-q="" style="position:relative; font-size:clamp(20px,2.6vw,28px); font-weight:800; line-height:1.45; letter-spacing:-.01em; margin:0 0 24px; overflow-wrap:break-word; text-wrap:pretty;">{{ da.qText }}</h2>
+                      <div data-duel-opts="" role="radiogroup" aria-label="Cavab variantları" style="position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px;">
+                        <sc-for list="{{ da.opts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.go }}" role="radio" aria-checked="{{ o.sel }}" disabled="{{ o.dis }}" style="{{ o.style }}" style-hover="{{ o.hover }}"><span style="{{ o.letterStyle }}">{{ o.letter }}</span><span style="flex:1; min-width:0; text-align:left;">{{ o.text }}</span><sc-if value="{{ o.oppMark }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0; display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:900; letter-spacing:.06em; padding:4px 9px; border-radius:9999px; color:#fff; background:linear-gradient(90deg,#ec4899,#8b5cf6); box-shadow:0 0 12px rgba(236,72,153,.6);">{{ da.opIni }} · RƏQİB</span></sc-if></button></sc-for>
+                      </div>
+                      <sc-if value="{{ da.isReveal }}" hint-placeholder-val="{{ false }}"><div role="status" style="{{ da.revStyle }}">{{ da.revText }}</div></sc-if>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ da.isResult }}" hint-placeholder-val="{{ false }}">
+                <div style="position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:18px; padding:6px 0 16px; text-align:center;">
+                  {{ da.confettiFx }}
+                  <div style="{{ da.resIconStyle }}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg></div>
+                  <h2 style="{{ da.resTitleStyle }}">{{ da.resTitle }}</h2>
+                  <p style="margin:-4px 0 0; max-width:520px; font-size:14px; line-height:1.55; color:#cbd5e1;">{{ da.resSub }}</p>
+                  <div style="display:flex; align-items:center; justify-content:center; gap:clamp(12px,4vw,32px); padding:14px 22px; border-radius:22px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);">
+                    <div style="display:flex; align-items:center; gap:10px;"><span style="width:44px; height:44px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:900; background:linear-gradient(135deg,#06b6d4,#3b82f6); box-shadow:0 0 18px rgba(34,211,238,.6);">{{ da.meIni }}</span><span style="font-size:clamp(28px,5vw,40px); font-weight:900; color:#67e8f9; font-variant-numeric:tabular-nums;">{{ da.finalMy }}</span></div>
+                    <span style="font-size:20px; font-weight:900; color:#64748b;">:</span>
+                    <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:clamp(28px,5vw,40px); font-weight:900; color:#f9a8d4; font-variant-numeric:tabular-nums;">{{ da.finalOp }}</span><span style="width:44px; height:44px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:900; background:linear-gradient(135deg,#ec4899,#8b5cf6); box-shadow:0 0 18px rgba(236,72,153,.6);">{{ da.opIni }}</span></div>
+                  </div>
+                  <div data-m-stack="" style="display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; width:100%; max-width:880px; text-align:left;">
+                    <div style="padding:20px; border-radius:22px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1);">
+                      <div style="display:grid; grid-template-columns:minmax(0,1fr) 84px 84px; gap:8px; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,.08); font-size:11px; font-weight:800; letter-spacing:.08em; color:#94a3b8;"><span>GÖSTƏRİCİ</span><span style="text-align:right; color:#67e8f9;">SƏN</span><span style="text-align:right; color:#f9a8d4;">RƏQİB</span></div>
+                      <sc-for list="{{ da.breakdown }}" as="b" hint-placeholder-count="5"><div style="display:grid; grid-template-columns:minmax(0,1fr) 84px 84px; gap:8px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px;"><span style="color:#e2e8f0;">{{ b.l }}</span><span style="{{ b.meStyle }}">{{ b.me }}</span><span style="{{ b.opStyle }}">{{ b.op }}</span></div></sc-for>
+                    </div>
+                    <div style="position:relative; overflow:hidden; padding:20px; border-radius:22px; background:linear-gradient(160deg,rgba(168,85,247,.24),rgba(236,72,153,.1)); border:1px solid rgba(168,85,247,.42);">
+                      <div style="font-size:11px; font-weight:800; letter-spacing:.1em; color:#e9d5ff;">QAZANILAN XP</div>
+                      <div aria-live="polite" style="font-size:52px; font-weight:900; line-height:1.05; margin-top:4px; background:linear-gradient(90deg,#fde68a,#f9a8d4,#c4b5fd); -webkit-background-clip:text; background-clip:text; color:transparent; font-variant-numeric:tabular-nums;">+{{ da.xpShown }}</div>
+                      <div style="display:flex; flex-direction:column; gap:6px; margin:12px 0 14px;"><sc-for list="{{ da.xpLines }}" as="x" hint-placeholder-count="2"><div style="display:flex; justify-content:space-between; gap:10px; font-size:13px; color:#e2e8f0;"><span>{{ x.l }}</span><b style="color:#fde68a;">+{{ x.v }}</b></div></sc-for></div>
+                      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px; font-weight:700; color:#e9d5ff; margin-bottom:6px;"><span>{{ da.newLvl }}</span><span>{{ da.newToNext }}</span></div>
+                      <div style="height:9px; border-radius:9999px; background:rgba(255,255,255,.12); overflow:hidden;"><div style="height:100%; width:{{ da.newLvlPct }}%; min-width:6px; border-radius:9999px; background:linear-gradient(90deg,#fde68a,#f472b6,#a855f7); box-shadow:0 0 14px rgba(244,114,182,.8);"></div></div>
+                      <sc-if value="{{ da.levelUp }}" hint-placeholder-val="{{ false }}"><div style="margin-top:12px; display:inline-flex; align-items:center; gap:7px; padding:6px 12px; border-radius:9999px; font-size:12px; font-weight:900; color:#1e1b4b; background:linear-gradient(90deg,#fde68a,#f9a8d4); box-shadow:0 0 18px rgba(253,230,138,.6);">YENİ SƏVİYYƏ!</div></sc-if>
+                    </div>
+                  </div>
+                  <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:4px;">
+                    <button onClick="{{ da.rematch }}" style="display:inline-flex; align-items:center; gap:10px; min-height:54px; padding:0 28px; border:0; border-radius:16px; cursor:pointer; font-family:inherit; font-size:16px; font-weight:900; color:#fff; background:linear-gradient(90deg,#06b6d4,#6366f1 50%,#ec4899); box-shadow:0 18px 40px -14px rgba(99,102,241,.9);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>Yenidən Oyna</button>
+                    <button onClick="{{ da.newOpp }}" style="min-height:48px; padding:0 22px; border-radius:14px; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; color:#fff; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.2);">Yeni rəqib</button>
+                    <button onClick="{{ da.close }}" style="min-height:48px; padding:0 22px; border-radius:14px; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; color:#fff; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.2); background:transparent;">Lobbiyə qayıt</button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+            <sc-if value="{{ da.quitAsk }}" hint-placeholder-val="{{ false }}">
+              <div style="position:fixed; inset:0; z-index:950; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(2,3,10,.72);">
+                <div role="alertdialog" aria-modal="true" aria-labelledby="duel-quit-t" style="width:100%; max-width:380px; padding:22px; border-radius:22px; background:#0d0e22; border:1px solid rgba(255,255,255,.14); text-align:center;">
+                  <h3 id="duel-quit-t" style="margin:0 0 8px; font-size:18px; font-weight:900;">Duellodan çıxırsan?</h3>
+                  <p style="margin:0 0 18px; font-size:13.5px; line-height:1.55; color:#cbd5e1;">Oyun yarımçıq qalacaq və məğlubiyyət kimi sayılacaq. XP verilmir.</p>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"><button onClick="{{ da.quitNo }}" style="min-height:48px; padding:0 22px; border-radius:14px; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; color:#fff; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.2); padding:0;">Davam et</button><button onClick="{{ da.quitYes }}" style="min-height:48px; border:0; border-radius:14px; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; color:#fff; background:linear-gradient(90deg,#e11d48,#f43f5e);">Çıx</button></div>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
 
     <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
       <div style="position:relative; max-width:1280px; margin:0 auto; padding:10px 0 40px;">
@@ -1445,11 +1646,171 @@
             <span style="flex-shrink:0; font-size:11.5px; font-weight:800; padding:8px 14px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3);">{{ singleTotalLabel }}</span>
           </div>
         </div>
-        <div style="display:flex; gap:12px; margin-bottom:28px;">
+        <div data-m-exam-tabs="" style="display:flex; gap:12px; margin-bottom:28px;">
           <button onClick="{{ selectSingle }}" style="{{ singleModeStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-book"></use></svg>{{ tr.singleSubject }}</button>
           <button onClick="{{ selectGroup2 }}" style="{{ groupModeStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grad"></use></svg>{{ tr.groupExam }}</button>
           <button onClick="{{ selectHw }}" style="{{ hwModeStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg>Ev tapşırığı</button>
+          <button onClick="{{ selectDuel }}" style="{{ duelModeStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" x2="19" y1="19" y2="13"></line><line x1="16" x2="20" y1="16" y2="20"></line><line x1="19" x2="21" y1="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" x2="9" y1="14" y2="18"></line><line x1="7" x2="4" y1="17" y2="20"></line><line x1="3" x2="5" y1="19" y2="21"></line></svg>1v1 Duello<span style="width:7px; height:7px; border-radius:9999px; background:#f43f5e; box-shadow:0 0 0 3px rgba(244,63,94,.3); animation:duelGlow 1.6s ease-out infinite;"></span></button>
         </div>
+
+<sc-if value="{{ isDuel }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; flex-direction:column; gap:20px; margin-bottom:24px;">
+            <div data-m-card="" style="position:relative; overflow:hidden; border-radius:28px; padding:30px 32px; color:#fff; background:radial-gradient(90% 120% at 0% 0%,rgba(6,182,212,.5),transparent 55%),radial-gradient(90% 120% at 100% 100%,rgba(236,72,153,.48),transparent 55%),linear-gradient(135deg,#05060f,#160b33 55%,#07071a); border:1px solid rgba(255,255,255,.08); box-shadow:0 34px 70px -40px rgba(236,72,153,.75);">
+              <div style="position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px); background-size:38px 38px; -webkit-mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%); mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%); pointer-events:none;"></div>
+              <div style="position:absolute; right:-20px; top:50%; transform:translateY(-50%); font-size:220px; font-weight:900; font-style:italic; letter-spacing:-.06em; line-height:1; color:rgba(255,255,255,.035); pointer-events:none;">VS</div>
+              <div style="position:relative; display:flex; align-items:center; gap:28px; flex-wrap:wrap;">
+                <div style="flex:1 1 360px; min-width:0;">
+                  <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                    <span style="display:inline-flex; align-items:center; gap:8px; padding:6px 13px; border-radius:9999px; font-size:11px; font-weight:800; letter-spacing:.12em; color:#fbcfe8; background:rgba(236,72,153,.16); border:1px solid rgba(236,72,153,.45);"><span style="width:8px; height:8px; border-radius:9999px; background:#f43f5e; box-shadow:0 0 0 4px rgba(244,63,94,.25),0 0 12px #f43f5e;"></span>CANLI · 1v1 DUELLO</span>
+                    <span title="Real vaxt serveri hələ qoşulmayıb: rəqiblər və liderlik cədvəli simulyasiyadır." style="display:inline-flex; align-items:center; padding:6px 11px; border-radius:9999px; font-size:11px; font-weight:700; color:#cbd5e1; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);">Demo rejim</span>
+                  </div>
+                  <h2 style="font-size:clamp(26px,3.4vw,38px); font-weight:900; letter-spacing:-.03em; line-height:1.12; margin:14px 0 8px;">Arenaya xoş gəldin, <span style="background:linear-gradient(90deg,#67e8f9,#c4b5fd,#f9a8d4); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ dl.first }}</span></h2>
+                  <p style="margin:0; max-width:520px; font-size:14px; line-height:1.6; color:rgba(226,232,240,.82);">Rəqibinlə eyni sualları eyni anda cavablandır. Düzgün və sürətli cavab daha çox xal gətirir, qələbə isə XP qazandırır.</p>
+                  <div style="margin-top:18px; max-width:460px;">
+                    <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12px; font-weight:700; color:#cbd5e1; margin-bottom:7px;"><span><span style="color:{{ dl.tierColor }};">{{ dl.tier }}</span> · Səviyyə {{ dl.level }}</span><span>{{ dl.toNext }} XP növbəti səviyyəyə</span></div>
+                    <div style="height:10px; border-radius:9999px; background:rgba(255,255,255,.1); overflow:hidden;"><div style="height:100%; width:{{ dl.lvlPct }}%; min-width:6px; border-radius:9999px; background:linear-gradient(90deg,#22d3ee,#a855f7,#ec4899); box-shadow:0 0 16px rgba(168,85,247,.8);"></div></div>
+                  </div>
+                </div>
+                <div data-m-2col="" style="flex:0 1 360px; min-width:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;">
+                  <sc-for list="{{ dl.stats }}" as="x" hint-placeholder-count="4">
+                    <div style="padding:14px 16px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);">
+                      <div style="font-size:10.5px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8;">{{ x.l }}</div>
+                      <div style="font-size:24px; font-weight:900; margin-top:4px; color:{{ x.c }}; font-variant-numeric:tabular-nums; text-shadow:0 0 18px {{ x.glow }};">{{ x.v }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+
+            <div role="tablist" aria-label="Duello bölmələri" style="display:flex; gap:8px; overflow-x:auto; padding:2px; scrollbar-width:none;">
+              <sc-for list="{{ dl.tabs }}" as="t" hint-placeholder-count="3"><button role="tab" aria-selected="{{ t.sel }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.l }}<span style="{{ t.cntStyle }}">{{ t.n }}</span></button></sc-for>
+            </div>
+
+            <sc-if value="{{ dl.tabPlay }}" hint-placeholder-val="{{ true }}">
+              <div data-m-stack="" style="display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:stretch;">
+                <div style="position:relative; overflow:hidden; border-radius:26px; padding:26px; color:#fff; background:linear-gradient(160deg,#0b1636,#0a0a1f 70%); border:1px solid rgba(34,211,238,.28); box-shadow:0 26px 56px -36px rgba(6,182,212,.8); display:flex; flex-direction:column; gap:18px;">
+                  <div style="position:absolute; top:-90px; right:-70px; width:240px; height:240px; border-radius:9999px; background:#06b6d4; opacity:.25; filter:blur(70px); pointer-events:none;"></div>
+                  <div style="position:relative; display:flex; align-items:center; gap:14px;"><span style="width:50px; height:50px; flex-shrink:0; border-radius:15px; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6); box-shadow:0 0 24px rgba(6,182,212,.6);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path></svg></span><div style="min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.1em; color:#67e8f9;">SÜRƏTLİ OYUN</div><h3 style="font-size:21px; font-weight:900; margin:3px 0 0; letter-spacing:-.02em;">Təsadüfi rəqiblə döyüş</h3></div></div>
+                  <p style="position:relative; margin:0; font-size:13.5px; line-height:1.6; color:#cbd5e1;">Şərtləri seç və axtarışa başla. Eyni şərtlərlə rəqib axtaran onlayn abituriyentlə avtomatik qarşılaşırsan.</p>
+                  <div style="position:relative; display:flex; flex-direction:column; gap:14px;">
+                    <div role="group" aria-label="Duello növü" style="display:flex; gap:4px; padding:4px; border-radius:14px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.q.kindOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.l }}</button></sc-for></div>
+                    <sc-if value="{{ dl.q.isGroupKind }}" hint-placeholder-val="{{ false }}">
+                      <div><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">İxtisas qrupu</div><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,70px),1fr)); gap:7px;"><sc-for list="{{ dl.q.grpOpts }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="{{ g.style }}">{{ g.l }}</button></sc-for></div>
+                        <div style="margin-top:10px; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);"><div style="font-size:11px; font-weight:700; color:#94a3b8; margin-bottom:7px;">{{ dl.q.grpNote }}</div><div style="display:flex; flex-wrap:wrap; gap:6px;"><sc-for list="{{ dl.q.grpChips }}" as="c" hint-placeholder-count="5"><span style="{{ c.style }}">{{ c.l }}</span></sc-for></div></div></div>
+                    </sc-if>
+                    <sc-if value="{{ dl.q.isSubjKind }}" hint-placeholder-val="{{ true }}">
+                    <div><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">Fənlər</div><div style="display:flex; flex-wrap:wrap; gap:7px;"><button onClick="{{ dl.q.pickAll }}" aria-pressed="{{ dl.q.allOn }}" style="{{ dl.q.allStyle }}">Hamısı</button><sc-for list="{{ dl.q.subChips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.name }}</button></sc-for></div></div>
+                    </sc-if>
+                    <div style="min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">Hər fənn üzrə sual</div><div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"><div role="group" aria-label="Hər fənn üzrə sual" style="flex:1 1 200px; display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.q.perOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.l }}</button></sc-for></div><label style="display:flex; align-items:center; gap:6px; flex:0 0 auto; min-height:40px; padding:0 10px; border-radius:10px; background:rgba(255,255,255,.06); border:{{ dl.q.perBd }};"><span style="font-size:12px; font-weight:700; color:#94a3b8;">Digər</span><input type="number" inputmode="numeric" value="{{ dl.q.perVal }}" onInput="{{ dl.q.perIn }}" onChange="{{ dl.q.perIn }}" onBlur="{{ dl.q.perBlur }}" placeholder="7" aria-label="Hər fənn üzrə sual sayı (1–30)" style="width:52px; min-height:34px; padding:0 4px; border:0; outline:none; background:transparent; color:#fff; font-family:inherit; font-size:15px; font-weight:800; text-align:center;"><span style="font-size:12px; font-weight:700; color:#cbd5e1;">sual</span></label></div></div>
+                    <div style="min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">Hər sual üçün vaxt</div><div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"><div role="group" aria-label="Hər sual üçün vaxt" style="flex:1 1 260px; display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.q.secOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.l }}</button></sc-for></div><label style="display:flex; align-items:center; gap:6px; flex:0 0 auto; min-height:40px; padding:0 10px; border-radius:10px; background:rgba(255,255,255,.06); border:{{ dl.q.secBd }};"><span style="font-size:12px; font-weight:700; color:#94a3b8;">Digər</span><input type="number" inputmode="numeric" value="{{ dl.q.secVal }}" onInput="{{ dl.q.secIn }}" onChange="{{ dl.q.secIn }}" onBlur="{{ dl.q.secBlur }}" placeholder="20" aria-label="Hər sual üçün vaxt, saniyə (5–180)" style="width:52px; min-height:34px; padding:0 4px; border:0; outline:none; background:transparent; color:#fff; font-family:inherit; font-size:15px; font-weight:800; text-align:center;"><span style="font-size:12px; font-weight:700; color:#cbd5e1;">san</span></label></div></div>
+                    <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:#a5f3fc;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8"></circle></svg>{{ dl.q.summary }}</div>
+                  </div>
+                  <span style="flex:1;"></span>
+                  <button onClick="{{ dl.quick }}" style="position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:12px; min-height:62px; border:0; border-radius:18px; cursor:pointer; font-family:inherit; font-size:17px; font-weight:900; color:#fff; background:linear-gradient(90deg,#06b6d4,#6366f1 50%,#ec4899); box-shadow:0 0 0 1px rgba(255,255,255,.15) inset,0 18px 40px -14px rgba(99,102,241,.9),0 0 32px rgba(236,72,153,.35); transition:transform .2s;" style-hover="transform:translateY(-2px);" style-before="content:''; position:absolute; top:0; left:-60%; width:45%; height:100%; background:linear-gradient(105deg,transparent,rgba(255,255,255,.45),transparent); transform:skewX(-20deg); animation:btnShine 3.2s ease-in-out infinite;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" x2="19" y1="19" y2="13"></line><line x1="16" x2="20" y1="16" y2="20"></line><line x1="19" x2="21" y1="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" x2="9" y1="14" y2="18"></line><line x1="7" x2="4" y1="17" y2="20"></line><line x1="3" x2="5" y1="19" y2="21"></line></svg>Təsadüfi Rəqib Tap</button>
+                </div>
+
+                <div style="position:relative; overflow:hidden; border-radius:26px; padding:26px; color:#fff; background:linear-gradient(160deg,#2a0b2e,#0a0a1f 70%); border:1px solid rgba(236,72,153,.28); box-shadow:0 26px 56px -36px rgba(236,72,153,.8); display:flex; flex-direction:column; gap:16px;">
+                  <div style="position:absolute; top:-90px; right:-70px; width:240px; height:240px; border-radius:9999px; background:#ec4899; opacity:.22; filter:blur(70px); pointer-events:none;"></div>
+                  <div style="position:relative; display:flex; align-items:center; gap:14px;"><span style="width:50px; height:50px; flex-shrink:0; border-radius:15px; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#ec4899,#8b5cf6); box-shadow:0 0 24px rgba(236,72,153,.6);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span><div style="min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.1em; color:#f9a8d4;">DOSTUNU DƏVƏT ET</div><h3 style="font-size:21px; font-weight:900; margin:3px 0 0; letter-spacing:-.02em;">Öz otağını yarat</h3></div></div>
+                  <sc-if value="{{ dl.noRoom }}" hint-placeholder-val="{{ true }}">
+                    <div style="position:relative; display:flex; flex-direction:column; gap:14px;">
+                      <div role="group" aria-label="Duello növü" style="display:flex; gap:4px; padding:4px; border-radius:14px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.c.kindOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.l }}</button></sc-for></div>
+                    <sc-if value="{{ dl.c.isGroupKind }}" hint-placeholder-val="{{ false }}">
+                      <div><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">İxtisas qrupu</div><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,70px),1fr)); gap:7px;"><sc-for list="{{ dl.c.grpOpts }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="{{ g.style }}">{{ g.l }}</button></sc-for></div>
+                        <div style="margin-top:10px; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);"><div style="font-size:11px; font-weight:700; color:#94a3b8; margin-bottom:7px;">{{ dl.c.grpNote }}</div><div style="display:flex; flex-wrap:wrap; gap:6px;"><sc-for list="{{ dl.c.grpChips }}" as="c" hint-placeholder-count="5"><span style="{{ c.style }}">{{ c.l }}</span></sc-for></div></div></div>
+                    </sc-if>
+                    <sc-if value="{{ dl.c.isSubjKind }}" hint-placeholder-val="{{ true }}">
+                    <div><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">Fənlər</div><div style="display:flex; flex-wrap:wrap; gap:7px;"><button onClick="{{ dl.c.pickAll }}" aria-pressed="{{ dl.c.allOn }}" style="{{ dl.c.allStyle }}">Hamısı</button><sc-for list="{{ dl.c.subChips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.pick }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.name }}</button></sc-for></div></div>
+                    </sc-if>
+                      <div style="display:flex; flex-direction:column; gap:14px;">
+                        <div style="min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">Hər fənn üzrə sual</div><div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"><div role="group" aria-label="Hər fənn üzrə sual" style="flex:1 1 200px; display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.c.perOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.l }}</button></sc-for></div><label style="display:flex; align-items:center; gap:6px; flex:0 0 auto; min-height:40px; padding:0 10px; border-radius:10px; background:rgba(255,255,255,.06); border:{{ dl.c.perBd }};"><span style="font-size:12px; font-weight:700; color:#94a3b8;">Digər</span><input type="number" inputmode="numeric" value="{{ dl.c.perVal }}" onInput="{{ dl.c.perIn }}" onChange="{{ dl.c.perIn }}" onBlur="{{ dl.c.perBlur }}" placeholder="7" aria-label="Hər fənn üzrə sual sayı (1–30)" style="width:52px; min-height:34px; padding:0 4px; border:0; outline:none; background:transparent; color:#fff; font-family:inherit; font-size:15px; font-weight:800; text-align:center;"><span style="font-size:12px; font-weight:700; color:#cbd5e1;">sual</span></label></div></div>
+                        <div style="min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px;">Hər sual üçün vaxt</div><div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"><div role="group" aria-label="Hər sual üçün vaxt" style="flex:1 1 260px; display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.c.secOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}">{{ o.l }}</button></sc-for></div><label style="display:flex; align-items:center; gap:6px; flex:0 0 auto; min-height:40px; padding:0 10px; border-radius:10px; background:rgba(255,255,255,.06); border:{{ dl.c.secBd }};"><span style="font-size:12px; font-weight:700; color:#94a3b8;">Digər</span><input type="number" inputmode="numeric" value="{{ dl.c.secVal }}" onInput="{{ dl.c.secIn }}" onChange="{{ dl.c.secIn }}" onBlur="{{ dl.c.secBlur }}" placeholder="20" aria-label="Hər sual üçün vaxt, saniyə (5–180)" style="width:52px; min-height:34px; padding:0 4px; border:0; outline:none; background:transparent; color:#fff; font-family:inherit; font-size:15px; font-weight:800; text-align:center;"><span style="font-size:12px; font-weight:700; color:#cbd5e1;">san</span></label></div></div>
+                        <div style="font-size:11.5px; color:#94a3b8;">Sual sayı: 1–30 · Vaxt: 5–180 saniyə</div>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; color:#f5d0fe;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><line x1="10" x2="14" y1="2" y2="2"></line><line x1="12" x2="15" y1="14" y2="11"></line><circle cx="12" cy="14" r="8"></circle></svg>{{ dl.c.summary }}</div>
+                      <button onClick="{{ dl.createRoom }}" style="min-height:54px; border:0; border-radius:16px; cursor:pointer; font-family:inherit; font-size:15.5px; font-weight:800; color:#fff; background:linear-gradient(90deg,#ec4899,#8b5cf6); box-shadow:0 16px 34px -14px rgba(236,72,153,.9);" style-hover="filter:brightness(1.1);">Otaq yarat və kodu paylaş</button>
+                      <div style="display:flex; align-items:center; gap:10px; font-size:11px; font-weight:800; letter-spacing:.1em; color:#94a3b8;"><span style="flex:1; height:1px; background:rgba(255,255,255,.12);"></span>VƏ YA KODLA QOŞUL<span style="flex:1; height:1px; background:rgba(255,255,255,.12);"></span></div>
+                      <div style="display:flex; gap:8px;"><input value="{{ dl.code }}" onInput="{{ dl.setCode }}" onChange="{{ dl.setCode }}" placeholder="ABT-7K2Q" aria-label="Otaq kodu" maxlength="12" style="flex:1; min-width:0; min-height:48px; padding:0 14px; border-radius:13px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:#fff; font-family:ui-monospace,Menlo,monospace; font-size:16px; font-weight:700; letter-spacing:.08em; outline:none;"><button onClick="{{ dl.join }}" style="flex-shrink:0; min-height:48px; padding:0 20px; border-radius:13px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:800; color:#fff; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22);">Qoşul</button></div>
+                      <sc-if value="{{ dl.hasJoinErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size:12.5px; color:#fda4af;">{{ dl.joinErr }}</div></sc-if>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ dl.hasRoom }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:relative; display:flex; flex-direction:column; gap:14px;">
+                      <div style="font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px; margin-bottom:0;">Otaq kodu</div>
+                      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:14px 16px; border-radius:18px; background:rgba(255,255,255,.06); border:1px dashed rgba(236,72,153,.55);"><span style="flex:1; min-width:0; font-family:ui-monospace,Menlo,monospace; font-size:clamp(24px,4vw,30px); font-weight:900; letter-spacing:.14em; color:#fff; text-shadow:0 0 20px rgba(236,72,153,.7);">{{ dl.roomCode }}</span><button onClick="{{ dl.copy }}" aria-label="Dəvət linkini kopyala" style="flex-shrink:0; display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:0 14px; border-radius:12px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; color:#fff; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>{{ dl.copyLabel }}</button></div>
+                      <div style="font-size:12px; color:#94a3b8; overflow-wrap:anywhere;">{{ dl.roomLink }}</div>
+                      <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;">
+                        <a href="{{ dl.wa }}" target="_blank" rel="noopener" style="display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:13px; text-decoration:none; font-size:14px; font-weight:800; color:#fff; background:#15803d;">WhatsApp</a>
+                        <a href="{{ dl.tg }}" target="_blank" rel="noopener" style="display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:13px; text-decoration:none; font-size:14px; font-weight:800; color:#fff; background:#0369a1;">Telegram</a>
+                      </div>
+                      <div style="display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:16px; background:rgba(236,72,153,.08); border:1px solid rgba(236,72,153,.25);">{{ dl.waitFx }}<div style="min-width:0;"><div style="font-size:14px; font-weight:800;">Rəqib gözlənilir…</div><div style="font-size:12px; color:#cbd5e1;">{{ dl.roomInfo }}</div></div></div>
+                      <div style="font-size:11.5px; line-height:1.5; color:#94a3b8;">Demo: real vaxt serveri qoşulmayıb, dostun {{ dl.roomWait }} saniyə sonra avtomatik qoşulacaq.</div>
+                      <button onClick="{{ dl.cancelRoom }}" style="min-height:48px; padding:0 22px; border-radius:14px; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:800; color:#fff; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.2); background:transparent;">Otağı bağla</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:16px 18px; border-radius:20px; background:var(--surface); border:1px solid var(--border);">
+                <span style="display:inline-flex; align-items:center; gap:8px; margin-right:4px; font-size:13px; font-weight:800; color:var(--ink);"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>XP qaydaları</span>
+                <sc-for list="{{ dl.xpRules }}" as="r" hint-placeholder-count="5"><span style="display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:9999px; font-size:12.5px; font-weight:700; color:var(--ink); background:var(--surface-2); border:1px solid var(--border-soft);"><b style="color:{{ r.c }};">{{ r.v }}</b>{{ r.l }}</span></sc-for>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ dl.tabBoard }}" hint-placeholder-val="{{ false }}">
+              <div style="position:relative; overflow:hidden; border-radius:26px; padding:24px; color:#fff; background:linear-gradient(160deg,#120b2e,#07071a); border:1px solid rgba(168,85,247,.3); box-shadow:0 26px 56px -36px rgba(168,85,247,.8);">
+                <div style="position:absolute; top:-120px; left:30%; width:320px; height:320px; border-radius:9999px; background:#a855f7; opacity:.18; filter:blur(80px); pointer-events:none;"></div>
+                <div style="position:relative; display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:20px;">
+                  <div style="min-width:0;"><div style="display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:800; letter-spacing:.1em; color:#fde68a;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>DUELLO LİDERLİK CƏDVƏLİ</div><h3 style="font-size:24px; font-weight:900; margin:6px 0 0; letter-spacing:-.02em;">Ən güclü duellistlər</h3><div style="font-size:12.5px; color:#a5b4fc; margin-top:3px;">{{ dl.lbSub }}</div></div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <div role="group" aria-label="Dövr" style="display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.lbPer }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }} padding:0 12px;">{{ o.l }}</button></sc-for></div>
+                    <div role="group" aria-label="Sıralama" style="display:flex; gap:4px; padding:4px; border-radius:13px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);"><sc-for list="{{ dl.lbSort }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }} padding:0 12px;">{{ o.l }}</button></sc-for></div>
+                  </div>
+                </div>
+                <div style="position:relative; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:end; margin-bottom:18px;">
+                  <sc-for list="{{ dl.podium }}" as="p" hint-placeholder-count="3">
+                    <div style="{{ p.podStyle }}">
+                      <sc-if value="{{ p.crown }}" hint-placeholder-val="{{ false }}"><span style="color:#fde68a; filter:drop-shadow(0 0 10px rgba(253,230,138,.8));"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg></span></sc-if>
+                      <span style="{{ p.podAv }}">{{ p.ini }}</span>
+                      <span style="{{ p.rankStyle }}">{{ p.rank }}</span>
+                      <div style="max-width:100%; font-size:13.5px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ p.name }}</div>
+                      <sc-if value="{{ p.isVip }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px; font-weight:900; letter-spacing:.08em; padding:3px 8px; border-radius:9999px; color:#1e1b4b; background:linear-gradient(90deg,#fde68a,#f9a8d4); box-shadow:0 0 12px rgba(249,168,212,.6);">VIP</span></sc-if>
+                      <div style="font-size:15px; font-weight:900; color:#fde68a; font-variant-numeric:tabular-nums;">{{ p.xp }}</div>
+                      <div style="font-size:11.5px; color:#a5b4fc;">{{ p.wr }} qələbə</div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="position:relative; display:flex; flex-direction:column; gap:8px;">
+                  <sc-for list="{{ dl.lbRows }}" as="r" hint-placeholder-count="6">
+                    <div style="{{ r.rowStyle }}">
+                      <span style="{{ r.rankStyle }}">{{ r.rank }}</span>
+                      <div style="display:flex; align-items:center; gap:10px; min-width:0;"><span style="{{ r.avStyle }}">{{ r.ini }}</span><div style="min-width:0;"><div style="display:flex; align-items:center; gap:6px; min-width:0;"><span style="font-size:14px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.name }}</span><sc-if value="{{ r.isVip }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0; font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:9999px; color:#1e1b4b; background:linear-gradient(90deg,#fde68a,#f9a8d4);">VIP</span></sc-if></div><div style="font-size:11.5px; font-weight:700; color:{{ r.tierColor }};">{{ r.tier }}</div></div></div>
+                      <div data-duel-wl="" style="text-align:right; font-size:12px; color:#a5b4fc; white-space:nowrap;"><div style="font-weight:800; color:#e0e7ff;">{{ r.wr }}</div>{{ r.wl }}</div>
+                      <div style="text-align:right; font-size:14px; font-weight:900; color:#fde68a; white-space:nowrap; font-variant-numeric:tabular-nums;">{{ r.xp }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="position:relative; margin-top:14px; font-size:11.5px; color:#94a3b8;">Demo məlumat: real oyunçular real vaxt serveri qoşulandan sonra görünəcək. Sizin sətriniz öz oyunlarınızdan hesablanır.</div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ dl.tabHist }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:24px; padding:20px; background:var(--surface); border:1px solid var(--border);">
+                <sc-if value="{{ dl.noHist }}" hint-placeholder-val="{{ false }}"><div style="padding:30px 10px; text-align:center; font-size:14px; color:var(--muted);">Hələ duello oynamamısınız. «Təsadüfi Rəqib Tap» ilə ilk oyununuza başlayın.</div></sc-if>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <sc-for list="{{ dl.hist }}" as="x" hint-placeholder-count="0">
+                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 14px; border-radius:16px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <span style="width:40px; height:40px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#fff; background:linear-gradient(135deg,#ec4899,#8b5cf6);">{{ x.ini }}</span>
+                      <div style="flex:1 1 160px; min-width:0;"><div style="font-size:14px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">vs {{ x.opp }}</div><div style="font-size:12px; color:var(--muted);">{{ x.when }}</div></div>
+                      <span style="font-size:16px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums;">{{ x.score }}</span>
+                      <span style="font-size:12.5px; font-weight:800; color:#7c3aed;">{{ x.xp }}</span>
+                      <span style="{{ x.resStyle }}">{{ x.res }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
 
         <sc-if value="{{ isSingle }}" hint-placeholder-val="{{ true }}">
           <sc-if value="{{ singleGridActive }}" hint-placeholder-val="{{ true }}">
@@ -7100,6 +7461,8 @@ class Component extends DCLogic {
   componentDidUpdate() { this.applyTheme(); this.drawWorld(); this.saveAdmin();
     if (this.state.screen === 'leaderboard') { if (!this._confettiOn) this.startConfetti(); }
     else if (this._confettiOn) this.stopConfetti();
+    /* Duello arenası açıqdırsa app çərçivəsini gizlət + body scroll kilidi */
+    try { const de = document.documentElement; if (this.state.duel) de.setAttribute('data-duel-open',''); else de.removeAttribute('data-duel-open'); } catch(e){}
   }
   _facultyDefaults = [
     {id:'f1', initials:'MB', name:'Məcid Bağırov', roleAz:'Kimya müəllimi', roleRu:'Учитель химии', deptAz:'Kimya', deptRu:'Химия', grad:'linear-gradient(135deg,#22c55e,#10b981)'}
@@ -7255,7 +7618,7 @@ class Component extends DCLogic {
     };
     frame();
   }
-  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); }
+  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); try { this._duelStop(); document.documentElement.removeAttribute('data-duel-open'); } catch(e){} }
 
   go = (screen) => {
     if (this.state.screen === 'exam' && screen !== 'exam') { this.setState({ examLeaveTo: screen, menuOpen:false }); return; }
@@ -8300,6 +8663,272 @@ class Component extends DCLogic {
       ctaLabel:cta,
       ctaStyle:'display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; flex:1; border-radius:13px; font-size:14px; font-weight:800; color:#fff; '+(!access?'background:linear-gradient(90deg,#f59e0b,#ec4899);':o.status==='progress'?'background:linear-gradient(90deg,#0ea5e9,#6366f1);':'background:linear-gradient(90deg,#06b6d4,#3b82f6 50%,#a855f7);')+' box-shadow:0 12px 26px -14px rgba(59,130,246,.9);'
     }; };
+  /* ===== 1v1 DUELLO (Mərhələ 1: demo real-time — simulyasiya rəqibləri, lokal XP) ===== */
+  DUEL_ROSTER = [
+    {id:'o1', name:'Aysel Məmmədova', ini:'AM', xp:4820, w:61, l:23, acc:.8, spd:1.15, vip:true},
+    {id:'o2', name:'Nihad Əliyev', ini:'NƏ', xp:4310, w:55, l:26, acc:.76, spd:1.1, vip:false},
+    {id:'o3', name:'Leyla Hüseynova', ini:'LH', xp:3975, w:49, l:24, acc:.73, spd:1, vip:true},
+    {id:'o4', name:'Tural Qasımov', ini:'TQ', xp:3410, w:44, l:29, acc:.69, spd:1.05, vip:false},
+    {id:'o5', name:'Günay İsmayılova', ini:'Gİ', xp:2980, w:38, l:27, acc:.66, spd:.95, vip:false},
+    {id:'o6', name:'Murad Rzayev', ini:'MR', xp:2540, w:33, l:28, acc:.63, spd:1, vip:false},
+    {id:'o7', name:'Nərmin Abbasova', ini:'NA', xp:2105, w:28, l:25, acc:.6, spd:.9, vip:true},
+    {id:'o8', name:'Elvin Səfərov', ini:'ES', xp:1690, w:22, l:24, acc:.57, spd:.95, vip:false},
+    {id:'o9', name:'Zəhra Kərimova', ini:'ZK', xp:1260, w:17, l:21, acc:.55, spd:.9, vip:false},
+    {id:'o10', name:'Orxan Nəbiyev', ini:'ON', xp:840, w:11, l:17, acc:.52, spd:.85, vip:false}
+  ];
+  _duelLoad() { const d0 = { xp:0, w:0, l:0, d:0, ws:0, bws:0, hist:[] }; try { const o = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_duel')||'null'); if (o && typeof o==='object') return { ...d0, ...o }; } catch(e){} return d0; }
+  _duelSave(o) { try { (window.AbtrDB||localStorage).setItem('abtr_duel', JSON.stringify(o)); } catch(e){} }
+  _duelTier(l) { return l>=12 ? {n:'Almaz', c:'#67e8f9'} : l>=8 ? {n:'Platin', c:'#c4b5fd'} : l>=5 ? {n:'Qızıl', c:'#fbbf24'} : l>=3 ? {n:'Gümüş', c:'#cbd5e1'} : {n:'Bronz', c:'#fdba74'}; }
+  _sfx(t) { if (this.state.duelMute) return; try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this._ac = this._ac || new AC(); const ac = this._ac; if (ac.state==='suspended') ac.resume();
+    const seq = { tick:[[880,.05]], go:[[660,.08],[990,.16]], ok:[[740,.07],[1110,.13]], bad:[[196,.2]], found:[[523,.07],[784,.07],[1046,.13]], win:[[523,.1],[659,.1],[784,.1],[1046,.26]], lose:[[392,.14],[330,.14],[262,.26]], click:[[1200,.03]] }[t] || [];
+    let at = ac.currentTime; seq.forEach(([f,d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.12, at+.01); g.gain.exponentialRampToValueAtTime(.0001, at+d); o.connect(g); g.connect(ac.destination); o.start(at); o.stop(at+d+.02); at += d; }); } catch(e){} }
+  _duelGroupId() { const nm = this.USER.firstName+' '+this.USER.lastName; const st = this.TEACHER_STUDENTS.find(x => (x.first+' '+x.last)===nm); return (st && st.group) || 'I'; }
+  _duelSubsAll() { const G = this.EXAM_GROUPS || []; const g = G.find(x => x.id===this._duelGroupId()) || G[0] || { subs:['math','az','eng'] }; const subs = g.subs.filter(id => this.QPOOL[id] && this.QPOOL[id].closed && this.QPOOL[id].closed.length); return subs.length ? subs : g.subs.slice(0,3); }
+  _duelBuild(cfg) { let qs = []; cfg.subs.forEach(id => { qs = qs.concat(this._pickQ(id, 'closed', cfg.per)); }); for (let i = qs.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [qs[i], qs[j]] = [qs[j], qs[i]]; } return qs; }
+  _duelSubsCustom() { const all = (this.EXAM_SUBJECTS||[]).map(x => x.id).filter(id => this.QPOOL[id] && this.QPOOL[id].closed && this.QPOOL[id].closed.length); return all.length ? all : this._duelSubsAll(); }
+  _duelCfgUI(P, defPer, defSec, accent) {
+    const st = this.state, cAll = this._duelSubsCustom(), K = (k) => 'duel'+P+k;
+    const cs = (st[K('Subs')] && st[K('Subs')].length) ? st[K('Subs')].filter(x => cAll.includes(x)) : this._duelSubsAll().filter(x => cAll.includes(x));
+    const per = st[K('Per')] || defPer, sec = st[K('Sec')] || defSec, ES = this.EXAM_SUBJECTS;
+    const sName = (id) => { const x = ES.find(e => e.id===id); return x ? x.az : id; };
+    const on1 = accent==='cyan' ? 'color:#fff; background:linear-gradient(90deg,rgba(6,182,212,.55),rgba(59,130,246,.55)); border:1px solid rgba(103,232,249,.85); box-shadow:0 0 14px rgba(34,211,238,.35);' : 'color:#fff; background:linear-gradient(90deg,rgba(236,72,153,.55),rgba(139,92,246,.55)); border:1px solid rgba(244,114,182,.8); box-shadow:0 0 14px rgba(236,72,153,.35);';
+    const segOn = accent==='cyan' ? 'color:#fff; background:linear-gradient(90deg,#06b6d4,#3b82f6); border:1px solid transparent;' : 'color:#fff; background:linear-gradient(90deg,#ec4899,#8b5cf6); border:1px solid transparent;';
+    const glow = accent==='cyan' ? '#22d3ee; box-shadow:0 0 14px rgba(34,211,238,.35)' : '#f472b6; box-shadow:0 0 14px rgba(236,72,153,.35)';
+    const chip = (on) => 'min-height:38px; padding:0 13px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; ' + (on ? on1 : 'color:#cbd5e1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14);');
+    const seg = (on) => 'flex:1; min-width:0; min-height:40px; padding:0 6px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; white-space:nowrap; ' + (on ? segOn : 'color:#cbd5e1; background:transparent; border:1px solid transparent;');
+    const numIn = (txtKey, valKey, lo, hi) => (e) => { const raw = e.target.value; const n = parseInt(raw, 10); const o = { [txtKey]:raw }; if (!isNaN(n) && n >= lo) o[valKey] = Math.max(lo, Math.min(hi, n)); this.setState(o); };
+    const G = this.EXAM_GROUPS || [], kind = st[K('Kind')] || 'subj', gid = st[K('Grp')] || this._duelGroupId();
+    const grp = G.find(x => x.id===gid) || G[0];
+    const gSubs = grp ? grp.subs.filter(id => this.QPOOL[id] && this.QPOOL[id].closed && this.QPOOL[id].closed.length) : [];
+    const useSubs = kind==='group' ? (gSubs.length ? gSubs : this._duelSubsAll()) : cs;
+    const kSeg = (on) => 'flex:1; min-width:0; min-height:42px; padding:0 8px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; white-space:nowrap; ' + (on ? segOn : 'color:#cbd5e1; background:transparent; border:1px solid transparent;');
+    const gBtn = (on, g) => 'min-height:46px; padding:0 8px; border-radius:13px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:900; ' + (on ? 'color:#fff; background:'+(g.grad||'linear-gradient(135deg,#06b6d4,#a855f7)')+'; border:1px solid rgba(255,255,255,.35); box-shadow:0 0 18px '+(accent==='cyan' ? 'rgba(34,211,238,.45)' : 'rgba(236,72,153,.45)')+';' : 'color:#cbd5e1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14);');
+    const PP = [3,5,10], SP = [15,30,45,60], allOn = cs.length===cAll.length, tq = useSubs.length*per;
+    return { cfg:{ subs:useSubs.length ? useSubs : this._duelSubsAll(), per, sec, grp:kind==='group' && grp ? grp.id : null },
+      isGroupKind:kind==='group', isSubjKind:kind!=='group',
+      kindOpts:[['subj','Fənlər üzrə'],['group','Qrup imtahanı']].map(([id,l]) => ({ l, on:String(kind===id), style:kSeg(kind===id), pick:() => this.setState({ [K('Kind')]:id }) })),
+      grpOpts:G.map(g => ({ l:g.az || ('Qrup '+g.id), on:String(grp && g.id===grp.id), style:gBtn(grp && g.id===grp.id, g), pick:() => this.setState({ [K('Grp')]:g.id }) })),
+      grpNote:(grp ? (grp.az || 'Qrup '+grp.id) : '')+' · Buraxılış + Blok fənləri avtomatik',
+      grpChips:useSubs.map(id => ({ l:sName(id), style:'display:inline-flex; align-items:center; min-height:30px; padding:0 11px; border-radius:9999px; font-size:12px; font-weight:800; color:#fff; background:'+(((ES.find(e => e.id===id)||{}).grad) || 'rgba(255,255,255,.1)')+';' })),
+      allOn:String(allOn), allStyle:chip(allOn), pickAll:() => this.setState({ [K('Subs')]:cAll.slice() }),
+      subChips:cAll.map(id => { const on = cs.includes(id); return { name:sName(id), on:String(on), style:chip(on), pick:() => { const nx = on ? cs.filter(x => x!==id) : cs.concat([id]); this.setState({ [K('Subs')]:nx.length ? nx : cs }); } }; }),
+      perOpts:PP.map(n => ({ l:String(n), on:String(per===n), style:seg(per===n), pick:() => this.setState({ [K('Per')]:n, [K('PerTxt')]:null }) })),
+      secOpts:SP.map(n => ({ l:n+' san', on:String(sec===n), style:seg(sec===n), pick:() => this.setState({ [K('Sec')]:n, [K('SecTxt')]:null }) })),
+      perVal:st[K('PerTxt')]!=null ? st[K('PerTxt')] : (PP.includes(per) ? '' : String(per)), perIn:numIn(K('PerTxt'), K('Per'), 1, 30), perBlur:() => this.setState({ [K('PerTxt')]:null }),
+      perBd:PP.includes(per) ? '1px solid rgba(255,255,255,.14)' : '1px solid '+glow,
+      secVal:st[K('SecTxt')]!=null ? st[K('SecTxt')] : (SP.includes(sec) ? '' : String(sec)), secIn:numIn(K('SecTxt'), K('Sec'), 5, 180), secBlur:() => this.setState({ [K('SecTxt')]:null }),
+      secBd:SP.includes(sec) ? '1px solid rgba(255,255,255,.14)' : '1px solid '+glow,
+      summary:(kind==='group' && grp ? (grp.az || 'Qrup '+grp.id)+' · ' : '')+useSubs.length+' fənn · '+tq+' sual · '+sec+' san / sual · maks. '+Math.ceil(tq*sec/60)+' dəq' };
+  }
+  _duelRun() { if (!this._dT) this._dT = setInterval(this._duelTick, 250); }
+  _duelStop() { clearInterval(this._dT); this._dT = null; }
+  _duelPickOpp() { const r = this.DUEL_ROSTER; return r[Math.floor(Math.random()*r.length)]; }
+  duelQuick = () => { const now = Date.now(); const q = this._duelCfgUI('Q', 3, 20, 'cyan').cfg; this._sfx('click'); this.setState({ duelRoom:null, duelQuit:false, duel:{ phase:'search', cfg:{ mode:'quick', subs:q.subs, per:q.per, sec:q.sec, grp:q.grp }, searchAt:now, foundAt:now + 2600 + Math.random()*2400 } }); this._duelRun(); };
+  duelCreateRoom = () => { const q = this._duelCfgUI('', 5, 30, 'pink').cfg; const code = 'ABT-' + Math.random().toString(36).slice(2,6).toUpperCase(); this._sfx('click'); this.setState({ duelRoom:{ code, cfg:{ mode:'custom', subs:q.subs, per:q.per, sec:q.sec, grp:q.grp }, joinAt:Date.now()+6500 } }); this._duelRun(); };
+  duelCancelRoom = () => this.setState({ duelRoom:null });
+  duelJoin = () => { const c = (this.state.duelCode||'').trim(); if (c.length < 4) { this.setState({ duelJoinErr:'Otaq kodunu daxil edin (məs. ABT-7K2Q).' }); return; } const now = Date.now(); this.setState({ duelJoinErr:'', duelQuit:false, duel:{ phase:'search', joining:true, cfg:{ mode:'custom', subs:this._duelSubsAll().slice(0,3), per:3, sec:30 }, searchAt:now, foundAt:now+1600 } }); this._duelRun(); };
+  _duelFound(opp, cfg) { this._sfx('found'); this.setState({ duelRoom:null, duel:{ phase:'found', cfg, opp, at:Date.now() } }); }
+  _duelQInit(d, q, now) { const T = d.cfg.sec*1000, o = d.opp; const n = (q.opts||[]).length || 4; let will = q.correct; if (Math.random() >= o.acc) { const w = []; for (let i=0;i<n;i++) if (i!==q.correct) w.push(i); will = w[Math.floor(Math.random()*w.length)]; } return { qAt:now, myAns:null, myT:null, opAns:null, opT:null, opWill:will, opAt:Math.min(T*.92, T*(.2 + Math.random()*.5)/(o.spd||1)) }; }
+  _duelBegin() { const d = this.state.duel; const qs = this._duelBuild(d.cfg); this._sfx('go'); this.setState({ duel:{ ...d, phase:'play', qs, qi:0, my:0, op:0, myC:0, opC:0, st:0, bst:0, ost:0, obst:0, fast:0, ofast:0, myTs:[], opTs:[], myRes:[], opRes:[], ...this._duelQInit(d, qs[0], Date.now()) } }); }
+  duelAnswer = (i) => { const d = this.state.duel; if (!d || d.phase!=='play' || d.myAns!=null) return; this._sfx('click'); this.setState({ duel:{ ...d, myAns:i, myT:Date.now()-d.qAt } }); };
+  _duelReveal(d, now) {
+    const q = d.qs[d.qi], T = d.cfg.sec*1000;
+    const mOk = d.myAns!=null && d.myAns===q.correct, oOk = d.opAns!=null && d.opAns===q.correct;
+    const pts = (ok, t) => ok ? 100 + Math.round(50*Math.max(0, T-t)/T) : 0;
+    const mp = pts(mOk, d.myT), opn = pts(oOk, d.opT); const st = mOk ? d.st+1 : 0, ost = oOk ? d.ost+1 : 0;
+    this._sfx(mOk ? 'ok' : 'bad');
+    this.setState({ duel:{ ...d, phase:'reveal', revAt:now, my:d.my+mp, op:d.op+opn, myC:d.myC+(mOk?1:0), opC:d.opC+(oOk?1:0), st, bst:Math.max(d.bst, st), ost, obst:Math.max(d.obst, ost),
+      fast:d.fast+((mOk && d.myT<=T*.35)?1:0), ofast:d.ofast+((oOk && d.opT<=T*.35)?1:0), myTs:d.myAns!=null ? d.myTs.concat([d.myT]) : d.myTs, opTs:d.opAns!=null ? d.opTs.concat([d.opT]) : d.opTs, lastMp:mp, lastOp:opn, lastMOk:mOk, lastOOk:oOk, myRes:(d.myRes||[]).concat([mOk]), opRes:(d.opRes||[]).concat([oOk]) } });
+  }
+  _duelNext(d, now) {
+    if (d.qi+1 < d.qs.length) { this.setState({ duel:{ ...d, phase:'play', qi:d.qi+1, ...this._duelQInit(d, d.qs[d.qi+1], now) } }); return; }
+    const res = d.my > d.op ? 'win' : d.my < d.op ? 'lose' : 'draw';
+    const lines = [[res==='win' ? 'Qələbə' : res==='draw' ? 'Heç-heçə' : 'İştirak', res==='win' ? 50 : res==='draw' ? 20 : 5]];
+    if (d.bst >= 3) lines.push(['Seriya ('+d.bst+' ardıcıl düz)', 10]);
+    if (d.fast >= 3) lines.push(['Sürətli cavablar ('+d.fast+')', 15]);
+    const gain = lines.reduce((a,l) => a+l[1], 0);
+    const st = this._duelLoad(); const before = st.xp; st.xp += gain;
+    if (res==='win') { st.w++; st.ws++; st.bws = Math.max(st.bws, st.ws); } else { if (res==='lose') st.l++; else st.d++; st.ws = 0; }
+    st.hist = [{ at:now, opp:d.opp.name, ini:d.opp.ini, my:d.my, op:d.op, res, xp:gain, n:d.qs.length, mode:d.cfg.mode }].concat(st.hist||[]).slice(0,30);
+    this._duelSave(st); this._sfx(res==='win' ? 'win' : res==='lose' ? 'lose' : 'ok');
+    this.setState({ duel:{ ...d, phase:'result', at:now, res, gain, lines, xpBefore:before } });
+  }
+  _duelTick = () => {
+    const now = Date.now(), s = this.state, d = s.duel;
+    if (!d) { if (s.duelRoom) { if (now >= s.duelRoom.joinAt) this._duelFound(this._duelPickOpp(), s.duelRoom.cfg); else this.forceUpdate(); } else this._duelStop(); return; }
+    if (d.phase==='search') { if (now >= d.foundAt) this._duelFound(this._duelPickOpp(), d.cfg); else this.forceUpdate(); return; }
+    if (d.phase==='found') { if (now - d.at >= 2600) { this._sfx('tick'); this.setState({ duel:{ ...d, phase:'cd', at:now, cdLast:10 } }); } return; }
+    if (d.phase==='cd') { const n = 10 - Math.floor((now-d.at)/1000); if (n <= 0) { this._duelBegin(); return; } if (n !== d.cdLast) { this._sfx('tick'); this.setState({ duel:{ ...d, cdLast:n } }); } return; }
+    if (d.phase==='play') { const T = d.cfg.sec*1000, el = now - d.qAt; const upd = (d.opAns==null && el >= d.opAt) ? { opAns:d.opWill, opT:el } : null; const nd = upd ? { ...d, ...upd } : d;
+      if ((nd.myAns!=null && nd.opAns!=null) || el >= T) { this._duelReveal(nd, now); return; } if (upd) this.setState({ duel:nd }); else this.forceUpdate(); return; }
+    if (d.phase==='reveal') { if (now - d.revAt >= 1900) this._duelNext(d, now); return; }
+    if (d.phase==='result') { if (now - d.at < 2100) this.forceUpdate(); else this._duelStop(); }
+  };
+  duelRematch = () => { const d = this.state.duel; this.setState({ duelQuit:false, duel:{ phase:'found', cfg:d.cfg, opp:d.opp, at:Date.now() } }); this._sfx('found'); this._duelRun(); };
+  duelClose = () => { this._duelStop(); this.setState({ duel:null, duelQuit:false }); };
+  duelExit = () => { const d = this.state.duel; if (d && (d.phase==='play' || d.phase==='reveal' || d.phase==='cd')) this.setState({ duelQuit:true }); else this.duelClose(); };
+  duelQuitYes = () => { const d = this.state.duel; if (d && d.qs) { const st = this._duelLoad(); st.l++; st.ws = 0; st.hist = [{ at:Date.now(), opp:d.opp.name, ini:d.opp.ini, my:d.my, op:d.op, res:'quit', xp:0, n:d.qs.length, mode:d.cfg.mode }].concat(st.hist||[]).slice(0,30); this._duelSave(st); } this.duelClose(); };
+  _duelConfetti(key) { if (this._dcK === key && this._dcEl) return this._dcEl; const h = React.createElement; const cols = ['#22d3ee','#a855f7','#ec4899','#fde68a','#4ade80','#f97316']; const ps = [];
+    for (let i=0;i<80;i++) { const w = 6 + Math.random()*6; ps.push(h('span', { key:i, style:{ position:'absolute', top:0, left:(Math.random()*100)+'%', width:w, height:w*(1.3+Math.random()), borderRadius:Math.random()<.3 ? '50%' : 2, background:cols[i%cols.length], '--dx':((Math.random()-.5)*260)+'px', animation:'duelConf '+(2.6+Math.random()*1.8).toFixed(2)+'s cubic-bezier(.25,.6,.4,1) '+(Math.random()*1.4).toFixed(2)+'s both' } })); }
+    this._dcK = key; this._dcEl = h('div', { key:'conf'+key, 'aria-hidden':'true', style:{ position:'fixed', inset:0, overflow:'hidden', pointerEvents:'none', zIndex:5 } }, ps); return this._dcEl; }
+  _duelUI(lang) {
+    const h = React.createElement, now = Date.now(), st = this._duelLoad(), hist = st.hist || [];
+    const lvOf = (xp) => Math.floor(xp/250)+1; const lv = lvOf(st.xp), tier = this._duelTier(lv);
+    const games = st.w+st.l+st.d, wr = games ? Math.round(st.w/games*100) : 0;
+    const gid = this._duelGroupId(), allSubs = this._duelSubsAll(), ES = this.EXAM_SUBJECTS;
+    const sName = (id) => { const x = ES.find(e => e.id===id); return x ? (lang==='ru' ? x.ru : x.az) : id; };
+    const sGrad = (id) => { const x = ES.find(e => e.id===id); return (x && x.grad) || 'linear-gradient(135deg,#06b6d4,#a855f7)'; };
+    const me = { name:(this.USER.firstName+' '+this.USER.lastName).trim(), first:this.USER.firstName, ini:this.USER.initials || 'M' };
+    const tab = this.state.duelTab || 'play';
+    const tabSt = (on) => 'display:inline-flex; align-items:center; gap:8px; flex-shrink:0; min-height:44px; padding:0 18px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:800; white-space:nowrap; ' + (on ? 'border:1px solid transparent; color:#fff; background:linear-gradient(90deg,#ec4899,#8b5cf6 55%,#06b6d4); box-shadow:0 12px 26px -14px #8b5cf6;' : 'border:1px solid var(--border); color:var(--muted); background:var(--surface);');
+    const tabs = [['play','Oyna',''],['board','Liderlik cədvəli',''],['hist','Tarixçə',String(hist.length)]].map(([id,l,n]) => ({ l, n, sel:String(tab===id), style:tabSt(tab===id), pick:() => this.setState({ duelTab:id }),
+      cntStyle: n ? 'display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; padding:0 6px; border-radius:9999px; font-size:11px; font-weight:900; ' + (tab===id ? 'background:rgba(255,255,255,.25); color:#fff;' : 'background:var(--surface-2); color:var(--ink);') : 'display:none;' }));
+    const cAll = this._duelSubsCustom();
+    const cs = (this.state.duelSubs && this.state.duelSubs.length) ? this.state.duelSubs.filter(x => cAll.includes(x)) : this._duelSubsAll().filter(x => cAll.includes(x));
+    const per = this.state.duelPer || 5, sec = this.state.duelSec || 30;
+    const chip = (on) => 'min-height:38px; padding:0 13px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; ' + (on ? 'color:#fff; background:linear-gradient(90deg,rgba(236,72,153,.55),rgba(139,92,246,.55)); border:1px solid rgba(244,114,182,.8); box-shadow:0 0 14px rgba(236,72,153,.35);' : 'color:#cbd5e1; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14);');
+    const seg = (on) => 'flex:1; min-width:0; min-height:40px; padding:0 6px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; white-space:nowrap; ' + (on ? 'color:#fff; background:linear-gradient(90deg,#ec4899,#8b5cf6); border:1px solid transparent;' : 'color:#cbd5e1; background:transparent; border:1px solid transparent;');
+    const allOn = cs.length===cAll.length, room = this.state.duelRoom;
+    const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const numIn = (txtKey, valKey, lo, hi) => (e) => { const raw = e.target.value; const n = parseInt(raw, 10); const st2 = { [txtKey]:raw }; if (!isNaN(n) && n >= lo) st2[valKey] = clampN(n, lo, hi); this.setState(st2); };
+    const isPreset = (v, arr) => arr.indexOf(v) >= 0;
+    const link = room ? 'https://abituriyent.az/duel/'+room.code : '';
+    const msg = room ? 'Mənimlə Abituriyent-də 1v1 duelloya qoşul! Otaq kodu: '+room.code+' '+link : '';
+    const totalQ = cs.length*per;
+    const dl = { first:me.first, group:gid, level:String(lv), tier:tier.n, tierColor:tier.c, toNext:String(250 - st.xp%250), lvlPct:String(Math.round((st.xp%250)/250*100)),
+      stats:[ {l:'Ümumi XP', v:String(st.xp), c:'#fde68a', glow:'rgba(253,230,138,.5)'}, {l:'Qələbə faizi', v:wr+'%', c:'#67e8f9', glow:'rgba(103,232,249,.5)'}, {l:'Qələbə / məğl.', v:st.w+' / '+st.l, c:'#f9a8d4', glow:'rgba(249,168,212,.5)'}, {l:'Qələbə seriyası', v:String(st.ws), c:'#fdba74', glow:'rgba(253,186,116,.5)'} ],
+      tabs, tabPlay:tab==='play', tabBoard:tab==='board', tabHist:tab==='hist', quick:this.duelQuick,
+      q:this._duelCfgUI('Q', 3, 20, 'cyan'), c:this._duelCfgUI('', 5, 30, 'pink'),
+      noRoom:!room, hasRoom:!!room, allOn:String(allOn), allStyle:chip(allOn), pickAll:() => this.setState({ duelSubs:cAll.slice() }),
+      subChips:cAll.map(id => { const on = cs.includes(id); return { name:sName(id), on:String(on), style:chip(on), pick:() => { const nx = on ? cs.filter(x => x!==id) : cs.concat([id]); this.setState({ duelSubs:nx.length ? nx : cs }); } }; }),
+      perOpts:[3,5,10].map(n => ({ l:String(n), on:String(per===n), style:seg(per===n), pick:() => this.setState({ duelPer:n, duelPerTxt:null }) })),
+      secOpts:[15,30,45,60].map(n => ({ l:n+' san', on:String(sec===n), style:seg(sec===n), pick:() => this.setState({ duelSec:n, duelSecTxt:null }) })),
+      perVal:this.state.duelPerTxt!=null ? this.state.duelPerTxt : (isPreset(per,[3,5,10]) ? '' : String(per)), perIn:numIn('duelPerTxt','duelPer',1,30), perBlur:() => this.setState({ duelPerTxt:null }),
+      perBd:isPreset(per,[3,5,10]) ? '1px solid rgba(255,255,255,.14)' : '1px solid #f472b6; box-shadow:0 0 14px rgba(236,72,153,.35)',
+      secVal:this.state.duelSecTxt!=null ? this.state.duelSecTxt : (isPreset(sec,[15,30,45,60]) ? '' : String(sec)), secIn:numIn('duelSecTxt','duelSec',5,180), secBlur:() => this.setState({ duelSecTxt:null }),
+      secBd:isPreset(sec,[15,30,45,60]) ? '1px solid rgba(255,255,255,.14)' : '1px solid #f472b6; box-shadow:0 0 14px rgba(236,72,153,.35)',
+      customSummary:cs.length+' fənn · '+totalQ+' sual · maks. '+Math.ceil(totalQ*sec/60)+' dəq',
+      createRoom:this.duelCreateRoom, cancelRoom:this.duelCancelRoom, join:this.duelJoin,
+      code:this.state.duelCode || '', setCode:(e) => this.setState({ duelCode:e.target.value.toUpperCase(), duelJoinErr:'' }),
+      hasJoinErr:!!this.state.duelJoinErr, joinErr:this.state.duelJoinErr || '',
+      roomCode:room ? room.code : '', roomLink:link, roomInfo:room ? ((room.cfg.grp ? 'Qrup '+room.cfg.grp+' · ' : '')+room.cfg.subs.length+' fənn · '+(room.cfg.subs.length*room.cfg.per)+' sual · '+room.cfg.sec+' san / sual') : '',
+      roomWait:room ? String(Math.max(0, Math.ceil((room.joinAt-now)/1000))) : '0',
+      wa:'https://wa.me/?text='+encodeURIComponent(msg), tg:'https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(msg),
+      copyLabel:this.state.duelCopied ? 'Kopyalandı' : 'Kopyala',
+      copy:() => { try { navigator.clipboard && navigator.clipboard.writeText(link); } catch(e){} this.setState({ duelCopied:true }); clearTimeout(this._dcT); this._dcT = setTimeout(() => this.setState({ duelCopied:false }), 1600); },
+      waitFx:h('span', { style:{ width:14, height:14, flexShrink:0, borderRadius:'50%', background:'#ec4899', animation:'duelGlow 1.6s ease-out infinite' } }),
+      xpRules:[{v:'+50',l:'Qələbə',c:'#16a34a'},{v:'+20',l:'Heç-heçə',c:'#0284c7'},{v:'+10',l:'Seriya (3+ ardıcıl düz)',c:'#ea580c'},{v:'+15',l:'Sürətli cavablar (3+)',c:'#7c3aed'},{v:'+5',l:'İştirak',c:'#db2777'}] };
+    // leaderboard
+    const P = this.state.duelLbP || 'week', S = this.state.duelLbS || 'xp';
+    const f = P==='week' ? .14 : P==='month' ? .4 : 1, since = P==='week' ? now-7*864e5 : P==='month' ? now-30*864e5 : 0;
+    const mh = hist.filter(x => x.at >= since);
+    const mine = P==='all' ? { xp:st.xp, w:st.w, l:st.l+st.d } : { xp:mh.reduce((a,x) => a+(x.xp||0), 0), w:mh.filter(x => x.res==='win').length, l:mh.filter(x => x.res!=='win').length };
+    const rows = this.DUEL_ROSTER.map(o => ({ name:o.name, ini:o.ini, vip:o.vip, xp:Math.round(o.xp*f), w:Math.round(o.w*f), l:Math.round(o.l*f), lvl:lvOf(o.xp), me:false }));
+    rows.push({ name:me.name, ini:me.ini, vip:false, xp:mine.xp, w:mine.w, l:mine.l, lvl:lv, me:true });
+    rows.forEach(r => { r.wrN = (r.w+r.l) ? r.w/(r.w+r.l) : 0; });
+    rows.sort((a,b) => S==='wr' ? (b.wrN-a.wrN || b.xp-a.xp) : (b.xp-a.xp || b.wrN-a.wrN));
+    const medal = (rk) => rk===1 ? ['linear-gradient(135deg,#f59e0b,#fde68a)','rgba(245,158,11,.75)','#78350f'] : rk===2 ? ['linear-gradient(135deg,#94a3b8,#f1f5f9)','rgba(203,213,225,.6)','#1e293b'] : rk===3 ? ['linear-gradient(135deg,#c2410c,#fdba74)','rgba(234,88,12,.6)','#431407'] : null;
+    const fmtXp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' XP';
+    const mapped = rows.map((r, i) => { const rk = i+1, m = medal(rk), t = this._duelTier(r.lvl);
+      return { rank:String(rk), name:r.name + (r.me ? ' (sən)' : ''), ini:r.ini, isVip:!!r.vip, tier:t.n+' · Səviyyə '+r.lvl, tierColor:t.c, wl:r.w+'Q / '+r.l+'M', wr:Math.round(r.wrN*100)+'%', xp:fmtXp(r.xp), crown:rk===1,
+        rankStyle:'width:34px; height:34px; flex-shrink:0; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:900; ' + (m ? 'color:'+m[2]+'; background:'+m[0]+'; box-shadow:0 0 18px '+m[1]+';' : 'color:#cbd5e1; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1);'),
+        avStyle:'width:40px; height:40px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; color:#fff; background:' + (r.me ? 'linear-gradient(135deg,#06b6d4,#3b82f6)' : 'linear-gradient(135deg,#ec4899,#8b5cf6)') + ';',
+        rowStyle:'display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:12px; padding:10px 12px; border-radius:16px; ' + (r.me ? 'background:linear-gradient(90deg,rgba(34,211,238,.18),rgba(34,211,238,.04)); border:1px solid rgba(34,211,238,.55); box-shadow:0 0 22px rgba(34,211,238,.2);' : 'background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);'),
+        podStyle:'display:flex; flex-direction:column; align-items:center; gap:7px; min-width:0; padding:' + (rk===1 ? '22px' : '16px') + ' 10px 16px; border-radius:22px; text-align:center; ' + (m ? 'background:linear-gradient(180deg,'+m[1].replace(/[\d.]+\)$/,'.22)')+',rgba(255,255,255,.02)); border:1px solid '+m[1]+'; box-shadow:0 0 30px -10px '+m[1]+';' : '') + (r.me ? ' outline:2px solid #22d3ee; outline-offset:2px;' : ''),
+        podAv:'width:' + (rk===1 ? 68 : 56) + 'px; height:' + (rk===1 ? 68 : 56) + 'px; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:' + (rk===1 ? 20 : 17) + 'px; font-weight:900; color:#fff; background:' + (r.me ? 'linear-gradient(135deg,#06b6d4,#3b82f6)' : 'linear-gradient(135deg,#ec4899,#8b5cf6)') + '; box-shadow:0 0 0 3px ' + (m ? m[1] : 'transparent') + ',0 0 26px ' + (m ? m[1] : 'transparent') + ';' }; });
+    dl.podium = [1,0,2].filter(i => mapped[i]).map(i => mapped[i]);
+    dl.lbRows = mapped.slice(3);
+    dl.lbPer = [['week','Həftəlik'],['month','Aylıq'],['all','Ümumi']].map(([id,l]) => ({ l, on:String(P===id), style:seg(P===id), pick:() => this.setState({ duelLbP:id }) }));
+    dl.lbSort = [['xp','XP'],['wr','Qələbə %']].map(([id,l]) => ({ l, on:String(S===id), style:seg(S===id), pick:() => this.setState({ duelLbS:id }) }));
+    dl.lbSub = 'Qrup '+gid+' · '+({ week:'bu həftə', month:'bu ay', all:'bütün zamanlar' })[P];
+    const p2 = (n) => String(n).padStart(2,'0'); const fmtT = (t) => { const x = new Date(t); return p2(x.getDate())+'.'+p2(x.getMonth()+1)+' · '+p2(x.getHours())+':'+p2(x.getMinutes()); };
+    const RM = { win:['Qələbə','#15803d','rgba(22,163,74,.12)'], lose:['Məğlubiyyət','#be123c','rgba(225,29,72,.1)'], draw:['Heç-heçə','#0369a1','rgba(2,132,199,.1)'], quit:['Tərk edildi','#475569','rgba(100,116,139,.14)'] };
+    dl.hist = hist.map(x => { const r = RM[x.res] || RM.lose; return { opp:x.opp, ini:x.ini, when:fmtT(x.at)+' · '+x.n+' sual', score:x.my+' : '+x.op, xp:'+'+(x.xp||0)+' XP', res:r[0], resStyle:'flex-shrink:0; font-size:11.5px; font-weight:800; padding:5px 11px; border-radius:9999px; color:'+r[1]+'; background:'+r[2]+';' }; });
+    dl.noHist = !hist.length;
+    // arena
+    const d = this.state.duel; const da = { on:!!d };
+    if (d) {
+      const opp = d.opp || {}, ot = this._duelTier(lvOf(opp.xp||0)), cfg = d.cfg || { subs:[], per:0, sec:0 };
+      Object.assign(da, { meIni:me.ini, meName:me.name, meTier:tier.n+' · Səviyyə '+lv, meTierC:tier.c, opIni:opp.ini || '?', opName:opp.name || 'Rəqib', opTier:ot.n+' · Səviyyə '+lvOf(opp.xp||0), opTierC:ot.c,
+        modeLabel:cfg.mode==='custom' ? 'Dost otağı' : 'Sürətli oyun', cfgLabel:(cfg.grp ? 'Qrup '+cfg.grp+' · ' : '')+cfg.subs.length+' fənn · '+(cfg.subs.length*cfg.per)+' sual · '+cfg.sec+' san / sual',
+        isSearch:d.phase==='search', isFound:d.phase==='found', isCd:d.phase==='cd', isPlay:d.phase==='play' || d.phase==='reveal', isReveal:d.phase==='reveal', isResult:d.phase==='result',
+        muted:!!this.state.duelMute, soundOn:!this.state.duelMute, soundOnStr:String(!this.state.duelMute), toggleSound:() => this.setState(s2 => ({ duelMute:!s2.duelMute })),
+        exit:this.duelExit, exitLabel:(d.phase==='play' || d.phase==='reveal' || d.phase==='cd') ? 'Duellodan çıx' : 'Bağla', cancel:this.duelClose,
+        quitAsk:!!this.state.duelQuit, quitNo:() => this.setState({ duelQuit:false }), quitYes:this.duelQuitYes, rematch:this.duelRematch, newOpp:this.duelQuick, close:this.duelClose });
+      if (d.phase==='search') {
+        const el = Math.floor((now-d.searchAt)/1000);
+        const blips = [[22,30],[72,24],[78,70],[28,76]].map(([x,y],i) => h('div', { key:'b'+i, style:{ position:'absolute', left:x+'%', top:y+'%', width:30, height:30, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontSize:10, fontWeight:900, color:'#fff', background:'linear-gradient(135deg,#ec4899,#8b5cf6)', boxShadow:'0 0 14px rgba(236,72,153,.8)', animation:'duelBlip 2.2s ease-in-out '+(i*.55)+'s infinite', opacity:0 } }, this.DUEL_ROSTER[i].ini));
+        Object.assign(da, { searchKicker:d.joining ? 'OTAĞA QOŞULURSAN' : 'ONLAYN RƏQİB AXTARILIR', searchTitle:d.joining ? 'Otaq yoxlanılır…' : 'Rəqib axtarılır…', searchSub:d.joining ? 'Kod: '+(this.state.duelCode||'') : 'Eyni şərtlər: '+cfg.subs.length+' fənn · '+(cfg.subs.length*cfg.per)+' sual · '+cfg.sec+' san / sual', searchTime:p2(Math.floor(el/60))+':'+p2(el%60),
+          dots:'.'.repeat(1 + Math.floor((now-d.searchAt)/450)%3),
+          searchSub2:d.joining ? 'Otaq: '+(this.state.duelCode||'') : 'Qrup '+gid+' · səviyyə ±2',
+          tip:['İpucu: sürətli düz cavab 150 xala qədər gətirir.','İpucu: 3 ardıcıl düz cavab +10 XP seriya bonusu verir.','İpucu: səhv cavab xal aparmır, amma seriyanı sıfırlayır.','İpucu: 3 və daha çox sürətli cavab +15 XP qazandırır.'][Math.floor((now-d.searchAt)/3500)%4],
+          critChips:(cfg.grp ? [{ l:'Qrup '+cfg.grp+' imtahanı', style:'display:inline-flex; align-items:center; min-height:32px; padding:0 12px; border-radius:9999px; font-size:12px; font-weight:900; color:#1e1b4b; background:linear-gradient(90deg,#fde68a,#f9a8d4);' }] : []).concat(cfg.subs.map(id => ({ l:sName(id), style:'display:inline-flex; align-items:center; min-height:32px; padding:0 12px; border-radius:9999px; font-size:12px; font-weight:800; color:#fff; background:'+sGrad(id)+'; box-shadow:0 8px 18px -10px rgba(0,0,0,.8);' })).concat([
+            { l:(cfg.subs.length*cfg.per)+' sual', style:'display:inline-flex; align-items:center; min-height:32px; padding:0 12px; border-radius:9999px; font-size:12px; font-weight:800; color:#e0f2fe; background:rgba(34,211,238,.1); border:1px solid rgba(34,211,238,.4);' },
+            { l:cfg.sec+' san / sual', style:'display:inline-flex; align-items:center; min-height:32px; padding:0 12px; border-radius:9999px; font-size:12px; font-weight:800; color:#fce7f3; background:rgba(236,72,153,.1); border:1px solid rgba(236,72,153,.4);' } ])),
+          cyclerFx:(() => { const R = this.DUEL_ROSTER, k = Math.floor((now-d.searchAt)/280) % R.length; return h('span', { key:'cy'+k, style:{ position:'relative', width:86, height:86, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontSize:28, fontWeight:900, color:'rgba(255,255,255,.9)', background:'linear-gradient(135deg,rgba(236,72,153,.55),rgba(139,92,246,.55))', boxShadow:'0 0 0 4px rgba(236,72,153,.25),0 0 36px rgba(236,72,153,.55)', filter:'blur(.6px)', animation:'duelCd .28s ease-out both' } }, R[k].ini); })(),
+          radarFx:h('div', { style:{ position:'relative', width:'min(62vw,320px)', aspectRatio:'1', borderRadius:'50%', overflow:'hidden', background:'radial-gradient(circle,rgba(34,211,238,.12),rgba(4,5,13,0) 70%)', border:'1px solid rgba(34,211,238,.35)', boxShadow:'0 0 60px rgba(34,211,238,.25), inset 0 0 40px rgba(34,211,238,.15)' } },
+            [.33,.66].map(r => h('div', { key:'r'+r, style:{ position:'absolute', inset:((1-r)*50)+'%', borderRadius:'50%', border:'1px solid rgba(34,211,238,.22)' } })),
+            h('div', { key:'vx', style:{ position:'absolute', left:'50%', top:0, bottom:0, width:1, background:'rgba(34,211,238,.18)' } }),
+            h('div', { key:'hy', style:{ position:'absolute', top:'50%', left:0, right:0, height:1, background:'rgba(34,211,238,.18)' } }),
+            h('div', { key:'sw', style:{ position:'absolute', inset:0, borderRadius:'50%', background:'conic-gradient(from 0deg,rgba(34,211,238,.55),rgba(34,211,238,0) 26%,transparent)', animation:'duelSweep 2.2s linear infinite' } }),
+            [0,1,2].map(i => h('div', { key:'p'+i, style:{ position:'absolute', inset:0, borderRadius:'50%', border:'2px solid rgba(236,72,153,.55)', animation:'duelPing 2.4s ease-out '+(i*.8)+'s infinite' } })),
+            blips,
+            h('div', { key:'me', style:{ position:'absolute', left:'50%', top:'50%', transform:'translate(-50%,-50%)', width:76, height:76, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontSize:24, fontWeight:900, color:'#fff', background:'linear-gradient(135deg,#06b6d4,#3b82f6)', boxShadow:'0 0 0 4px rgba(34,211,238,.35),0 0 36px rgba(34,211,238,.8)' } }, me.ini)) });
+      }
+      if (d.phase==='found') da.vsFx = h('div', { style:{ fontSize:'clamp(44px,9vw,92px)', fontWeight:900, fontStyle:'italic', letterSpacing:'-.04em', lineHeight:1, padding:'0 6px', background:'linear-gradient(180deg,#fef3c7,#f59e0b 60%,#b45309)', WebkitBackgroundClip:'text', backgroundClip:'text', color:'transparent', filter:'drop-shadow(0 0 24px rgba(245,158,11,.6))', animation:'duelVs .7s cubic-bezier(.2,.9,.3,1.3) both' } }, 'VS');
+      if (d.phase==='cd') { const n = d.cdLast || 10; da.cdOffset = String(Math.round(289*(1 - n/10)));
+        da.cdFx = h('div', { key:'cd'+n, style:{ position:'relative', fontSize:'min(34vw,170px)', fontWeight:900, lineHeight:1, fontVariantNumeric:'tabular-nums', background:'linear-gradient(180deg,#fff,#67e8f9 55%,#a855f7)', WebkitBackgroundClip:'text', backgroundClip:'text', color:'transparent', filter:'drop-shadow(0 0 30px rgba(34,211,238,.6))', animation:'duelCd 1s cubic-bezier(.2,.9,.3,1.2) both' } }, String(n)); }
+      if (d.phase==='play' || d.phase==='reveal') {
+        const q = d.qs[d.qi], T = cfg.sec*1000, rev = d.phase==='reveal';
+        const el = Math.min(T, (rev ? d.revAt : now) - d.qAt), left = Math.max(0, T-el), fr = left/T;
+        const tColor = fr > .5 ? '#22d3ee' : fr > .25 ? '#fbbf24' : '#f43f5e'; const L = ['A','B','C','D','E'];
+        const opts = (q.opts||[]).map((o, i) => { const mine = d.myAns===i, ok = i===q.correct;
+          let bd = '1px solid rgba(255,255,255,.12)', bg = 'linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02))', sh = 'none', lc = 'rgba(255,255,255,.1)', op = '1';
+          if (!rev && mine) { bd = '1px solid #22d3ee'; bg = 'rgba(34,211,238,.14)'; sh = '0 0 0 3px rgba(34,211,238,.18), 0 0 26px rgba(34,211,238,.45)'; lc = 'linear-gradient(135deg,#06b6d4,#3b82f6)'; }
+          if (rev) { if (ok) { bd = '1px solid #4ade80'; bg = 'rgba(74,222,128,.14)'; sh = '0 0 26px rgba(74,222,128,.45)'; lc = 'linear-gradient(135deg,#22c55e,#10b981)'; } else if (mine) { bd = '1px solid #f43f5e'; bg = 'rgba(244,63,94,.14)'; sh = '0 0 22px rgba(244,63,94,.4)'; lc = 'linear-gradient(135deg,#f43f5e,#e11d48)'; } else op = '.45'; }
+          return { letter:L[i] || String(i+1), text:(lang==='ru' && o.ru) ? o.ru : o.az, sel:String(mine), dis:rev || d.myAns!=null, oppMark:rev && d.opAns===i, go:() => this.duelAnswer(i),
+            hover:(rev || d.myAns!=null) ? '' : 'transform:translateY(-2px); border-color:rgba(34,211,238,.6); background:rgba(34,211,238,.08); box-shadow:0 0 24px rgba(34,211,238,.25);',
+            style:'position:relative; display:flex; align-items:center; gap:14px; min-height:68px; padding:14px 16px; border-radius:18px; cursor:pointer; font-family:inherit; font-size:15.5px; font-weight:600; line-height:1.4; color:#fff; text-align:left; transition:all .18s; overflow-wrap:anywhere; -webkit-tap-highlight-color:transparent; border:'+bd+'; background:'+bg+'; box-shadow:'+sh+'; opacity:'+op+';',
+            letterStyle:'width:40px; height:40px; flex-shrink:0; border-radius:13px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:900; color:#fff; background:'+lc+';' }; });
+        const stSt = (c) => 'font-size:11.5px; font-weight:800; color:'+c+'; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+        let myS, myC, opS, opC;
+        if (!rev) { myS = d.myAns!=null ? 'Cavab verdin' : 'Seçim et'; myC = d.myAns!=null ? '#67e8f9' : '#94a3b8'; opS = d.opAns!=null ? 'Cavab verdi' : 'Düşünür…'; opC = d.opAns!=null ? '#f9a8d4' : '#94a3b8'; }
+        else { myS = d.lastMOk ? 'Düz! +'+d.lastMp : (d.myAns==null ? 'Vaxt bitdi' : 'Səhv'); myC = d.lastMOk ? '#4ade80' : '#fb7185'; opS = d.lastOOk ? 'Düz! +'+d.lastOp : (d.opAns==null ? 'Vaxt bitdi' : 'Səhv'); opC = d.lastOOk ? '#4ade80' : '#fb7185'; }
+        Object.assign(da, { my:String(d.my), op:String(d.op), streak:String(d.st), hasStreak:d.st>=2, opStreak:String(d.ost), hasOpStreak:d.ost>=2,
+          myStatus:myS, myStatusStyle:stSt(myC), opStatus:opS, opStatusStyle:stSt(opC),
+          tLeft:String(Math.ceil(left/1000)), tColor, tOffset:(251.3*(1-fr)).toFixed(1), tGlow:fr > .5 ? 'rgba(34,211,238,.35)' : fr > .25 ? 'rgba(251,191,36,.4)' : 'rgba(244,63,94,.55)',
+          qBig:p2(d.qi+1), myDot:d.myAns!=null ? '#22d3ee' : '#475569', opDot:d.opAns!=null ? '#ec4899' : '#475569',
+          tugPct:String((d.my+d.op) ? Math.round(Math.max(8, Math.min(92, d.my/(d.my+d.op)*100))) : 50),
+          qDots:d.qs.map((_, i) => { const done = i < (d.myRes||[]).length, ok = done && d.myRes[i], curr = i===d.qi && !rev;
+            const bg = done ? (ok ? 'linear-gradient(90deg,#22c55e,#4ade80)' : 'linear-gradient(90deg,#e11d48,#fb7185)') : curr ? 'linear-gradient(90deg,#22d3ee,#a855f7)' : 'rgba(255,255,255,.12)';
+            return { aria:'Sual '+(i+1)+(done ? (ok ? ': düz' : ': səhv') : curr ? ': cari' : ''), style:'display:block; height:6px; width:'+(curr ? 34 : 18)+'px; border-radius:9999px; background:'+bg+'; transition:all .3s;'+(curr ? ' box-shadow:0 0 12px rgba(168,85,247,.9);' : done ? ' box-shadow:0 0 8px '+(ok ? 'rgba(74,222,128,.6)' : 'rgba(251,113,133,.6)')+';' : '') }; }), qNum:'Sual '+(d.qi+1)+' / '+d.qs.length, progPct:String(Math.round(((d.qi+(rev?1:0))/d.qs.length)*100)),
+          subj:sName(q.subj), subjGrad:sGrad(q.subj), qText:(lang==='ru' && q.qRu) ? q.qRu : q.qAz, opts,
+          revText:d.lastMOk ? ('Düz cavab! +'+d.lastMp+' xal' + (d.st>=2 ? ' · '+d.st+' ardıcıl' : '')) : ((d.myAns==null ? 'Vaxt bitdi.' : 'Səhv.') + ' Düz cavab: '+(L[q.correct]||'')),
+          revStyle:'margin-top:16px; padding:12px 16px; border-radius:14px; font-size:14px; font-weight:800; text-align:center; ' + (d.lastMOk ? 'color:#bbf7d0; background:rgba(74,222,128,.12); border:1px solid rgba(74,222,128,.4);' : 'color:#fecdd3; background:rgba(244,63,94,.12); border:1px solid rgba(244,63,94,.4);'),
+          ptsFx:(rev && d.lastMOk) ? h('div', { key:'pf'+d.qi, 'aria-hidden':'true', style:{ position:'absolute', left:'50%', top:'34%', zIndex:3, pointerEvents:'none', fontSize:46, fontWeight:900, color:'#4ade80', textShadow:'0 0 24px rgba(74,222,128,.9)', animation:'duelPts 1.5s ease-out forwards' } }, '+'+d.lastMp) : null });
+      }
+      if (d.phase==='result') {
+        const n = d.qs.length, win = d.res==='win', draw = d.res==='draw';
+        const avgN = (a) => a.length ? a.reduce((x,y) => x+y, 0)/a.length : Infinity;
+        const avgS = (a) => a.length ? (avgN(a)/1000).toFixed(1).replace('.', ',')+' san' : '—';
+        const bs = (b) => 'text-align:right; font-weight:800; font-variant-numeric:tabular-nums; color:'+(b ? '#fff' : '#94a3b8')+';';
+        const ma = avgN(d.myTs), oa = avgN(d.opTs);
+        const breakdown = [ { l:'Xal', me:String(d.my), op:String(d.op), meStyle:bs(d.my>=d.op), opStyle:bs(d.op>=d.my) }, { l:'Düz cavab', me:d.myC+'/'+n, op:d.opC+'/'+n, meStyle:bs(d.myC>=d.opC), opStyle:bs(d.opC>=d.myC) },
+          { l:'Orta cavab vaxtı', me:avgS(d.myTs), op:avgS(d.opTs), meStyle:bs(ma<=oa), opStyle:bs(oa<=ma) }, { l:'Ən uzun seriya', me:String(d.bst), op:String(d.obst), meStyle:bs(d.bst>=d.obst), opStyle:bs(d.obst>=d.bst) },
+          { l:'Sürətli cavab', me:String(d.fast), op:String(d.ofast), meStyle:bs(d.fast>=d.ofast), opStyle:bs(d.ofast>=d.fast) } ];
+        const k = Math.max(0, Math.min(1, (now-d.at-500)/1200)); const newXp = d.xpBefore + d.gain, nl = lvOf(newXp);
+        Object.assign(da, { resTitle:win ? 'QƏLƏBƏ!' : draw ? 'HEÇ-HEÇƏ' : 'MƏĞLUBİYYƏT',
+          resSub:win ? 'Möhtəşəm oyun! '+opp.name+' üzərində qələbə qazandın.' : draw ? 'Bərabər xal. Növbəti dəfə bir az daha sürətli ol!' : 'Bu dəfə alınmadı. Revanş al!',
+          resTitleStyle:'margin:0; font-size:clamp(40px,8vw,76px); font-weight:900; letter-spacing:-.03em; line-height:1.05; background:'+(win ? 'linear-gradient(180deg,#fef3c7,#fbbf24 55%,#d97706)' : draw ? 'linear-gradient(180deg,#e0f2fe,#38bdf8)' : 'linear-gradient(180deg,#fecdd3,#f43f5e)')+'; -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 30px '+(win ? 'rgba(251,191,36,.55)' : draw ? 'rgba(56,189,248,.5)' : 'rgba(244,63,94,.45)')+');',
+          resIconStyle:'width:84px; height:84px; border-radius:26px; display:flex; align-items:center; justify-content:center; color:#fff; background:'+(win ? 'linear-gradient(135deg,#f59e0b,#fde68a)' : draw ? 'linear-gradient(135deg,#0ea5e9,#67e8f9)' : 'linear-gradient(135deg,#475569,#94a3b8)')+'; box-shadow:0 0 50px '+(win ? 'rgba(245,158,11,.7)' : draw ? 'rgba(14,165,233,.6)' : 'rgba(148,163,184,.4)')+';',
+          finalMy:String(d.my), finalOp:String(d.op), breakdown, xpShown:String(Math.round(d.gain*k)), xpLines:d.lines.map(([l,v]) => ({ l, v:String(v) })),
+          newLvl:this._duelTier(nl).n+' · Səviyyə '+nl, newLvlPct:String(Math.round((newXp%250)/250*100)), newToNext:(250 - newXp%250)+' XP növbəti səviyyəyə', levelUp:nl > lvOf(d.xpBefore),
+          confettiFx:win ? this._duelConfetti(d.at) : null });
+      }
+    }
+    return { dl, da };
+  }
+
   _myVsVals = (lang) => {
     const az=lang==='az'; const vs=this.state.vSinaqs||[]; const allPk=this.state.admPkgs||[];
     const done=this.state.stExamDone||{}; const mr=this.MY_RESULTS;
@@ -11126,6 +11755,7 @@ _aiPlain = (s) => String(s||'')
     const isSingle = this.state.examMode === 'single';
     const isGroupMode = this.state.examMode === 'group';
     const isHwMode = this.state.examMode === 'hw';
+    const isDuelMode = this.state.examMode === 'duel';
     const _myName = this.USER.firstName+' '+this.USER.lastName;
     const _mySt = this.TEACHER_STUDENTS.find(s => (s.first+' '+s.last)===_myName) || {id:'s6', group:'I'};
     const _hwApplies = (h) => {
@@ -13167,8 +13797,11 @@ _aiPlain = (s) => String(s||'')
       heatGrid, heatLegend, lastExamGroupTitle, lastExamSubjects, examCompare, examGridLines, resultStatCards,
       errMatrix, recTitle, recSub, badges, subjectAccuracy,
       // exam setup
-      isSingle, isGroup: isGroupMode, isHw: isHwMode, examSubjectsUI, examGroupsUI, canStart, examCount, examDurationMin, examDurStr, singleSummary, singleStats,
+      isSingle, isGroup: isGroupMode, isHw: isHwMode, isDuel: isDuelMode, examSubjectsUI, examGroupsUI, canStart, examCount, examDurationMin, examDurStr, singleSummary, singleStats,
       singleModeStyle:modeBtn(isSingle), groupModeStyle:modeBtn(isGroupMode), hwModeStyle:modeBtn(isHwMode),
+      duelModeStyle:'flex:1; position:relative; padding:14px; border:0; border-radius:12px; font-family:inherit; font-size:15px; font-weight:700; cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center; gap:8px; ' + (isDuelMode ? 'background:linear-gradient(90deg,#ec4899,#8b5cf6 55%,#06b6d4); color:#fff; box-shadow:0 12px 26px -14px rgba(139,92,246,.9);' : 'background:var(--surface-2); color:var(--muted);'),
+      selectDuel:() => this.selectExamMode('duel'),
+      ...this._duelUI(lang),
       pkgStatTotal: String(_allPkgs.length), pkgStatDone: String(_allPkgs.filter(p=>!!_examDone[p.id]).length), pkgStatLeft: String(_allPkgs.filter(p=>!_examDone[p.id]).length),
       pkgPctLabel: (_allPkgs.length ? Math.round(_allPkgs.filter(p=>!!_examDone[p.id]).length/_allPkgs.length*100) : 0) + '%',
       goSingleExams: () => this.setState({ screen:'examSetup', examMode:'single', selectedSubjects:[], selectedGroup:null }, () => window.scrollTo({top:0})),

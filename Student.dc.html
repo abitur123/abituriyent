@@ -7618,7 +7618,7 @@ class Component extends DCLogic {
     };
     frame();
   }
-  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); try { this._duelStop(); document.documentElement.removeAttribute('data-duel-open'); } catch(e){} }
+  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); try { this._duelStop(); this._duelStopOnline(); document.documentElement.removeAttribute('data-duel-open'); } catch(e){} }
 
   go = (screen) => {
     if (this.state.screen === 'exam' && screen !== 'exam') { this.setState({ examLeaveTo: screen, menuOpen:false }); return; }
@@ -8725,15 +8725,88 @@ class Component extends DCLogic {
   }
   _duelRun() { if (!this._dT) this._dT = setInterval(this._duelTick, 250); }
   _duelStop() { clearInterval(this._dT); this._dT = null; }
+  /* ===== Mərhələ 3b: ONLINE rejim — server mühərriki (polling) ===== */
+  _duelRunOnline() { if (!this._dTO) this._dTO = setInterval(this._duelOnlineTick, 700); }
+  _duelStopOnline() { clearInterval(this._dTO); this._dTO = null; this._duelPolling = false; }
+  _duelOnlineTick = () => {
+    const d = this.state.duel;
+    if (!d || !d.online) { this._duelStopOnline(); return; }
+    if (this._duelPolling) return;
+    const now = Date.now();
+    if (!d.matchId) {
+      this._duelPolling = true;
+      fetch('/api/duel/queue/poll', { credentials:'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
+        this._duelPolling = false; const cur = this.state.duel; if (!cur || !cur.online) return;
+        if (j && j.matched && j.matchId) this.setState({ duel:{ ...cur, matchId:j.matchId, foundAt:Date.now() } });
+        else { if (now - cur.searchAt > 60000 && !cur.searchTimeout) this.setState({ duel:{ ...cur, searchTimeout:true } }); else this.forceUpdate(); }
+      }).catch(() => { this._duelPolling = false; });
+      return;
+    }
+    this._duelPolling = true;
+    fetch('/api/duel/match/state?id=' + encodeURIComponent(d.matchId), { credentials:'same-origin' }).then(r => r.ok ? r.json() : null).then(v => {
+      this._duelPolling = false; const cur = this.state.duel; if (!cur || !cur.online) return;
+      if (v && v.ok) this._duelApplyServerState(v);
+    }).catch(() => { this._duelPolling = false; });
+  };
+  /* Server vəziyyətini yerli `duel` formasına köçürür (arena UI eyni qalır). */
+  _duelApplyServerState(v) {
+    const cur = this.state.duel; if (!cur || !cur.online) return;
+    const now = Date.now(); const d = { ...cur };
+    d.opp = { name:v.opponent.name, ini:v.opponent.ini, xp:(v.opponent.level - 1) * 250 };
+    d.cfg = { mode:v.settings.mode, subs:v.settings.subjects, per:v.settings.perSubject, sec:v.settings.seconds, grp:v.settings.group || null };
+    if (v.phase === 'countdown') {
+      const rem = v.startsAt - now;
+      if (rem > 7400) { if (d.phase !== 'found') this._sfx('found'); d.phase = 'found'; d.at = d.foundAt || now; }
+      else { const n = Math.max(1, Math.ceil(rem / 1000)); if (d.phase !== 'cd' || d.cdLast !== n) this._sfx('tick'); d.phase = 'cd'; d.cdLast = n; d.at = now; }
+    } else if (v.phase === 'play' || v.phase === 'reveal') {
+      const T = v.settings.seconds * 1000;
+      d.phase = v.phase; d.qi = v.qIndex; d.my = v.scores.you; d.op = v.scores.opp; d.st = v.streak.you; d.ost = v.streak.opp;
+      d.qs = (d.qs && d.qs.length === v.total) ? d.qs.slice() : new Array(v.total);
+      d.qs[v.qIndex] = { subj:v.question.subj, qAz:v.question.qAz, qRu:v.question.qRu, opts:v.question.opts, correct:(v.reveal ? v.reveal.correct : -1) };
+      d.cfg.sec = v.settings.seconds; d.qAt = v.deadline - T;
+      d.myRes = d.myRes || []; d.opRes = d.opRes || [];
+      if (v.phase === 'play') {
+        d.myAns = v.youAnswered ? (d._picked != null ? d._picked : 0) : null;
+        d.opAns = v.oppAnswered ? -1 : null;
+      } else {
+        d.myAns = v.reveal.you.opt; d.opAns = v.reveal.opp.opt;
+        d.lastMp = v.reveal.you.points; d.lastOp = v.reveal.opp.points; d.lastMOk = v.reveal.you.correct; d.lastOOk = v.reveal.opp.correct;
+        if (d._revQi !== v.qIndex) { d._revQi = v.qIndex; d.revAt = now; this._sfx(v.reveal.you.correct ? 'ok' : 'bad'); }
+        d.myRes[v.qIndex] = v.reveal.you.correct; d.opRes[v.qIndex] = v.reveal.opp.correct; d._picked = null;
+      }
+    } else if (v.phase === 'finished') {
+      if (d.phase !== 'result') this._sfx(v.result === 'win' ? 'win' : v.result === 'lose' ? 'lose' : 'ok');
+      d.phase = 'result'; d.res = v.result; d.my = v.final.you; d.op = v.final.opp;
+      d.gain = v.xp.total; d.lines = (v.xp.lines || []).map(l => [l.label, l.value]); d.xpBefore = (v.profile.xp - v.xp.total);
+      const B = v.breakdown || { you:{}, opp:{} };
+      d.myC = B.you.correct || 0; d.opC = B.opp.correct || 0; d.bst = B.you.bestStreak || 0; d.obst = B.opp.bestStreak || 0; d.fast = B.you.fast || 0; d.ofast = B.opp.fast || 0;
+      d.myTs = (B.you.avgMs != null) ? [B.you.avgMs] : []; d.opTs = (B.opp.avgMs != null) ? [B.opp.avgMs] : [];
+      d.qs = d.qs || new Array(v.total || 0); if (!d._resultAt) d._resultAt = now; d.at = d._resultAt;
+      this._duelApplyServerProfile(v.profile);
+    }
+    this.setState({ duel:d });
+  }
   _duelPickOpp() { const r = this.DUEL_ROSTER; return r[Math.floor(Math.random()*r.length)]; }
-  duelQuick = () => { const now = Date.now(); const q = this._duelCfgUI('Q', 3, 20, 'cyan').cfg; this._sfx('click'); this.setState({ duelRoom:null, duelQuit:false, duel:{ phase:'search', cfg:{ mode:'quick', subs:q.subs, per:q.per, sec:q.sec, grp:q.grp }, searchAt:now, foundAt:now + 2600 + Math.random()*2400 } }); this._duelRun(); };
+  duelQuick = (anyLevel) => { const q = this._duelCfgUI('Q', 3, 20, 'cyan').cfg; this._sfx('click');
+    const settings = { kind: q.grp ? 'group' : 'subjects', group: q.grp || '', subjects: q.subs, perSubject: q.per, seconds: q.sec, mode: 'quick', any: !!anyLevel };
+    this.setState({ duelRoom:null, duelQuit:false, duel:{ online:true, phase:'search', matchId:null, cfg:{ mode:'quick', subs:q.subs, per:q.per, sec:q.sec, grp:q.grp || null }, searchAt:Date.now(), my:0, op:0, myRes:[], opRes:[] } });
+    fetch('/api/duel/queue/join', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body:JSON.stringify({ settings }) })
+      .then(r => r.json()).then(j => { const cur = this.state.duel; if (!cur || !cur.online) return;
+        if (j && j.ok) { if (j.matched && j.matchId) this.setState({ duel:{ ...cur, matchId:j.matchId } }); }
+        else { this.setState({ duel:null }); if (window.AbtrToast) window.AbtrToast(j && j.err === 'already_in_duel' ? 'Artıq aktiv duelin var.' : (j && j.err === 'no_questions' ? 'Seçilən fənlər üzrə kifayət qədər sual yoxdur.' : 'Oyun başlanmadı, yenidən cəhd et.')); }
+      }).catch(() => {});
+    this._duelRunOnline(); };
   duelCreateRoom = () => { const q = this._duelCfgUI('', 5, 30, 'pink').cfg; const code = 'ABT-' + Math.random().toString(36).slice(2,6).toUpperCase(); this._sfx('click'); this.setState({ duelRoom:{ code, cfg:{ mode:'custom', subs:q.subs, per:q.per, sec:q.sec, grp:q.grp }, joinAt:Date.now()+6500 } }); this._duelRun(); };
   duelCancelRoom = () => this.setState({ duelRoom:null });
   duelJoin = () => { const c = (this.state.duelCode||'').trim(); if (c.length < 4) { this.setState({ duelJoinErr:'Otaq kodunu daxil edin (məs. ABT-7K2Q).' }); return; } const now = Date.now(); this.setState({ duelJoinErr:'', duelQuit:false, duel:{ phase:'search', joining:true, cfg:{ mode:'custom', subs:this._duelSubsAll().slice(0,3), per:3, sec:30 }, searchAt:now, foundAt:now+1600 } }); this._duelRun(); };
   _duelFound(opp, cfg) { this._sfx('found'); this.setState({ duelRoom:null, duel:{ phase:'found', cfg, opp, at:Date.now() } }); }
   _duelQInit(d, q, now) { const T = d.cfg.sec*1000, o = d.opp; const n = (q.opts||[]).length || 4; let will = q.correct; if (Math.random() >= o.acc) { const w = []; for (let i=0;i<n;i++) if (i!==q.correct) w.push(i); will = w[Math.floor(Math.random()*w.length)]; } return { qAt:now, myAns:null, myT:null, opAns:null, opT:null, opWill:will, opAt:Math.min(T*.92, T*(.2 + Math.random()*.5)/(o.spd||1)) }; }
   _duelBegin() { const d = this.state.duel; const qs = this._duelBuild(d.cfg); this._sfx('go'); this.setState({ duel:{ ...d, phase:'play', qs, qi:0, my:0, op:0, myC:0, opC:0, st:0, bst:0, ost:0, obst:0, fast:0, ofast:0, myTs:[], opTs:[], myRes:[], opRes:[], ...this._duelQInit(d, qs[0], Date.now()) } }); }
-  duelAnswer = (i) => { const d = this.state.duel; if (!d || d.phase!=='play' || d.myAns!=null) return; this._sfx('click'); this.setState({ duel:{ ...d, myAns:i, myT:Date.now()-d.qAt } }); };
+  duelAnswer = (i) => { const d = this.state.duel; if (!d || d.phase!=='play' || d.myAns!=null) return; this._sfx('click');
+    if (d.online) { d._picked = i; this.setState({ duel:{ ...d, myAns:i } });
+      try { fetch('/api/duel/match/answer', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body:JSON.stringify({ matchId:d.matchId, qIndex:d.qi, option:i }) }).catch(()=>{}); } catch(e){}
+      return; }
+    this.setState({ duel:{ ...d, myAns:i, myT:Date.now()-d.qAt } }); };
   _duelReveal(d, now) {
     const q = d.qs[d.qi], T = d.cfg.sec*1000;
     const mOk = d.myAns!=null && d.myAns===q.correct, oOk = d.opAns!=null && d.opAns===q.correct;
@@ -8796,10 +8869,10 @@ class Component extends DCLogic {
     if (d.phase==='reveal') { if (now - d.revAt >= 1900) this._duelNext(d, now); return; }
     if (d.phase==='result') { if (now - d.at < 2100) this.forceUpdate(); else this._duelStop(); }
   };
-  duelRematch = () => { const d = this.state.duel; this.setState({ duelQuit:false, duel:{ phase:'found', cfg:d.cfg, opp:d.opp, at:Date.now() } }); this._sfx('found'); this._duelRun(); };
-  duelClose = () => { this._duelStop(); this.setState({ duel:null, duelQuit:false }); };
+  duelRematch = () => { const d = this.state.duel; if (d && d.online) { this._duelStopOnline(); this.duelQuick(); return; } this.setState({ duelQuit:false, duel:{ phase:'found', cfg:d.cfg, opp:d.opp, at:Date.now() } }); this._sfx('found'); this._duelRun(); };
+  duelClose = () => { const d = this.state.duel; this._duelStop(); this._duelStopOnline(); if (d && d.online) { try { fetch('/api/duel/queue/leave', { method:'POST', credentials:'same-origin' }).catch(()=>{}); } catch(e){} } this.setState({ duel:null, duelQuit:false }); };
   duelExit = () => { const d = this.state.duel; if (d && (d.phase==='play' || d.phase==='reveal' || d.phase==='cd')) this.setState({ duelQuit:true }); else this.duelClose(); };
-  duelQuitYes = () => { const d = this.state.duel; if (d && d.qs) { const st = this._duelLoad(); st.l++; st.ws = 0; st.hist = [{ at:Date.now(), opp:d.opp.name, ini:d.opp.ini, my:d.my, op:d.op, res:'quit', xp:0, n:d.qs.length, mode:d.cfg.mode }].concat(st.hist||[]).slice(0,30); this._duelSave(st); this._duelPostResult({ result:'quit', myScore:d.my, opScore:d.op, bestStreak:d.bst||0, fast:d.fast||0, n:d.qs.length, mode:d.cfg.mode, oppName:d.opp.name, oppIni:d.opp.ini, group:(d.cfg.grp||'') }); } this.duelClose(); };
+  duelQuitYes = () => { const d = this.state.duel; if (d && d.online) { this.duelClose(); return; } if (d && d.qs) { const st = this._duelLoad(); st.l++; st.ws = 0; st.hist = [{ at:Date.now(), opp:d.opp.name, ini:d.opp.ini, my:d.my, op:d.op, res:'quit', xp:0, n:d.qs.length, mode:d.cfg.mode }].concat(st.hist||[]).slice(0,30); this._duelSave(st); this._duelPostResult({ result:'quit', myScore:d.my, opScore:d.op, bestStreak:d.bst||0, fast:d.fast||0, n:d.qs.length, mode:d.cfg.mode, oppName:d.opp.name, oppIni:d.opp.ini, group:(d.cfg.grp||'') }); } this.duelClose(); };
   _duelConfetti(key) { if (this._dcK === key && this._dcEl) return this._dcEl; const h = React.createElement; const cols = ['#22d3ee','#a855f7','#ec4899','#fde68a','#4ade80','#f97316']; const ps = [];
     for (let i=0;i<80;i++) { const w = 6 + Math.random()*6; ps.push(h('span', { key:i, style:{ position:'absolute', top:0, left:(Math.random()*100)+'%', width:w, height:w*(1.3+Math.random()), borderRadius:Math.random()<.3 ? '50%' : 2, background:cols[i%cols.length], '--dx':((Math.random()-.5)*260)+'px', animation:'duelConf '+(2.6+Math.random()*1.8).toFixed(2)+'s cubic-bezier(.25,.6,.4,1) '+(Math.random()*1.4).toFixed(2)+'s both' } })); }
     this._dcK = key; this._dcEl = h('div', { key:'conf'+key, 'aria-hidden':'true', style:{ position:'fixed', inset:0, overflow:'hidden', pointerEvents:'none', zIndex:5 } }, ps); return this._dcEl; }

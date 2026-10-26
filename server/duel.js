@@ -371,6 +371,11 @@ function matchState(me, matchId, now) {
     view.final = { you: m.scores[sid], opp: m.scores[opp] };
     view.xp = { total: (xf.total || 0), lines: (xf.lines || []) };
     view.profile = xf.profile || publicProfile(_profiles()[sid] || {});
+    const bd = (who) => { const ans = m.answers[who] || []; const times = ans.filter((a) => a && a.opt != null).map((a) => a.ms);
+      return { correct: ans.filter((a) => a && a.correct).length, answered: times.length,
+        avgMs: times.length ? Math.round(times.reduce((x, y) => x + y, 0) / times.length) : null,
+        bestStreak: m.bestStreak[who], fast: m.fast[who] }; };
+    view.breakdown = { you: bd(sid), opp: bd(opp) };
     /* bitmiş matçı bir müddət sonra təmizlə */
     if (now - (m.finishedAt || now) > 60000) { delete live[matchId]; _saveLive(live); }
   }

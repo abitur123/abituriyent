@@ -141,4 +141,267 @@ function leaderboard(me, opts, accById) {
   return { period, sort, group: myGroup, rows, me: meRow };
 }
 
-module.exports = { getProfile, recordResult, history, leaderboard, publicProfile, computeXp, tierOf, levelOf };
+/* =========================================================================
+   Mərhələ 3a — SERVER-AUTHORITATIVE matç mühərriki (matchmaking + oyun)
+   -------------------------------------------------------------------------
+   • Suallar/düzgün cavablar SERVERDƏ seçilir (examkey bankından); client
+     reveal-dan əvvəl düzgün cavabı ALMIR.
+   • Vaxt serverdə ölçülür (hər oyunçuya sual göndərilən andan).
+   • Faza maşını hadisə-əsaslıdır (davamlı proses yoxdur — Vercel-ə uyğun):
+     hər state/answer sorğusunda `_advance` serverin saxladığı deadline-a
+     görə irəliləyir (deadline keçsə reveal, reveal bitsə növbəti/sonluq).
+   • Nəqliyyat 3a-da polling-dir (işləyir); 3c-də Supabase Realtime push.
+   KV açarları (server_only): abtr_duelQueue, abtr_duelLive.
+   ========================================================================= */
+const examkey = require('./examkey');
+
+const CD_MS = 10000;          /* countdown 10 san */
+const REVEAL_MS = 1900;       /* reveal müddəti */
+const QUEUE_TTL_MS = 90000;   /* növbə girişi 90 san sonra köhnəlir */
+const MATCH_TTL_MS = 2 * 60 * 60 * 1000;
+
+function _queue() { try { const o = store.readJSON('abtr_duelQueue', {}, null, false); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
+function _saveQueue(o) { store.writeKey(null, 'abtr_duelQueue', JSON.stringify(o), false); }
+function _live() { try { const o = store.readJSON('abtr_duelLive', {}, null, false); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } }
+function _saveLive(o) { store.writeKey(null, 'abtr_duelLive', JSON.stringify(o), false); }
+
+function _subjList(settings) {
+  const raw = Array.isArray(settings.subjects) ? settings.subjects.map(String) : [];
+  return Array.from(new Set(raw)).filter(Boolean).sort();
+}
+function matchKey(settings) {
+  const kind = settings.kind === 'group' ? 'group' : 'subjects';
+  const per = Math.max(1, Math.min(30, parseInt(settings.perSubject, 10) || 3));
+  const sec = Math.max(5, Math.min(180, parseInt(settings.seconds, 10) || 20));
+  const scope = kind === 'group' ? ('g:' + String(settings.group || '')) : ('s:' + _subjList(settings).join(','));
+  return [kind, scope, per, sec].join('|');
+}
+
+/* Bankdan hər fənn üzrə `per` qapalı sual seç (düzgün cavabı olanlardan). */
+function _buildQuestions(settings) {
+  const idx = examkey.bankIndex();
+  const all = Object.keys(idx).map((fp) => idx[fp]);
+  const per = Math.max(1, Math.min(30, parseInt(settings.perSubject, 10) || 3));
+  const subs = _subjList(settings);
+  const out = [];
+  subs.forEach((subj) => {
+    const pool = all.filter((q) => q && q.subj === subj && (q.type || 'closed') === 'closed'
+      && Array.isArray(q.opts) && q.opts.length >= 2 && examkey.correctOf(q) !== null);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+    pool.slice(0, per).forEach((q) => out.push({
+      subj, qAz: q.qAz || q.q || '', qRu: q.qRu || '',
+      opts: q.opts.map((o) => ({ az: (o && (o.az || o.text)) || (typeof o === 'string' ? o : ''), ru: (o && o.ru) || '' })),
+      correct: examkey.correctOf(q)
+    }));
+  });
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = out[i]; out[i] = out[j]; out[j] = t; }
+  return out;
+}
+
+function _meta(acc, sid) {
+  const lv = levelOf((_profiles()[sid] || {}).xp || 0);
+  const nm = acc ? (((acc.firstName || '') + ' ' + (acc.lastName || '')).trim() || acc.name || acc.email) : 'Abituriyent';
+  const ini = acc ? (((acc.firstName || acc.name || '?')[0] || '?').toUpperCase() + ((acc.lastName || ' ')[0] || '').toUpperCase()) : '?';
+  return { id: sid, name: nm, ini, level: lv, tier: tierOf(lv) };
+}
+
+function _activeMatchOf(sid, live) {
+  const l = live || _live();
+  const id = Object.keys(l).find((mid) => { const m = l[mid]; return m && !m.finished && (m.p1 === sid || m.p2 === sid); });
+  return id ? l[id] : null;
+}
+
+/* Növbəyə qoşul / cütləşdir. accById: id→hesab. */
+function queueJoin(me, settings, accById) {
+  const sid = sidOf(me);
+  if (!sid) return { ok: false, err: 'no_user' };
+  const live = _live();
+  if (_activeMatchOf(sid, live)) return { ok: false, err: 'already_in_duel' };
+  const key = matchKey(settings);
+  const myLv = levelOf((_profiles()[sid] || {}).xp || 0);
+  const now = Date.now();
+  const q = _queue();
+  /* köhnə girişləri təmizlə */
+  Object.keys(q).forEach((k) => { if (now - (q[k].at || 0) > QUEUE_TTL_MS) delete q[k]; });
+
+  /* eyni açarlı, ±2 səviyyə, özüm olmayan gözləyən oyunçu */
+  let bestSid = null, bestDiff = 1e9;
+  Object.keys(q).forEach((osid) => {
+    if (osid === sid) return; const e = q[osid]; if (!e || e.key !== key) return;
+    const diff = Math.abs((e.level || 1) - myLv);
+    if (diff <= 2 && diff < bestDiff) { bestDiff = diff; bestSid = osid; }
+  });
+  /* genişləndirilmiş axtarış (any level) client istəyi ilə */
+  if (!bestSid && settings.any) {
+    Object.keys(q).forEach((osid) => { if (osid !== sid && q[osid] && q[osid].key === key) bestSid = osid; });
+  }
+
+  if (bestSid) {
+    const opp = q[bestSid];
+    delete q[bestSid]; delete q[sid]; _saveQueue(q);
+    const questions = _buildQuestions(settings);
+    if (!questions.length) return { ok: false, err: 'no_questions' };
+    const mid = 'm_' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+    const p1 = bestSid, p2 = sid;            /* p1 = daha əvvəl gözləyən */
+    const m = {
+      id: mid, p1, p2, key, settings: { kind: settings.kind === 'group' ? 'group' : 'subjects', group: settings.group || '', subjects: _subjList(settings), perSubject: Math.max(1, Math.min(30, parseInt(settings.perSubject, 10) || 3)), seconds: Math.max(5, Math.min(180, parseInt(settings.seconds, 10) || 20)), mode: settings.mode === 'custom' ? 'custom' : 'quick' },
+      questions, createdAt: now, startsAt: now + CD_MS, phase: 'countdown', qIndex: 0,
+      deadline: 0, sentAt: {}, answers: { [p1]: [], [p2]: [] }, scores: { [p1]: 0, [p2]: 0 },
+      streak: { [p1]: 0, [p2]: 0 }, bestStreak: { [p1]: 0, [p2]: 0 }, fast: { [p1]: 0, [p2]: 0 },
+      meta: { [p1]: _meta(accById ? accById(p1) : null, p1), [p2]: _meta(accById ? accById(p2) : null, p2) },
+      finished: false, winner: null
+    };
+    const liveNow = _live(); liveNow[mid] = m; _saveLive(liveNow);
+    return { ok: true, matched: true, matchId: mid };
+  }
+
+  /* tapılmadı → növbəyə əlavə et */
+  q[sid] = { sid, key, level: myLv, at: now, settings: { kind: settings.kind, group: settings.group, subjects: _subjList(settings), perSubject: settings.perSubject, seconds: settings.seconds, mode: settings.mode } };
+  _saveQueue(q);
+  return { ok: true, matched: false, queued: true };
+}
+
+function queueLeave(me) { const sid = sidOf(me); const q = _queue(); if (q[sid]) { delete q[sid]; _saveQueue(q); } return { ok: true }; }
+
+/* Gözləyən oyunçu: cütləşdim? */
+function queuePoll(me) {
+  const sid = sidOf(me);
+  const m = _activeMatchOf(sid);
+  if (m) return { ok: true, matched: true, matchId: m.id };
+  const q = _queue();
+  if (q[sid]) return { ok: true, matched: false, searching: true, since: q[sid].at };
+  return { ok: true, matched: false, searching: false };
+}
+
+/* Faza maşını — serverin deadline-ına görə irəliləyir (davamlı proses yoxdur). */
+function _advance(m, now) {
+  if (!m || m.finished) return m;
+  if (m.phase === 'countdown') {
+    if (now >= m.startsAt) { m.phase = 'play'; m.qIndex = 0; m.deadline = now + m.settings.seconds * 1000; m.sentAt = { [m.p1]: now, [m.p2]: now }; }
+    return m;
+  }
+  if (m.phase === 'play') {
+    const a1 = m.answers[m.p1][m.qIndex], a2 = m.answers[m.p2][m.qIndex];
+    if ((a1 && a2) || now >= m.deadline) { _resolve(m, now); }
+    return m;
+  }
+  if (m.phase === 'reveal') {
+    if (now >= (m.revealAt || 0) + REVEAL_MS) {
+      if (m.qIndex + 1 < m.questions.length) {
+        m.qIndex++; m.phase = 'play'; m.deadline = now + m.settings.seconds * 1000; m.sentAt[m.p1] = now; m.sentAt[m.p2] = now;
+      } else { _finish(m, now); }
+    }
+    return m;
+  }
+  return m;
+}
+
+/* Sualın nəticəsini hesabla (hər oyunçu üçün server vaxtı ilə). */
+function _resolve(m, now) {
+  const q = m.questions[m.qIndex], T = m.settings.seconds * 1000;
+  [m.p1, m.p2].forEach((sid) => {
+    let a = m.answers[sid][m.qIndex];
+    if (!a) { a = { opt: null, ms: T, correct: false, points: 0, late: true }; m.answers[sid][m.qIndex] = a; }
+    const ok = a.opt != null && Number(a.opt) === Number(q.correct);
+    const ms = Math.max(0, Math.min(T, a.ms));
+    a.correct = ok;
+    a.points = ok ? 100 + Math.round(50 * Math.max(0, T - ms) / T) : 0;
+    m.scores[sid] += a.points;
+    if (ok) { m.streak[sid]++; m.bestStreak[sid] = Math.max(m.bestStreak[sid], m.streak[sid]); if (ms <= T * 0.35) m.fast[sid]++; }
+    else m.streak[sid] = 0;
+  });
+  m.phase = 'reveal'; m.revealAt = now;
+}
+
+function _finish(m, now) {
+  m.finished = true; m.finishedAt = now; m.phase = 'finished';
+  const s1 = m.scores[m.p1], s2 = m.scores[m.p2];
+  m.winner = s1 > s2 ? m.p1 : s2 > s1 ? m.p2 : null;
+  /* hər oyunçu üçün XP + profil + tarixçə (server-authoritative) */
+  const profs = _profiles(); const matches = _matches();
+  [m.p1, m.p2].forEach((sid) => {
+    const oppSid = sid === m.p1 ? m.p2 : m.p1;
+    const res = m.winner == null ? 'draw' : (m.winner === sid ? 'win' : 'lose');
+    const xp = computeXp(res, m.bestStreak[sid], m.fast[sid]);
+    const p = Object.assign(emptyProfile(), profs[sid] || {});
+    p.xp = (p.xp || 0) + xp.total;
+    if (res === 'win') { p.wins++; p.winStreak = (p.winStreak || 0) + 1; p.bestStreak = Math.max(p.bestStreak || 0, p.winStreak); }
+    else { if (res === 'lose') p.losses++; else p.draws++; p.winStreak = 0; }
+    p.updatedAt = new Date().toISOString(); profs[sid] = p;
+    matches.unshift({ id: 'd_' + now.toString(36) + Math.random().toString(36).slice(2, 5), sid, at: now,
+      oppName: m.meta[oppSid].name, oppIni: m.meta[oppSid].ini, myScore: m.scores[sid], opScore: m.scores[oppSid],
+      result: res, xp: xp.total, n: m.questions.length, mode: m.settings.mode, group: m.settings.group || '' });
+    m.xpFor = m.xpFor || {}; m.xpFor[sid] = { total: xp.total, lines: xp.lines, profile: publicProfile(p), result: res };
+  });
+  _saveProfiles(profs); _saveMatches(matches);
+}
+
+/* Oyunçuya görünən matç vəziyyəti (düzgün cavab reveal-dan əvvəl GETMİR). */
+function matchState(me, matchId, now) {
+  now = now || Date.now();
+  const sid = sidOf(me);
+  const live = _live();
+  const m = live[matchId];
+  if (!m) return { ok: false, err: 'no_match' };
+  if (m.p1 !== sid && m.p2 !== sid) return { ok: false, err: 'forbidden' };
+  _advance(m, now);
+  live[matchId] = m; _saveLive(live);
+
+  const opp = sid === m.p1 ? m.p2 : m.p1;
+  const view = {
+    ok: true, matchId, phase: m.phase, startsAt: m.startsAt, qIndex: m.qIndex, total: m.questions.length,
+    settings: m.settings, me: m.meta[sid], opponent: m.meta[opp],
+    scores: { you: m.scores[sid], opp: m.scores[opp] },
+    streak: { you: m.streak[sid], opp: m.streak[opp] }
+  };
+  if (m.phase === 'play' || m.phase === 'reveal') {
+    const q = m.questions[m.qIndex];
+    view.deadline = m.deadline;
+    view.question = { qIndex: m.qIndex, subj: q.subj, qAz: q.qAz, qRu: q.qRu, opts: q.opts };  /* correct YOX */
+    view.youAnswered = !!m.answers[sid][m.qIndex];
+    view.oppAnswered = !!m.answers[opp][m.qIndex];
+    if (m.phase === 'reveal') {
+      const ya = m.answers[sid][m.qIndex], oa = m.answers[opp][m.qIndex];
+      view.reveal = { correct: q.correct, you: { opt: ya.opt, points: ya.points, correct: ya.correct, ms: ya.ms }, opp: { opt: oa.opt, points: oa.points, correct: oa.correct } };
+    }
+  }
+  if (m.phase === 'finished') {
+    const xf = (m.xpFor || {})[sid] || {};
+    view.result = xf.result || (m.winner == null ? 'draw' : (m.winner === sid ? 'win' : 'lose'));
+    view.final = { you: m.scores[sid], opp: m.scores[opp] };
+    view.xp = { total: (xf.total || 0), lines: (xf.lines || []) };
+    view.profile = xf.profile || publicProfile(_profiles()[sid] || {});
+    /* bitmiş matçı bir müddət sonra təmizlə */
+    if (now - (m.finishedAt || now) > 60000) { delete live[matchId]; _saveLive(live); }
+  }
+  return view;
+}
+
+/* Cavab — server vaxtı ilə (latency-ədalətli: sual göndərilən andan). */
+function answer(me, matchId, qIndex, opt, now) {
+  now = now || Date.now();
+  const sid = sidOf(me);
+  const live = _live();
+  const m = live[matchId];
+  if (!m) return { ok: false, err: 'no_match' };
+  if (m.p1 !== sid && m.p2 !== sid) return { ok: false, err: 'forbidden' };
+  _advance(m, now);
+  if (m.phase !== 'play') { live[matchId] = m; _saveLive(live); return { ok: false, err: 'not_playing' }; }
+  if (Number(qIndex) !== m.qIndex) { live[matchId] = m; _saveLive(live); return { ok: false, err: 'wrong_question' }; }
+  if (m.answers[sid][m.qIndex]) { live[matchId] = m; _saveLive(live); return { ok: true, already: true }; }
+  if (now > m.deadline) { _advance(m, now); live[matchId] = m; _saveLive(live); return { ok: false, err: 'too_late' }; }
+  const T = m.settings.seconds * 1000;
+  const ms = Math.max(0, Math.min(T, now - (m.sentAt[sid] || m.deadline - T)));
+  const o = parseInt(opt, 10);
+  m.answers[sid][m.qIndex] = { opt: isNaN(o) ? null : o, ms, correct: false, points: 0 };
+  _advance(m, now);                      /* hər ikisi cavab verdisə dərhal reveal */
+  live[matchId] = m; _saveLive(live);
+  return { ok: true };
+}
+
+module.exports = {
+  getProfile, recordResult, history, leaderboard, publicProfile, computeXp, tierOf, levelOf,
+  /* M3 mühərriki */
+  matchKey, queueJoin, queueLeave, queuePoll, matchState, answer, _buildQuestions,
+  CD_MS, REVEAL_MS
+};

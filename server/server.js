@@ -662,6 +662,40 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, leaderboard: lb });
   }
 
+  /* ---- 1v1 Duello real-time mühərriki (Mərhələ 3a: matchmaking + oyun) ---- */
+  if (p === '/api/duel/queue/join' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = duel.queueJoin(me, b.settings || {}, (id) => store.accountById(id));
+    if (!r.ok) return json(res, 400, r);
+    await settle();
+    return json(res, 200, r);
+  }
+  if (p === '/api/duel/queue/poll' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    return json(res, 200, duel.queuePoll(me));
+  }
+  if (p === '/api/duel/queue/leave' && method === 'POST') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const r = duel.queueLeave(me); await settle();
+    return json(res, 200, r);
+  }
+  if (p === '/api/duel/match/state' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const r = duel.matchState(me, String(url.searchParams.get('id') || ''));
+    if (!r.ok) return json(res, 404, r);
+    await settle();
+    return json(res, 200, r);
+  }
+  if (p === '/api/duel/match/answer' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = duel.answer(me, String(b.matchId || ''), b.qIndex, b.option);
+    if (!r.ok) return json(res, 400, r);
+    await settle();
+    return json(res, 200, r);
+  }
+
   if (p === '/api/auth/password' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);

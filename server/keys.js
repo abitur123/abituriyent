@@ -93,7 +93,9 @@ const SERVER_ONLY = new Set([
   /* 1v1 Duello — XP/profil və matç tarixçəsi. Client xal/XP göndərə
      bilməsin: yalnız /api/duel/* serverdə hesablayıb yazır. */
   'abtr_duelProfiles',
-  'abtr_duelMatches'
+  'abtr_duelMatches',
+  'abtr_duelQueue',
+  'abtr_duelLive'
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -108,7 +110,7 @@ const KNOWN = new Set([
   'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage',
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
-  'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches'
+  'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive'
 ]);
 
 function isPerUser(key) {

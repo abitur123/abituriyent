@@ -8676,8 +8676,11 @@ class Component extends DCLogic {
     {id:'o9', name:'Zəhra Kərimova', ini:'ZK', xp:1260, w:17, l:21, acc:.55, spd:.9, vip:false},
     {id:'o10', name:'Orxan Nəbiyev', ini:'ON', xp:840, w:11, l:17, acc:.52, spd:.85, vip:false}
   ];
-  _duelLoad() { const d0 = { xp:0, w:0, l:0, d:0, ws:0, bws:0, hist:[] }; try { const o = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_duel')||'null'); if (o && typeof o==='object') return { ...d0, ...o }; } catch(e){} return d0; }
-  _duelSave(o) { try { (window.AbtrDB||localStorage).setItem('abtr_duel', JSON.stringify(o)); } catch(e){} }
+  /* abtr_duel YALNIZ yerli demo keş-idir (server açarı deyil) — birbaşa
+     localStorage. Həqiqi profil/XP serverdədir (/api/duel/*), buraya sinxron
+     olunur ki, UI sinxron qalsın. */
+  _duelLoad() { const d0 = { xp:0, w:0, l:0, d:0, ws:0, bws:0, hist:[] }; try { const o = JSON.parse(localStorage.getItem('abtr_duel')||'null'); if (o && typeof o==='object') return { ...d0, ...o }; } catch(e){} return d0; }
+  _duelSave(o) { try { localStorage.setItem('abtr_duel', JSON.stringify(o)); } catch(e){} }
   _duelTier(l) { return l>=12 ? {n:'Almaz', c:'#67e8f9'} : l>=8 ? {n:'Platin', c:'#c4b5fd'} : l>=5 ? {n:'Qızıl', c:'#fbbf24'} : l>=3 ? {n:'Gümüş', c:'#cbd5e1'} : {n:'Bronz', c:'#fdba74'}; }
   _sfx(t) { if (this.state.duelMute) return; try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; this._ac = this._ac || new AC(); const ac = this._ac; if (ac.state==='suspended') ac.resume();
     const seq = { tick:[[880,.05]], go:[[660,.08],[990,.16]], ok:[[740,.07],[1110,.13]], bad:[[196,.2]], found:[[523,.07],[784,.07],[1046,.13]], win:[[523,.1],[659,.1],[784,.1],[1046,.26]], lose:[[392,.14],[330,.14],[262,.26]], click:[[1200,.03]] }[t] || [];
@@ -8751,7 +8754,36 @@ class Component extends DCLogic {
     if (res==='win') { st.w++; st.ws++; st.bws = Math.max(st.bws, st.ws); } else { if (res==='lose') st.l++; else st.d++; st.ws = 0; }
     st.hist = [{ at:now, opp:d.opp.name, ini:d.opp.ini, my:d.my, op:d.op, res, xp:gain, n:d.qs.length, mode:d.cfg.mode }].concat(st.hist||[]).slice(0,30);
     this._duelSave(st); this._sfx(res==='win' ? 'win' : res==='lose' ? 'lose' : 'ok');
+    this._duelPostResult({ result:res, myScore:d.my, opScore:d.op, bestStreak:d.bst, fast:d.fast, n:d.qs.length, mode:d.cfg.mode, oppName:d.opp.name, oppIni:d.opp.ini, group:(d.cfg.grp||'') });
     this.setState({ duel:{ ...d, phase:'result', at:now, res, gain, lines, xpBefore:before } });
+  }
+  /* Mərhələ 2: matç nəticəsini serverə yazır (XP serverdə hesablanır). Server
+     cavabından profili yerli store-a sinxronlaşdırır. Server yoxdursa (localStorage
+     rejimi) sakitcə keçir — demo yenə işləyir. */
+  _duelPostResult(payload) {
+    try {
+      fetch('/api/duel/result', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body:JSON.stringify(payload) })
+        .then(r => r.ok ? r.json() : null).then(d => { if (d && d.ok && d.profile) this._duelApplyServerProfile(d.profile); }).catch(()=>{});
+    } catch(e){}
+  }
+  /* Server profilini yerli abtr_duel formatına yazır (UI sinxron qalsın). */
+  _duelApplyServerProfile(pf) {
+    try { const st = this._duelLoad();
+      st.xp = pf.xp; st.w = pf.wins; st.l = pf.losses; st.d = pf.draws; st.ws = pf.winStreak; st.bws = pf.bestStreak;
+      this._duelSave(st); this.forceUpdate();
+    } catch(e){}
+  }
+  /* Duello açılanda server profilini + tarixçəsini gətirib yerli store-a yazır. */
+  _duelServerSync() {
+    if (this._duelSynced) return; this._duelSynced = true;
+    try {
+      fetch('/api/duel/profile', { credentials:'same-origin' }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.ok && d.profile) this._duelApplyServerProfile(d.profile); }).catch(()=>{});
+      fetch('/api/duel/history', { credentials:'same-origin' }).then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.ok && Array.isArray(d.rows)) { try { const st = this._duelLoad();
+          st.hist = d.rows.map(m => ({ at:m.at, opp:m.oppName, ini:m.oppIni, my:m.myScore, op:m.opScore, res:m.result, xp:m.xp, n:m.n, mode:m.mode })).slice(0,30);
+          this._duelSave(st); this.forceUpdate(); } catch(e){} }
+      }).catch(()=>{});
+    } catch(e){}
   }
   _duelTick = () => {
     const now = Date.now(), s = this.state, d = s.duel;
@@ -8767,11 +8799,12 @@ class Component extends DCLogic {
   duelRematch = () => { const d = this.state.duel; this.setState({ duelQuit:false, duel:{ phase:'found', cfg:d.cfg, opp:d.opp, at:Date.now() } }); this._sfx('found'); this._duelRun(); };
   duelClose = () => { this._duelStop(); this.setState({ duel:null, duelQuit:false }); };
   duelExit = () => { const d = this.state.duel; if (d && (d.phase==='play' || d.phase==='reveal' || d.phase==='cd')) this.setState({ duelQuit:true }); else this.duelClose(); };
-  duelQuitYes = () => { const d = this.state.duel; if (d && d.qs) { const st = this._duelLoad(); st.l++; st.ws = 0; st.hist = [{ at:Date.now(), opp:d.opp.name, ini:d.opp.ini, my:d.my, op:d.op, res:'quit', xp:0, n:d.qs.length, mode:d.cfg.mode }].concat(st.hist||[]).slice(0,30); this._duelSave(st); } this.duelClose(); };
+  duelQuitYes = () => { const d = this.state.duel; if (d && d.qs) { const st = this._duelLoad(); st.l++; st.ws = 0; st.hist = [{ at:Date.now(), opp:d.opp.name, ini:d.opp.ini, my:d.my, op:d.op, res:'quit', xp:0, n:d.qs.length, mode:d.cfg.mode }].concat(st.hist||[]).slice(0,30); this._duelSave(st); this._duelPostResult({ result:'quit', myScore:d.my, opScore:d.op, bestStreak:d.bst||0, fast:d.fast||0, n:d.qs.length, mode:d.cfg.mode, oppName:d.opp.name, oppIni:d.opp.ini, group:(d.cfg.grp||'') }); } this.duelClose(); };
   _duelConfetti(key) { if (this._dcK === key && this._dcEl) return this._dcEl; const h = React.createElement; const cols = ['#22d3ee','#a855f7','#ec4899','#fde68a','#4ade80','#f97316']; const ps = [];
     for (let i=0;i<80;i++) { const w = 6 + Math.random()*6; ps.push(h('span', { key:i, style:{ position:'absolute', top:0, left:(Math.random()*100)+'%', width:w, height:w*(1.3+Math.random()), borderRadius:Math.random()<.3 ? '50%' : 2, background:cols[i%cols.length], '--dx':((Math.random()-.5)*260)+'px', animation:'duelConf '+(2.6+Math.random()*1.8).toFixed(2)+'s cubic-bezier(.25,.6,.4,1) '+(Math.random()*1.4).toFixed(2)+'s both' } })); }
     this._dcK = key; this._dcEl = h('div', { key:'conf'+key, 'aria-hidden':'true', style:{ position:'fixed', inset:0, overflow:'hidden', pointerEvents:'none', zIndex:5 } }, ps); return this._dcEl; }
   _duelUI(lang) {
+    if (this.state.examMode === 'duel') this._duelServerSync();
     const h = React.createElement, now = Date.now(), st = this._duelLoad(), hist = st.hist || [];
     const lvOf = (xp) => Math.floor(xp/250)+1; const lv = lvOf(st.xp), tier = this._duelTier(lv);
     const games = st.w+st.l+st.d, wr = games ? Math.round(st.w/games*100) : 0;

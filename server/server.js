@@ -37,6 +37,7 @@ const examkey = require('./examkey');
 const readscope = require('./readscope');
 const payments = require('./payments');
 const verify = require('./verify');
+const duel = require('./duel');
 const verifyPage = require('./verify-page');
 const pwreset = require('./pwreset');
 const resetPage = require('./reset-page');
@@ -633,6 +634,32 @@ async function api(req, res, url) {
   if (p === '/api/auth/me') {
     if (!me) return json(res, 200, { ok: true, user: null });
     return json(res, 200, { ok: true, user: auth.publicAccount(me.account) });
+  }
+
+  /* ---- 1v1 Duello (Mərhələ 2: profil/XP/tarixçə/liderlik serverdə) ---- */
+  if (p === '/api/duel/profile' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    return json(res, 200, { ok: true, profile: duel.getProfile(me) });
+  }
+  if (p === '/api/duel/result' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = duel.recordResult(me, b);
+    if (!r.ok) return json(res, 400, r);
+    await settle();
+    try { broadcast('state', { keys: ['abtr_duelProfiles'], by: me.id }, null); } catch (e) {}
+    return json(res, 200, r);
+  }
+  if (p === '/api/duel/history' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    return json(res, 200, { ok: true, rows: duel.history(me, 30) });
+  }
+  if (p === '/api/duel/leaderboard' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const lb = duel.leaderboard(me, {
+      period: url.searchParams.get('period'), sort: url.searchParams.get('sort'), group: url.searchParams.get('group')
+    }, (id) => store.accountById(id));
+    return json(res, 200, { ok: true, leaderboard: lb });
   }
 
   if (p === '/api/auth/password' && method === 'POST') {

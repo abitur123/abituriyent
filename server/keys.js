@@ -89,7 +89,11 @@ const SERVER_ONLY = new Set([
   'abtr_myTeacher'   /* tələbənin öz müəllimi — serverdə qurulur */,
   /* Qoşulma sorğuları: tələbə uydura, müəllim isə özünə əlavə edə
      bilməsin — yalnız /api/teacher/join və join-decide yazır. */
-  'abtr_joinReqs'
+  'abtr_joinReqs',
+  /* 1v1 Duello — XP/profil və matç tarixçəsi. Client xal/XP göndərə
+     bilməsin: yalnız /api/duel/* serverdə hesablayıb yazır. */
+  'abtr_duelProfiles',
+  'abtr_duelMatches'
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -104,7 +108,7 @@ const KNOWN = new Set([
   'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage',
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
-  'abtr_vahidSinaq'
+  'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches'
 ]);
 
 function isPerUser(key) {

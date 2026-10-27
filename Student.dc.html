@@ -8740,7 +8740,14 @@ class Component extends DCLogic {
       fetch('/api/duel/queue/poll', { credentials:'same-origin' }).then(r => r.ok ? r.json() : null).then(j => {
         this._duelPolling = false; const cur = this.state.duel; if (!cur || !cur.online) return;
         if (j && j.matched && j.matchId) this.setState({ duel:{ ...cur, matchId:j.matchId, foundAt:Date.now() } });
-        else { if (now - cur.searchAt > 60000 && !cur.searchTimeout) this.setState({ duel:{ ...cur, searchTimeout:true } }); else this.forceUpdate(); }
+        else {
+          /* 10 san real rəqib yoxdursa → reytinqsiz bot (təlim) matçı */
+          if ((Date.now() - cur.searchAt) > 10000 && !cur.botReq && cur._settings) {
+            this.setState({ duel:{ ...cur, botReq:true } });
+            fetch('/api/duel/queue/bot', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body:JSON.stringify({ settings:cur._settings }) })
+              .then(x => x.ok ? x.json() : null).then(bj => { const c2 = this.state.duel; if (c2 && c2.online && !c2.matchId && bj && bj.ok && bj.matchId) this.setState({ duel:{ ...c2, matchId:bj.matchId } }); }).catch(()=>{});
+          } else this.forceUpdate();
+        }
       }).catch(() => { this._duelPolling = false; });
       return;
     }
@@ -8784,14 +8791,15 @@ class Component extends DCLogic {
       d.myC = B.you.correct || 0; d.opC = B.opp.correct || 0; d.bst = B.you.bestStreak || 0; d.obst = B.opp.bestStreak || 0; d.fast = B.you.fast || 0; d.ofast = B.opp.fast || 0;
       d.myTs = (B.you.avgMs != null) ? [B.you.avgMs] : []; d.opTs = (B.opp.avgMs != null) ? [B.opp.avgMs] : [];
       d.qs = d.qs || new Array(v.total || 0); if (!d._resultAt) d._resultAt = now; d.at = d._resultAt;
-      this._duelApplyServerProfile(v.profile);
+      d.practice = !!v.practice;
+      if (!v.practice) this._duelApplyServerProfile(v.profile);   /* bot/təlim profilə təsir etmir */
     }
     this.setState({ duel:d });
   }
   _duelPickOpp() { const r = this.DUEL_ROSTER; return r[Math.floor(Math.random()*r.length)]; }
   duelQuick = (anyLevel) => { const q = this._duelCfgUI('Q', 3, 20, 'cyan').cfg; this._sfx('click');
     const settings = { kind: q.grp ? 'group' : 'subjects', group: q.grp || '', subjects: q.subs, perSubject: q.per, seconds: q.sec, mode: 'quick', any: !!anyLevel };
-    this.setState({ duelRoom:null, duelQuit:false, duel:{ online:true, phase:'search', matchId:null, cfg:{ mode:'quick', subs:q.subs, per:q.per, sec:q.sec, grp:q.grp || null }, searchAt:Date.now(), my:0, op:0, myRes:[], opRes:[] } });
+    this.setState({ duelRoom:null, duelQuit:false, duel:{ online:true, phase:'search', matchId:null, cfg:{ mode:'quick', subs:q.subs, per:q.per, sec:q.sec, grp:q.grp || null }, searchAt:Date.now(), my:0, op:0, myRes:[], opRes:[], _settings:settings } });
     fetch('/api/duel/queue/join', { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin', body:JSON.stringify({ settings }) })
       .then(r => r.json()).then(j => { const cur = this.state.duel; if (!cur || !cur.online) return;
         if (j && j.ok) { if (j.matched && j.matchId) this.setState({ duel:{ ...cur, matchId:j.matchId } }); }
@@ -9047,7 +9055,7 @@ class Component extends DCLogic {
           { l:'Sürətli cavab', me:String(d.fast), op:String(d.ofast), meStyle:bs(d.fast>=d.ofast), opStyle:bs(d.ofast>=d.fast) } ];
         const k = Math.max(0, Math.min(1, (now-d.at-500)/1200)); const newXp = d.xpBefore + d.gain, nl = lvOf(newXp);
         Object.assign(da, { resTitle:win ? 'QƏLƏBƏ!' : draw ? 'HEÇ-HEÇƏ' : 'MƏĞLUBİYYƏT',
-          resSub:win ? 'Möhtəşəm oyun! '+opp.name+' üzərində qələbə qazandın.' : draw ? 'Bərabər xal. Növbəti dəfə bir az daha sürətli ol!' : 'Bu dəfə alınmadı. Revanş al!',
+          resSub:(d.practice ? '🤖 Təlim rəqibi — XP və liderlik cədvəlinə təsir etmir. ' : '')+(win ? 'Möhtəşəm oyun! '+opp.name+' üzərində qələbə qazandın.' : draw ? 'Bərabər xal. Növbəti dəfə bir az daha sürətli ol!' : 'Bu dəfə alınmadı. Revanş al!'),
           resTitleStyle:'margin:0; font-size:clamp(40px,8vw,76px); font-weight:900; letter-spacing:-.03em; line-height:1.05; background:'+(win ? 'linear-gradient(180deg,#fef3c7,#fbbf24 55%,#d97706)' : draw ? 'linear-gradient(180deg,#e0f2fe,#38bdf8)' : 'linear-gradient(180deg,#fecdd3,#f43f5e)')+'; -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 30px '+(win ? 'rgba(251,191,36,.55)' : draw ? 'rgba(56,189,248,.5)' : 'rgba(244,63,94,.45)')+');',
           resIconStyle:'width:84px; height:84px; border-radius:26px; display:flex; align-items:center; justify-content:center; color:#fff; background:'+(win ? 'linear-gradient(135deg,#f59e0b,#fde68a)' : draw ? 'linear-gradient(135deg,#0ea5e9,#67e8f9)' : 'linear-gradient(135deg,#475569,#94a3b8)')+'; box-shadow:0 0 50px '+(win ? 'rgba(245,158,11,.7)' : draw ? 'rgba(14,165,233,.6)' : 'rgba(148,163,184,.4)')+';',
           finalMy:String(d.my), finalOp:String(d.op), breakdown, xpShown:String(Math.round(d.gain*k)), xpLines:d.lines.map(([l,v]) => ({ l, v:String(v) })),

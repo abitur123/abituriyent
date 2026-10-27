@@ -83,6 +83,24 @@ let cr2 = duel.createRoom({ id: 'solo', role: 'student' }, settings, accById);
 duel.closeRoom({ id: 'solo', role: 'student' }, cr2.code);
 ok('otaq bağlanır (sonra qoşulmaq not_found)', duel.joinRoom(guest, cr2.code, accById).err === 'not_found');
 
+/* ---------- Bot fallback (reytinqsiz təlim matçı) ---------- */
+const bp = { id: 'botp', role: 'student' };
+const before = duel.getProfile(bp);
+let bm = duel.botMatch(bp, settings, (id) => ({ firstName: id, group: 'I' }));
+ok('botMatch matç yaradır (bot:true)', bm.ok && bm.matched && bm.bot === true && !!bm.matchId);
+const bmid = bm.matchId;
+let bs = duel.matchState(bp, bmid, Date.now());
+ok('rəqib BOT kimi işarələnir (opponent.bot, 🤖 ad)', bs.opponent && bs.opponent.bot === true && /🤖/.test(bs.opponent.name) && bs.bot === true);
+let bt = bs.startsAt + 1;
+duel.matchState(bp, bmid, bt);
+duel.answer(bp, bmid, 0, 1, bt + 500);              /* oyunçu düz */
+const bEnd = bt + settings.seconds * 1000 + 50;
+duel.matchState(bp, bmid, bEnd);                    /* deadline → resolve (reveal) */
+let bfin = duel.matchState(bp, bmid, bEnd + duel.REVEAL_MS + 50);  /* reveal bitir → finish */
+ok('bot matçı bitir + practice (reytinqsiz)', bfin.phase === 'finished' && bfin.practice === true && bfin.xp.total === 0);
+const after = duel.getProfile(bp);
+ok('bot matçı profilə TƏSİR ETMİR (xp/wins dəyişmir)', after.xp === before.xp && after.wins === before.wins && after.games === before.games);
+
 console.log('──────────────────────────────────────────────────');
 console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
 if (fail) process.exit(1);

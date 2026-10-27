@@ -680,6 +680,15 @@ async function api(req, res, url) {
     const r = duel.queueLeave(me); await settle();
     return json(res, 200, r);
   }
+  /* 10 san real rəqib tapılmasa — reytinqsiz bot (təlim) matçı */
+  if (p === '/api/duel/queue/bot' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = duel.botMatch(me, b.settings || {}, (id) => store.accountById(id));
+    if (!r.ok) return json(res, 400, r);
+    await settle();
+    return json(res, 200, r);
+  }
   if (p === '/api/duel/match/state' && method === 'GET') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const r = duel.matchState(me, String(url.searchParams.get('id') || ''));

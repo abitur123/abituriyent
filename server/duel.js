@@ -275,9 +275,71 @@ function closeRoom(me, code) {
   return { ok: true };
 }
 
+/* ---- Bot fallback (10 san real rəqib tapılmasa) ----
+   Reytinqsiz, şəffaf «🤖 Təlim rəqibi»; çətinlik oyunçunun səviyyəsinə uyğun.
+   Bot serverdə oynayır (client-də saxta simulyasiya YOX). */
+const BOT_ROSTER = [
+  { id: 'a', name: 'Aysel', acc: 0.82, speed: 1.15 },
+  { id: 'b', name: 'Nihad', acc: 0.74, speed: 1.05 },
+  { id: 'c', name: 'Leyla', acc: 0.68, speed: 1.0 },
+  { id: 'd', name: 'Tural', acc: 0.6, speed: 0.95 },
+  { id: 'e', name: 'Günay', acc: 0.55, speed: 0.9 }
+];
+function _pickBot(myLevel) {
+  /* səviyyə yüksəldikcə daha güclü bot */
+  const idx = Math.max(0, Math.min(BOT_ROSTER.length - 1, Math.round((myLevel - 1) / 2)));
+  const b = Object.assign({}, BOT_ROSTER[Math.min(idx, BOT_ROSTER.length - 1)]);
+  b.level = Math.max(1, myLevel + (Math.random() < 0.5 ? 0 : 1));
+  b.ini = (b.name[0] || 'B').toUpperCase() + 'B';
+  return b;
+}
+/* Botun cari suala cavabını vaxtında qeyd edir (plan bir dəfə qurulur). */
+function _botTick(m, now) {
+  const bsid = m.p2, qi = m.qIndex;
+  if (m.answers[bsid][qi]) return;
+  m.botPlan = m.botPlan || {};
+  const T = m.settings.seconds * 1000;
+  if (!m.botPlan[qi]) {
+    const willCorrect = Math.random() < (m.botCfg.acc || 0.7);
+    const at = Math.min(T * 0.92, Math.round(T * (0.15 + Math.random() * 0.5) / (m.botCfg.speed || 1)));
+    m.botPlan[qi] = { willCorrect, at };
+  }
+  const plan = m.botPlan[qi];
+  const el = now - (m.sentAt[bsid] || (m.deadline - T));
+  if (el >= plan.at) {
+    const q = m.questions[qi]; let opt;
+    if (plan.willCorrect) opt = q.correct;
+    else { const w = []; for (let i = 0; i < q.opts.length; i++) if (i !== q.correct) w.push(i); opt = w.length ? w[Math.floor(Math.random() * w.length)] : null; }
+    m.answers[bsid][qi] = { opt, ms: Math.max(0, Math.min(T, el)), correct: false, points: 0 };
+  }
+}
+/* 10 san sonra bot matçı yaradır (növbədən çıxarır). */
+function botMatch(me, settings, accById) {
+  const sid = sidOf(me); if (!sid) return { ok: false, err: 'no_user' };
+  if (_activeMatchOf(sid)) return { ok: false, err: 'already_in_duel' };
+  const questions = _buildQuestions(settings);
+  if (!questions.length) return { ok: false, err: 'no_questions' };
+  const q = _queue(); if (q[sid]) { delete q[sid]; _saveQueue(q); }
+  const now = Date.now();
+  const myLv = levelOf((_profiles()[sid] || {}).xp || 0);
+  const bot = _pickBot(myLv); const bsid = 'bot_' + bot.id;
+  const mid = 'm_' + now.toString(36) + Math.random().toString(36).slice(2, 6);
+  const m = {
+    id: mid, p1: sid, p2: bsid, bot: true, botCfg: { acc: bot.acc, speed: bot.speed }, botPlan: {},
+    key: matchKey(settings),
+    settings: { kind: settings.kind === 'group' ? 'group' : 'subjects', group: settings.group || '', subjects: _subjList(settings), perSubject: Math.max(1, Math.min(30, parseInt(settings.perSubject, 10) || 3)), seconds: Math.max(5, Math.min(180, parseInt(settings.seconds, 10) || 20)), mode: settings.mode === 'custom' ? 'custom' : 'quick' },
+    questions, createdAt: now, startsAt: now + CD_MS, phase: 'countdown', qIndex: 0, deadline: 0, sentAt: {},
+    answers: { [sid]: [], [bsid]: [] }, scores: { [sid]: 0, [bsid]: 0 }, streak: { [sid]: 0, [bsid]: 0 }, bestStreak: { [sid]: 0, [bsid]: 0 }, fast: { [sid]: 0, [bsid]: 0 },
+    meta: { [sid]: _meta(accById ? accById(sid) : null, sid), [bsid]: { id: bsid, name: '🤖 ' + bot.name, ini: bot.ini, level: bot.level, tier: tierOf(bot.level), bot: true } },
+    lastSeen: { [sid]: now, [bsid]: now }, finished: false, winner: null
+  };
+  const live = _live(); live[mid] = m; _saveLive(live);
+  return { ok: true, matched: true, matchId: mid, bot: true };
+}
+
 /* Disconnect: bir oyunçu 15 san poll etməzsə, qalan oyunçu qalib (quitter 0 XP). */
 function _graceLoser(m, now) {
-  if (m.phase === 'finished') return null;
+  if (m.phase === 'finished' || m.bot) return null;   /* bot heç vaxt bağlantı itirmir */
   const ls = m.lastSeen || {};
   const s1 = now - (ls[m.p1] || m.createdAt), s2 = now - (ls[m.p2] || m.createdAt);
   if (s1 > 15000 && s2 <= 15000) return { loser: m.p1, winner: m.p2 };
@@ -345,6 +407,7 @@ function _advance(m, now) {
     return m;
   }
   if (m.phase === 'play') {
+    if (m.bot) _botTick(m, now);
     const a1 = m.answers[m.p1][m.qIndex], a2 = m.answers[m.p2][m.qIndex];
     if ((a1 && a2) || now >= m.deadline) { _resolve(m, now); }
     return m;
@@ -383,6 +446,12 @@ function _finish(m, now, overrides) {
   const s1 = m.scores[m.p1], s2 = m.scores[m.p2];
   m.winner = s1 > s2 ? m.p1 : s2 > s1 ? m.p2 : null;
   if (overrides) { const w = Object.keys(overrides).find((k) => overrides[k] === 'win'); if (w) m.winner = w; }
+  /* BOT (təlim) matçı — REYTINQSIZ: profil/liderlik/tarixçə YAZILMIR. */
+  if (m.bot) {
+    const sid = m.p1; const res = m.winner == null ? 'draw' : (m.winner === sid ? 'win' : 'lose');
+    m.xpFor = { [sid]: { total: 0, lines: [], profile: publicProfile(_profiles()[sid] || {}), result: res, practice: true } };
+    return;
+  }
   /* hər oyunçu üçün XP + profil + tarixçə (server-authoritative) */
   const profs = _profiles(); const matches = _matches();
   const dayAgo = now - 864e5;
@@ -421,7 +490,7 @@ function matchState(me, matchId, now) {
 
   const opp = sid === m.p1 ? m.p2 : m.p1;
   const view = {
-    ok: true, matchId, phase: m.phase, startsAt: m.startsAt, qIndex: m.qIndex, total: m.questions.length,
+    ok: true, matchId, phase: m.phase, startsAt: m.startsAt, qIndex: m.qIndex, total: m.questions.length, bot: !!m.bot,
     settings: m.settings, me: m.meta[sid], opponent: m.meta[opp],
     scores: { you: m.scores[sid], opp: m.scores[opp] },
     streak: { you: m.streak[sid], opp: m.streak[opp] }
@@ -443,6 +512,7 @@ function matchState(me, matchId, now) {
     view.final = { you: m.scores[sid], opp: m.scores[opp] };
     view.xp = { total: (xf.total || 0), lines: (xf.lines || []) };
     view.profile = xf.profile || publicProfile(_profiles()[sid] || {});
+    view.practice = !!xf.practice;
     const bd = (who) => { const ans = m.answers[who] || []; const times = ans.filter((a) => a && a.opt != null).map((a) => a.ms);
       return { correct: ans.filter((a) => a && a.correct).length, answered: times.length,
         avgMs: times.length ? Math.round(times.reduce((x, y) => x + y, 0) / times.length) : null,
@@ -483,5 +553,7 @@ module.exports = {
   matchKey, queueJoin, queueLeave, queuePoll, matchState, answer, _buildQuestions,
   /* M4: otaqlar */
   createRoom, joinRoom, roomPoll, closeRoom,
+  /* Bot fallback */
+  botMatch,
   CD_MS, REVEAL_MS, ROOM_TTL_MS
 };

@@ -3515,7 +3515,7 @@
                 <div style="display:flex; align-items:center; gap:11px;"><span style="width:40px; height:40px; border-radius:13px; background:linear-gradient(135deg,#f43f5e,#fb7185); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 20px -10px rgba(244,63,94,.9);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"></use></svg></span><span style="font-size:16px; font-weight:800; color:var(--ink);">Bildirişlər</span></div>
                 <span style="font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:5px 10px; border-radius:9999px; color:#e11d48; background:rgba(244,63,94,.14);">{{ th.notifBadge }}</span>
               </div>
-              <sc-if value="{{ th.notifEmpty }}" hint-placeholder-val="{{ false }}"><div style="flex:1; display:flex; align-items:center; justify-content:center; padding:18px; border-radius:14px; border:1.5px dashed var(--border); font-size:13px; color:var(--muted); text-align:center;">Yeni bildiriş yoxdur — sual reportları və qoşulma sorğuları burada görünəcək.</div></sc-if>
+              <sc-if value="{{ th.notifEmpty }}" hint-placeholder-val="{{ false }}"><div style="flex:1; display:flex; align-items:center; justify-content:center; padding:18px; border-radius:14px; border:1.5px dashed var(--border); font-size:13px; color:var(--muted); text-align:center;">Yeni bildiriş yoxdur — sual hesabatları və qoşulma sorğuları burada görünəcək.</div></sc-if>
               <div style="display:flex; flex-direction:column; gap:8px; flex:1;">
                 <sc-for list="{{ th.notif }}" as="n" hint-placeholder-count="2">
                   <div onClick="{{ n.go }}" style="display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:13px; background:var(--surface); border:1px solid var(--border-soft); cursor:pointer;">
@@ -5506,10 +5506,10 @@
               </sc-for>
             </div>
             <div style="border-radius:18px; padding:6px 18px 14px; background:var(--card); border:1px solid var(--border);">
-              <div style="font-size:14px; font-weight:900; color:var(--ink); padding:14px 0 6px;">Bildirişlər — tələbə reportları</div>
+              <div style="font-size:14px; font-weight:900; color:var(--ink); padding:14px 0 6px;">Bildirişlər — tələbə hesabatları</div>
               <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Tək-fənn imtahan sualları və ev tapşırıqları üzrə tələbə hesabatları.</div>
               <sc-if value="{{ tqEmpty }}" hint-placeholder-val="{{ false }}">
-                <div style="padding:30px; text-align:center; font-size:13px; color:var(--muted);">Hələ report yoxdur — tələbələr imtahan nəticəsində «Səhv bildir» düyməsi ilə göndərir.</div>
+                <div style="padding:30px; text-align:center; font-size:13px; color:var(--muted);">Hələ hesabat yoxdur — tələbələr imtahan nəticəsində «Səhv bildir» düyməsi ilə göndərir.</div>
               </sc-if>
               <div style="display:flex; flex-direction:column; gap:10px;">
                 <sc-for list="{{ tqRows }}" as="r" hint-placeholder-count="3">
@@ -5574,6 +5574,7 @@
             <div style="border-radius:20px; padding:22px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
               <div style="font-size:13px; font-weight:800; color:var(--ink); margin-bottom:18px;">TOP 3</div>
               <div style="display:flex; align-items:flex-end; justify-content:center; gap:14px; flex-wrap:wrap;">
+                <sc-if value="{{ tLbHas }}" hint-placeholder-val="{{ true }}">
                 <sc-for list="{{ tLbPodium }}" as="p" hint-placeholder-count="3">
                   <div style="order:{{ p.order }}; display:flex; flex-direction:column; align-items:center; width:126px;">
                     <sc-if value="{{ p.isFirst }}" hint-placeholder-val="{{ false }}">
@@ -5594,6 +5595,7 @@
                     </div>
                   </div>
                 </sc-for>
+                </sc-if>
               </div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-top:20px;">
                 <div style="border-radius:14px; padding:14px; background:rgba(16,185,129,.09); border:1px solid rgba(16,185,129,.24);">
@@ -5860,7 +5862,7 @@
                     <span style="font-size:26px; font-weight:800; color:#16a34a;">{{ ernPayout.avail }}</span>
                     <sc-if value="{{ ernPayout.can }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ernPayout.request }}" style="padding:12px 20px; border-radius:12px; border:0; background:linear-gradient(90deg,#10b981,#0891b2); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">Balansı çıxar</button></sc-if>
                     <sc-if value="{{ ernPayout.note }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px; font-weight:700; color:var(--muted);">{{ ernPayout.note }}</span></sc-if>
-                    <sc-if value="{{ ernPayout.ok }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px; font-weight:800; color:#16a34a;">Payout sorğusu yaradıldı ✓</span></sc-if>
+                    <sc-if value="{{ ernPayout.ok }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px; font-weight:800; color:#16a34a;">Çıxarış sorğusu yaradıldı ✓</span></sc-if>
                   </div>
                   <sc-if value="{{ ernPayout.hasRows }}" hint-placeholder-val="{{ false }}">
                     <div style="display:flex; flex-direction:column; gap:6px; margin-top:13px;">
@@ -8033,7 +8035,7 @@
             <button onClick="{{ closeNotifs }}" aria-label="Bağla" style="width:34px; height:34px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); color:var(--muted);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
           </div>
           <sc-if value="{{ notifListView }}" hint-placeholder-val="{{ true }}">
-            <sc-if value="{{ th.notifEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:26px 18px; border-radius:14px; border:1.5px dashed var(--border); font-size:13px; color:var(--muted); text-align:center;">Yeni bildiriş yoxdur — sual reportları və qoşulma sorğuları burada görünəcək.</div></sc-if>
+            <sc-if value="{{ th.notifEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:26px 18px; border-radius:14px; border:1.5px dashed var(--border); font-size:13px; color:var(--muted); text-align:center;">Yeni bildiriş yoxdur — sual hesabatları və qoşulma sorğuları burada görünəcək.</div></sc-if>
             <div style="display:flex; flex-direction:column; gap:9px; max-height:48vh; overflow-y:auto;">
               <sc-for list="{{ th.notif }}" as="n" hint-placeholder-count="2">
                 <div onClick="{{ n.go }}" style="display:flex; align-items:center; gap:11px; padding:11px 13px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft); cursor:pointer;">
@@ -11005,7 +11007,7 @@ class Component extends DCLogic {
     const canPayout = bal.available >= (set.minPayout||20) && !_po.some(p=>p.status==='pending');
     const ernPayout = { min:'Minimum çıxarış: '+money(set.minPayout||20), avail:money(bal.available),
       can:canPayout,
-      note: _po.some(p=>p.status==='pending') ? 'Payout sorğunuz baxılmadadır' : (bal.available<(set.minPayout||20)?'Balans minimuma çatmayıb':''),
+      note: _po.some(p=>p.status==='pending') ? 'Çıxarış sorğunuz baxılmadadır' : (bal.available<(set.minPayout||20)?'Balans minimuma çatmayıb':''),
       request:()=>{ const r=E.requestPayout(em); if(r.ok) this.setState({ernPayoutOk:true}, ()=>setTimeout(()=>this.setState({ernPayoutOk:false}),2200)); else this.forceUpdate(); },
       ok:!!this.state.ernPayoutOk,
       rows:_po.slice(0,6).map(p => ({ date:_fd(p.requestedAt), amount:money(p.amount),
@@ -12066,7 +12068,7 @@ class Component extends DCLogic {
     const tLbRiser = { name:_riser.first+' '+_riser.last, note:(_riser.prog>0?'+':'')+_riser.prog+' bal son sınaqda · orta '+_riser.avg+' bal' };
     const tLbFaller = { name:_faller.first+' '+_faller.last, note:(_faller.prog>0?'+':'')+_faller.prog+' bal son sınaqda · orta '+_faller.avg+' bal' };
     const tLbPodium = _byAvg.slice(0,3).map((s,i) => { const pg=_progOf(s.prog);
-      return { name:s.first+' '+s.last, score:s.avg, scoreLabel:s.avg+' bal', exams:s.exams, rank:i+1, group:'Qrup '+s.group, isFirst:i===0,
+      return { name:s.first+' '+s.last, score:s.avg, scoreLabel:s.avg+' bal', exams:(s.exams!=null?s.exams:0), rank:i+1, group:'Qrup '+s.group, isFirst:i===0,
       initials:(s.first[0]+s.last[0]),
       progLabel:pg.label, progColor:pg.color, progBg:pg.bg,
       barH: (i===0?'232px':i===1?'196px':'168px'),
@@ -12080,11 +12082,11 @@ class Component extends DCLogic {
         style:'font-family:inherit; font-size:11.5px; font-weight:800; padding:7px 13px; border-radius:9999px; cursor:pointer; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#f59e0b,#ec4899); color:#fff;':'background:var(--surface-2); color:var(--muted);') }; });
     const _lbFiltered = _lbRanked.filter(s => (_lbGroup==='all' || s.group===_lbGroup) && (!_lbQ || (s.first+' '+s.last).toLowerCase().includes(_lbQ)));
     const tLbList = _lbFiltered.map((s) => { const abs = _byAvg.findIndex(x=>x.id===s.id); const top = abs<3; const pg=_progOf(s.prog); const rk=_riskOf(s.risk);
-      return { rank:abs+1, name:s.first+' '+s.last, score:s.avg, scoreLabel:s.avg+' bal', exams:s.exams, isTop:top, notTop:!top, group:'Qrup '+s.group,
+      return { rank:abs+1, name:s.first+' '+s.last, score:s.avg, scoreLabel:s.avg+' bal', exams:(s.exams!=null?s.exams:0), isTop:top, notTop:!top, group:'Qrup '+s.group,
         initials:(s.first[0]+s.last[0]),
         progLabel:pg.label, progColor:pg.color, progBg:pg.bg,
         riskLabel:rk.label, riskColor:rk.color,
-        hwLabel: s.hwDone+'/'+s.hwTotal,
+        hwLabel: (s.hwDone!=null?s.hwDone:0)+'/'+(s.hwTotal!=null?s.hwTotal:0),
         barW: s.avg+'%',
         barGrad: s.avg>=80?'linear-gradient(90deg,#10b981,#22d3ee)':s.avg>=60?'linear-gradient(90deg,#3b82f6,#6366f1)':'linear-gradient(90deg,#f59e0b,#ef4444)',
         scoreGrad: s.avg>=80?'linear-gradient(90deg,#10b981,#22d3ee)':s.avg>=60?'linear-gradient(90deg,#06b6d4,#3b82f6)':'linear-gradient(90deg,#f59e0b,#ef4444)',
@@ -12671,11 +12673,11 @@ class Component extends DCLogic {
         const best=_byAvg[0], most=students.slice().sort((a,b)=>b.exams-a.exams)[0], rise=students.slice().sort((a,b)=>b.prog-a.prog)[0];
         return [
           best && { tag:'Ən yüksək nəticə', name:best.first+' '+best.last, initials:ini(best.first+' '+best.last), val:best.avg+'%', icon:'#i-trophy', grad:'linear-gradient(135deg,#fde047,#f59e0b)' },
-          most && { tag:'Ən çox imtahan', name:most.first+' '+most.last, initials:ini(most.first+' '+most.last), val:most.exams+' imtahan', icon:'#i-zap', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)' },
+          most && { tag:'Ən çox imtahan', name:most.first+' '+most.last, initials:ini(most.first+' '+most.last), val:(most.exams!=null?most.exams:0)+' imtahan', icon:'#i-zap', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)' },
           rise && { tag:'Ayın yüksəlişi', name:rise.first+' '+rise.last, initials:ini(rise.first+' '+rise.last), val:(rise.prog>0?'+':'')+rise.prog+'%', icon:'#i-arrowright', grad:'linear-gradient(135deg,#a855f7,#ec4899)' }
         ].filter(Boolean); })(),
       tLbQuery:this.state.tLbQuery||'', setTLbQuery:(e)=>this.setState({tLbQuery:e.target.value}),
-      tLbCount: _lbFiltered.length + ' / ' + students.length, tLbEmpty: _lbFiltered.length===0,
+      tLbCount: _lbFiltered.length + ' / ' + students.length, tLbEmpty: _lbFiltered.length===0, tLbHas: _lbFiltered.length>0,
       tLbUpdated: 'son yenilənmə: bugün',
       rpSendModeOpts, rpChannelOpts, rpReportOpts, rpGroupOpts, rpStudentOpts, rpIsSingle, rpIsSms, rpContactPh, rpSummary, rpSentText,
       ...(() => { const _meName=(this.USER.firstName+' '+this.USER.lastName).trim();

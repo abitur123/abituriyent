@@ -38,6 +38,7 @@ const readscope = require('./readscope');
 const payments = require('./payments');
 const verify = require('./verify');
 const duel = require('./duel');
+const specialty = require('./specialty');
 const verifyPage = require('./verify-page');
 const pwreset = require('./pwreset');
 const resetPage = require('./reset-page');
@@ -729,6 +730,25 @@ async function api(req, res, url) {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const b = await readBody(req);
     const r = duel.closeRoom(me, String(b.code || '')); await settle();
+    return json(res, 200, r);
+  }
+
+  /* ---- İxtisas seçimi & şans kalkulyatoru (DİM keçid balları) ---- */
+  if (p === '/api/specialty' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    const r = await specialty.catalog();
+    return json(res, 200, r);
+  }
+  if (p === '/api/specialty/targets' && method === 'GET') {
+    if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
+    return json(res, 200, { ok: true, targets: await specialty.targetsGet(me.id) });
+  }
+  if (p === '/api/specialty/targets' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const r = await specialty.targetToggle(me.id, String(b.id || ''), !!b.on);
+    if (!r.ok) return json(res, 400, r);
+    await settle();
     return json(res, 200, r);
   }
 

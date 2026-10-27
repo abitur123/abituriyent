@@ -245,6 +245,60 @@ async function ledgerLoad(kind, emails, limit) {
   return Array.isArray(rows) ? rows : [];
 }
 
+/* ---------------- ixtisas seçimi (specialty) ---------------- */
+/* DİM keçid balları + dövlət sifarişi statistikası + tələbə hədəfləri.
+   Tipli cədvəllər (abtr.specialty_cutoffs / _state_stats / student_specialty_targets).
+   Server yalnız OXUYUR (cutoffs/stats) və hədəfləri yazır. */
+
+const SPEC_CUT_COLS = 'id,group_code,section,university_name,specialty_code,specialty_name,'
+  + 'education_form,aptitude,cutoff_score,state_funded_cutoff_score,sf_status';
+const SPEC_STAT_COLS = 'group_code,specialty_cipher,specialty_name,plan_seats,enrolled_count,'
+  + 'fill_rate_percentage,university_distribution';
+
+/* camelCase-ə çevir ki, client/köhnə bundled data ilə eyni formatda olsun */
+function cutRowToObj(r) {
+  return {
+    id: r.id, group: r.group_code, section: r.section, universityName: r.university_name,
+    specialtyCode: r.specialty_code, specialtyName: r.specialty_name, educationForm: r.education_form,
+    aptitude: !!r.aptitude,
+    cutoffScore: r.cutoff_score == null ? null : Number(r.cutoff_score),
+    stateFundedCutoffScore: r.state_funded_cutoff_score == null ? null : Number(r.state_funded_cutoff_score),
+    sfStatus: r.sf_status
+  };
+}
+function statRowToObj(r) {
+  return {
+    group: r.group_code, specialtyCipher: r.specialty_cipher, specialtyName: r.specialty_name,
+    planSeats: Number(r.plan_seats) || 0, enrolledCount: Number(r.enrolled_count) || 0,
+    fillRatePercentage: Number(r.fill_rate_percentage) || 0,
+    universityDistribution: r.university_distribution || ''
+  };
+}
+
+async function specialtyCutoffsLoad() {
+  const rows = await selectAll('/specialty_cutoffs?select=' + SPEC_CUT_COLS + '&order=group_code,university_name,specialty_code');
+  return rows.map(cutRowToObj);
+}
+async function specialtyStatsLoad() {
+  const rows = await selectAll('/specialty_state_stats?select=' + SPEC_STAT_COLS);
+  return rows.map(statRowToObj);
+}
+async function specialtyTargetsLoad(studentId) {
+  const rows = await rest('/student_specialty_targets?select=cutoff_id&student_id=eq.'
+    + encodeURIComponent(studentId) + '&limit=2000', { method: 'GET', headers: headers() });
+  return Array.isArray(rows) ? rows.map((r) => r.cutoff_id) : [];
+}
+async function specialtyTargetAdd(studentId, cutoffId) {
+  await rest('/student_specialty_targets?on_conflict=student_id,cutoff_id', {
+    method: 'POST', headers: headers({ Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+    body: JSON.stringify([{ student_id: studentId, cutoff_id: cutoffId }])
+  });
+}
+async function specialtyTargetRemove(studentId, cutoffId) {
+  await rest('/student_specialty_targets?student_id=eq.' + encodeURIComponent(studentId)
+    + '&cutoff_id=eq.' + encodeURIComponent(cutoffId), { method: 'DELETE', headers: headers() });
+}
+
 /* ---------------- hesablar ---------------- */
 
 const ACC_COLS = 'id,email,role,requested_role,name,first_name,last_name,phone,grp,gender,subject,school,grade,teacher_code,status,salt,hash,created_at,email_verified,verify_hash,verify_exp,verified_at,reset_hash,reset_exp';
@@ -428,6 +482,7 @@ module.exports = {
   configured, publicUrl, BUCKET, SCHEMA, keyProblem, keyFormat, cleanEnv,
   loadState, saveState,
   loadAccounts, upsertAccount, deleteAccount,
+  specialtyCutoffsLoad, specialtyStatsLoad, specialtyTargetsLoad, specialtyTargetAdd, specialtyTargetRemove,
   getSession, putSession, dropSession, dropSessionsByUid, pruneSessions,
   uploadFile, statFiles,
   _rest: rest

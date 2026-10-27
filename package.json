@@ -10,10 +10,14 @@
     "reset": "node server/reset.js",
     "test": "node server/env-clean.test.js && node server/mailguard.test.js && node server/aiusage.test.js && node server/readscope.test.js && node server/results.test.js && node server/aiquestions.test.js && node server/ledger.test.js && node server/subs.test.js && node server/dimcalc.test.js && node server/dimgroups.test.js && node server/paneldata.test.js && node server/reqctx.test.js && node server/responsive.test.js && node server/scoreguard.test.js && node server/settleguard.test.js && node server/csp.test.js && node server/keycap.test.js && node server/examsess.test.js && node server/toggles.test.js && node server/subexpiry.test.js && node server/stage1.test.js && node server/examgrade.test.js && node server/adminusers.test.js && node server/rolegate.test.js && node server/onboarding.test.js && node server/duel.test.js && node server/duel-match.test.js && node server/duel-room.test.js && node server/platformflags.test.js && node server/databackup.test.js && node server/reportsend.test.js && node server/qreports.test.js && node server/support.test.js && node server/peerfields.test.js && node server/uploadsniff.test.js && node server/importqbank.test.js && node server/nokey.test.js && node server/vsinaq.test.js && node server/symkb.test.js && node server/demobank.test.js && node server/test.js",
     "check": "node server/check-supabase.js",
-    "dev:supabase": "node server/server.js"
+    "dev:supabase": "node server/server.js",
+    "import:dim": "node scripts/import-dim-pdf.js"
   },
   "engines": {
     "node": ">=18"
   },
-  "dependencies": {}
+  "dependencies": {},
+  "devDependencies": {
+    "pdf-parse": "^2.4.5"
+  }
 }

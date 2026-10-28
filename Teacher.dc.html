@@ -10193,7 +10193,7 @@ class Component extends DCLogic {
     if (img && window.claude && typeof window.claude.complete === 'function') {
       const mm = /^data:(.*?);base64,(.*)$/.exec(img);
       if (mm) {
-        const vp = 'Bu şəkildə "'+subjName+'" fənnindən bir məsələ/qrafik/düstur var. Şəkli təhlil et'+(ask?(' və istəyi nəzərə al: "'+ask+'"'):'')+'. Ona uyğun A–E 5 variantlı test sualı hazırla. Çətinlik: '+diff+'. YALNIZ etibarlı JSON qaytar, markdown olmadan:\n{"q":"sual mətni","topic":"mövzu","options":["A","B","C","D","E"],"correctIndex":0,"explain":"qısa izah"}';
+        const vp = 'Bu şəkildə "'+subjName+'" fənnindən bir məsələ/qrafik/düstur var. Şəkli təhlil et'+(ask?(' və istəyi nəzərə al: "'+ask+'"'):'')+'. Ona uyğun A–E 5 variantlı test sualı hazırla. Çətinlik: '+diff+'. ƏGƏR şəkildə qrafik, həndəsi fiqur, koordinat sistemi, sxem, cədvəl və ya düstur varsa — onu SIFIRDAN təmiz SVG kimi yenidən çək (yüklənmiş şəkli screenshot kimi götürmə) və "svgCode" sahəsinə tam <svg> kodu yaz: "<svg viewBox=\'0 0 400 300\' xmlns=\'http://www.w3.org/2000/svg\'>" ilə başlasın, ağ fon (<rect width=\'400\' height=\'300\' fill=\'white\'/>), dəqiq oxlar, bölgülər, nöqtə işarələri və yazılar olsun. Sual şəkil/qrafik tələb etmirsə svgCode null qalsın. YALNIZ etibarlı JSON qaytar, markdown olmadan:\n{"q":"sual mətni","topic":"mövzu","svgCode":null,"options":["A","B","C","D","E"],"correctIndex":0,"explain":"qısa izah"}';
         Promise.resolve(window.claude.complete({ model:'claude-sonnet-4-5', max_tokens:1500, messages:[{ role:'user', content:[
           { type:'image', source:{ type:'base64', media_type:(mm[1]||'image/png'), data:mm[2] } },
           { type:'text', text:vp }
@@ -13441,14 +13441,17 @@ _aiPlain = (s) => String(s||'')
     if (img && window.claude && typeof window.claude.complete === 'function') {
       const mm = /^data:(.*?);base64,(.*)$/.exec(img);
       if (mm) {
-        const vp = 'Bu şəkildə "'+subjName+'" fənnindən bir məsələ/qrafik/düstur var. Şəkli təhlil et'+(ask?(' və istəyi nəzərə al: "'+ask+'"'):'')+'. Ona uyğun A–E 5 variantlı test sualı hazırla. Çətinlik: '+diff+'. YALNIZ etibarlı JSON qaytar, markdown olmadan:\n{"q":"sual mətni","topic":"mövzu","options":["A","B","C","D","E"],"correctIndex":0,"explain":"qısa izah"}';
+        const vp = 'Bu şəkildə "'+subjName+'" fənnindən bir məsələ/qrafik/düstur var. Şəkli təhlil et'+(ask?(' və istəyi nəzərə al: "'+ask+'"'):'')+'. Ona uyğun A–E 5 variantlı test sualı hazırla. Çətinlik: '+diff+'. ƏGƏR şəkildə qrafik, həndəsi fiqur, koordinat sistemi, sxem, cədvəl və ya düstur varsa — onu SIFIRDAN təmiz SVG kimi yenidən çək (yüklənmiş şəkli screenshot kimi götürmə) və "svgCode" sahəsinə tam <svg> kodu yaz: "<svg viewBox=\'0 0 400 300\' xmlns=\'http://www.w3.org/2000/svg\'>" ilə başlasın, ağ fon (<rect width=\'400\' height=\'300\' fill=\'white\'/>), dəqiq oxlar, bölgülər, nöqtə işarələri və yazılar olsun. Sual şəkil/qrafik tələb etmirsə svgCode null qalsın. YALNIZ etibarlı JSON qaytar, markdown olmadan:\n{"q":"sual mətni","topic":"mövzu","svgCode":null,"options":["A","B","C","D","E"],"correctIndex":0,"explain":"qısa izah"}';
         Promise.resolve(window.claude.complete({ model:'claude-sonnet-4-5', max_tokens:1500, messages:[{ role:'user', content:[
           { type:'image', source:{ type:'base64', media_type:(mm[1]||'image/png'), data:mm[2] } },
           { type:'text', text:vp }
         ] }] }))
           .then(txt => { let p=null; try { const x=String(txt).indexOf('{'), y=String(txt).lastIndexOf('}'); p=JSON.parse(String(txt).slice(x,y+1)); } catch(e){ p=null; }
             if (!p || !p.q) { this.setState({ aqHelpBusy:false, aqHelpErr:'Şəkildən sual yaradıla bilmədi.' }); return; }
-            this.setState(st => ({ qDraft:{ ...st.qDraft, type:'image', imageName:st.aqHelpImgName||st.qDraft.imageName, image:st.aqHelpImg||'' } }), () => apply(p)); })
+            /* Xam şəkli (screenshot) yapışdırmırıq — AI qrafik/düsturu sıfırdan SVG kimi çəkir */
+            const _raw = (typeof p.svgCode==='string' && p.svgCode.trim().indexOf('<svg')===0) ? p.svgCode.trim() : '';
+            const _svg = (_raw && window.AbtrSafeSVG) ? window.AbtrSafeSVG.sanitize(_raw) : '';
+            this.setState(st => ({ qDraft:{ ...st.qDraft, type:'theory', image:'', imageName:'', svg:_svg }, aqHelpImg:'', aqHelpImgName:'' }), () => apply(p)); })
           .catch(() => this.setState({ aqHelpBusy:false, aqHelpErr:'Xəta baş verdi, yenidən cəhd edin.' }));
         return;
       }

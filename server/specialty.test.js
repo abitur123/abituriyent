@@ -79,6 +79,12 @@ function ok(name, cond, extra) {
   ok('catalog: 4 qrup yükləndi', cat.meta.loaded.join(',') === 'I,II,III,IV', cat.meta.loaded);
   const byG = {}; cat.cutoffs.forEach((r) => { byG[r.group] = (byG[r.group] || 0) + 1; });
   ok('catalog: Qrup I=722', byG.I === 722, byG);
+  /* dövlət-sifarişi stats (Qrup I bundle) */
+  ok('catalog: stats yüklənir (Qrup I)', cat.stats.length >= 60, cat.stats.length);
+  const idx = sp.buildStatIndex(cat.stats);
+  const g1 = cat.cutoffs.filter((r) => r.group === 'I');
+  const linked = g1.filter((c) => sp.statFor(idx, c)).length;
+  ok('catalog: Qrup I cutoffs çoxu stats-a bağlanır (≥700)', linked >= 700, linked);
   ok('catalog: hər sətirdə id/ad/kod var',
     cat.cutoffs.every((r) => r.id && r.specialtyName && r.specialtyCode && r.universityName));
 

@@ -20,6 +20,7 @@ const GROUPS = ['I', 'II', 'III', 'IV'];
 /* Bundle fallback — yalnız Supabase yoxdursa (lokal/dev) oxunur; repo-da izlənir.
    Prod-da (Vercel) mənbə Supabase tipli cədvəllərdir. */
 const DATA_FILE = path.join(__dirname, '..', 'scripts', 'specialty-cutoffs.json');
+const STATS_FILE = path.join(__dirname, '..', 'scripts', 'specialty-stats.json');
 const TARGETS_KEY = 'abtr_spec_targets';   /* oflayn fallback — qlobal KV: { [studentId]: [cutoffId] } */
 
 let _cache = null;        /* { cutoffs, stats, statByName, source, loadedAt } */
@@ -69,6 +70,12 @@ function loadBundle() {
     return Array.isArray(rows) ? rows : [];
   } catch (e) { return []; }
 }
+function loadStatsBundle() {
+  try {
+    const rows = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
+    return Array.isArray(rows) ? rows : [];
+  } catch (e) { return []; }
+}
 async function ensureLoaded() {
   if (_cache) return _cache;
   if (_loading) return _loading;
@@ -82,6 +89,7 @@ async function ensureLoaded() {
       } catch (e) { cutoffs = []; stats = []; }
     }
     if (!cutoffs.length) { cutoffs = loadBundle(); source = db.configured() ? 'bundle-fallback' : 'bundle'; }
+    if (!stats.length) { stats = loadStatsBundle(); }   /* dövlət-sifarişi stats — Supabase boşdursa bundle */
     const statByName = buildStatIndex(stats);
     _cache = { cutoffs, stats, statByName, source, loadedAt: Date.now() };
     _loading = null;

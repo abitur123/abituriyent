@@ -11,6 +11,7 @@
 <helmet>
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
+  <script src="./specialties.js"></script>
   <script src="./symbol-keyboard.js"></script>
   <script src="./abtr-sync.js"></script>
   <script src="./abtr-i18n-ru.js"></script>
@@ -190,7 +191,6 @@
       </div>
     </sc-if>
 
-
 <div data-theme="{{ theme }}" style="min-height:100vh; position:relative; overflow-x:hidden; color:var(--ink);">
 
   <svg width="0" height="0" style="position:absolute;" aria-hidden="true"><defs>
@@ -304,6 +304,34 @@
     </div>
   </sc-if>
   <!-- ===== MOBİL QABIQ (≤767px: üst bar + alt tab; planşet: geniş tab) ===== -->
+  <!-- İxtisas seçimi overlays (root level, above mobile shell) -->
+  <sc-if value="{{ isSpecialty }}" hint-placeholder-val="{{ false }}">
+  <sc-if value="{{ sp.aiOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ sp.aiClose }}" style="position:fixed; inset:0; z-index:700; background:rgba(5,8,15,.66); display:flex; align-items:center; justify-content:center; padding:16px;">
+      <div role="dialog" aria-modal="true" aria-labelledby="sp-ai-t" onClick="{{ stopProp }}" style="width:100%; max-width:560px; max-height:calc(100vh - 32px); overflow-y:auto; box-sizing:border-box; border-radius:24px; background:var(--popover); border:1px solid var(--border); box-shadow:0 40px 80px -30px rgba(0,0,0,.6);">
+        <div style="position:relative; overflow:hidden; padding:22px 22px 18px; color:#fff; background:linear-gradient(125deg,#1e1b4b,#3b0764 60%,#831843);">
+          <div style="position:absolute; top:-60px; right:-40px; width:200px; height:200px; border-radius:9999px; background:#ec4899; opacity:.35; filter:blur(60px);"></div>
+          <div style="position:relative; display:flex; align-items:flex-start; gap:12px;">
+            <span style="width:42px; height:42px; flex-shrink:0; border-radius:13px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-sparkles"></use></svg></span>
+            <div style="flex:1; min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.08em; color:#fbcfe8;">AI GAP ANALİZİ</div><h2 id="sp-ai-t" style="font-size:18px; font-weight:800; line-height:1.3; margin:4px 0 0;">{{ sp.ai.name }}</h2><div style="font-size:12.5px; color:#e9d5ff; margin-top:3px;">{{ sp.ai.uni }} · {{ sp.ai.code }}</div></div>
+            <button onClick="{{ sp.aiClose }}" aria-label="Bağla" style="width:40px; height:40px; flex-shrink:0; border-radius:12px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.12); color:#fff; font-size:18px; cursor:pointer;">×</button>
+          </div>
+        </div>
+        <div style="padding:18px 22px 22px; display:flex; flex-direction:column; gap:12px;">
+          <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;">
+            <sc-for list="{{ sp.ai.tiles }}" as="t" hint-placeholder-count="3"><div style="padding:10px 12px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:10.5px; font-weight:800; color:var(--muted);">{{ t.l }}</div><div style="font-size:19px; font-weight:900; color:{{ t.c }}; font-variant-numeric:tabular-nums; margin-top:2px;">{{ t.v }}</div></div></sc-for>
+          </div>
+          <div style="padding:12px 14px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:13.5px; line-height:1.6; color:var(--ink);">{{ sp.ai.plan }}</div>
+          <div style="padding:12px 14px; border-radius:14px; border:1px solid rgba(168,85,247,.35); background:rgba(168,85,247,.08);">
+            <div style="font-size:11px; font-weight:800; letter-spacing:.06em; color:#a855f7; margin-bottom:6px;">AI MƏSLƏHƏTİ</div>
+            <div aria-live="polite" style="font-size:13.5px; line-height:1.65; color:var(--ink); white-space:pre-wrap;">{{ sp.ai.text }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  {{ sp.confetti }}
+  </sc-if>
   <sc-if value="{{ mShowShell }}" hint-placeholder-val="{{ true }}">
     <div data-mob="">
       <header style="position:fixed; top:0; left:0; right:0; z-index:300; display:flex; align-items:center; gap:6px; height:56px; padding:0 8px 0 14px; background:var(--header-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--border-soft);">
@@ -633,6 +661,152 @@
             </sc-if>
           </div>
         </sc-if>
+
+    <!-- İXTİSAS SEÇİMİ & ŞANS KALKULYATORU -->
+    <sc-if value="{{ isSpecialty }}" hint-placeholder-val="{{ false }}">
+      <div style="max-width:1280px; margin:0 auto;">
+        <section data-m-card="" style="position:relative; overflow:hidden; border-radius:28px; padding:34px 36px; margin-bottom:20px; color:#fff; background:linear-gradient(125deg,#0b1a3a,#1e1b4b 45%,#3b0764); box-shadow:0 30px 60px -36px rgba(30,27,75,.9);">
+          <div style="position:absolute; inset:0; background:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px; pointer-events:none;"></div>
+          <div style="position:absolute; top:-120px; left:-80px; width:360px; height:360px; border-radius:9999px; background:#06b6d4; opacity:.35; filter:blur(85px); pointer-events:none;"></div>
+          <div style="position:absolute; bottom:-150px; right:12%; width:380px; height:380px; border-radius:9999px; background:#a855f7; opacity:.38; filter:blur(90px); pointer-events:none;"></div>
+          <div style="position:absolute; top:-90px; right:-60px; width:260px; height:260px; border-radius:9999px; background:#ec4899; opacity:.28; filter:blur(80px); pointer-events:none;"></div>
+          <div data-m-stack="" style="position:relative; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:28px; align-items:center;">
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:800; letter-spacing:.1em; padding:7px 14px; border-radius:9999px; color:#a5f3fc; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);"><span style="width:7px; height:7px; border-radius:9999px; background:#22d3ee; box-shadow:0 0 0 4px rgba(34,211,238,.25);"></span>İXTİSAS SEÇİMİ · DİM {{ sp.year }}</span>
+                <sc-if value="{{ sp.sample }}" hint-placeholder-val="{{ true }}"><span style="font-size:11px; font-weight:800; padding:6px 11px; border-radius:9999px; color:#fde68a; background:rgba(245,158,11,.14); border:1px solid rgba(245,158,11,.35);">Nümunə məlumat</span></sc-if>
+              </div>
+              <h1 style="font-size:clamp(28px,3.4vw,42px); font-weight:900; line-height:1.08; letter-spacing:-.03em; margin:14px 0 0;">İxtisas <span style="background:linear-gradient(90deg,#22d3ee,#c084fc,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent;">seçimi</span></h1>
+              <p style="font-size:14.5px; line-height:1.6; color:rgba(224,231,255,.82); margin:10px 0 0; max-width:540px; text-wrap:pretty;">Balını DİM-in rəsmi keçid balları ilə müqayisə et. Siyahı avtomatik olaraq sənin imtahan qrupuna görə süzülür.</p>
+              <div role="group" aria-label="İmtahan qrupu" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:20px;">
+                <sc-for list="{{ sp.groups }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="{{ g.style }}">{{ g.l }}<sc-if value="{{ g.mine }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:9999px; background:rgba(255,255,255,.22);">sənin</span></sc-if></button></sc-for>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
+                <sc-for list="{{ sp.catStats }}" as="c" hint-placeholder-count="3"><span style="display:inline-flex; align-items:center; gap:8px; padding:8px 13px; border-radius:12px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); font-size:12.5px; font-weight:700; color:#e0e7ff;"><span style="width:9px; height:9px; border-radius:9999px; background:{{ c.color }}; box-shadow:0 0 10px {{ c.color }};"></span>{{ c.l }}<b style="font-size:14px; color:#fff; font-variant-numeric:tabular-nums;">{{ c.n }}</b></span></sc-for>
+              </div>
+            </div>
+            <div style="min-width:0; display:flex; flex-direction:column; gap:12px;">
+              <div style="padding:22px 22px 18px; border-radius:22px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px;">
+                  <div style="min-width:0;">
+                    <div style="font-size:11px; font-weight:800; letter-spacing:.08em; color:#c7d2fe;">{{ sp.scoreKicker }}</div>
+                    <div style="display:flex; align-items:baseline; gap:6px; margin-top:6px;"><span style="font-size:58px; font-weight:900; line-height:.95; letter-spacing:-.04em; font-variant-numeric:tabular-nums; background:linear-gradient(180deg,#fff,#c7d2fe); -webkit-background-clip:text; background-clip:text; color:transparent;">{{ sp.scoreShown }}</span><span style="font-size:17px; font-weight:700; color:#a5b4fc;">/ 700</span></div>
+                    <div style="font-size:12px; color:#a5b4fc; margin-top:6px;">{{ sp.scoreNote }}</div>
+                  </div>
+                  <sc-if value="{{ sp.isSim }}" hint-placeholder-val="{{ false }}"><button onClick="{{ sp.resetSim }}" style="flex-shrink:0; min-height:38px; padding:0 12px; border-radius:11px; border:1px solid rgba(255,255,255,.24); background:rgba(255,255,255,.1); color:#fff; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;">Real bala qayıt</button></sc-if>
+                </div>
+                <div style="margin-top:16px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;"><label for="sp-sim" style="font-size:12.5px; font-weight:800; color:#e0e7ff;">«Əgər balım … olsa?» simulyatoru</label><span style="font-size:12px; font-weight:800; color:#22d3ee; font-variant-numeric:tabular-nums;">{{ sp.simDelta }}</span></div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button onClick="{{ sp.minus }}" aria-label="10 bal azalt" style="width:40px; height:40px; flex-shrink:0; border-radius:11px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#fff; font-family:inherit; font-size:18px; font-weight:800; cursor:pointer;">−</button>
+                    <input id="sp-sim" type="range" min="0" max="700" step="1" value="{{ sp.scoreVal }}" onInput="{{ sp.setSim }}" onChange="{{ sp.setSim }}" aria-valuetext="{{ sp.scoreShown }} bal" style="flex:1; min-width:0; accent-color:#22d3ee; height:28px; cursor:pointer;">
+                    <button onClick="{{ sp.plus }}" aria-label="10 bal artır" style="width:40px; height:40px; flex-shrink:0; border-radius:11px; border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:#fff; font-family:inherit; font-size:18px; font-weight:800; cursor:pointer;">+</button>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; font-size:10.5px; font-weight:700; color:#818cf8; margin-top:4px; padding:0 48px;"><span>0</span><span>350</span><span>700</span></div>
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14);">
+                <span style="width:40px; height:40px; flex-shrink:0; border-radius:12px; background:linear-gradient(135deg,#f59e0b,#ec4899); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-target"></use></svg></span>
+                <div style="flex:1; min-width:0;"><div style="font-size:11px; font-weight:800; letter-spacing:.06em; color:#fbcfe8;">HƏDƏFİM · {{ sp.targetCount }}</div><div style="font-size:13.5px; font-weight:700; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ sp.targetLine }}</div></div>
+                <sc-if value="{{ sp.hasTargetStatus }}" hint-placeholder-val="{{ false }}"><span style="{{ sp.targetBadge }}">{{ sp.targetPct }}</span></sc-if>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Filtrlər" style="padding:16px; border-radius:22px; margin-bottom:18px; background:var(--surface); border:1px solid var(--border); box-shadow:0 22px 48px -36px rgba(15,23,42,.55); display:flex; flex-direction:column; gap:12px;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <div style="position:relative; flex:1 1 280px; min-width:0;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none;"><use href="#i-search"></use></svg>
+              <input type="search" value="{{ sp.q }}" onInput="{{ sp.setQ }}" onChange="{{ sp.setQ }}" placeholder="İxtisas adı, universitet və ya DİM kodu (məs. 111211)" aria-label="İxtisas axtar" style="width:100%; box-sizing:border-box; min-height:46px; padding:0 14px 0 42px; border-radius:13px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:14px; outline:none;">
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; flex-shrink:0;"><span style="font-size:12px; font-weight:700; color:var(--muted);">Sırala</span>
+              <select value="{{ sp.sort }}" onChange="{{ sp.setSort }}" style="min-height:46px; padding:0 12px; border-radius:13px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:13.5px; font-weight:600;"><option value="chance">Şansa görə</option><option value="cutDesc">Keçid balı (yüksəkdən)</option><option value="cutAsc">Keçid balı (aşağıdan)</option><option value="name">Ada görə</option></select>
+            </label>
+            <button onClick="{{ sp.toggleOnlyT }}" aria-pressed="{{ sp.onlyT }}" style="{{ sp.onlyTStyle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-target"></use></svg>Yalnız hədəflərim</button>
+          </div>
+          <div style="display:flex; gap:10px 18px; flex-wrap:wrap; align-items:center;">
+            <sc-for list="{{ sp.filterGroups }}" as="fg" hint-placeholder-count="3">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0; max-width:100%;">
+                <span style="font-size:11.5px; font-weight:800; letter-spacing:.04em; color:var(--muted); white-space:nowrap;">{{ fg.l }}</span>
+                <div role="group" aria-label="{{ fg.l }}" style="display:flex; gap:4px; padding:4px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft); overflow-x:auto; max-width:100%; scrollbar-width:none;">
+                  <sc-for list="{{ fg.opts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="{{ o.style }}"><sc-if value="{{ o.dot }}" hint-placeholder-val="{{ false }}"><span style="width:8px; height:8px; border-radius:9999px; background:{{ o.dot }};"></span></sc-if>{{ o.l }}</button></sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:0 4px 12px;">
+          <div style="font-size:14px; font-weight:800; color:var(--ink);">{{ sp.countLabel }}</div>
+          <div style="font-size:12px; color:var(--muted);">{{ sp.compareNote }}</div>
+        </div>
+
+        <sc-if value="{{ sp.emptyGroup }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:44px 24px; text-align:center; border-radius:24px; border:1px dashed var(--border); background:var(--surface);"><div style="font-size:17px; font-weight:800; color:var(--ink);">{{ sp.emptyGroupTitle }}</div><p style="font-size:13.5px; color:var(--muted); margin:8px auto 0; max-width:480px; line-height:1.6;">DİM keçid balları PDF-dən idxal edildikdən sonra bu qrupun ixtisasları burada görünəcək.</p></div>
+        </sc-if>
+        <sc-if value="{{ sp.emptyFilter }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:40px 24px; text-align:center; border-radius:24px; border:1px dashed var(--border); background:var(--surface);"><div style="font-size:15px; font-weight:800; color:var(--ink);">Filtrlərə uyğun ixtisas tapılmadı</div><button onClick="{{ sp.clearFilters }}" style="margin-top:12px; min-height:42px; padding:0 18px; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;">Filtrləri sıfırla</button></div>
+        </sc-if>
+
+        <div id="sp-grid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:18px;">
+          <sc-for list="{{ sp.cards }}" as="c" hint-placeholder-count="6">
+            <article style="{{ c.style }}" style-hover="transform:translateY(-5px);">
+              <div style="position:absolute; top:0; left:0; right:0; height:3px; background:{{ c.bar }};"></div>
+              <div style="position:relative; display:flex; align-items:center; gap:11px;">
+                <span style="width:42px; height:42px; flex-shrink:0; border-radius:13px; background:{{ c.uniGrad }}; color:#fff; font-size:12.5px; font-weight:900; letter-spacing:.02em; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 20px -12px rgba(15,23,42,.6);">{{ c.uniAbbr }}</span>
+                <div style="flex:1; min-width:0;"><div style="font-size:12px; font-weight:700; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ c.uni }}</div><div style="display:flex; align-items:center; gap:6px; margin-top:3px;"><span style="font-size:11.5px; font-weight:800; font-variant-numeric:tabular-nums; padding:3px 8px; border-radius:7px; background:var(--surface-2); border:1px solid var(--border-soft); color:var(--ink);">{{ c.code }}</span><span title="{{ c.formTitle }}" style="font-size:11.5px; font-weight:800; padding:3px 8px; border-radius:7px; background:rgba(59,130,246,.12); border:1px solid rgba(59,130,246,.35); color:#3b82f6;">{{ c.form }}</span><sc-if value="{{ c.hasSec }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:7px; background:rgba(168,85,247,.12); border:1px solid rgba(168,85,247,.35); color:#a855f7;">{{ c.secLbl }}</span></sc-if></div></div>
+                <span style="{{ c.badgeStyle }}">{{ c.badge }}</span>
+              </div>
+              <h3 style="position:relative; font-size:17px; font-weight:800; line-height:1.3; letter-spacing:-.01em; margin:14px 0 0; color:var(--ink); text-wrap:pretty;">{{ c.name }}</h3>
+              <sc-if value="{{ c.apt }}" hint-placeholder-val="{{ false }}"><div style="position:relative; display:inline-flex; align-self:flex-start; align-items:center; gap:6px; margin-top:8px; font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#d97706; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.35);">Qabiliyyət imtahanı tələb olunur (*)</div></sc-if>
+              <div style="position:relative; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px;">
+                <div style="padding:10px 12px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; color:var(--muted);">KEÇİD BALI</div><div style="font-size:20px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:2px;">{{ c.cut }}</div><div style="font-size:10.5px; color:var(--muted);">{{ c.cutNote }}</div></div>
+                <div style="{{ c.sfBox }}"><div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; color:var(--muted);">DÖVLƏT SİFARİŞİ</div><div style="font-size:20px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums; margin-top:2px;">{{ c.sf }}</div><div style="font-size:10.5px; color:var(--muted);">{{ c.sfNote }}</div></div>
+              </div>
+              <div style="position:relative; margin-top:14px;">
+                <div style="display:flex; align-items:baseline; justify-content:space-between; gap:8px;"><span style="font-size:12px; font-weight:700; color:var(--muted);">Uyğunluq · {{ c.cmpLabel }}</span><span style="font-size:22px; font-weight:900; font-variant-numeric:tabular-nums; color:{{ c.color }};">{{ c.pct }}</span></div>
+                <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.pctN }}" aria-label="Uyğunluq faizi" style="height:8px; border-radius:9999px; background:var(--surface-2); overflow:hidden; margin-top:6px;"><div style="height:100%; width:{{ c.pctN }}%; border-radius:9999px; background:{{ c.bar }}; box-shadow:0 0 12px {{ c.glow }}; transition:width .45s ease;"></div></div>
+                <div style="font-size:12px; font-weight:600; color:var(--muted); margin-top:7px;">{{ c.gapLine }}</div>
+              </div>
+              <div style="position:relative; margin-top:12px; padding:12px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <span style="font-size:10.5px; font-weight:800; letter-spacing:.05em; color:var(--muted);">DÖVLƏT SİFARİŞİ YERLƏRİ · DİM {{ sp.year }}</span>
+                  <span style="{{ c.fillStyle }}">{{ c.fillLbl }}</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:8px;">
+                  <div><div style="font-size:18px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums;">{{ c.plan }}</div><div style="font-size:10.5px; color:var(--muted);">plan yeri</div></div>
+                  <div><div style="font-size:18px; font-weight:900; color:var(--ink); font-variant-numeric:tabular-nums;">{{ c.enrolled }}</div><div style="font-size:10.5px; color:var(--muted);">qəbul olunub</div></div>
+                  <div><div style="font-size:18px; font-weight:900; font-variant-numeric:tabular-nums; color:{{ c.fillColor }};">{{ c.fill }}</div><div style="font-size:10.5px; color:var(--muted);">dolma faizi</div></div>
+                </div>
+                <div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.fillBarN }}" aria-label="Dolma faizi" style="height:6px; border-radius:9999px; background:var(--surface); overflow:hidden; margin-top:8px;"><div style="height:100%; width:{{ c.fillBarN }}%; border-radius:9999px; background:{{ c.fillColor }};"></div></div>
+                <sc-if value="{{ c.uniN }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; font-weight:800; color:var(--ink); margin-top:8px;">{{ c.uniN }}</div></sc-if>
+                <div style="font-size:11.5px; line-height:1.5; color:var(--muted); margin-top:7px;">{{ c.dist }}</div>
+              </div>
+              <div style="position:relative; display:flex; gap:8px; margin-top:auto; padding-top:16px;">
+                <button onClick="{{ c.toggleTarget }}" aria-pressed="{{ c.isTarget }}" style="{{ c.targetBtn }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ c.targetIcon }}"></use></svg>{{ c.targetLbl }}</button>
+                <button onClick="{{ c.ai }}" style="flex:1; min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center; gap:7px; border-radius:12px; border:0; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; color:#fff; background:linear-gradient(90deg,#7c3aed,#db2777); box-shadow:0 12px 24px -14px #7c3aed;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-sparkles"></use></svg>AI Gap Analiz Et</button>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+        <sc-if value="{{ sp.hasPager }}" hint-placeholder-val="{{ false }}">
+          <nav aria-label="Səhifələr" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:20px; padding:12px 14px; border-radius:18px; background:var(--surface); border:1px solid var(--border);">
+            <span style="font-size:13px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums;">{{ sp.pagerFrom }}</span>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button onClick="{{ sp.prev }}" disabled="{{ sp.prevDis }}" aria-label="Əvvəlki səhifə" style="{{ sp.prevStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg></button>
+              <sc-for list="{{ sp.pagerItems }}" as="p" hint-placeholder-count="5">
+                <sc-if value="{{ p.gap }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="min-width:28px; text-align:center; font-size:14px; font-weight:800; color:var(--muted);">…</span></sc-if>
+                <sc-if value="{{ p.style }}" hint-placeholder-val="{{ true }}"><button onClick="{{ p.go }}" aria-current="{{ p.cur }}" aria-label="Səhifə {{ p.n }}" style="{{ p.style }}">{{ p.n }}</button></sc-if>
+              </sc-for>
+              <button onClick="{{ sp.next }}" disabled="{{ sp.nextDis }}" aria-label="Növbəti səhifə" style="{{ sp.nextStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg></button>
+            </div>
+          </nav>
+        </sc-if>
+        <p style="font-size:11.5px; line-height:1.6; color:var(--muted); margin:18px 4px 0;">Uyğunluq: Yüksək — balın keçid balından ən azı 15 bal çoxdur; Orta — keçid balından 10 bal aşağı ilə 15 bal yuxarı arası; Aşağı — 10 baldan çox aşağı. Keçid balları əvvəlki ilin rəsmi DİM nəticələridir; bu il dəyişə bilər.</p>
+      </div>
+
+    </sc-if>
 
     <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
       <div style="position:relative; max-width:1280px; margin:0 auto; padding:10px 0 40px;">
@@ -1652,6 +1826,7 @@
           <button onClick="{{ selectHw }}" style="{{ hwModeStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg>Ev tapşırığı</button>
           <button onClick="{{ selectDuel }}" style="{{ duelModeStyle }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" x2="19" y1="19" y2="13"></line><line x1="16" x2="20" y1="16" y2="20"></line><line x1="19" x2="21" y1="21" y2="19"></line><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline><line x1="5" x2="9" y1="14" y2="18"></line><line x1="7" x2="4" y1="17" y2="20"></line><line x1="3" x2="5" y1="19" y2="21"></line></svg>1v1 Duello<span style="width:7px; height:7px; border-radius:9999px; background:#f43f5e; box-shadow:0 0 0 3px rgba(244,63,94,.3); animation:duelGlow 1.6s ease-out infinite;"></span></button>
         </div>
+
 
 <sc-if value="{{ isDuel }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex; flex-direction:column; gap:20px; margin-bottom:24px;">
@@ -7403,6 +7578,10 @@ class Component extends DCLogic {
   mConfirmSubmit = () => { this.setState({ mSubmitOpen:false, mNavOpen:false }); this.submitExam(); };
   _mKey = (e) => { if (e.key==='Escape' && (this.state.mSubmitOpen || this.state.mNavOpen || this.state.mMenuOpen)) this.setState({ mSubmitOpen:false, mNavOpen:false, mMenuOpen:false }); };
   componentDidMount() {
+    /* İxtisas seçimi: data hazır olanda yenidən render; hədəfləri backend-dən çək. */
+    this._onSpecReady = () => { try { this.setState({ specReadyV: Date.now() }); } catch (e) {} };
+    try { window.addEventListener('abtr:spec-ready', this._onSpecReady); } catch (e) {}
+    try { this._specLoadTargets(); } catch (e) {}
     /* Yenilənmədən sonra son menyu bölməsinə qayıt. ƏN ƏVVƏLDƏ — sonrakı
        məntiq (məs. yarımçıq imtahanın bərpası) onun üstünə yaza bilsin. */
     try { const _nv = sessionStorage.getItem('abtr_nav_student'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.screen) this.setState({ screen:_nv }); } catch(e){}
@@ -7620,7 +7799,7 @@ class Component extends DCLogic {
     };
     frame();
   }
-  componentWillUnmount() { try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); try { this._duelStop(); this._duelStopOnline(); this._duelStopRoom(); document.documentElement.removeAttribute('data-duel-open'); } catch(e){} }
+  componentWillUnmount() { try { window.removeEventListener('abtr:spec-ready', this._onSpecReady); } catch(e){} try { window.removeEventListener('beforeunload', this._beforeUnload); } catch(e){} try { window.removeEventListener('abtr:sync', this._onAbtrSync); } catch(e){} try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); try { this._duelStop(); this._duelStopOnline(); this._duelStopRoom(); document.documentElement.removeAttribute('data-duel-open'); } catch(e){} }
 
   go = (screen) => {
     if (this.state.screen === 'exam' && screen !== 'exam') { this.setState({ examLeaveTo: screen, menuOpen:false }); return; }
@@ -8681,6 +8860,151 @@ class Component extends DCLogic {
   /* abtr_duel YALNIZ yerli demo keş-idir (server açarı deyil) — birbaşa
      localStorage. Həqiqi profil/XP serverdədir (/api/duel/*), buraya sinxron
      olunur ki, UI sinxron qalsın. */
+  /* ===== İXTİSAS SEÇİMİ hədəfləri — backend endpoint (localStorage güzgüsü ilə) ===== */
+  _specTargets() { return Array.isArray(this._specTgt) ? this._specTgt : []; }
+  _specLoadTargets = () => {
+    const base = (window.AbtrSync && window.AbtrSync.base) ? window.AbtrSync.base : '';
+    try { const m = JSON.parse(localStorage.getItem('abtr_spec_targets') || '[]'); if (Array.isArray(m)) this._specTgt = m; } catch (e) {}
+    fetch(base + '/api/specialty/targets', { credentials: 'include', headers: { Accept: 'application/json' } })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { if (j && j.ok && Array.isArray(j.targets)) { this._specTgt = j.targets; try { localStorage.setItem('abtr_spec_targets', JSON.stringify(j.targets)); } catch (e) {} this.setState({ specTargetsV: (this.state.specTargetsV || 0) + 1 }); } })
+      .catch(() => {});
+  };
+  _specToggleTarget = (id) => {
+    const cur = this._specTargets(); const on = cur.indexOf(id) >= 0; const next = on ? cur.filter(x => x !== id) : [id].concat(cur);
+    this._specTgt = next;
+    try { localStorage.setItem('abtr_spec_targets', JSON.stringify(next)); } catch (e) {}
+    this.setState({ specTargetsV: (this.state.specTargetsV || 0) + 1, specConf: on ? null : Date.now() });
+    if (!on) { clearTimeout(this._specConfT); this._specConfT = setTimeout(() => this.setState({ specConf: null }), 2600); }
+    const base = (window.AbtrSync && window.AbtrSync.base) ? window.AbtrSync.base : '';
+    fetch(base + '/api/specialty/targets', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, on: !on }) })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { if (j && j.ok && Array.isArray(j.targets)) { this._specTgt = j.targets; try { localStorage.setItem('abtr_spec_targets', JSON.stringify(j.targets)); } catch (e) {} } })
+      .catch(() => {});
+  };
+  _specMyScore() {
+    if (typeof this.state.specDemoScore === 'number') return { v:this.state.specDemoScore, n:10, exact:true, demo:true };
+    const rs = (this.MY_RESULTS||[]).filter(r => typeof r.dim==='number' && r.dimMax).sort((a,b) => new Date(a.date)-new Date(b.date));
+    const full = rs.filter(r => r.dimMax===700).slice(-10);
+    if (full.length) return { v: Math.round(full.reduce((a,r)=>a+r.dim,0)/full.length*10)/10, n: full.length, exact: true };
+    const any = rs.slice(-10);
+    if (any.length) return { v: Math.round(any.reduce((a,r)=>a+r.dim/r.dimMax*700,0)/any.length*10)/10, n: any.length, exact: false };
+    return null;
+  }
+  _specMyGroup() {
+    const n = (g) => ({g1:'I',g2:'II',g3:'III',g4:'IV',I:'I',II:'II',III:'III',IV:'IV','1':'I','2':'II','3':'III','4':'IV'})[String(g||'').trim()] || null;
+    const p = n(this.state.profileGroup); if (p) return p;
+    const rs = (this.MY_RESULTS||[]).filter(r => r.group); if (rs.length) { const g = n(rs[rs.length-1].group); if (g) return g; }
+    return 'I';
+  }
+  _specAi = (c, S, C) => {
+    const need = Math.max(0, Math.round((C + 15 - S)*10)/10);
+    const plan = need <= 0 ? 'Balın bu ixtisas üçün təhlükəsiz zonadadır (keçid balından ən azı 15 bal yuxarı). Səviyyəni qorumaq üçün həftədə 1–2 tam 700 ballıq sınaq ver.'
+      : 'Təhlükəsiz zonaya çatmaq üçün təxminən +' + need + ' bal lazımdır. Bunu Buraxılış (300) və Blok (400) arasında bölsək: Buraxılışdan ~+' + Math.round(need*3/7*10)/10 + ', Blokdan ~+' + Math.round(need*4/7*10)/10 + ' bal.';
+    const base = { id:c.id, name:c.specialtyName, uni:c.universityName, code:c.specialtyCode, need, plan, S, C, text:'' };
+    const hasAI = !!(window.claude && typeof window.claude.complete === 'function');
+    this.setState({ specAi: { ...base, text: hasAI ? 'Analiz hazırlanır…' : 'AI xidməti bu mühitdə qoşulmayıb. Yuxarıdakı hesablama keçid balı ilə balın arasındakı fərqə əsaslanır.' } });
+    if (!hasAI) return;
+    const prompt = 'Sən Azərbaycanda DİM qəbul imtahanına hazırlaşan abituriyentlərə məsləhət verən mütəxəssissən. Tələbənin orta balı ' + S + '/700. Hədəf ixtisas: "' + c.specialtyName + '" (' + c.universityName + ', kod ' + c.specialtyCode + '), müqayisə edilən keçid balı ' + C + '. Fərq: ' + (Math.round((S-C)*10)/10) + ' bal. Azərbaycan dilində 3–4 qısa, konkret cümlə ilə nə etməli olduğunu yaz. Markdown istifadə etmə.';
+    Promise.resolve(window.claude.complete(prompt)).then(txt => { if (this.state.specAi && this.state.specAi.id===c.id) this.setState(s => ({ specAi:{ ...s.specAi, text:String(txt||'').trim() || '—' } })); })
+      .catch(() => { if (this.state.specAi && this.state.specAi.id===c.id) this.setState(s => ({ specAi:{ ...s.specAi, text:'AI cavab vermədi. Bir az sonra yenidən cəhd edin.' } })); });
+  };
+  _specUI = (scr, lang) => {
+    if (scr !== 'specialty' || !window.AbtrSpecialties) return { sp:{ groups:[], catStats:[], filterGroups:[], cards:[] } };
+    const SP = window.AbtrSpecialties; const st = this.state;
+    const myG = this._specMyGroup(); const grp = st.specGroup || myG;
+    const real = this._specMyScore();
+    const S = (typeof st.specSim === 'number') ? st.specSim : (real ? real.v : 400);
+    const sec = st.specSec || 'all', fund = st.specFund || 'all', form = st.specForm || 'all', cat = st.specCat || 'all', sort = st.specSort || 'chance', q = (st.specQ || '').trim().toLowerCase();
+    const targets = this._specTargets(); const onlyT = !!st.specOnlyT;
+    const COL = { high:'#10b981', mid:'#f59e0b', low:'#e11d48', na:'#94a3b8' };
+    const BAR = { high:'linear-gradient(90deg,#10b981,#34d399)', mid:'linear-gradient(90deg,#f59e0b,#fbbf24)', low:'linear-gradient(90deg,#e11d48,#a855f7)', na:'linear-gradient(90deg,#94a3b8,#cbd5e1)' };
+    const GLOW = { high:'rgba(16,185,129,.55)', mid:'rgba(245,158,11,.55)', low:'rgba(225,29,72,.5)', na:'rgba(148,163,184,.4)' };
+    const LBL = { high:'Yüksək şans', mid:'Orta şans', low:'Aşağı şans', na:'Müqayisə yoxdur' };
+    if (!this._specCache || this._specCache.g !== grp) { this._specCache = { g:grp, rows: SP.byGroup(grp).map(c => { const stat = SP.statFor(c); return { c, stat, uniN:(stat ? SP.uniCount(c, stat) : null), hay:(c.specialtyName+' '+c.universityName+' '+c.specialtyCode).toLowerCase() }; }) }; }
+    const all = this._specCache.rows.map(r => { const C = SP.compareCut(r.c, fund); return { c:r.c, C, m:SP.match(S, C), stat:r.stat, uniN:r.uniN, hay:r.hay }; });
+    const pool = all.filter(x => (fund!=='sf' || typeof x.c.stateFundedCutoffScore==='number') && (form==='all' || x.c.educationForm===form) && (sec==='all' || x.c.section===sec)
+      && (!q || x.hay.indexOf(q) >= 0) && (!onlyT || targets.indexOf(x.c.id) >= 0));
+    const cnt = { high:0, mid:0, low:0 }; pool.forEach(x => { if (cnt[x.m.cat]!==undefined) cnt[x.m.cat]++; });
+    let list = pool.filter(x => cat==='all' || x.m.cat===cat);
+    list.sort(sort==='name' ? ((a,b) => a.c.specialtyName.localeCompare(b.c.specialtyName,'az')) : sort==='cutAsc' ? ((a,b) => (a.C||0)-(b.C||0)) : sort==='cutDesc' ? ((a,b) => (b.C||0)-(a.C||0)) : ((a,b) => (b.m.pct-a.m.pct) || ((b.C||0)-(a.C||0))));
+    const uniGrad = (u) => { const h = Array.from(u).reduce((a,ch) => (a*31 + ch.charCodeAt(0)) % 360, 7); return 'linear-gradient(135deg,hsl('+h+' 70% 42%),hsl('+((h+50)%360)+' 75% 55%))'; };
+    const abbr = (u) => u.split(/\s+/).filter(w => /^[A-ZƏÖÜÇŞĞİ]/.test(w)).map(w => w[0]).join('').slice(0,4) || u.slice(0,2).toUpperCase();
+    const fmt = (v) => (typeof v==='number') ? String(Math.round(v*10)/10) : '—';
+    const _per = 3; const _total = list.length; const _pages = Math.max(1, Math.ceil(_total / _per)); const _pg = Math.min(Math.max(1, st.specPage || 1), _pages);
+    const _shown = list.slice((_pg-1)*_per, _pg*_per);
+    const cards = _shown.map(({c, C, m, stat, uniN}, _ix) => { const isT = targets.indexOf(c.id) >= 0; const k = m.cat;
+      const sfNote = c.sfStatus==='ok' ? 'mötərizədəki bal' : c.sfStatus==='dash' ? 'qəbul olan yoxdur (–)' : 'yalnız ödənişli';
+      const cmpLabel = fund==='paid' ? 'ödənişli' : (typeof c.stateFundedCutoffScore==='number' ? 'dövlət sifarişi' : 'ödənişli');
+      return { id:c.id, uni:c.universityName, uniAbbr:abbr(c.universityName), uniGrad:uniGrad(c.universityName), code:c.specialtyCode, form:c.educationForm, formTitle:(c.educationForm==='Ə'?'Əyani':'Qiyabi'),
+        name:c.specialtyName, cut:fmt(c.cutoffScore), sf:(c.sfStatus==='ok' ? '('+fmt(c.stateFundedCutoffScore)+')' : c.sfStatus==='dash' ? '(–)' : '—'), sfNote,
+        sfBox:'padding:10px 12px; border-radius:13px; ' + (c.sfStatus==='ok' ? 'background:rgba(6,182,212,.08); border:1px solid rgba(6,182,212,.3);' : 'background:var(--surface-2); border:1px dashed var(--border);'),
+        pct:(k==='na' ? '—' : m.pct+'%'), pctN:(k==='na' ? 0 : m.pct), color:COL[k], bar:BAR[k], glow:GLOW[k], cmpLabel,
+        gapLine:(k==='na' ? 'Bu filtr üzrə müqayisə ediləcək keçid balı yoxdur.' : ('Balın ' + fmt(S) + ' · keçid ' + fmt(C) + ' · fərq ' + (m.gap>=0?'+':'') + m.gap)),
+        badge:LBL[k], badgeStyle:'flex-shrink:0; font-size:11px; font-weight:800; padding:6px 10px; border-radius:9999px; white-space:nowrap; color:'+COL[k]+'; background:'+GLOW[k].replace(/[\d.]+\)$/, '.12)')+'; border:1px solid '+GLOW[k].replace(/[\d.]+\)$/, '.45)')+';',
+        style:'position:relative; overflow:hidden; display:flex; flex-direction:column; padding:20px; border-radius:24px; background:var(--surface); border:1px solid '+GLOW[k].replace(/[\d.]+\)$/, '.42)')+'; box-shadow:0 0 0 1px '+GLOW[k].replace(/[\d.]+\)$/, '.08)')+', 0 22px 46px -30px '+GLOW[k]+'; transition:transform .25s, box-shadow .25s;' + (_ix < 12 ? ' animation:specIn .45s ease both;' : ''),
+        secLbl:(c.section==='ru' ? 'RU bölmə' : ''), hasSec:c.section==='ru', apt:!!c.aptitude,
+        cutNote:(c.cutoffScore===null ? 'ödənişli qəbul yoxdur' : 'ödənişli daxil'),
+        uniN:(uniN!==null && uniN!==undefined ? ('Bu universitetə dövlət sifarişi ilə: ' + uniN + ' nəfər') : ''),
+        hasStat:!!stat, fill:(stat ? stat.fillRatePercentage.toFixed(2).replace(/\.00$/,'')+'%' : '—'), plan:(stat ? String(stat.planSeats) : '—'), enrolled:(stat ? String(stat.enrolledCount) : '—'),
+        fillBarN:(stat ? Math.min(100, Math.round(stat.fillRatePercentage)) : 0),
+        fillColor:(!stat ? 'var(--muted)' : stat.fillRatePercentage>=100 ? '#e11d48' : stat.fillRatePercentage<70 ? '#059669' : '#d97706'),
+        fillLbl:(!stat ? 'Məlumat yoxdur' : stat.fillRatePercentage>=100 ? 'Tam doldu' : stat.fillRatePercentage<70 ? 'Boş yer çox' : 'Demək olar dolub'),
+        dist:(stat ? ('Paylanma: ' + stat.universityDistribution) : 'Bu ixtisas üzrə dövlət sifarişi statistikası hələ DİM PDF-dən idxal edilməyib.'),
+        fillStyle:'flex-shrink:0; font-size:11px; font-weight:800; padding:4px 10px; border-radius:9999px; white-space:nowrap; ' + (!stat ? 'color:var(--muted); background:var(--surface); border:1px dashed var(--border);' : stat.fillRatePercentage>=100 ? 'color:#e11d48; background:rgba(225,29,72,.1); border:1px solid rgba(225,29,72,.35);' : stat && stat.fillRatePercentage<70 ? 'color:#059669; background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.35);' : 'color:#d97706; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.35);'),
+        isTarget:String(isT), targetLbl:(isT ? 'Hədəfdədir' : 'Hədəfə əlavə et'), targetIcon:(isT ? '#i-check' : '#i-target'),
+        targetBtn:'flex:1; min-width:0; min-height:44px; display:flex; align-items:center; justify-content:center; gap:7px; border-radius:12px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; ' + (isT ? 'border:1px solid transparent; color:#fff; background:linear-gradient(90deg,#f59e0b,#ec4899); animation:specPop .35s ease;' : 'border:1px solid var(--border); color:var(--ink); background:var(--surface-2);'),
+        toggleTarget:() => this._specToggleTarget(c.id), ai:() => this._specAi(c, S, C) }; });
+    const pill = (on, grad) => 'display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 16px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:800; transition:all .18s; ' + (on ? 'color:#fff; border:1px solid transparent; background:'+grad+'; box-shadow:0 12px 26px -14px rgba(34,211,238,.9);' : 'color:#e0e7ff; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.06);');
+    const GG = { I:'linear-gradient(90deg,#06b6d4,#3b82f6)', II:'linear-gradient(90deg,#8b5cf6,#ec4899)', III:'linear-gradient(90deg,#f59e0b,#ef4444)', IV:'linear-gradient(90deg,#10b981,#06b6d4)' };
+    const groups = SP.meta.groups.map(g => ({ l:'Qrup '+g, on:String(g===grp), mine:g===myG, style:pill(g===grp, GG[g]), pick:() => this.setState({ specGroup:g, specPage:1 }) }));
+    const seg = (on) => 'display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; white-space:nowrap; ' + (on ? 'background:var(--surface); color:var(--ink); border:1px solid var(--border); box-shadow:0 4px 10px -6px rgba(15,23,42,.35);' : 'background:transparent; color:var(--muted); border:1px solid transparent;');
+    const opt = (key, cur, id, l, dot) => ({ l, dot:dot||'', on:String(cur===id), style:seg(cur===id), pick:() => this.setState({ [key]:id, specPage:1 }) });
+    const filterGroups = [
+      { l:'Bölmə', opts:[opt('specSec',sec,'all','Hamısı'), opt('specSec',sec,'az','Azərbaycan'), opt('specSec',sec,'ru','Rus')] },
+      { l:'Təhsil forması', opts:[opt('specForm',form,'all','Hamısı'), opt('specForm',form,'Ə','Əyani (Ə)'), opt('specForm',form,'Q','Qiyabi (Q)')] },
+      { l:'Maliyyələşmə', opts:[opt('specFund',fund,'all','Hamısı'), opt('specFund',fund,'sf','Dövlət sifarişli'), opt('specFund',fund,'paid','Ödənişli')] },
+      { l:'Şans', opts:[opt('specCat',cat,'all','Hamısı'), opt('specCat',cat,'high','Yüksək · '+cnt.high, COL.high), opt('specCat',cat,'mid','Orta · '+cnt.mid, COL.mid), opt('specCat',cat,'low','Aşağı · '+cnt.low, COL.low)] }
+    ];
+    const tAll = SP.cutoffs.filter(c => targets.indexOf(c.id) >= 0);
+    const t0 = tAll[0]; const t0m = t0 ? SP.match(S, SP.compareCut(t0, 'all')) : null;
+    const isSim = typeof st.specSim === 'number' && (!real || st.specSim !== real.v);
+    const clampSet = (v) => this.setState({ specSim: Math.max(0, Math.min(700, Math.round(v*10)/10)) });
+    let confetti = null;
+    if (st.specConf) { const cols = ['#22d3ee','#a855f7','#ec4899','#f59e0b','#10b981','#3b82f6'];
+      confetti = React.createElement('div', { key:'c'+st.specConf, 'aria-hidden':true, style:{ position:'fixed', inset:0, zIndex:650, pointerEvents:'none', overflow:'hidden' } },
+        Array.from({ length:60 }, (_, i) => React.createElement('span', { key:i, style:{ position:'absolute', top:0, left:((i*37)%100)+'%', width:(6+(i%4)*2)+'px', height:(10+(i%3)*4)+'px', borderRadius:(i%3===0?'9999px':'2px'), background:cols[i%cols.length], '--dx':(((i*53)%120)-60)+'px', animation:'duelConf '+(1.6+(i%5)*0.25)+'s cubic-bezier(.2,.6,.4,1) '+((i%10)*0.04)+'s forwards' } }))); }
+    const ai = st.specAi;
+    return { sp:{ year:SP.meta.year, sample:!!SP.meta.sample, groups,
+      catStats:[{ l:'Yüksək', n:String(cnt.high), color:COL.high }, { l:'Orta', n:String(cnt.mid), color:COL.mid }, { l:'Aşağı', n:String(cnt.low), color:COL.low }],
+      scoreKicker:(isSim ? 'SİMULYASİYA EDİLƏN BAL' : 'ORTA BALIN · ANALİTİKADAN'), scoreShown:fmt(S), scoreVal:S,
+      scoreNote:(real && real.demo ? ('Demo profil: son 10 nəticənin ortalaması ' + fmt(real.v)) + (isSim ? ' · real: ' + fmt(real.v) : '') : real ? ('Son ' + real.n + ' nəticə üzrə' + (real.exact ? ' (700 ballıq vahid sınaqlar)' : ' · təxmini, 700-ə çevrilib')) + (isSim ? ' · real: ' + fmt(real.v) : '') : 'Hələ nəticə yoxdur — balı sürgü ilə seçin'),
+      isSim, simDelta:(real && isSim ? ((S-real.v>=0?'+':'') + (Math.round((S-real.v)*10)/10) + ' bal') : ''),
+      setSim:(e) => { const v = parseFloat(e.target.value); cancelAnimationFrame(this._specRaf); this._specRaf = requestAnimationFrame(() => clampSet(v)); }, plus:() => clampSet(S+10), minus:() => clampSet(S-10), resetSim:() => this.setState({ specSim:null }),
+      targetCount:String(tAll.length), targetLine:(t0 ? t0.specialtyName + ' · ' + t0.universityName : 'Hədəf ixtisas seçilməyib'),
+      hasTargetStatus:!!(t0m && t0m.cat!=='na'), targetPct:(t0m ? t0m.pct+'%' : ''),
+      targetBadge:'flex-shrink:0; font-size:13px; font-weight:900; padding:7px 12px; border-radius:11px; color:#fff; background:' + (t0m ? BAR[t0m.cat] : BAR.na) + ';',
+      q:st.specQ||'', setQ:(e) => this.setState({ specQ:e.target.value, specPage:1 }), sort, setSort:(e) => this.setState({ specSort:e.target.value, specPage:1 }),
+      ...(() => { const go = (p) => () => { this.setState({ specPage:p }, () => { try { const el = document.getElementById('sp-grid'); if (el) { const y = el.getBoundingClientRect().top + window.scrollY - 90; if (el.getBoundingClientRect().top < 60) window.scrollTo({ top:Math.max(0,y), behavior:'smooth' }); } } catch(e){} }); };
+        let nums; if (_pages <= 7) nums = Array.from({ length:_pages }, (_, i) => i+1);
+        else if (_pg <= 4) nums = [1,2,3,4,5,'…',_pages]; else if (_pg >= _pages-3) nums = [1,'…',_pages-4,_pages-3,_pages-2,_pages-1,_pages]; else nums = [1,'…',_pg-1,_pg,_pg+1,'…',_pages];
+        const btn = (on) => 'min-width:40px; height:40px; padding:0 10px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; transition:all .15s; ' + (on ? 'border:1px solid transparent; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6); box-shadow:0 10px 20px -10px #3b82f6;' : 'border:1px solid var(--border-soft); color:var(--ink); background:var(--surface);');
+        const arrow = (dis) => 'width:40px; height:40px; display:flex; align-items:center; justify-content:center; border-radius:11px; border:1px solid var(--border-soft); background:var(--surface); color:var(--ink); font-family:inherit; ' + (dis ? 'opacity:.35; cursor:default;' : 'cursor:pointer;');
+        return { hasPager:_pages > 1, pagerFrom:(_total ? ((_pg-1)*_per+1) + '–' + Math.min(_pg*_per, _total) + ' / ' + _total + ' ixtisas' : ''),
+          pagerItems:nums.map((n, i) => n==='…' ? { gap:true, key:'g'+i, n:'…' } : { gap:false, key:'p'+n, n:String(n), cur:(n===_pg ? 'page' : 'false'), style:btn(n===_pg), go:go(n) }),
+          prevDis:_pg<=1, nextDis:_pg>=_pages, prevStyle:arrow(_pg<=1), nextStyle:arrow(_pg>=_pages), prev:(_pg>1 ? go(_pg-1) : () => {}), next:(_pg<_pages ? go(_pg+1) : () => {}) }; })(),
+      onlyT:String(onlyT), toggleOnlyT:() => this.setState(s => ({ specOnlyT:!s.specOnlyT })),
+      onlyTStyle:'display:inline-flex; align-items:center; gap:7px; min-height:46px; padding:0 14px; border-radius:13px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; flex-shrink:0; ' + (onlyT ? 'border:1px solid transparent; color:#fff; background:linear-gradient(90deg,#f59e0b,#ec4899);' : 'border:1px solid var(--border); color:var(--ink); background:var(--surface-2);'),
+      filterGroups, cards, countLabel:(_total + ' ixtisas · Qrup ' + grp),
+      compareNote:(fund==='paid' ? 'Ümumi keçid balı ilə müqayisə' : fund==='sf' ? 'Dövlət sifarişi keçid balı ilə müqayisə' : 'Dövlət sifarişi balı varsa onunla, yoxdursa ümumi balla müqayisə'),
+      emptyGroup:all.length===0, emptyGroupTitle:(!SP.ready ? (SP.error ? 'Məlumatları yükləmək alınmadı — yenidən cəhd edin' : 'İxtisas məlumatları yüklənir…') : ('Qrup ' + grp + ' üzrə məlumat hələ yüklənməyib')), emptyFilter:all.length>0 && cards.length===0,
+      clearFilters:() => this.setState({ specQ:'', specSec:'all', specForm:'all', specFund:'all', specCat:'all', specOnlyT:false }),
+      confetti,
+      aiOpen:!!ai, aiClose:() => this.setState({ specAi:null }),
+      ai:(ai ? { name:ai.name, uni:ai.uni, code:ai.code, plan:ai.plan, text:ai.text,
+        tiles:[{ l:'Sənin balın', v:fmt(ai.S), c:'var(--ink)' }, { l:'Keçid balı', v:fmt(ai.C), c:'var(--ink)' }, { l:'Təhlükəsiz üçün', v:(ai.need>0 ? '+'+ai.need : '✓'), c:(ai.need>0 ? '#e11d48' : '#10b981') }] } : { tiles:[] }) } };
+  };
+
   _duelLoad() { const d0 = { xp:0, w:0, l:0, d:0, ws:0, bws:0, hist:[] }; try { const o = JSON.parse(localStorage.getItem('abtr_duel')||'null'); if (o && typeof o==='object') return { ...d0, ...o }; } catch(e){} return d0; }
   _duelSave(o) { try { localStorage.setItem('abtr_duel', JSON.stringify(o)); } catch(e){} }
   _duelTier(l) { return l>=12 ? {n:'Almaz', c:'#67e8f9'} : l>=8 ? {n:'Platin', c:'#c4b5fd'} : l>=5 ? {n:'Qızıl', c:'#fbbf24'} : l>=3 ? {n:'Gümüş', c:'#cbd5e1'} : {n:'Bronz', c:'#fdba74'}; }
@@ -11258,6 +11582,7 @@ _aiPlain = (s) => String(s||'')
       {id:'mistakes', label:tr.mistakes, icon:'#i-alert', color:'#f97316'},
       {id:'advice', label:tr.aiAdvice, icon:'#i-sparkles', color:'#a855f7'},
       {id:'leaderboard', label:tr.leaderboard, icon:'#i-trophy', color:'#facc15'},
+      {id:'specialty', label:(lang==='ru'?'Выбор специальности':'İxtisas seçimi'), icon:'#i-target', color:'#22d3ee'},
       {id:'learning', label:tr.learning, icon:'#i-book', color:'#4ade80'},
       {id:'blog', label:tr.blog, icon:'#i-megaphone', color:'#6366f1'},
       {id:'contact', label:tr.contact, icon:'#i-mail', color:'#14b8a6'},
@@ -13495,6 +13820,7 @@ _aiPlain = (s) => String(s||'')
         return st==='deleted' ? 'Bu hesab platforma administrasiyası tərəfindən silinib. İmtahan nəticələri və panel məlumatları əlçatan deyil.'
                               : 'Bu hesab müvəqqəti bloklanıb. İmtahan verə bilməzsiniz. Ətraflı məlumat üçün müəlliminiz və ya dəstək xidməti ilə əlaqə saxlayın.'; } catch(e){ return ''; } })(),
       tr, user:this.USER, symbols:this.SYMBOLS.map(s => ({char:s.char, style:`position:absolute; top:${s.top}; left:${s.left}; font-size:clamp(2rem,4vw,3rem); font-weight:700; opacity:.15; color:${s.color}; text-shadow:0 0 24px ${s.color}80; animation:floatSym ${s.dur}s ease-in-out infinite ${s.delay}s;`})),
+      isSpecialty: scr==='specialty', ...this._specUI(scr, lang),
       navItems, menuOpen:this.state.menuOpen,
       admView: this._admView(), admViewLabel: 'Tələbə: ' + this._admViewName(),
       examLeaveOpen: !!this.state.examLeaveTo,

@@ -2,7 +2,9 @@
 <html lang="az">
 <head>
 <meta charset="utf-8">
-<title>Abituriyent — Admin paneli</title>
+<title>BALORA AI — Admin paneli</title>
+<link rel="icon" type="image/svg+xml" href="./balora-icon.svg">
+<link rel="apple-touch-icon" href="./balora-icon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="./support.js"></script>
 </head>
@@ -226,8 +228,8 @@
   <div data-mob="">
     <header style="position:fixed; top:0; left:0; right:0; z-index:300; display:flex; align-items:center; gap:4px; height:56px; padding:0 8px 0 10px; background:var(--header-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--border-soft);">
       <button onClick="{{ mGoDash }}" style="display:flex; align-items:center; gap:8px; min-width:0; height:44px; border:0; background:transparent; padding:0 4px; cursor:pointer; font-family:inherit;">
-        <span style="width:32px; height:32px; flex-shrink:0; border-radius:10px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"></use></svg></span>
-        <span style="min-width:0; text-align:left;"><span style="display:block; font-size:15px; font-weight:800; line-height:1.1; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap;">Abituriyent</span><span style="display:block; font-size:10.5px; font-weight:700; color:var(--muted); white-space:nowrap;">Admin paneli</span></span>
+        <img src="./balora-icon.svg" alt="" width="32" height="32" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; display:block;">
+        <span style="min-width:0; text-align:left;"><span style="display:block; font-size:15px; font-weight:800; line-height:1.1; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap;">BALORA AI</span><span style="display:block; font-size:10.5px; font-weight:700; color:var(--muted); white-space:nowrap;">Admin paneli</span></span>
       </button>
       <span style="flex:1;"></span>
       <button onClick="{{ toggleTheme }}" aria-label="Tema" style="width:44px; height:44px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9999px; border:0; background:transparent; color:var(--ink); cursor:pointer;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ themeIcon }}"></use></svg></button>
@@ -264,10 +266,8 @@
   <div data-m-shell="" style="display:flex; position:relative; z-index:10; min-height:100vh;">
     <aside data-m-aside="" style="width: 258px; flex-shrink: 0; align-self: stretch; min-height: 100vh; display: flex; flex-direction: column; border-right: 1px solid var(--surface); backdrop-filter: blur(16px); background: var(--header-bg);">
       <div onClick="{{ goAdmDash }}" style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:20px 20px 18px;">
-        <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-book"></use></svg>
-        </div>
-        <span style="font-size:20px; font-weight:800; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap;">Abituriyent</span>
+        <img src="./balora-icon.svg" alt="" width="40" height="40" style="width:40px; height:40px; border-radius:12px; flex-shrink:0; display:block;">
+        <span style="font-size:20px; font-weight:800; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap;">BALORA AI</span>
       </div>
 
 
@@ -6684,9 +6684,9 @@
     <sc-if value="{{ isTeam }}" hint-placeholder-val="{{ false }}">
       <div>
         <div style="text-align:center; margin-bottom:20px;">
-          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 15px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#22d3ee; margin-bottom:12px;"><span style="width:6px; height:6px; border-radius:9999px; background:#22d3ee; box-shadow:0 0 10px #22d3ee;"></span>Abituriyent</div>
+          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 15px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#22d3ee; margin-bottom:12px;"><span style="width:6px; height:6px; border-radius:9999px; background:#22d3ee; box-shadow:0 0 10px #22d3ee;"></span>BALORA AI</div>
           <h1 style="font-size:clamp(26px,3.4vw,40px); font-weight:800; margin:0; color:var(--ink); letter-spacing:-0.02em;">{{ tr.team }}</h1>
-          <p style="font-size:15px; color:var(--muted); margin:9px auto 0; max-width:520px; line-height:1.5;">Abituriyent platformasını quran əsas rəhbər heyət.</p>
+          <p style="font-size:15px; color:var(--muted); margin:9px auto 0; max-width:520px; line-height:1.5;">BALORA AI platformasını quran əsas rəhbər heyət.</p>
         </div>
         <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:18px; max-width:900px; margin:0 auto;">
           <sc-for list="{{ teamMembers }}" as="m" hint-placeholder-count="2">
@@ -6804,7 +6804,7 @@
     <sc-if value="{{ isContact }}" hint-placeholder-val="{{ false }}">
       <div>
         <div style="text-align:center; margin-bottom:34px;">
-          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 15px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#a855f7; margin-bottom:16px;"><span style="width:6px; height:6px; border-radius:9999px; background:#a855f7; box-shadow:0 0 10px #a855f7;"></span>Abituriyent</div>
+          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 15px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#a855f7; margin-bottom:16px;"><span style="width:6px; height:6px; border-radius:9999px; background:#a855f7; box-shadow:0 0 10px #a855f7;"></span>BALORA AI</div>
           <h1 style="font-size:clamp(30px,4vw,46px); font-weight:800; margin:0; color:var(--ink); letter-spacing:-0.02em;">{{ tr.contact }}</h1>
           <p style="font-size:16px; color:var(--muted); margin:12px auto 0; max-width:520px; line-height:1.6;">{{ tr.contactDesc }}</p>
         </div>
@@ -6877,7 +6877,7 @@
     <sc-if value="{{ isBlog }}" hint-placeholder-val="{{ false }}">
       <div>
         <div style="text-align:center; margin-bottom:34px;">
-          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 15px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#f59e0b; margin-bottom:16px;"><span style="width:6px; height:6px; border-radius:9999px; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></span>Abituriyent</div>
+          <div style="display:inline-flex; align-items:center; gap:8px; padding:6px 15px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#f59e0b; margin-bottom:16px;"><span style="width:6px; height:6px; border-radius:9999px; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></span>BALORA AI</div>
           <h1 style="font-size:clamp(30px,4vw,46px); font-weight:800; margin:0; color:var(--ink); letter-spacing:-0.02em;">{{ tr.blog }}</h1>
           <p style="font-size:16px; color:var(--muted); margin:12px auto 0; max-width:540px; line-height:1.6;">{{ tr.blogDesc }}</p>
         </div>
@@ -7112,10 +7112,10 @@ class Component extends DCLogic {
     matDraft: { type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium' },
     adminTeam: [
       {id:'tm1', initials:'XB', name:'Xəzər Bağırlı', roleAz:'Təsisçi & CEO', roleRu:'Основатель и CEO', grad:'linear-gradient(135deg,#06b6d4,#3b82f6)',
-       bio:'Abituriyent platformasının həmtəsisçisi. Məhsulun istiqamətini, tələbə təcrübəsini və platformanın inkişaf strategiyasını idarə edir.',
+       bio:'BALORA AI platformasının həmtəsisçisi. Məhsulun istiqamətini, tələbə təcrübəsini və platformanın inkişaf strategiyasını idarə edir.',
        facts:[{k:'Rol',v:'Təsisçi & CEO'},{k:'Sahə',v:'Məhsul və strategiya'},{k:'Təhsil',v:'—'}]},
       {id:'tm2', initials:'ZH', name:'Zaur Həsənli', roleAz:'Təsisçi & CEO', roleRu:'Основатель и CEO', grad:'linear-gradient(135deg,#a855f7,#ec4899)',
-       bio:'Abituriyent platformasının həmtəsisçisi. Əməliyyat, tərəfdaşlıq və platformanın böyümə istiqamətlərinə cavabdehdir.',
+       bio:'BALORA AI platformasının həmtəsisçisi. Əməliyyat, tərəfdaşlıq və platformanın böyümə istiqamətlərinə cavabdehdir.',
        facts:[{k:'Rol',v:'Təsisçi & CEO'},{k:'Sahə',v:'Əməliyyat və inkişaf'},{k:'Təhsil',v:'—'}]},
       {id:'tm3', initials:'MB', name:'Məcid Bağırov', roleAz:'Akademik rəhbər · Müəllim heyətinin rəhbəri', roleRu:'Академический руководитель', grad:'linear-gradient(135deg,#22c55e,#10b981)',
        bio:'Müəllim heyətinin rəhbəri və platformanın akademik rəhbəri. İmtahan paketlərinin və sualların DİM standartlarına uyğunluğuna cavabdehdir.',
@@ -9751,7 +9751,7 @@ class Component extends DCLogic {
     const _e = (v) => (window.AbtrEsc ? window.AbtrEsc(v) : String(v == null ? '' : v));
     const th = head.map(h=>'<th style="text-align:left;padding:10px 12px;border-bottom:2px solid #6366f1;font-size:12px;color:#475569;">'+_e(h)+'</th>').join('');
     const trs = rows.map(r=>'<tr>'+r.map(c=>'<td style="padding:9px 12px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">'+_e(c)+'</td>').join('')+'</tr>').join('');
-    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+_e(title)+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">Abituriyent — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
+    const html = '<!doctype html><html><head><meta charset="utf-8"><title>'+_e(title)+'</title><style>@page{size:landscape;margin:12mm;}</style></head><body style="font-family:Poppins,Arial,sans-serif;padding:24px;color:#0f172a;"><h1 style="font-size:22px;margin:0 0 4px;">'+title+'</h1><p style="color:#64748b;margin:0 0 20px;font-size:12px;">BALORA AI — '+new Date().toLocaleDateString('az')+'</p><table style="width:100%;border-collapse:collapse;"><thead><tr>'+th+'</tr></thead><tbody>'+trs+'</tbody></table></body></html>';
     const w = window.open('', '_blank');
     if (!w) return;
     w.document.write(html); w.document.close(); w.focus();
@@ -13145,7 +13145,7 @@ class Component extends DCLogic {
     const socialLinks = [
       {name:'Instagram', handle:'@abituriyent', iconHref:'#si-instagram', c1:'#F58529', c2:'#DD2A7B', c3:'#8134AF'},
       {name:'Facebook', handle:'/abituriyent', iconHref:'#si-facebook', c1:'#1877F2', c2:'#0A56C2'},
-      {name:'YouTube', handle:'Abituriyent', iconHref:'#si-youtube', c1:'#FF4E45', c2:'#C4302B'},
+      {name:'YouTube', handle:'balora', iconHref:'#si-youtube', c1:'#FF4E45', c2:'#C4302B'},
       {name:'Telegram', handle:'@abituriyent', iconHref:'#si-telegram', c1:'#2AABEE', c2:'#229ED9'},
       {name:'TikTok', handle:'@abituriyent', iconHref:'#si-tiktok', c1:'#25F4EE', c2:'#FE2C55'},
       {name:'WhatsApp', handle:'+994 12 555 44 33', iconHref:'#si-whatsapp', c1:'#25D366', c2:'#128C7E'}
@@ -13861,11 +13861,11 @@ class Component extends DCLogic {
       ...(() => {
         if (at!=='templates') return { admTplRows:[], tplVarsHint:'' };
         const DEF = [
-          { id:'welcome', ch:'email', name:'Qeydiyyat — xoş gəldin', subject:'Abituriyent-ə xoş gəldiniz, {{name}}!', body:'Salam {{name}},\n\nAbituriyent platformasında hesabınız yaradıldı. İlk sınaq imtahanınızı bu gün verə bilərsiniz.\n\nUğurlar!' },
+          { id:'welcome', ch:'email', name:'Qeydiyyat — xoş gəldin', subject:'BALORA AI-ə xoş gəldiniz, {{name}}!', body:'Salam {{name}},\n\nBALORA AI platformasında hesabınız yaradıldı. İlk sınaq imtahanınızı bu gün verə bilərsiniz.\n\nUğurlar!' },
           { id:'pay_ok', ch:'email', name:'Ödəniş uğurlu', subject:'Ödənişiniz qəbul edildi — {{amount}} ₼', body:'Salam {{name}},\n\n{{date}} tarixində {{amount}} ₼ məbləğində ödənişiniz uğurla qəbul edildi. Abunəliyiniz aktivdir.' },
           { id:'pay_fail', ch:'email', name:'Ödəniş uğursuz', subject:'Ödəniş alınmadı', body:'Salam {{name}},\n\n{{date}} tarixli {{amount}} ₼ ödənişiniz alınmadı. Kartı yoxlayıb yenidən cəhd edin.' },
           { id:'renewal', ch:'email', name:'Abunəlik yenilənməsi', subject:'Abunəliyiniz sabah yenilənir', body:'Salam {{name}},\n\nAbunəliyiniz {{date}} tarixində {{amount}} ₼ məbləğində avtomatik yenilənəcək.' },
-          { id:'exam_rem', ch:'sms', name:'İmtahan xatırlatması', subject:'', body:'{{name}}, sabah {{exam_name}} imtahanınız var. Uğurlar! — Abituriyent' },
+          { id:'exam_rem', ch:'sms', name:'İmtahan xatırlatması', subject:'', body:'{{name}}, sabah {{exam_name}} imtahanınız var. Uğurlar! — BALORA AI' },
           { id:'exam_res', ch:'sms', name:'İmtahan nəticəsi', subject:'', body:'{{name}}, {{exam_name}} nəticəniz: {{score}} bal. Ətraflı: panel → Nəticələr' },
           { id:'t_approved', ch:'email', name:'Müəllim təsdiqi', subject:'Müraciətiniz təsdiqləndi', body:'Salam {{name}},\n\nMüəllim müraciətiniz təsdiqləndi. Panelə daxil olub tələbə kodunuzu paylaşa bilərsiniz.' },
           { id:'t_rejected', ch:'email', name:'Müəllim imtinası', subject:'Müraciətiniz haqqında', body:'Salam {{name}},\n\nTəəssüf ki, müraciətiniz hazırkı mərhələdə təsdiqlənmədi. Səbəb: {{reason}}' } ];

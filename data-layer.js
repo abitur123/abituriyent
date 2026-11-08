@@ -1,6 +1,24 @@
 // One-time demo reset (seed v3): platform now has exactly two real users (Məcid Bağırov / Xəzər Bağırlı)
 // Backend rejimində (abtr-backend.js qoşulubsa) seed serverdədir — lokal reset atlanır.
-try { if (!window.__ABTR_REMOTE && window.localStorage && localStorage.getItem('abtr_seed_v') !== '3') { ['abtr_teacher','abtr_admin','abtr_results','abtr_user_teacher','abtr_user_student','abt-reg'].forEach(function(k){ localStorage.removeItem(k); }); localStorage.setItem('abtr_seed_v','3'); } } catch(e) {}
+// QORUMA: məzmunlu açarlar (müəllim bankı/paketləri, admin paketləri, nəticələr) backend bir
+// an əlçatmaz olanda (lokal rejim) silinirdi — tək-fənn sınaqları bu səbəbdən itirdi. İndi bu
+// açarlar YALNIZ boş/demo olduqda silinir; real data varsa toxunulmur. Sessiya açarları isə
+// təhlükəsiz təmizlənir (girişdə bərpa olunur).
+try {
+  if (!window.__ABTR_REMOTE && window.localStorage && localStorage.getItem('abtr_seed_v') !== '3') {
+    ['abtr_user_teacher', 'abtr_user_student', 'abt-reg'].forEach(function (k) { localStorage.removeItem(k); });
+    var _rmIfEmpty = function (k, hasReal) {
+      var raw = null; try { raw = localStorage.getItem(k); } catch (e) { return; }
+      if (raw) { try { if (hasReal(JSON.parse(raw))) return; } catch (e) { return; } } /* parse olmursa — toxunma */
+      try { localStorage.removeItem(k); } catch (e) {}
+    };
+    var _tReal = function (t) { return !!(t && ((t.tQBank && t.tQBank.length) || (t.tPkgs && t.tPkgs.length) || (t.qbList && t.qbList.length) || (t.hwList && t.hwList.length))); };
+    _rmIfEmpty('abtr_teacher', function (o) { if (!o || typeof o !== 'object') return false; if (_tReal(o)) return true; return Object.keys(o).some(function (e) { return _tReal(o[e]); }); });
+    _rmIfEmpty('abtr_admin', function (o) { return !!(o && typeof o === 'object' && ((o.admPkgs && o.admPkgs.length) || (o.adminMats && o.adminMats.length))); });
+    _rmIfEmpty('abtr_results', function (o) { return (Array.isArray(o) && o.length > 0) || (o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length > 0); });
+    localStorage.setItem('abtr_seed_v', '3');
+  }
+} catch (e) {}
 // Migration: strip invented team/news entries from any persisted admin blob
 try { var _a = localStorage.getItem('abtr_admin'); if (_a) { var _o = JSON.parse(_a);
   if (_o && (_o.leadTeam || _o.adminTeam || _o.adminNews)) {

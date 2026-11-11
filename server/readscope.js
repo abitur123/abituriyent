@@ -268,6 +268,10 @@ function scopeSnapshot(snap, user) {
          ayrıdır və panel düz forma gözləyir. */
       if (key === 'abtr_teacher') {
         out[key] = teacherSlice(snap[key], role, email, snap.abtr_stuTeacher);
+        /* Admin nəzarəti: bütün müəllimlərin paketlərini görüb önizləyə bilsin —
+           xam xəritəni ayrıca açarla veririk (yalnız-oxuma; panel öz slice-ını
+           `abtr_teacher`-dən oxumağa davam edir). */
+        out['abtr_teacherAll'] = snap[key];
       } else if (key === 'abtr_admin') {
         /* adminUsers artıq abtr_admin-də SAXLANMIR — tək mənbə abtr_users.
            Panel siyahını həmişəki yerdən oxuyur, məzmun isə canlıdır. */

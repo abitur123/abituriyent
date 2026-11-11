@@ -7082,6 +7082,7 @@ class Component extends DCLogic {
     tRemoved: [], tBanned: [], tAiPage: null,
     qbList: [], qbOpenId: null,
     singleViewSubj: null,
+    teacherAllMap: {},
     adminUsers: [
       {id:'u1', first:'Xəzər', last:'Bağırlı', email:'abituriyent@abituriyent.az', phone:'+994 50 111 22 33', role:'student', status:'active', sub:'active', credits:999, expires:'2026-09-01T00:00'},
       {id:'u2', first:'Məcid', last:'Bağırov', email:'muellim@abituriyent.az', phone:'+994 55 214 08 76', role:'teacher', status:'active', sub:'active', credits:999, expires:''}
@@ -7163,9 +7164,36 @@ class Component extends DCLogic {
   NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','vsinaq','questions','scoring','materials','subs','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
   mMenuClose = () => this.setState({ mMenuOpen:false });
   _mKey = (e) => { if (e.key==='Escape' && this.state.mMenuOpen) this.setState({ mMenuOpen:false }); };
+  /* Admin nəzarəti: bütün müəllimlərin paketlərini (abtr_teacherAll) state-ə çək. */
+  _hydrateTeacherAll = () => {
+    try { const m = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacherAll')||'null');
+      if (m && typeof m==='object' && !Array.isArray(m)) this.setState({ teacherAllMap:m }); } catch(e){}
+  };
+  _teacherName = (email) => {
+    const e = String(email||'').toLowerCase();
+    const u = (this.state.adminUsers||[]).find(x => String(x.email||'').toLowerCase()===e);
+    return (u && (u.name || ((u.firstName||'')+' '+(u.lastName||'')).trim())) || email;
+  };
+  /* Müəllim paketini önizlə: qIds-i həmin müəllimin öz bankından (tQBank) həll et. */
+  startTeacherPkgExam = (email, pid) => {
+    const tm = (this.state.teacherAllMap||{})[String(email).toLowerCase()] || (this.state.teacherAllMap||{})[email] || {};
+    const pk = (tm.tPkgs||[]).find(p => p.id===pid); if (!pk) return;
+    const byId = {}; (tm.tQBank||[]).forEach(q => { if (q && q.id) byId[q.id]=q; });
+    const _ot = (o) => (o && typeof o==='object') ? (o.text||o.az||'') : String(o);
+    const liveQ = (pk.qIds||[]).map(id => byId[id]).filter(Boolean).map(q => ({ subj:q.subj||pk.subj||'chem', type:'closed',
+      qAz:q.qAz||'', qRu:q.qRu||q.qAz||'', opts:(q.opts||[]).map(o => { const t=_ot(o); return { az:t, ru:t }; }),
+      correct:(typeof q.correct==='number'?q.correct:0), ans:'' }));
+    if (!liveQ.length) { try { if (window.AbtrToast) window.AbtrToast('Bu paketin sualları bankda tapılmadı.', false); } catch(e){} return; }
+    const subj = pk.subj || 'chem'; const examMin = Math.max(20, Math.round(liveQ.length*2));
+    this.setState({ examMode:'single', selectedSubjects:[subj], examStage:'single', examGroupId:null, liveQ, examMin,
+      screen:'exam', qIndex:0, answers:{}, marked:{}, timer:0, examNotes:{}, resultSubject:null, pkgOpenId:null, activePkgId:pid }, () => window.scrollTo({top:0}));
+  };
   componentDidMount() {
     this._mResize = () => { const w = window.innerWidth; if (w !== this.state.mVw) this.setState({ mVw: w }); };
     window.addEventListener('resize', this._mResize); window.addEventListener('keydown', this._mKey);
+    this._hydrateTeacherAll();
+    this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); };
+    try { window.addEventListener('abtr:sync', this._onTeacherAllSync); } catch(e){}
     /* Yenilənmədən sonra son menyu bölməsinə qayıt (ən əvvəldə). */
     try { const _nv = sessionStorage.getItem('abtr_nav_admin'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.adminTab) this.setState({ screen:'admin', adminTab:_nv }); } catch(e){}
     this._t = setInterval(() => this.setState(s => ({ sessionSecs: s.sessionSecs + 1 })), 1000);
@@ -7695,7 +7723,7 @@ class Component extends DCLogic {
     };
     frame();
   }
-  componentWillUnmount() { try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); }
+  componentWillUnmount() { try { window.removeEventListener('resize', this._mResize); window.removeEventListener('keydown', this._mKey); } catch(e){} try { window.removeEventListener('abtr:sync', this._onTeacherAllSync); } catch(e){} clearInterval(this._t); clearInterval(this._et); clearInterval(this._save); this.saveAdmin(); window.removeEventListener('resize', this._drawBg); this._globeOn = false; cancelAnimationFrame(this._globeRAF); }
 
   go = (screen) => { this.setState({ screen, menuOpen: false }); window.scrollTo({ top: 0 }); };
 
@@ -7804,7 +7832,10 @@ class Component extends DCLogic {
     const users = cnt('abtr_users', v => (Array.isArray(v) ? v.length : 0))
       || cnt('abtr_admin', v => (v.adminUsers||[]).length);
     const res = cnt('abtr_results', v => v.length);
-    const pkgs = cnt('abtr_teacher', v => (v.tchPkgs||[]).length) + cnt('abtr_admin', v => (v.admPkgs||[]).length);
+    /* Düzəliş: əvvəl `v.tchPkgs` oxunurdu (sahə `tPkgs`-dir) və yalnız adminin öz
+       xanası sayılırdı — həmişə 0. İndi bütün müəllimlərin tPkgs-i (abtr_teacherAll). */
+    const pkgs = cnt('abtr_teacherAll', m => (m && typeof m==='object') ? Object.keys(m).reduce((a,e)=>a+(((m[e]||{}).tPkgs||[]).length),0) : 0)
+      + cnt('abtr_admin', v => (v.admPkgs||[]).length);
     return {
       dbExport:this.dbExport, dbImport:this.dbImport, dbReset:this.dbReset,
       dbStatus:(this.state.dbMsg || (this.dbRemote() ? 'Data serverdə saxlanılır' : 'Data bu brauzerdə saxlanılır')),
@@ -10869,6 +10900,7 @@ class Component extends DCLogic {
       {id:'aiusage', label:'AI istifadəsi', icon:'#i-sparkles', color:'#a855f7'},
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
+      {id:'tsingle', label:'Müəllim sınaqları', icon:'#i-book', color:'#06b6d4', single:true},
       {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
@@ -10887,10 +10919,16 @@ class Component extends DCLogic {
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
     ];
     const navItems = navDefs.map(n => ({
-      label:n.label, iconHref:n.icon, iconColor:n.color, go:() => { this.setState({ screen:'admin', adminTab:n.id, menuOpen:false }, () => window.scrollTo({top:0}));
+      label:n.label, iconHref:n.icon, iconColor:n.color,
+      go:() => {
+        if (n.single) { /* Müəllim tək-fənn sınaqları — imtahan-ver görünüşünü aç */
+          this.setState({ screen:'examSetup', examMode:'single', singleViewSubj:null, menuOpen:false }, () => window.scrollTo({top:0}));
+          try { sessionStorage.removeItem('abtr_nav_admin'); } catch(e){} return;
+        }
+        this.setState({ screen:'admin', adminTab:n.id, menuOpen:false }, () => window.scrollTo({top:0}));
         /* Yenilənmədən sonra bu bölməyə qayıtmaq üçün (yalnız bu səkmədə). */
         try { sessionStorage.setItem('abtr_nav_admin', n.id); } catch(e){} },
-      style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + (scr==='admin' && this.state.adminTab===n.id ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
+      style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + ((n.single ? scr==='examSetup' : (scr==='admin' && this.state.adminTab===n.id)) ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
     }));
 
     // Dashboard data
@@ -11252,6 +11290,17 @@ class Component extends DCLogic {
       _allPkgs.push({ id:'manual-'+sj, kind:'bundle', subj:sj, title:snm+' — Müəllim sualları', grad:(subjOf(sj)||{}).grad||'linear-gradient(135deg,#4ade80,#14b8a6)',
         meta:arr.length+' sual • müəllim tərəfindən', diffLabel:'Qarışıq', diffColor:'#0891b2',
         created:arr[0].created||'', due:arr[0].due||'', group:'Sənin qrupun', qCount:arr.length, open:()=>this.startPkgExam('manual-'+sj) });
+    });
+    // ADMIN NƏZARƏTİ: bütün müəllimlərin tək-fənn paketləri (önizləyib açıla bilər)
+    const _tAll = this.state.teacherAllMap || {};
+    Object.keys(_tAll).forEach(em => { const tm = _tAll[em] || {}; const tnm = this._teacherName(em);
+      (tm.tPkgs||[]).forEach(p => { const sj = p.subj || (p.subjIds||[])[0] || 'chem';
+        _allPkgs.push({ id:'tpk:'+em+':'+p.id, kind:'exam', subj:sj, title:p.name, teacherPkg:true, teacherName:tnm, teacherEmail:em,
+          grad:(subjOf(sj)||{}).grad||'linear-gradient(135deg,#a855f7,#ec4899)',
+          meta:(p.questions||0)+' sual • '+tnm+(p.published?' • yayımda':' • qaralama'),
+          diffLabel:'Müəllim', diffColor:'#a855f7', created:p.created||'', due:'', group:'Müəllim: '+tnm,
+          qCount:(p.questions||0), open:()=>this.startTeacherPkgExam(em, p.id) });
+      });
     });
     // fənn kartları (əvvəlki dizayn) — hər fənnin paket sayı ilə
     const singleViewSubj = this.state.singleViewSubj;

@@ -7581,8 +7581,12 @@ class Component extends DCLogic {
     const valid = (x) => typeof x === 'string' && x.length >= 3 && x !== 'undefined' && x !== 'null';
     const used = Object.create(null);
     const gen = () => { let id; do { id = 'Q' + Math.floor(1000000 + Math.random() * 8999999); } while (used[id]); used[id] = 1; return id; };
+    const subjAz = (s) => { const x = (this.EXAM_SUBJECTS || []).find((y) => y.id === s); return x ? x.az : (s || 'Ümumi'); };
     for (let i = 0; i < list.length; i++) { const q = list[i]; if (!q) continue;
-      if (valid(q.id) && !used[q.id]) used[q.id] = 1; else q.id = gen(); }
+      if (valid(q.id) && !used[q.id]) used[q.id] = 1; else q.id = gen();
+      /* MÖVZU zəmanəti: analitika «ən çox səhv etdiyim mövzular» topicMiss-ə
+         görə işləyir — mövzu boşdursa fənn adına düşür. Heç olmasa boş qalmasın. */
+      if (!q.topic || !String(q.topic).trim()) q.topic = subjAz(q.subj); }
     return list;
   }
   saveAdmin() {

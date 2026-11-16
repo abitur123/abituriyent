@@ -8585,8 +8585,9 @@ class Component extends DCLogic {
     return Object.keys(map)
       .filter(e => String(map[e] || '').toLowerCase() === me)
       .map(e => { const u = byEmail[e] || {};
+        const _pfx = String(e).split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
         return { email: e,
-          first: u.firstName || u.first || String(e).split('@')[0],
+          first: u.firstName || u.first || u.name || _pfx,   /* ad yoxdursa e-poçt prefiksi səliqəli */
           last: u.lastName || u.last || '',
           group: u.group || 'I' }; });
   };

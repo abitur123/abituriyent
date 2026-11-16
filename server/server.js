@@ -798,6 +798,24 @@ async function api(req, res, url) {
         } : null)
       });
     }
+    /* Müəllim/admin tələbə ADLARINI abtr_users-dən oxuyur, amma o KV köhnələ
+       bilər (syncUsersKey hər oxuda çağırılmır → ad e-poçt prefiksinə düşür).
+       Burada canlı hesablardan TƏZƏ siyahı inject edirik (yalnız oxu — saxlanmır),
+       siyahı mövcuddan QISA olmadıqda. Beləcə adlar həmişə düzgün görünür. */
+    if (me && (me.role === 'teacher' || me.role === 'admin')) {
+      try {
+        const fresh = Object.values(store.accounts()).map((a) => ({
+          id: a.id, email: a.email, role: a.role,
+          first: a.firstName || (a.name || '').split(' ')[0] || '',
+          last: a.lastName || (a.name || '').split(' ').slice(1).join(' ') || '',
+          firstName: a.firstName || '', lastName: a.lastName || '', name: a.name || '',
+          phone: a.phone || '', group: a.group || '', subject: a.subject || '',
+          status: a.status || 'active', createdAt: a.createdAt
+        }));
+        let prevN = 0; try { const _p = JSON.parse(snap.abtr_users || '[]'); prevN = Array.isArray(_p) ? _p.length : 0; } catch (e) {}
+        if (fresh.length >= prevN) snap = Object.assign({}, snap, { abtr_users: JSON.stringify(fresh) });
+      } catch (e) {}
+    }
     /* Daxili sessiya açarları client-ə getmir */
     delete snap[examkey.SESS_KEY];
     Object.keys(snap).forEach((k) => { if (k.startsWith('exam_session_')) delete snap[k]; });

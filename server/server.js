@@ -1859,9 +1859,14 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/ai/status') {
-    return json(res, 200, {
-      ok: true, configured: ai.configured(), allowed: ai.canUseAI(me)
-    });
+    const out = { ok: true, configured: ai.configured(), allowed: ai.canUseAI(me) };
+    /* Admin üçün detallar — AÇAR GÖNDƏRİLMİR, yalnız provayder/model/vəziyyət. */
+    if (me && me.role === 'admin') {
+      out.provider = ai.provider() || null;
+      out.model = config.AI_MODEL || null;
+      out.monthlyUsd = config.AI_MONTHLY_USD != null ? config.AI_MONTHLY_USD : null;
+    }
+    return json(res, 200, out);
   }
 
   /* ---- Yükləmə (8-ci bənd) — şəkil bazaya deyil, diskə ---- */

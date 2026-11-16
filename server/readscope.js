@@ -425,6 +425,16 @@ function teacherSlice(raw, role, email, stuTeacherRaw) {
     if (ks.length === 1) slot = map[ks[0]];
   }
 
+  /* Tələbə yalnız ona TƏYİN olunan tək-fənn paketlərini alsın (məxfilik + düzgünlük):
+     published + (assignAll | assignedTo-da onun e-poçtu | köhnə təyinatsız yayım). */
+  if (role === 'student' && slot && Array.isArray(slot.tPkgs)) {
+    const me = String(email || '').toLowerCase();
+    const vis = (p) => !!(p && p.published === true &&
+      (p.assignAll === true || !Array.isArray(p.assignedTo) ||
+       p.assignedTo.map((x) => String(x).toLowerCase()).indexOf(me) >= 0));
+    slot = Object.assign({}, slot, { tPkgs: slot.tPkgs.filter(vis) });
+  }
+
   return JSON.stringify(slot || {});
 }
 

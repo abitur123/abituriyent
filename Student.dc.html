@@ -12299,8 +12299,14 @@ _aiPlain = (s) => String(s||'')
         meta:(q.count||20)+' sual • '+Math.round((q.count||20)*2)+' dəq', diffLabel:q.diffLabel||'Orta', diffColor:_diffTint[q.diffLabel]||'#d97706',
         created:q.created||'', due:q.due||'', group:q.group||'Bütün qruplar', qCount:(q.count||20), open:()=>this.startPkgExam(q.id) });
     });
-    // müəllimin yaratdığı tək fənn paketləri (platformaya yerləşdirilmiş)
-    (this.state.tchPkgs||[]).filter(p => p.published===true).forEach(p => {
+    // müəllimin yaratdığı tək fənn paketləri — YALNIZ bu tələbəyə təyin olunanlar
+    const _myEm = String((this.USER && this.USER.email) || '').toLowerCase();
+    (this.state.tchPkgs||[]).filter(p => {
+      if (p.published!==true) return false;
+      if (p.assignAll===true) return true;                                   /* hamıya açıq (gələcək daxil) */
+      if (Array.isArray(p.assignedTo)) return p.assignedTo.map(x=>String(x).toLowerCase()).indexOf(_myEm)>=0;
+      return true;                                                           /* köhnə yayım (təyinat yoxdur) → hamı */
+    }).forEach(p => {
       const sj = p.subj || (p.subjIds||[])[0] || 'chem';
       _allPkgs.push({ id:p.id, kind:'exam', subj:sj, title:p.name, grad:(subjOf(sj)||{}).grad||'linear-gradient(135deg,#22d3ee,#3b82f6)',
         meta:(p.questions||0)+' sual • '+(p.hours||1)+' saat', diffLabel:'Qarışıq', diffColor:'#0891b2',

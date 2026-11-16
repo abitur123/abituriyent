@@ -8108,6 +8108,41 @@
       </div>
     </sc-if>
 
+    <!-- Tək-fənn paketini tələbələrə təyin et -->
+    <sc-if value="{{ pkgAssignOpen }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ pkgAssignClose }}" style="position:fixed; inset:0; z-index:340; background:rgba(0,0,0,.55); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:24px;">
+        <div onClick="{{ stopProp }}" role="dialog" aria-modal="true" style="width:100%; max-width:460px; max-height:84vh; display:flex; flex-direction:column; border-radius:20px; overflow:hidden; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 70px -30px rgba(0,0,0,.6);">
+          <div style="padding:18px 20px; border-bottom:1px solid var(--border-soft);">
+            <div style="font-size:11px; font-weight:800; letter-spacing:.06em; color:#0891b2;">TƏLƏBƏLƏRƏ TƏYİN ET</div>
+            <h3 style="font-size:17px; font-weight:800; margin:4px 0 0; color:var(--ink);">{{ pkgAssignName }}</h3>
+            <p style="font-size:12px; color:var(--muted); margin:4px 0 0; line-height:1.5;">Bu sınaq yalnız seçdiyin tələbələrin profilində görünəcək. Quşu götürsən — həmin tələbədə yenidən itəcək. · {{ pkgAssignCountLabel }}</p>
+          </div>
+          <div style="padding:12px 20px; border-bottom:1px solid var(--border-soft);">
+            <div onClick="{{ pkgAssignToggleAll }}" aria-pressed="{{ pkgAssignAllOn }}" style="display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px; cursor:pointer; border:1px solid rgba(6,182,212,.35); background:rgba(6,182,212,.06);">
+              <span style="{{ pkgAssignAllBoxStyle }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <div style="flex:1; min-width:0;"><div style="font-size:14px; font-weight:800; color:var(--ink);">Hamısını seç</div><div style="font-size:11px; color:var(--muted);">Bütün tələbələr + gələcəkdə qoşulanlar</div></div>
+            </div>
+          </div>
+          <div style="flex:1; overflow-y:auto; padding:12px 20px; display:flex; flex-direction:column; gap:8px;">
+            <sc-if value="{{ pkgAssignEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:24px; text-align:center; font-size:13px; color:var(--muted);">Hələ tələbən yoxdur. Tələbələr sənin kodunla qoşulduqca burada görünəcək.</div></sc-if>
+            <sc-for list="{{ pkgAssignStudents }}" as="s" hint-placeholder-count="6">
+              <div onClick="{{ s.toggle }}" aria-pressed="{{ s.checked }}" style="{{ s.rowStyle }}">
+                <span style="{{ s.boxStyle }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+                <span style="width:34px; height:34px; flex-shrink:0; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#a855f7); color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;">{{ s.initials }}</span>
+                <div style="flex:1; min-width:0;"><div style="font-size:13.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</div><div style="font-size:11px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.email }}</div></div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:14px 20px; border-top:1px solid var(--border-soft); display:flex; align-items:center; gap:10px;">
+            <sc-if value="{{ pkgAssignIsPub }}" hint-placeholder-val="{{ false }}"><button onClick="{{ pkgAssignUnpublish }}" style="padding:11px 14px; border-radius:11px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#dc2626; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer;">Platformadan çıxar</button></sc-if>
+            <span style="flex:1;"></span>
+            <button onClick="{{ pkgAssignClose }}" style="padding:11px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;">Ləğv et</button>
+            <button onClick="{{ pkgAssignSave }}" style="padding:11px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#10b981,#0891b2); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;">Yadda saxla</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ modLocked }}" hint-placeholder-val="{{ false }}">
       <div style="position:fixed; inset:0; z-index:1000; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:28px;">
         <div style="max-width:460px; text-align:center; padding:38px 34px; border-radius:22px; background:var(--card); border:1px solid var(--border); box-shadow:0 40px 90px -30px rgba(0,0,0,.55);">
@@ -8161,6 +8196,7 @@ class Component extends DCLogic {
     qbMTopic: '', qbMSubject: 'chem', qbMType: 'theory', qbMText: '', qbMOpts: ['','','','',''], qbMCorrect: 0, qbMDiff: 'orta', qbMDue: '',
     qbMPkgTitle: '', qbMDraft: [], qbListOpen: true,
     qbChat:[], qbChatInput:'', qbChatImg:'', qbChatImgName:'', qbChatBusy:false,
+    pkgAssignId:null, pkgAssignSel:[], pkgAssignAll:false,
     qbHelpAsk:'', qbHelpBusy:false, qbHelpErr:'', qbHelpNote:'', qbHelpImg:'', qbHelpImgName:'', qbExamBusy:false,
     tPkgs:[], tpkMode:'auto',
     tpkDraft:{ name:'', subj:'chem', count:30, hours:1, price:0, free:true, easy:30, med:45, hard:25, desc:'' },
@@ -13233,6 +13269,29 @@ _aiPlain = (s) => String(s||'')
       if (p0.status!=='ready' || !full) { try{ if(window.AbtrToast) window.AbtrToast('Paket dərc üçün hazır deyil — suallar tam doldurulmalıdır.', false); }catch(e){} return {}; }
     }
     return { admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, published:!p.published, active:!p.published })) }; }, this._saveTeacher);
+  /* ===== Tək-fənn paketini tələbələrə təyin et (popup) ===== */
+  openAssignPkg = (id) => { const p = (this.state.admPkgs||[]).find(x=>x.id===id); if (!p) return;
+    /* Dərc üçün hazır olmayan paketi açmaya qoyma (yalnız yayımda deyilsə yoxla). */
+    if (!p.published) { const full=(p.targetTotal||0)>0 && (p.qIds||[]).length>=(p.targetTotal||0);
+      if (p.status!=='ready' || !full) { try{ if(window.AbtrToast) window.AbtrToast('Paket dərc üçün hazır deyil — suallar tam doldurulmalıdır.', false); }catch(e){} return; } }
+    const hasList = Array.isArray(p.assignedTo) && p.assignedTo.length>0;
+    /* Köhnə yayımda olan paket (təyinat məlumatı yoxdur) → «hamı» kimi götür. */
+    const all = (p.assignAll===true) || (p.published===true && !hasList && p.assignAll!==false);
+    this.setState({ pkgAssignId:id, pkgAssignAll:all, pkgAssignSel: hasList ? p.assignedTo.slice() : [] });
+  };
+  closeAssignPkg = () => this.setState({ pkgAssignId:null });
+  toggleAssignAll = () => this.setState(s => ({ pkgAssignAll: !s.pkgAssignAll, pkgAssignSel: !s.pkgAssignAll ? [] : s.pkgAssignSel }));
+  toggleAssignStu = (email) => this.setState(s => { const e=String(email||'').toLowerCase();
+    const cur = (s.pkgAssignSel||[]).map(x=>String(x).toLowerCase());
+    const on = cur.indexOf(e)>=0; const next = on ? cur.filter(x=>x!==e) : cur.concat([e]);
+    return { pkgAssignSel: next, pkgAssignAll:false }; });
+  saveAssignPkg = () => this.setState(s => { const id=s.pkgAssignId; if(!id) return { pkgAssignId:null };
+    const all = !!s.pkgAssignAll; const sel = all ? [] : (s.pkgAssignSel||[]).map(x=>String(x).toLowerCase());
+    const pub = all || sel.length>0;   /* heç kim seçilməyibsə → heç kimə görünmür (yayımdan çıxır) */
+    return { pkgAssignId:null, admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, published:pub, active:pub, assignAll:all, assignedTo:sel })) }; }, this._saveTeacher);
+  unpublishPkgNow = () => this.setState(s => { const id=s.pkgAssignId; if(!id) return { pkgAssignId:null };
+    /* Yayımdan çıxar — amma əvvəlki seçimi (assignedTo) saxla ki, yenidən açanda görünsün. */
+    return { pkgAssignId:null, admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, published:false, active:false })) }; }, this._saveTeacher);
   setQTargetPkg = (e) => this.setState({ qTargetPkg: (e && e.target) ? e.target.value : e });
   _attachToPkg = (st, qid, subj) => {
     const pid = st.qTargetPkg;
@@ -15518,18 +15577,40 @@ _aiPlain = (s) => String(s||'')
           isReady: p.status==='ready' && !p.published,
           isPublished: !!p.published,
           fillLabel: (p.targetTotal ? ((p.qIds||[]).length+' / '+p.targetTotal+' sual') : ''),
-          stateLabel: p.status==='draft' ? 'Suallar doldurulur' : (p.published ? 'Platformada' : 'Hazır — yerləşdirilməyib'),
+          stateLabel: p.status==='draft' ? 'Suallar doldurulur' : (p.published ? ('Platformada · ' + (p.assignAll ? 'Hamı' : ((Array.isArray(p.assignedTo)?p.assignedTo.length:0)+' tələbə'))) : 'Hazır — yerləşdirilməyib'),
           stateStyle: 'font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; white-space:nowrap; '+(p.status==='draft'
             ? 'color:#d97706; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.3);'
             : p.published ? 'color:#059669; background:rgba(16,185,129,.16); border:1px solid rgba(16,185,129,.3);'
             : 'color:#0891b2; background:rgba(8,145,178,.14); border:1px solid rgba(8,145,178,.28);'),
-          publishLabel: p.published ? 'Platformadan çıxar' : 'Platformaya yerləşdir',
-          publish: () => this.togglePublishPkg(p.id),
+          publishLabel: p.published ? 'Tələbələri düzəlt' : 'Platformaya yerləşdir',
+          publish: () => this.openAssignPkg(p.id),
           qCount: String(p.questions), hoursLabel: p.hours+' saat', pointsLabel: String(p.points),
           subjChips: (p.subjIds||[]).map(nmS),
           toggle: () => this.toggleAdmPkg(p.id), remove: () => this.delAdmPkg(p.id),
           editComp: () => this.openPkgEdit(p.id) }));
+        /* Tələbələrə təyinat popup-u */
+        const _paId = this.state.pkgAssignId;
+        const _paPkg = _paId ? (this.state.admPkgs||[]).find(p=>p.id===_paId) : null;
+        const _paAll = !!this.state.pkgAssignAll;
+        const _paSel = (this.state.pkgAssignSel||[]).map(x=>String(x).toLowerCase());
+        const _paRoster = this.TEACHER_STUDENTS || [];
+        const _paStudents = _paRoster.map(st => { const em=String(st.email||'').toLowerCase();
+          const checked = _paAll || _paSel.indexOf(em)>=0;
+          const fn=(st.first||''), ln=(st.last||'');
+          return { name:((fn+' '+ln).trim()||em), email:st.email, group:(st.group||''),
+            initials:(((fn||' ')[0]||'')+((ln||' ')[0]||'')).toUpperCase(),
+            checked:String(!!checked), toggle:()=>this.toggleAssignStu(st.email),
+            rowStyle:'display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px; cursor:pointer; border:1px solid '+(checked?'rgba(16,185,129,.4)':'var(--border)')+'; background:'+(checked?'rgba(16,185,129,.08)':'var(--surface-2)')+'; transition:all .12s;',
+            boxStyle:'width:22px; height:22px; flex-shrink:0; border-radius:7px; display:flex; align-items:center; justify-content:center; border:2px solid '+(checked?'#10b981':'var(--border)')+'; background:'+(checked?'#10b981':'transparent')+';' }; });
+        const _paCount = _paAll ? _paRoster.length : _paSel.length;
         return {
+          pkgAssignOpen: !!_paId, pkgAssignName: _paPkg ? _paPkg.name : '',
+          pkgAssignStudents: _paStudents, pkgAssignEmpty: _paRoster.length===0,
+          pkgAssignAllOn: String(_paAll), pkgAssignToggleAll: this.toggleAssignAll,
+          pkgAssignAllBoxStyle: 'width:22px; height:22px; flex-shrink:0; border-radius:7px; display:flex; align-items:center; justify-content:center; border:2px solid '+(_paAll?'#06b6d4':'var(--border)')+'; background:'+(_paAll?'#06b6d4':'transparent')+';',
+          pkgAssignCountLabel: _paAll ? ('Hamı · '+_paRoster.length+' tələbə (gələcək qoşulanlar da)') : (_paCount+' tələbə seçilib'),
+          pkgAssignSave: this.saveAssignPkg, pkgAssignClose: this.closeAssignPkg, pkgAssignUnpublish: this.unpublishPkgNow,
+          pkgAssignIsPub: _paPkg ? !!_paPkg.published : false,
           pkgD_name: d.name||'', pkgD_setName:(e)=>this.setPkgD('name', e.target.value),
           pkgD_count: String(d.count), pkgD_setCount:(e)=>this.setPkgD('count', parseInt(e.target.value)||0),
           pkgD_hours: String(d.hours), pkgD_setHours:(e)=>this.setPkgD('hours', parseInt(e.target.value)||0),

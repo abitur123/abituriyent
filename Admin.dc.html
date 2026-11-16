@@ -7188,9 +7188,9 @@ class Component extends DCLogic {
     const pk = (tm.tPkgs||[]).find(p => p.id===pid); if (!pk) return;
     const byId = {}; (tm.tQBank||[]).forEach(q => { if (q && q.id) byId[q.id]=q; });
     const _ot = (o) => (o && typeof o==='object') ? (o.text||o.az||'') : String(o);
-    const liveQ = (pk.qIds||[]).map(id => byId[id]).filter(Boolean).map(q => ({ subj:q.subj||pk.subj||'chem', type:'closed',
+    const liveQ = (pk.qIds||[]).map(id => byId[id]).filter(Boolean).map(q => ({ subj:q.subj||pk.subj||'chem', type:(q.type||'closed'),
       qAz:q.qAz||'', qRu:q.qRu||q.qAz||'', opts:(q.opts||[]).map(o => { const t=_ot(o); return { az:t, ru:t }; }),
-      correct:(typeof q.correct==='number'?q.correct:0), ans:'' }));
+      correct:(typeof q.correct==='number'?q.correct:0), ans:(q.ans||''), topic:(q.topic||'') }));
     if (!liveQ.length) { try { if (window.AbtrToast) window.AbtrToast('Bu paketin sualları bankda tapılmadı.', false); } catch(e){} return; }
     const subj = pk.subj || 'chem'; const examMin = Math.max(20, Math.round(liveQ.length*2));
     this.setState({ examMode:'single', selectedSubjects:[subj], examStage:'single', examGroupId:null, liveQ, examMin,
@@ -8521,16 +8521,16 @@ class Component extends DCLogic {
     if (String(pid).indexOf('manual-')===0) {
       subj = String(pid).slice(7);
       liveQ = qb.filter(q => q.kind==='question' && (q.subj||'chem')===subj).map(q => ({
-        subj, type:'closed', qAz:q.qText, qRu:q.qText,
+        subj, type:(q.type||'closed'), qAz:q.qText, qRu:q.qText,
         opts:(q.opts||[]).map(o=>({ az:o.text, ru:o.text })),
-        correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:'' }));
+        correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:(q.ans||'') }));
     } else {
       const ex = qb.find(q => q.id===pid);
       if (ex) { subj = ex.subj||'chem'; title = ex.title;
         if (Array.isArray(ex.questions) && ex.questions.length) {
-          liveQ = ex.questions.map(q => ({ subj, type:'closed', qAz:q.qText, qRu:q.qText,
+          liveQ = ex.questions.map(q => ({ subj, type:(q.type||'closed'), qAz:q.qText, qRu:q.qText,
             opts:(q.opts||[]).map(o=>({ az:o.text, ru:o.text })),
-            correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:'' }));
+            correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:(q.ans||'') }));
         } else { const n = Math.min(ex.count||20, 12);
           for (let i=0;i<n;i++) liveQ.push({ subj, type:'closed', qAz:ex.title+' — sual '+(i+1), qRu:ex.title+' — вопрос '+(i+1),
             opts:['A','B','C','D','E'].map(L=>({ az:'Variant '+L, ru:'Вариант '+L })), correct:i%5, ans:'' }); }

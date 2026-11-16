@@ -8727,25 +8727,25 @@ class Component extends DCLogic {
     if (String(pid).indexOf('manual-')===0) {
       subj = String(pid).slice(7);
       liveQ = qb.filter(q => q.kind==='question' && (q.subj||'chem')===subj).map(q => ({
-        subj, type:'closed', qAz:q.qText, qRu:q.qText, image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'', audio:q.audio||'',
+        subj, type:(q.type||'closed'), qAz:q.qText, qRu:q.qText, image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'', audio:q.audio||'',
         opts:(q.opts||[]).map(o=>({ az:o.text, ru:o.text })),
-        correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:'', topic:(q.topic||q.topicAz||'') }));
+        correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:(q.ans||''), topic:(q.topic||q.topicAz||'') }));
     } else if ((this.state.tchPkgs||[]).some(p => p.id===pid)) {
       const p = (this.state.tchPkgs||[]).find(x => x.id===pid);
       const bank = this.state.tchQBank || [];
       subj = p.subj || (p.subjIds||[])[0] || 'chem'; title = p.name; pkgNo = p.no || null; pkgHours = p.hours || null;
       liveQ = (p.qIds||[]).map(id => bank.find(q => q.id===id)).filter(Boolean).map(q => ({
-        subj, type:'closed', qAz:q.q||q.qAz||'', qRu:q.q||q.qAz||'', image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'', audio:q.audio||'',
+        subj, type:(q.type||'closed'), qAz:q.q||q.qAz||'', qRu:q.q||q.qAz||'', image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'', audio:q.audio||'',
         opts:(q.opts||[]).map(o => ({ az:(typeof o==='string'?o:(o.text||o.az||'')), ru:(typeof o==='string'?o:(o.text||o.ru||'')) })),
-        correct: typeof q.correct==='number' ? q.correct : Math.max(0,(q.opts||[]).findIndex(o=>o && o.correct)), ans:'', topic:(q.topic||q.topicAz||'') }));
+        correct: typeof q.correct==='number' ? q.correct : Math.max(0,(q.opts||[]).findIndex(o=>o && o.correct)), ans:(q.ans||''), topic:(q.topic||q.topicAz||'') }));
     } else {
       const ex = qb.find(q => q.id===pid);
       if (ex) { subj = ex.subj||'chem'; title = ex.title; pkgNo = ex.no || null;
         if (Array.isArray(ex.questions) && ex.questions.length) {
-          liveQ = ex.questions.map(q => ({ subj, type:'closed', qAz:q.qText, qRu:q.qText,
+          liveQ = ex.questions.map(q => ({ subj, type:(q.type||'closed'), qAz:q.qText, qRu:q.qText,
             image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'', audio:q.audio||'',
             opts:(q.opts||[]).map(o=>({ az:o.text, ru:o.text })),
-            correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:'', topic:(q.topic||q.topicAz||ex.topic||'') }));
+            correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:(q.ans||''), topic:(q.topic||q.topicAz||ex.topic||'') }));
         } else { const n = Math.min(ex.count||20, 12);
           for (let i=0;i<n;i++) liveQ.push({ subj, type:'closed', qAz:ex.title+' — sual '+(i+1), qRu:ex.title+' — вопрос '+(i+1),
             opts:['A','B','C','D','E'].map(L=>({ az:'Variant '+L, ru:'Вариант '+L })), correct:i%5, ans:'', topic:(ex.topic||'') }); }

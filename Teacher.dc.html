@@ -9372,9 +9372,9 @@ class Component extends DCLogic {
     if (String(pid).indexOf('manual-')===0) {
       subj = String(pid).slice(7);
       liveQ = qb.filter(q => q.kind==='question' && (q.subj||'chem')===subj).map(q => ({
-        subj, type:'closed', qAz:q.qText, qRu:q.qText, image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'',
+        subj, type:(q.type||'closed'), qAz:q.qText, qRu:q.qText, image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'',
         opts:(q.opts||[]).map(o=>({ az:o.text, ru:o.text })),
-        correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:'' }));
+        correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:(q.ans||'') }));
     } else if ((this.state.admPkgs||[]).some(p => p.id===pid)) {
       const p = (this.state.admPkgs||[]).find(x => x.id===pid);
       subj = p.subj || (p.subjIds||[])[0] || 'chem'; title = p.name || '';
@@ -9399,9 +9399,9 @@ class Component extends DCLogic {
       const ex = qb.find(q => q.id===pid);
       if (ex) { subj = ex.subj||'chem'; title = ex.title;
         if (Array.isArray(ex.questions) && ex.questions.length) {
-          liveQ = ex.questions.map(q => ({ subj, type:'closed', qAz:q.qText, qRu:q.qText, image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'',
+          liveQ = ex.questions.map(q => ({ subj, type:(q.type||'closed'), qAz:q.qText, qRu:q.qText, image:q.image||q.imageUrl||'', svg:q.svg||q.svgCode||'',
             opts:(q.opts||[]).map(o=>({ az:o.text, ru:o.text })),
-            correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:'' }));
+            correct:Math.max(0,(q.opts||[]).findIndex(o=>o.correct)), ans:(q.ans||'') }));
         } else { const n = Math.min(ex.count||20, 12);
           for (let i=0;i<n;i++) liveQ.push({ subj, type:'closed', qAz:ex.title+' — sual '+(i+1), qRu:ex.title+' — вопрос '+(i+1),
             opts:['A','B','C','D','E'].map(L=>({ az:'Variant '+L, ru:'Вариант '+L })), correct:i%5, ans:'' }); }

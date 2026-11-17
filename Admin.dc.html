@@ -5430,6 +5430,16 @@
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
                 </div>
+                <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Cavab tipi <span style="opacity:.7;">— bankda teq</span></label>
+                <div style="display:flex; gap:8px; margin-bottom:14px;">
+                  <sc-for list="{{ qdAnswerTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+                </div>
+                <sc-if value="{{ qdShowSubtype }}" hint-placeholder-val="{{ false }}">
+                  <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Alt növ <span style="opacity:.7;">— könüllü teq</span></label>
+                  <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px;">
+                    <sc-for list="{{ qdSubtypeOpts }}" as="st" hint-placeholder-count="3"><button onClick="{{ st.pick }}" style="{{ st.style }}">{{ st.v }}</button></sc-for>
+                  </div>
+                </sc-if>
                 <sc-if value="{{ qdHasVisual }}" hint-placeholder-val="{{ false }}">
                   <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sualın mövcud görüntüsü</label>
                   <div style="position:relative; border-radius:13px; border:1px solid var(--border); background:#fff; padding:14px; margin-bottom:16px;">
@@ -6422,6 +6432,16 @@
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
                 </div>
+                <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Cavab tipi <span style="opacity:.7;">— bankda teq</span></label>
+                <div style="display:flex; gap:8px; margin-bottom:14px;">
+                  <sc-for list="{{ qdAnswerTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+                </div>
+                <sc-if value="{{ qdShowSubtype }}" hint-placeholder-val="{{ false }}">
+                  <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Alt növ <span style="opacity:.7;">— könüllü teq</span></label>
+                  <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:16px;">
+                    <sc-for list="{{ qdSubtypeOpts }}" as="st" hint-placeholder-count="3"><button onClick="{{ st.pick }}" style="{{ st.style }}">{{ st.v }}</button></sc-for>
+                  </div>
+                </sc-if>
                 <sc-if value="{{ qdHasVisual }}" hint-placeholder-val="{{ false }}">
                   <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sualın mövcud görüntüsü</label>
                   <div style="position:relative; border-radius:13px; border:1px solid var(--border); background:#fff; padding:14px; margin-bottom:16px;">
@@ -8663,8 +8683,8 @@ class Component extends DCLogic {
       qkTargetLabel:this.state.qkTarget || 'Sual mətni', qkFocus:this.qkFocus, qkTrackSel:this.qkTrackSel, qkKeyDown:this.qkKeyDown, qkNoBlur:this.qkNoBlur };
   }
 
-  openCreateQ = () => this.setState(s => ({ qLockGroup:false, createQOpen:true, editQIdx:null, aqMode:'manual', qDraft:{ subj:(s.qAdminSubj||'math'), topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', imageName:'', videoName:'', explain:'', group:'all', points:1 } }));
-  openEditQ = (i) => this.setState(s => { const q = s.adminQList[i]; const o=(q.opts && q.opts.length? q.opts.slice():['','','','','']); while(o.length<5)o.push(''); return { qFromPkg:false, qLockGroup:false, qLockGroupLabel:'', createQOpen:true, editQIdx:i, qDraft:{ subj:q.subj||'math', topic:q.topic||'', diff:q.diff||'medium', qAz:q.qAz||'', opts:o, correct:((q.correct===0||q.correct)?q.correct:null), type:q.type==='image'||q.type==='video'?q.type:'theory', imageName:q.imageName||'', image:q.image||'', svg:q.svg||q.svgCode||'', videoName:q.videoName||'', explain:q.explain||'', group:q.group||'all', points:q.points||1 } }; });
+  openCreateQ = () => this.setState(s => ({ qLockGroup:false, createQOpen:true, editQIdx:null, aqMode:'manual', qDraft:{ subj:(s.qAdminSubj||'math'), topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', answerType:'closed', subtype:'', imageName:'', videoName:'', explain:'', group:'all', points:1 } }));
+  openEditQ = (i) => this.setState(s => { const q = s.adminQList[i]; const o=(q.opts && q.opts.length? q.opts.slice():['','','','','']); while(o.length<5)o.push(''); return { qFromPkg:false, qLockGroup:false, qLockGroupLabel:'', createQOpen:true, editQIdx:i, qDraft:{ subj:q.subj||'math', topic:q.topic||'', diff:q.diff||'medium', qAz:q.qAz||'', opts:o, correct:((q.correct===0||q.correct)?q.correct:null), type:q.mediaType||(q.type==='image'||q.type==='video'?q.type:'theory'), answerType:(['closed','coded','written'].indexOf(q.type)>=0?q.type:'closed'), subtype:q.subtype||'', imageName:q.imageName||'', image:q.image||'', svg:q.svg||q.svgCode||'', videoName:q.videoName||'', explain:q.explain||'', group:q.group||'all', points:q.points||1 } }; });
   closeCreateQ = () => this.setState({ createQOpen:false, editQIdx:null, qLockGroup:false, qFromPkg:false });
   openQSubj = (id) => this.setState({ qAdminSubj:id }, () => window.scrollTo({top:0}));
   backQSubjects = () => this.setState({ qAdminSubj:null });
@@ -8701,6 +8721,10 @@ class Component extends DCLogic {
   setQOpt = (i, v) => this.setState(s => { const opts = s.qDraft.opts.slice(); opts[i]=v; return { qDraft: {...s.qDraft, opts} }; });
   setAqMode = (m) => this.setState({ aqMode:m });
   setAqType = (t) => this.setQDraft({ type:t });
+  /* Cavab tipi (qapalı/kodlaşdırılan açıq/yazılı açıq) — bankda teq; alt-tip isə əlavə teq */
+  setAqAnswerType = (t) => this.setQDraft({ answerType:t, subtype:'' });
+  setQSubtype = (e) => this.setQDraft({ subtype:(e && e.target) ? e.target.value : e });
+  _answerTypeOf = (d) => (['closed','coded','written'].indexOf(d && d.answerType) >= 0) ? d.answerType : this._dimType(d, (d && d.opts) || [], d && d.correct);
   setAqImage = (e) => { const f=e.target.files&&e.target.files[0]; if(!f){ this.setQDraft({ imageName:'', image:'' }); return; }
     const r=new FileReader(); r.onload=()=>this.setQDraft({ imageName:f.name, image:r.result }); r.readAsDataURL(f); };
   setAqVideo = (e) => { const f=e.target.files&&e.target.files[0]; this.setQDraft({ videoName: f?f.name:'' }); };
@@ -8982,9 +9006,9 @@ class Component extends DCLogic {
   saveQ = () => this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();
     if (s.editQIdx != null) { const list = s.adminQList.slice(); const cur = list[s.editQIdx];
-      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._dimType(cur,opts,d.correct), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
+      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
     const _newId = 'Q'+String(Date.now()).slice(-6);
-    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._dimType(null,opts,d.correct), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
+    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
   MP_DIFF = { easy:{label:'Asan', color:'#059669', bg:'rgba(16,185,129,.12)'}, medium:{label:'Orta', color:'#d97706', bg:'rgba(245,158,11,.14)'}, hard:{label:'Çətin', color:'#e11d48', bg:'rgba(244,63,94,.12)'} };
   MP_TYPE = { closed:'Qapalı test', coded:'Kodlaşdırılan', written:'Yazılı açıq', image:'Şəkilli', video:'Video' };
   manualPkgVals(lang) {
@@ -13088,6 +13112,16 @@ class Component extends DCLogic {
     const _aqTypes = [{id:'audio',label:(lang==='az'?'Dinləmə (audio)':'Аудирование'),icon:'#i-play'},{id:'theory',label:(lang==='az'?'Nəzəri':'Теория'),icon:'#i-book'},{id:'image',label:(lang==='az'?'Şəkilli sual':'С картинкой'),icon:'#i-image'},{id:'video',label:(lang==='az'?'Video sual':'Видео'),icon:'#i-play'}];
     const qdTypeOpts = _aqTypes.map(t => ({ id:t.id, label:t.label, iconHref:t.icon, pick:()=>this.setAqType(t.id),
       style:'flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:12px 8px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; border:1px solid '+(qd.type===t.id?'transparent':'var(--border)')+'; '+(qd.type===t.id?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
+    /* Cavab tipi (bankda teq — DİM balı dəyişmir) + alt-tip */
+    const _qdAType = qd.answerType || 'closed';
+    const _aAnsTypes = [{id:'closed',label:'Qapalı'},{id:'coded',label:'Kodlaşdırılan açıq'},{id:'written',label:'Yazılı açıq'}];
+    const qdAnswerTypeOpts = _aAnsTypes.map(t => ({ id:t.id, label:t.label, pick:()=>this.setAqAnswerType(t.id),
+      style:'flex:1; min-width:0; text-align:center; padding:11px 8px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; border:1px solid '+(_qdAType===t.id?'transparent':'var(--border)')+'; '+(_qdAType===t.id?'background:linear-gradient(90deg,#8b5cf6,#ec4899); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
+    const _subBy = { closed:[], coded:['Hesablama','Seçim','Uyğunluğu müəyyən etmə'], written:['Sərbəst cavab','Situasiya','Mətn əsaslı','Mənbə əsaslı','Riyazi isbat'] };
+    const qdSubtypeList = _subBy[_qdAType] || [];
+    const qdSubtypeOpts = qdSubtypeList.map(st => ({ v:st, sel:qd.subtype===st, pick:()=>this.setQDraft({subtype:(qd.subtype===st?'':st)}),
+      style:'padding:7px 12px; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; border:1px solid '+(qd.subtype===st?'transparent':'var(--border)')+'; '+(qd.subtype===st?'background:rgba(236,72,153,.16); color:#ec4899; border-color:rgba(236,72,153,.4);':'background:var(--surface-2); color:var(--muted);') }));
+    const qdShowSubtype = _qdAType !== 'closed' && qdSubtypeList.length > 0;
     const aqAiDiffOpts = ['easy','medium','hard'].map(d => ({ v:d, label:{easy:(lang==='az'?'Asan':'Лёгкий'),medium:(lang==='az'?'Orta':'Средний'),hard:(lang==='az'?'Çətin':'Сложный')}[d], sel:this.state.aqAiDiff===d, pick:()=>this.setAqAiDiff(d),
       style:'flex:1; padding:10px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13px; font-weight:700; border:1px solid '+(this.state.aqAiDiff===d?'transparent':'var(--border)')+'; '+(this.state.aqAiDiff===d?'background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
     const _aqGrps = [{id:'all',label:(lang==='az'?'Bütün qruplar':'Все группы')},{id:'I',label:'Qrup I'},{id:'II',label:'Qrup II'},{id:'III',label:'Qrup III'},{id:'IV',label:'Qrup IV'}];
@@ -13409,7 +13443,7 @@ class Component extends DCLogic {
       aqIsManual:this.state.aqMode!=='ai', aqIsAi:this.state.aqMode==='ai',
       setAqManual:()=>this.setAqMode('manual'), setAqAi:()=>this.setAqMode('ai'),
       aqManualTabStyle:_aqTabStyle(this.state.aqMode!=='ai'), aqAiTabStyle:_aqTabStyle(this.state.aqMode==='ai'),
-      qdTypeOpts, aqIsImage:qd.type==='image', aqIsVideo:qd.type==='video',
+      qdTypeOpts, qdAnswerTypeOpts, qdSubtypeOpts, qdShowSubtype, qdSubtypeVal:(qd.subtype||''), aqIsImage:qd.type==='image', aqIsVideo:qd.type==='video',
       aqImageName:qd.imageName, aqVideoName:qd.videoName, setAqImage:this.setAqImage, setAqVideo:this.setAqVideo,
       hasAqImage:!!qd.imageName, hasAqVideo:!!qd.videoName,
       aqIsAudio:qd.type==='audio', aqAudioName:qd.audioName, setAqAudio:this.setAqAudio, hasAqAudio:!!qd.audioName,

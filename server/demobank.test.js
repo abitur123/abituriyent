@@ -124,8 +124,11 @@ console.log('──────────────────────�
 {
   const s = read('Admin.dc.html');
   ok('media seçimi ayrıca mediaType sahəsinə yazılır', /mediaType:d\.type/.test(s));
-  ok('DİM tipi _dimType ilə qorunur (birbaşa d.type deyil)',
-    /type:this\._dimType\(cur,opts,d\.correct\)/.test(s) && /type:this\._dimType\(null,opts,d\.correct\)/.test(s));
+  /* İndi cavab tipi _answerTypeOf ilə təyin olunur: açıq seçim (answerType) varsa onu,
+     yoxsa _dimType inference. Hər iki halda DİM tipi (closed/coded/written) qorunur,
+     media tipi (theory/image/video) birbaşa `type`-a yazılmır. */
+  ok('DİM tipi _answerTypeOf ilə qorunur (açıq cavab tipi, media deyil)',
+    (s.match(/type:this\._answerTypeOf\(/g) || []).length >= 2);
   ok('saveQ-da artıq düz `type:d.type` yazılmır', !/noKey:\(d\.correct===null\|\|d\.correct===undefined\), type:d\.type,/.test(s));
 }
 {

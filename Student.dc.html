@@ -9613,7 +9613,11 @@ class Component extends DCLogic {
      hələ «exam»-dır (setState asinxrondur) — ona görə silinən açar dərhal
      geri yazılırdı və «Yarımçıq imtahanın var» xəbərdarlığı qalırdı. */
   submitExam = () => { this._examFinished = true;
-    this._clearExamSave(); this._applyExamKey(); this._recordResult(); return this.setState(s => { const id = s.activePkgId; const d = { ...(s.stExamDone||{}) }; if (id) { d[id] = true; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examDone', JSON.stringify(d)); } catch(e){} } return { screen:'results', resultExam:'e1', resultSubject:null, stExamDone:d, pausedExam:null }; }, () => window.scrollTo({top:0})); };
+    this._clearExamSave(); this._applyExamKey();
+    const go = () => this.setState(s => { const id = s.activePkgId; const d = { ...(s.stExamDone||{}) }; if (id) { d[id] = true; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examDone', JSON.stringify(d)); } catch(e){} } return { screen:'results', resultExam:'e1', resultSubject:null, stExamDone:d, pausedExam:null, examSubmitting:false }; }, () => window.scrollTo({top:0}));
+    this.setState({ examSubmitting:true });
+    /* _recordResult açıq cavablar üçün AI-ni gözləyə bilər (async) — bitəndə nəticəyə keç. */
+    Promise.resolve(this._recordResult()).then(go, go); };
   // Sual bankı tələbəyə CAVABSIZ gəlir. Sessiya imtahan başlayanda açılır,
   // düzgün cavablar YALNIZ təhvil anında serverdən alınır.
   // --- İmtahan cavab açarı (backend rejimi) ---
@@ -9648,16 +9652,40 @@ class Component extends DCLogic {
       if (!isNaN(pa) && !isNaN(pb)) return pa === pb; }
     return norm(a) === norm(q.ans);
   };
-  _recordResult = () => {
+  /* Açıq (yazılı/kod) cavabları serverdə AI yoxlasın — admin açarı aktivdirsə.
+     Qaytarır: { <1-based item no>: true/false } və ya null (aktiv deyil). */
+  _aiGradeOpen = (items) => {
+    const base = (window.AbtrSync && window.AbtrSync.base) ? window.AbtrSync.base : '';
+    return fetch(base + '/api/exam/grade-open', { method:'POST', credentials:'include', headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ items: items.map(it => ({ type:it.type, q:it.q, a:it.a, ans:it.ans })) }) })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { if (!j || !j.ok || !j.active || !Array.isArray(j.results)) return null;
+        const m = {}; j.results.forEach(x => { if (isFinite(x.i)) m[x.i] = !!x.correct; }); return m; })
+      .catch(() => null);
+  };
+  _recordResult = async () => {
     if (this.state.adminView) return;
     try {
       const qs = this.state.liveQ || [];
       if (!qs.length) return;
       const ans = this.state.answers || {};
+      /* Açıq cavabların AI qiymətləndirməsi (admin açarı aktivdirsə) */
+      const _aiOk = {};
+      try {
+        const openItems = [];
+        qs.forEach((q,i) => { const a = ans[i]; if (a===undefined||a===null||a==='') return;
+          if ((q.type==='written'||q.type==='coded') && !this._noKeyQ(q)) openItems.push({ _i:i, type:q.type, q:String(q.qAz||q.q||''), a:String(a), ans:String(q.ans||'') }); });
+        if (openItems.length) { const map = await this._aiGradeOpen(openItems);
+          if (map) openItems.forEach((it,k) => { if ((k+1) in map) _aiOk[it._i] = map[k+1]; }); }
+      } catch(e){}
+      const gradeQ = (q, i, a) => {
+        if ((q.type==='written'||q.type==='coded') && (i in _aiOk)) return _aiOk[i];
+        if (q.type==='closed' || !q.type) return a === q.correct;
+        return this._gradeText(q, a);
+      };
       let correct = 0, answered = 0;
       qs.forEach((q,i) => { const a = ans[i]; if (a===undefined||a===null||a==='') return; if (this._noKeyQ(q)) return; answered++;
-        if (q.type==='closed' || !q.type) { if (!this._noKeyQ(q) && a === q.correct) correct++; }
-        else if (this._gradeText(q, a)) correct++; });
+        if (gradeQ(q,i,a)) correct++; });
       const subjects = {}, topicMiss = [];
       const tc = {};
       const qaLog = [];
@@ -9667,7 +9695,7 @@ class Component extends DCLogic {
         if (!tc[sid]) tc[sid] = { c:0, k:0, w:0, y:0 };
         const answeredQ = !(a===undefined||a===null||a==='');
         let ok = false;
-        if (answeredQ && !this._noKeyQ(q)) { if (q.type==='closed' || !q.type) ok = (a === q.correct); else ok = this._gradeText(q, a); }
+        if (answeredQ && !this._noKeyQ(q)) ok = gradeQ(q, i, a);
         if (ok) { subjects[sid].c++; if (q.type==='coded') tc[sid].k++; else if (q.type==='written') tc[sid].w++; else tc[sid].c++; }
         else if (answeredQ) { subjects[sid].w++; if (q.type==='closed' || !q.type) tc[sid].y++;
           const _tp = q.topic || q.section || (this.EXAM_SUBJECTS.find(z=>z.id===sid)||{}).az || sid;

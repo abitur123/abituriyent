@@ -9594,7 +9594,7 @@ class Component extends DCLogic {
     {id:'e4', title:'Blok İmtahanı — Qrup III', meta:'4 fənn • 400 bal • 4 saat', grad:'linear-gradient(135deg,#10b981,#059669)'},
     {id:'e5', title:'Blok İmtahanı — Qrup IV', meta:'4 fənn • 400 bal • 4 saat', grad:'linear-gradient(135deg,#6366f1,#a855f7)'}
   ];
-  ADM_SET_DEF = { aiQGen:true, aiMistake:true, aiRecs:true, aiChat:false, regOpen:true, maintenance:false, tApprove:true, notifEmail:true };
+  ADM_SET_DEF = { aiQGen:true, aiMistake:true, aiRecs:true, aiChat:false, aiGrading:false, regOpen:true, maintenance:false, tApprove:true, notifEmail:true };
   ADM_EXPENSES_DEF = [];
   ADM_PROMOS_DEF = [];
   ADM_PLAN_META = {
@@ -12548,7 +12548,8 @@ class Component extends DCLogic {
       { k:'aiQGen', label:'AI sual generatoru', desc:'Müəllimlər AI ilə sual yarada bilsin' },
       { k:'aiMistake', label:'AI səhv təhlili', desc:'Tələbəyə imtahandan sonra AI izahı' },
       { k:'aiRecs', label:'AI fərdi tövsiyələr', desc:'Zəif mövzulara görə tapşırıq təklifi' },
-      { k:'aiChat', label:'AI dəstək köməkçisi', desc:'Dəstək çatında ilkin AI cavabı' }
+      { k:'aiChat', label:'AI dəstək köməkçisi', desc:'Dəstək çatında ilkin AI cavabı' },
+      { k:'aiGrading', label:'AI açıq cavab qiymətləndirməsi', desc:'Yazılı/kod suallar imtahandan sonra AI ilə yoxlanılır (AI açarı qoşulmalıdır)' }
     ].map(x => ({ ...x, ..._admSw(x.k, !!_admSet[x.k]) }));
     const admPlatToggles = [
       { k:'regOpen', label:'Qeydiyyat açıq', desc:'Yeni istifadəçilər qeydiyyatdan keçə bilər' },

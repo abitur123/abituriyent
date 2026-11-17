@@ -1752,6 +1752,40 @@ async function api(req, res, url) {
     return json(res, r.ok ? 200 : 502, r);
   }
 
+  /* ---- Açıq (yazılı/kod) cavabların AI qiymətləndirməsi ----
+     Admin «AI açıq cavab qiymətləndirməsi» açarı (admSet.aiGrading) aktivdirsə və
+     AI konfiqdirsə, tələbənin açıq cavablarını AI MƏZMUNCA yoxlayır. Platforma-idarəli
+     funksiyadır (tələbənin şəxsi AI planından asılı deyil); cavablar serverdə qalır. */
+  if (p === '/api/exam/grade-open' && method === 'POST') {
+    if (!me || me.role !== 'student') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (platformSet().aiGrading !== true) return json(res, 200, { ok: true, active: false, reason: 'disabled' });
+    if (!ai.configured()) return json(res, 200, { ok: true, active: false, reason: 'ai_not_configured' });
+    const b = await readBody(req);
+    const items = Array.isArray(b && b.items) ? b.items.slice(0, 20) : [];
+    if (!items.length) return json(res, 200, { ok: true, active: true, results: [] });
+    const lim = rl.ai(req, me.id);
+    if (!lim.ok) return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter });
+    const lines = items.map((it, i) => {
+      const q = String((it && it.q) || '').slice(0, 600);
+      const a = String((it && it.a) || '').slice(0, 600);
+      const key = String((it && it.ans) || '').slice(0, 300);
+      const type = (it && it.type === 'coded') ? 'kod (qısa/rəqəm cavab)' : 'yazılı (açıq cavab)';
+      return (i + 1) + '. Tip: ' + type + '\nSual: ' + q + '\nDüzgün cavab/açar: ' + (key || '(verilməyib — məzmunca qiymətləndir)') + '\nTələbənin cavabı: ' + (a || '(boş)');
+    }).join('\n\n');
+    const prompt = 'Sən DİM imtahanını qiymətləndirən mütəxəssissən. Aşağıdakı açıq cavabları yoxla. '
+      + 'Hər biri üçün tələbənin cavabı MƏZMUNCA düzgündürmü? Kiçik yazılış/format/işarə fərqlərini bağışla; '
+      + 'mahiyyət düzgündürsə correct=true, boş və ya yanlışdırsa false. YALNIZ etibarlı JSON massiv qaytar, '
+      + 'markdown olmadan:\n[{"i":1,"correct":true,"score":1}]\nscore: 0 (səhv) və ya 1 (düzgün). i — sual nömrəsi.\n\nCAVABLAR:\n' + lines;
+    const r = await ai.complete({ messages: [{ role: 'user', content: prompt }], max_tokens: 800 });
+    if (!r.ok) return json(res, 200, { ok: true, active: false, reason: 'ai_failed' });
+    let parsed = [];
+    try { const x = String(r.text).indexOf('['), y = String(r.text).lastIndexOf(']'); parsed = JSON.parse(String(r.text).slice(x, y + 1)); } catch (e) { parsed = []; }
+    const results = (Array.isArray(parsed) ? parsed : [])
+      .map((p2) => ({ i: Number(p2 && p2.i), correct: !!(p2 && (p2.correct === true || Number(p2.score) > 0)) }))
+      .filter((x) => isFinite(x.i));
+    return json(res, 200, { ok: true, active: true, results });
+  }
+
   /* Admin: AI istifadə hesabatı */
   if (p === '/api/admin/ai-usage') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
@@ -2023,7 +2057,8 @@ async function api(req, res, url) {
         regOpen: platformSet().regOpen !== false,
         maintenance: platformSet().maintenance === true,
         tApprove: 'always',          /* söndürülə bilməz — rolu yalnız admin verir */
-        notifEmail: notifyAllowed()
+        notifEmail: notifyAllowed(),
+        aiGrading: platformSet().aiGrading === true
       },
       uploads: uploads.stats(),
       env: config.PROD ? 'production' : 'development',

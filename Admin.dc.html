@@ -4006,6 +4006,14 @@
                     <input value="{{ pkgD_price }}" onInput="{{ pkgD_setPrice }}" onChange="{{ pkgD_setPrice }}" type="number" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;">
                   </div>
                 </div>
+                <div style="padding:12px 14px; border-radius:12px; background:rgba(139,92,246,.06); border:1px solid rgba(139,92,246,.22); margin-bottom:14px;">
+                  <div style="font-size:11.5px; font-weight:800; color:#8b5cf6; margin-bottom:9px;">TİP ÜZRƏ SAY <span style="color:var(--muted); font-weight:600;">— doldursanız yuxarıdakı «sual sayı/çətinlik» əvəzinə işlədilir</span></div>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px;">
+                    <div><label style="display:block; font-size:10.5px; font-weight:800; color:var(--muted); margin-bottom:5px;">QAPALI</label><input value="{{ pkgD_tClosed }}" onInput="{{ pkgD_setTClosed }}" onChange="{{ pkgD_setTClosed }}" type="number" min="0" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;"></div>
+                    <div><label style="display:block; font-size:10.5px; font-weight:800; color:var(--muted); margin-bottom:5px;">KODLAŞDIRILAN AÇIQ</label><input value="{{ pkgD_tCoded }}" onInput="{{ pkgD_setTCoded }}" onChange="{{ pkgD_setTCoded }}" type="number" min="0" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;"></div>
+                    <div><label style="display:block; font-size:10.5px; font-weight:800; color:var(--muted); margin-bottom:5px;">YAZILI AÇIQ</label><input value="{{ pkgD_tWritten }}" onInput="{{ pkgD_setTWritten }}" onChange="{{ pkgD_setTWritten }}" type="number" min="0" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; font-weight:700; outline:none;"></div>
+                  </div>
+                </div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-bottom:14px;">
                   <div>
                     <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">QRUP</label>
@@ -7116,7 +7124,7 @@ class Component extends DCLogic {
       {id:'u2', first:'Məcid', last:'Bağırov', email:'muellim@abituriyent.az', phone:'+994 55 214 08 76', role:'teacher', status:'active', sub:'active', credits:999, expires:''}
     ],
     adminQList: [], admPkgs: [],
-    pkgDraft: { name:'', group:'I', part:'blok', count:85, hours:3, price:59, free:false, easy:30, med:45, hard:25 },
+    pkgDraft: { name:'', group:'I', part:'blok', count:85, hours:3, price:59, free:false, easy:30, med:45, hard:25, tClosed:0, tCoded:0, tWritten:0 },
     pkgMode: 'auto',
     mpDraft: { name:'', group:'I', part:'blok', hours:3, price:59, free:false, premium:false, desc:'' },
     mpSel: [],
@@ -9341,23 +9349,34 @@ class Component extends DCLogic {
     const seq = s.admPkgs.filter(p => p.group===d.group && p.part===d.part).length + 1;
     const no = String(seq).padStart(3,'0');
     const nm = (d.name||'').trim() || ((d.part==='blok'?'Buraxılış Paket ':'Blok Paket ')+'#'+no);
-    const total = parseInt(d.count)||85;
     const bank = s.adminQList||[];
-    const want = { easy:Math.round(total*d.easy/100), medium:Math.round(total*d.med/100), hard:Math.round(total*d.hard/100) };
-    const perSubjTarget = Math.max(1, Math.round(total/Math.max(1,subs.length)));
     const picked = [];
     const used = {};
-    subs.forEach(sid => {
-      const pool = bank.filter(x => x.subj===sid && x.id);
-      ['easy','medium','hard'].forEach(dk => {
-        const share = Math.round(perSubjTarget * (dk==='easy'?d.easy:dk==='medium'?d.med:d.hard) / 100);
-        const cand = pool.filter(x => (x.diff||'medium')===dk && !used[x.id]);
-        cand.slice(0, share).forEach(x => { used[x.id]=1; picked.push(x.id); });
+    /* TİP ÜZRƏ say verilibsə (qapalı/kod/yazılı) — tipə görə seç; yoxsa köhnə çətinlik rejimi. */
+    const _tC = Math.max(0, parseInt(d.tClosed)||0), _tK = Math.max(0, parseInt(d.tCoded)||0), _tW = Math.max(0, parseInt(d.tWritten)||0);
+    const byType = (_tC + _tK + _tW) > 0;
+    const total = byType ? (_tC + _tK + _tW) : (parseInt(d.count)||85);
+    const perSubjTarget = Math.max(1, Math.round(total/Math.max(1,subs.length)));
+    if (byType) {
+      subs.forEach(sid => { const pool = bank.filter(x => x.subj===sid && x.id);
+        [['closed', _tC], ['coded', _tK], ['written', _tW]].forEach(([tp, n]) => {
+          const per = subs.length > 1 ? Math.round(n / subs.length) : n;
+          pool.filter(x => (x.type||'closed')===tp && !used[x.id]).slice(0, per).forEach(x => { used[x.id]=1; picked.push(x.id); });
+        });
       });
-    });
-    if (picked.length < total) {
-      bank.filter(x => x.id && subs.includes(x.subj) && !used[x.id]).slice(0, total-picked.length)
-        .forEach(x => { used[x.id]=1; picked.push(x.id); });
+    } else {
+      subs.forEach(sid => {
+        const pool = bank.filter(x => x.subj===sid && x.id);
+        ['easy','medium','hard'].forEach(dk => {
+          const share = Math.round(perSubjTarget * (dk==='easy'?d.easy:dk==='medium'?d.med:d.hard) / 100);
+          const cand = pool.filter(x => (x.diff||'medium')===dk && !used[x.id]);
+          cand.slice(0, share).forEach(x => { used[x.id]=1; picked.push(x.id); });
+        });
+      });
+      if (picked.length < total) {
+        bank.filter(x => x.id && subs.includes(x.subj) && !used[x.id]).slice(0, total-picked.length)
+          .forEach(x => { used[x.id]=1; picked.push(x.id); });
+      }
     }
     const _slots = {}; subs.forEach(sid => { _slots[sid] = perSubjTarget; });
     const _full = picked.length >= total;
@@ -13811,6 +13830,9 @@ class Component extends DCLogic {
         return {
           pkgD_name: d.name||'', pkgD_setName:(e)=>this.setPkgD('name', e.target.value),
           pkgD_count: String(d.count), pkgD_setCount:(e)=>this.setPkgD('count', parseInt(e.target.value)||0),
+          pkgD_tClosed:String(d.tClosed||0), pkgD_setTClosed:(e)=>this.setPkgD('tClosed', Math.max(0,parseInt(e.target.value)||0)),
+          pkgD_tCoded:String(d.tCoded||0), pkgD_setTCoded:(e)=>this.setPkgD('tCoded', Math.max(0,parseInt(e.target.value)||0)),
+          pkgD_tWritten:String(d.tWritten||0), pkgD_setTWritten:(e)=>this.setPkgD('tWritten', Math.max(0,parseInt(e.target.value)||0)),
           pkgD_hours: String(d.hours), pkgD_setHours:(e)=>this.setPkgD('hours', parseInt(e.target.value)||0),
           pkgD_price: String(d.price), pkgD_setPrice:(e)=>this.setPkgD('price', parseInt(e.target.value)||0),
           pkgD_free: !!d.free, pkgD_notFree: !d.free, pkgD_toggleFree:()=>this.setPkgD('free', !d.free),

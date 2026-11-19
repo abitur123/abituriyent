@@ -1,0 +1,95 @@
+/* eva — generated from tokens.json */
+:root, [data-theme="dark"] {
+  --eva-cyan: #08D8FD;
+  --eva-aqua: #33FBF1;
+  --eva-blue: #2C75F7;
+  --eva-violet: #8C05F4;
+  --eva-magenta: #C806FB;
+  --eva-pink: #FD48F5;
+  --eva-night: #01011B;
+  --eva-navy: #002693;
+  --eva-plum: #9B01EF;
+  --bg: var(--eva-night);
+  --surface: #0A0A2E;
+  --surface-raised: #13133F;
+  --border: #2A2A63;
+  --border-strong: #6E6EA8;
+  --text: #FFFFFF;
+  --text-muted: #A9A9D2;
+  --link: var(--eva-cyan);
+  --primary: var(--eva-violet);
+  --primary-hover: #9D2BF7;
+  --on-primary: #FFFFFF;
+  --focus-ring: var(--eva-cyan);
+  --success: #2BD9A4;
+  --success-subtle: #0A2E2C;
+  --danger: #FF6B8B;
+  --danger-subtle: #33102A;
+  --warning: #FFC857;
+  --warning-subtle: #2E240C;
+  --info: var(--eva-cyan);
+  --info-subtle: #06213D;
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --glow-cyan: 0 0 32px rgba(8, 216, 253, 0.45);
+  --glow-magenta: 0 0 32px rgba(200, 6, 251, 0.45);
+}
+[data-theme="light"] {
+  --bg: #F7F7FC;
+  --surface: #FFFFFF;
+  --surface-raised: #EFEFF8;
+  --border: #D9D9EA;
+  --border-strong: #7C7CA0;
+  --text: #0B0A26;
+  --text-muted: #55577A;
+  --link: #6A04C4;
+  --primary: var(--eva-violet);
+  --primary-hover: #7404CC;
+  --focus-ring: var(--eva-blue);
+  --success: #0B7A5C;
+  --success-subtle: #E3F6EF;
+  --danger: #C2183F;
+  --danger-subtle: #FCE8EE;
+  --warning: #8A5300;
+  --warning-subtle: #FFF3D9;
+  --info: #1F5FD6;
+  --info-subtle: #E6EEFE;
+  --shadow-card: 0 6px 20px rgba(11, 10, 38, 0.08);
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --font-display: "Outfit", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.display-xl { font-family: var(--font-display); font-size: 64px; line-height: 68px; font-weight: 800; letter-spacing: -0.02em; }
+.display { font-family: var(--font-display); font-size: 48px; line-height: 54px; font-weight: 700; letter-spacing: -0.015em; }
+.h1 { font-family: var(--font-display); font-size: 36px; line-height: 44px; font-weight: 700; letter-spacing: -0.01em; }
+.h2 { font-family: var(--font-display); font-size: 28px; line-height: 36px; font-weight: 600; }
+.h3 { font-family: var(--font-display); font-size: 22px; line-height: 30px; font-weight: 600; }
+.stat { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 700; }
+.body-lg { font-family: var(--font-body); font-size: 18px; line-height: 28px; font-weight: 400; }
+.body { font-family: var(--font-body); font-size: 16px; line-height: 24px; font-weight: 400; }
+.body-sm { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 400; }
+.label { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 600; }
+.caption { font-family: var(--font-body); font-size: 12px; line-height: 16px; font-weight: 500; }
+.overline { font-family: var(--font-body); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: 0.08em; }
+@font-face { font-family: "Outfit"; src: url("fonts/Outfit-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("fonts/Outfit-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("fonts/Outfit-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("fonts/Outfit-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Outfit"; src: url("fonts/Outfit-800.woff2") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-500.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }

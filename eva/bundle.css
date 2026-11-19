@@ -1,0 +1,60 @@
+/* eva components — plain CSS classes over tokens.css. No JavaScript needed. */
+
+body { font-family: var(--font-body); color: var(--text); background: var(--bg); margin: 0; }
+
+/* Button */
+.eva-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 600;
+  padding: var(--space-3) var(--space-5); border-radius: var(--radius-md);
+  border: 1px solid transparent; cursor: pointer; text-decoration: none;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.eva-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.eva-btn--primary { background: var(--primary); color: var(--on-primary); }
+.eva-btn--primary:hover { background: var(--primary-hover); }
+.eva-btn--secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.eva-btn--secondary:hover { background: var(--surface-raised); }
+.eva-btn--ghost { background: transparent; color: var(--link); }
+.eva-btn--ghost:hover { background: var(--surface-raised); }
+.eva-btn--sm { padding: var(--space-2) var(--space-4); }
+.eva-btn--lg { font-size: 16px; line-height: 24px; padding: var(--space-4) var(--space-6); }
+.eva-btn--hero { box-shadow: var(--glow-cyan), var(--glow-magenta); }
+.eva-btn:disabled, .eva-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+
+/* Badge */
+.eva-badge {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  font-family: var(--font-body); font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .04em;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm);
+  background: var(--surface-raised); color: var(--text-muted);
+}
+.eva-badge--success { background: var(--success-subtle); color: var(--success); }
+.eva-badge--danger  { background: var(--danger-subtle);  color: var(--danger); }
+.eva-badge--warning { background: var(--warning-subtle); color: var(--warning); }
+.eva-badge--info    { background: var(--info-subtle);    color: var(--info); }
+
+/* Answer option (test question choice) */
+.eva-option {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box;
+  font-family: var(--font-body); font-size: 16px; line-height: 24px; color: var(--text); text-align: left;
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  background: var(--surface); border: 1px solid var(--border-strong); cursor: pointer;
+}
+.eva-option:hover { background: var(--surface-raised); }
+.eva-option:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.eva-option__key {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: var(--radius-sm);
+  font-family: var(--font-display); font-weight: 700; font-size: 15px;
+  background: var(--surface-raised); color: var(--text);
+}
+.eva-option__mark { margin-left: auto; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.eva-option[aria-checked="true"] { border: 2px solid var(--primary); padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px); }
+.eva-option[aria-checked="true"] .eva-option__key { background: var(--primary); color: var(--on-primary); }
+.eva-option[data-state="correct"] { background: var(--success-subtle); border: 2px solid var(--success); padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px); }
+.eva-option[data-state="correct"] .eva-option__key,
+.eva-option[data-state="correct"] .eva-option__mark { color: var(--success); }
+.eva-option[data-state="wrong"] { background: var(--danger-subtle); border: 2px solid var(--danger); padding: calc(var(--space-3) - 1px) calc(var(--space-4) - 1px); }
+.eva-option[data-state="wrong"] .eva-option__key,
+.eva-option[data-state="wrong"] .eva-option__mark { color: var(--danger); }

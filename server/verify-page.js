@@ -50,7 +50,7 @@ function render(stateKey, email) {
   return `<!doctype html>
 <html lang="az"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Abituriyent — ${s.title}</title>
+<title>eva — ${s.title}</title>
 <link rel="stylesheet" href="/vendor/fonts/poppins.css">
 <style>
   *{box-sizing:border-box}

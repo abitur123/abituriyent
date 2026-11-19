@@ -45,7 +45,7 @@ function renderError(kind) {
     ? { h: 'Linkin vaxtı bitib', p: 'Bərpa linki 1 saat etibarlıdır. Giriş səhifəsindən yeni link tələb edin.' }
     : { h: 'Link etibarsızdır', p: 'Bu link yanlışdır və ya artıq istifadə olunub. Giriş səhifəsindən yeni link tələb edin.' };
 
-  return `<!doctype html><html lang="az"><head>${HEAD}<title>Abituriyent — ${t.h}</title></head>
+  return `<!doctype html><html lang="az"><head>${HEAD}<title>eva — ${t.h}</title></head>
 <body><div class="card">
   <div class="ic" style="background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:0 10px 26px rgba(245,158,11,.4);">
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"
@@ -58,7 +58,7 @@ function renderError(kind) {
 /* Yeni parol formu */
 function renderForm(token, email, minLen) {
   const safeEmail = String(email || '').replace(/[<>&"]/g, '');
-  return `<!doctype html><html lang="az"><head>${HEAD}<title>Abituriyent — yeni parol</title></head>
+  return `<!doctype html><html lang="az"><head>${HEAD}<title>eva — yeni parol</title></head>
 <body><div class="card">
   <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff"
     stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${KEY_ICON}</svg></div>

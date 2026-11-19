@@ -140,8 +140,15 @@ function assertProductionSafe() {
     errs.push("PAYMENT_PROVIDER=manual production-da qadağandır — ödəniş dərhal 'uğurlu' sayılır, real pul hərəkəti yoxdur. 'none' və ya 'yigim' seçin.");
   }
   if (config.PAYMENT_PROVIDER === 'yigim') {
-    if (!process.env.YIGIM_MERCHANT_ID || !process.env.YIGIM_SECRET_KEY || !process.env.YIGIM_API_BASE) {
-      errs.push('PAYMENT_PROVIDER=yigim, lakin YIGIM_MERCHANT_ID / YIGIM_SECRET_KEY / YIGIM_API_BASE verilməyib.');
+    const apiKey = process.env.YIGIM_API_KEY || process.env.YIGIM_SECRET_KEY;
+    const miss = [];
+    if (!process.env.YIGIM_MERCHANT_ID) miss.push('YIGIM_MERCHANT_ID');
+    if (!apiKey) miss.push('YIGIM_API_KEY');
+    if (!process.env.YIGIM_API_BASE) miss.push('YIGIM_API_BASE');
+    if (!process.env.YIGIM_BILLER) miss.push('YIGIM_BILLER');
+    if (!process.env.YIGIM_TEMPLATE) miss.push('YIGIM_TEMPLATE');
+    if (miss.length) {
+      errs.push('PAYMENT_PROVIDER=yigim, lakin bunlar verilməyib: ' + miss.join(', ') + '.');
     }
   }
   if (!config.HTTPS) {

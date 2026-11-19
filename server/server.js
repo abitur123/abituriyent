@@ -1669,13 +1669,15 @@ async function api(req, res, url) {
     }
 
     req.__clientIp = rl.ipOf(req);
-    if (!prov.verifyCallback(body, req, raw)) {
+    if (!(await prov.verifyCallback(body, req, raw))) {
       console.warn('[pay] callback imzası SƏHV —', name, rl.ipOf(req));
       return json(res, 403, { ok: false, err: 'bad_signature' });
     }
 
-    const parsed = prov.parseCallback(body, req);
+    const parsed = await prov.parseCallback(body, req);
     if (!parsed || !parsed.orderId) return json(res, 400, { ok: false, err: 'bad_payload' });
+    /* Hələ yekun deyil (məs. Yığım statusu in-progress) — 200 ack, yekunlaşdırma yoxdur */
+    if (parsed.status === 'pending') return json(res, 200, { ok: true, pending: true });
 
     const r = payments.confirmPayment(parsed.orderId, parsed);
     /* Ödəniş təsdiqi ƏN kritik yazıdır: provayder 200 alandan sonra

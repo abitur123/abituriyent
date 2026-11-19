@@ -1,186 +1,190 @@
 'use strict';
 /* =========================================================================
-   Yığım (yigim.az) ödəniş adapteri
+   Yığım (yigim.az) — MAGNET Merchant API v2.0 adapteri
    -------------------------------------------------------------------------
-   ⚠ VACİB: bu fayl SKELETdir. Yığım-ın rəsmi inteqrasiya sənədi əlinizə
-   çatandan sonra aşağıdakı ❗TODO nöqtələri doldurulmalıdır.
-
-   Uydurma endpoint/imza ilə doldurmaq TƏHLÜKƏLİDİR — ona görə hər naməlum
-   nöqtə açıq şəkildə işarələnib və konfiqurasiya olmadan adapter işə düşmür.
+   Rəsmi sənəd: "YIGIM MAGNET Merchant API v2.0 (EN)" əsasında dolduruldu.
+   Axın: One-step payment (type=SMS) — pul kartdan dərhal alınır.
 
    Nüvə (payments/index.js) bu adapterdən yalnız 3 şey gözləyir:
-     createPayment(order)      → { ok, payUrl, providerRef }
-     verifyCallback(req, raw)  → true/false   (İMZA yoxlaması)
-     parseCallback(body, req)  → { orderId, status, amount, providerRef }
+     createPayment(order, opts)  → { ok, payUrl, providerRef }
+     verifyCallback(body, req)   → true/false
+     parseCallback(body, req)    → { orderId, status, amount, providerRef }   (async)
 
    Vəziyyət maşını, idempotency, məbləğ yoxlaması və abunəliyin açılması
-   NÜVƏDƏDİR — burada təkrarlamağa ehtiyac yoxdur.
+   NÜVƏDƏDİR — burada təkrarlanmır.
+
+   ƏSAS TƏHLÜKƏSİZLİK MODELİ (Yığım-da callback İMZASI yoxdur):
+   Callback yalnız `?reference=...` gətirir. Həqiqi nəticə SERVER→SERVER
+   `/payment/status` sorğusu ilə təsdiqlənir (sənəd: "single source of truth").
+   Yəni saxta callback pulsuz abunəlik aça BİLMƏZ — status birbaşa Yığım-dan,
+   bizim API açarımızla alınır.
    ========================================================================= */
 
-const crypto = require('crypto');
+const AZN_NUMERIC = '944';            // ISO 4217 numeric (sənəd: 944 = AZN)
+const PAYMENT_TYPE = 'SMS';           // one-step (pul dərhal alınır)
 
-const CFG = {
-  /* ❗TODO: Yığım-ın verdiyi dəyərlər (.env-dən) */
-  merchantId: process.env.YIGIM_MERCHANT_ID || '',
-  secret: process.env.YIGIM_SECRET_KEY || '',
-  /* ❗TODO: real endpoint — sənəddən götürün */
-  apiBase: process.env.YIGIM_API_BASE || '',
-  /* Ödənişdən sonra istifadəçinin qayıdacağı ünvanlar */
-  returnUrl: process.env.YIGIM_RETURN_URL || '',
-  cancelUrl: process.env.YIGIM_CANCEL_URL || '',
-  /* Callback-in gələcəyi ünvan (Yığım panelində qeyd olunur) */
-  callbackUrl: process.env.YIGIM_CALLBACK_URL || '',
-  /* Callback yalnız bu IP-lərdən qəbul edilsin (vergüllə) — sənəddən */
-  allowedIps: (process.env.YIGIM_ALLOWED_IPS || '').split(',').map((s) => s.trim()).filter(Boolean)
-};
+/* Konfiqurasiya HƏR çağırışda env-dən oxunur — test və yenidən yükləmə üçün. */
+function cfg() {
+  return {
+    merchantId: process.env.YIGIM_MERCHANT_ID || '',          // X-Merchant
+    apiKey: process.env.YIGIM_API_KEY || process.env.YIGIM_SECRET_KEY || '', // X-API-Key
+    apiBase: (process.env.YIGIM_API_BASE || '').replace(/\/$/, ''),  // sandbox/prod base
+    biller: process.env.YIGIM_BILLER || '',                   // terminal (biller) ID — BLR...
+    template: process.env.YIGIM_TEMPLATE || '',               // ödəniş səhifə şablonu — TPL...
+    language: process.env.YIGIM_LANGUAGE || 'az',             // az | en | ru
+    callbackUrl: process.env.YIGIM_CALLBACK_URL || '',        // Yığım bu ünvana ?reference= göndərir
+    allowedIps: (process.env.YIGIM_ALLOWED_IPS || '').split(',').map((s) => s.trim()).filter(Boolean)
+  };
+}
 
 function configured() {
-  return !!(CFG.merchantId && CFG.secret && CFG.apiBase);
+  const c = cfg();
+  return !!(c.merchantId && c.apiKey && c.apiBase && c.biller && c.template);
 }
 
-/* -------------------------------------------------------------------------
-   İMZA
-   ❗TODO: Yığım-ın imza qaydası ilə əvəz edin. Tipik variantlar:
-     • HMAC-SHA256(secret, sahələrin müəyyən ardıcıllıqla birləşməsi)
-     • SHA256(secret + orderId + amount + status)
-     • base64(HMAC-SHA512(...))
-   Sənəddə DƏQİQ hansı sahələr, hansı ardıcıllıq və hansı kodlaşdırma
-   olduğunu yoxlayın — bir simvol fərq imzanı pozur.
-   ------------------------------------------------------------------------- */
-function sign(payloadString) {
-  return crypto.createHmac('sha256', CFG.secret).update(payloadString, 'utf8').digest('hex');
+/* 'AZN' → '944'; onsuz da numerikdirsə olduğu kimi saxla */
+function currencyCode(cur) {
+  const s = String(cur || 'AZN').trim().toUpperCase();
+  if (s === 'AZN') return AZN_NUMERIC;
+  if (/^\d{3}$/.test(s)) return s;
+  return AZN_NUMERIC;
 }
 
-/* Sabit vaxtlı müqayisə — timing attack-a qarşı */
-function safeEqual(a, b) {
-  const x = Buffer.from(String(a || ''), 'utf8');
-  const y = Buffer.from(String(b || ''), 'utf8');
-  if (x.length !== y.length) return false;
-  return crypto.timingSafeEqual(x, y);
+/* Status (string) → nüvənin başa düşdüyü vəziyyət.
+   Sənəd: 00 = Approved (paid); S0/S2 = in-progress; S1 = DMS hold;
+   S4 = cancelled; S3/S7 = error; 01..09 = bank imtinası. */
+function mapStatus(s) {
+  const v = String(s == null ? '' : s).trim();
+  if (v === '00') return 'paid';
+  if (v === 'S0' || v === 'S1' || v === 'S2') return 'pending';
+  return 'failed';
+}
+
+/* Hər iki sorğuya eyni auth başlıqları */
+function authHeaders() {
+  const c = cfg();
+  return {
+    'X-Merchant': c.merchantId,
+    'X-API-Key': c.apiKey,
+    'X-Type': 'JSON'
+  };
+}
+
+async function httpGet(path, params, timeoutMs) {
+  const c = cfg();
+  const qs = new URLSearchParams(params).toString();
+  const urlStr = c.apiBase + path + (qs ? ('?' + qs) : '');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs || 30000);
+  try {
+    const r = await fetch(urlStr, { method: 'GET', headers: authHeaders(), signal: ctrl.signal });
+    const j = await r.json().catch(() => null);
+    return { httpOk: r.ok, json: j };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* GET /payment/status — tək həqiqət mənbəyi. `response` obyektini qaytarır (yoxsa null). */
+async function getStatus(reference) {
+  if (!reference) return null;
+  try {
+    const { json } = await httpGet('/payment/status', { reference }, 20000);
+    const resp = json && json.response;
+    if (!resp || Number(resp.code) !== 0) {
+      if (resp) console.warn('[yigim] status code != 0:', resp.code, resp.message);
+      return null;
+    }
+    return resp;
+  } catch (e) {
+    console.error('[yigim] getStatus şəbəkə xətası:', e.message);
+    return null;
+  }
 }
 
 module.exports = {
   name: 'yigim',
   configured,
+  getStatus,
+  mapStatus,
 
   /* ---------------------------------------------------------------------
-     Ödəniş yaradılması
-     Yığım-a sifariş göndərilir, cavabda ödəniş səhifəsinin URL-i alınır.
-     İstifadəçi həmin URL-ə yönləndirilir.
+     Ödəniş yaradılması — GET /payment/create (type=SMS).
+     Cavabda ödəniş səhifəsinin URL-i alınır, istifadəçi ora yönləndirilir.
      --------------------------------------------------------------------- */
   async createPayment(order, opts) {
-    if (!configured()) {
-      return { ok: false, err: 'yigim_not_configured' };
-    }
+    if (!configured()) return { ok: false, err: 'yigim_not_configured' };
+    const c = cfg();
 
-    /* Yığım məbləği çox güman ki QƏPİKLƏ gözləyir (int).
-       ❗TODO: sənəddə manat/qəpik olduğunu təsdiqləyin. */
+    /* Sənəd: amount MINOR vahiddədir (1050 = 10.50 AZN). order.amount manatladır. */
     const amountMinor = Math.round(Number(order.amount) * 100);
+    if (!(amountMinor > 0)) return { ok: false, err: 'bad_amount' };
 
-    /* ❗TODO: sahə adlarını sənədə uyğunlaşdırın */
-    const payload = {
-      merchant_id: CFG.merchantId,
-      order_id: order.orderId,
-      amount: amountMinor,
-      currency: order.currency || 'AZN',
-      description: order.label,
-      return_url: (opts && opts.returnUrl) || CFG.returnUrl,
-      cancel_url: CFG.cancelUrl,
-      callback_url: CFG.callbackUrl
+    const params = {
+      reference: order.orderId,            // bizim unikal sifariş nömrəsi (ABTR-...)
+      type: PAYMENT_TYPE,                  // SMS = one-step
+      amount: String(amountMinor),
+      currency: currencyCode(order.currency),
+      biller: c.biller,
+      template: c.template,
+      language: c.language,
+      callback: (opts && opts.callbackUrl) || c.callbackUrl
     };
+    if (order.label) params.description = order.label;
 
-    /* ❗TODO: imzalanacaq sətrin qaydası sənəddən */
-    payload.signature = sign([
-      payload.merchant_id, payload.order_id, payload.amount, payload.currency
-    ].join('|'));
-
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 30000);
     try {
-      /* ❗TODO: dəqiq yol (məs. /api/v1/payments) sənəddən */
-      const r = await fetch(CFG.apiBase.replace(/\/$/, '') + '/payments', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: ctrl.signal
-      });
-      const j = await r.json().catch(() => null);
-
-      if (!r.ok || !j) {
-        console.error('[yigim] createPayment uğursuz:', r.status, j && j.message);
+      const { httpOk, json } = await httpGet('/payment/create', params, 30000);
+      const resp = json && json.response;
+      if (!httpOk || !resp || Number(resp.code) !== 0 || !resp.url) {
+        console.error('[yigim] createPayment uğursuz:', resp && resp.code, resp && resp.message);
         return { ok: false, err: 'provider_rejected' };
       }
-
-      /* ❗TODO: cavab sahələrinin adları sənədə uyğunlaşdırılmalıdır */
-      const payUrl = j.payment_url || j.redirect_url || j.url;
-      const ref = j.transaction_id || j.payment_id || j.id;
-      if (!payUrl) {
-        console.error('[yigim] cavabda ödəniş URL-i yoxdur:', j);
-        return { ok: false, err: 'no_pay_url' };
-      }
-      return { ok: true, payUrl, providerRef: ref || null };
+      /* providerRef create-də yoxdur; rrn sonra /payment/status-dan gəlir. */
+      return { ok: true, payUrl: resp.url, providerRef: null };
     } catch (e) {
-      console.error('[yigim] şəbəkə xətası:', e.message);
+      console.error('[yigim] createPayment şəbəkə xətası:', e.message);
       return { ok: false, err: e.name === 'AbortError' ? 'timeout' : 'network_error' };
-    } finally {
-      clearTimeout(timer);
     }
   },
 
   /* ---------------------------------------------------------------------
-     Callback imzasının yoxlanması — ƏN KRİTİK HİSSƏ
-     Bu yoxlama olmadan istənilən şəxs «ödəniş uğurludur» sorğusu göndərib
-     pulsuz abunəlik ala bilər.
+     Callback yoxlaması.
+     Yığım callback-ində İMZA YOXDUR (yalnız ?reference=...). Həqiqi yoxlama
+     parseCallback-dakı server→server status sorğusudur. Burada yalnız
+     (varsa) IP allow-list yoxlanır.
      --------------------------------------------------------------------- */
-  verifyCallback(body, req, rawBody) {
+  verifyCallback(body, req) {
     if (!configured()) return false;
-
-    /* İstəyə bağlı IP filtri (sənəddə IP siyahısı varsa) */
-    if (CFG.allowedIps.length) {
+    const c = cfg();
+    if (c.allowedIps.length) {
       const ip = (req && req.__clientIp) || '';
-      if (!CFG.allowedIps.includes(ip)) {
+      if (!c.allowedIps.includes(ip)) {
         console.warn('[yigim] callback icazəsiz IP-dən:', ip);
         return false;
       }
     }
-
-    /* ❗TODO: imza sahəsinin adı və hesablanma qaydası sənəddən.
-       Aşağıdakı yalnız NÜMUNƏDİR — dəyişdirilməlidir. */
-    const given = body && (body.signature || body.sign || body.hash);
-    if (!given) return false;
-
-    const expected = sign([
-      CFG.merchantId,
-      body.order_id,
-      body.amount,
-      body.status
-    ].join('|'));
-
-    return safeEqual(given, expected);
+    return true;
   },
 
   /* ---------------------------------------------------------------------
-     Callback-i nüvənin başa düşdüyü formaya çevir
+     Callback-i nüvənin formasına çevir — ASYNC.
+     reference-i götür, /payment/status çağır, həqiqi nəticəni qaytar.
+     status 'pending' olanda nüvə sifarişi yekunlaşdırmır (route 200 ack edir).
      --------------------------------------------------------------------- */
-  parseCallback(body) {
-    if (!body) return null;
+  async parseCallback(body) {
+    const reference = body && (body.reference || body.orderId || body.order_id);
+    if (!reference) return null;
 
-    /* ❗TODO: status dəyərlərini sənədə uyğunlaşdırın
-       (məs. 'success' / 'approved' / '1' / 'COMPLETED') */
-    const raw = String(body.status || body.state || '').toLowerCase();
-    let status = 'failed';
-    if (['paid', 'success', 'successful', 'approved', 'completed', 'ok', '1'].includes(raw)) status = 'paid';
-    else if (['expired', 'timeout'].includes(raw)) status = 'expired';
+    const st = await getStatus(reference);
+    /* Status oxunmadısa (şəbəkə/naməlum reference) — yekunlaşdırma, sonra təkrar yoxlanar */
+    if (!st) return { orderId: reference, status: 'pending' };
 
-    /* ❗TODO: qəpik→manat çevrilməsi sənədə görə düzəldilməlidir */
-    const amountMinor = Number(body.amount);
-    const amount = Number.isFinite(amountMinor) ? amountMinor / 100 : null;
-
+    const amountMinor = Number(st.amount);
     return {
-      orderId: body.order_id || body.orderId,
-      status,
-      amount,
-      providerRef: body.transaction_id || body.payment_id || body.id || null
+      orderId: reference,
+      status: mapStatus(st.status),
+      amount: Number.isFinite(amountMinor) ? amountMinor / 100 : null,
+      providerRef: st.rrn || st.approval || null
     };
   }
 };

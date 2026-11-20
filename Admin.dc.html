@@ -4113,6 +4113,41 @@
         </sc-if>
 
         <sc-if value="{{ showAdmPkgs }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ pkgSalesOpen }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ closePkgSales }}" style="position:fixed; inset:0; z-index:90; background:rgba(2,6,23,.55); backdrop-filter:blur(3px); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto;">
+              <div onClick="{{ stopProp }}" style="width:100%; max-width:560px; border-radius:20px; background:var(--popover); border:1px solid var(--border); box-shadow:0 30px 70px -30px rgba(0,0,0,.6); overflow:hidden;">
+                <div style="display:flex; align-items:center; gap:12px; padding:18px 22px; border-bottom:1px solid var(--border-soft); background:linear-gradient(120deg,#0e7490,#0891b2);">
+                  <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bar"></use></svg></span>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:16px; font-weight:800; color:#fff;">{{ pkgSalesName }} — satış</div>
+                    <div style="font-size:11.5px; font-weight:700; color:rgba(255,255,255,.85);">{{ pkgSalesTotalLabel }}</div>
+                  </div>
+                  <button onClick="{{ closePkgSales }}" title="Bağla" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.14); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"></use></svg></button>
+                </div>
+                <div style="padding:16px 18px; max-height:62vh; overflow:auto;">
+                  <sc-if value="{{ pkgSalesEmpty }}" hint-placeholder-val="{{ true }}">
+                    <div style="text-align:center; padding:28px 10px; color:var(--muted); font-size:13px;">Bu qrupda hələ satış yoxdur.</div>
+                  </sc-if>
+                  <div style="display:flex; flex-direction:column; gap:10px;">
+                    <sc-for list="{{ pkgSalesRows }}" as="r" hint-placeholder-count="3">
+                      <div style="border-radius:13px; padding:13px 15px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
+                          <div style="font-size:13.5px; font-weight:800; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.name }}</div>
+                          <div style="flex-shrink:0; font-size:13px; font-weight:800; color:#0891b2;">{{ r.revenueLabel }}</div>
+                        </div>
+                        <div style="height:7px; border-radius:9999px; background:var(--surface-3); overflow:hidden; margin-bottom:9px;"><div style="height:100%; width:{{ r.barW }}; border-radius:9999px; background:linear-gradient(90deg,#06b6d4,#6366f1);"></div></div>
+                        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; font-size:11px; font-weight:700; color:var(--muted);">
+                          <span style="display:inline-flex; align-items:center; gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-award"></use></svg>{{ r.countLabel }} satış</span>
+                          <span style="display:inline-flex; align-items:center; gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"></use></svg>{{ r.buyersLabel }} alıcı</span>
+                          <span>Son: {{ r.lastLabel }}</span>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
           <div style="display:flex; flex-direction:column; gap:18px; width:100%;">
             <div style="position:relative; overflow:hidden; border-radius:22px; padding:26px 28px; background:linear-gradient(120deg,#0e7490,#0891b2 46%,#6366f1); box-shadow:0 26px 60px -30px rgba(8,145,178,.75);">
               <div style="position:absolute; top:-70px; right:-30px; width:260px; height:260px; border-radius:9999px; background:radial-gradient(circle,rgba(255,255,255,.2),transparent 68%); pointer-events:none;"></div>
@@ -4166,7 +4201,10 @@
                       <div style="font-size:11.5px; font-weight:700; color:var(--muted);">{{ g.metaLabel }}</div>
                     </div>
                   </div>
-                  <span style="font-size:11px; font-weight:800; padding:6px 12px; border-radius:14px; color:#0369a1; background:rgba(2,132,199,.12); border:1px solid rgba(2,132,199,.22); white-space:normal; overflow-wrap:anywhere; max-width:100%;">{{ g.subjLabel }}</span>
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <button onClick="{{ g.openSales }}" title="Satış analitikası" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 13px; border-radius:9999px; border:1px solid rgba(2,132,199,.35); background:rgba(2,132,199,.1); color:#0369a1; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"></use></svg>Satış</button>
+                    <span style="font-size:11px; font-weight:800; padding:6px 12px; border-radius:14px; color:#0369a1; background:rgba(2,132,199,.12); border:1px solid rgba(2,132,199,.22); white-space:normal; overflow-wrap:anywhere; max-width:100%;">{{ g.subjLabel }}</span>
+                  </div>
                 </div>
                 <sc-if value="{{ g.hasPkgs }}" hint-placeholder-val="{{ true }}">
                   <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px;">
@@ -13992,23 +14030,50 @@ class Component extends DCLogic {
           })(),
           admPkgTotalLabel: pkgs.length + ' paket · ' + (this.state.admPkgs||[]).filter(p=>(p.status===undefined ? p.active!==false : p.published===true)).length + ' platformada',
           ...(() => {
+            /* Satış analitikası — abtr_payTx-dan paket üzrə (type:exam, status:ok). */
+            let _payTx = [];
+            try { _payTx = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_payTx')||'[]') || []; } catch(e){}
+            const _salesByPkg = {};
+            _payTx.forEach(t => { if (t && t.type==='exam' && t.status==='ok' && t.pkgId!=null) {
+              const k=String(t.pkgId); const m=_salesByPkg[k]||(_salesByPkg[k]={count:0,revenue:0,buyers:{},last:''});
+              m.count++; m.revenue+=(Number(t.amount)||0); if(t.user)m.buyers[String(t.user).toLowerCase()]=1;
+              if(t.date&&String(t.date)>m.last)m.last=String(t.date); } });
+            const money = (x) => (Math.round((Number(x)||0)*100)/100);
             const all = this.EXAM_GROUPS.map(g => {
               const own = pkgs.filter(p => p.groupId===g.id);
+              const salesRows = own.map(p => { const m=_salesByPkg[String(p.id)]||{count:0,revenue:0,buyers:{},last:''};
+                const nb=Object.keys(m.buyers).length;
+                return { id:p.id, name:(p.name||p.title||'Paket'), countLabel:String(m.count), count:m.count,
+                  revenue:m.revenue, revenueLabel:money(m.revenue)+' ₼', buyersLabel:String(nb),
+                  lastLabel:(m.last?String(m.last).slice(0,10):'—'), hasSales:m.count>0,
+                  barW:'0%' }; });
+              const _maxC = Math.max(1, ...salesRows.map(r=>r.count));
+              salesRows.forEach(r => { r.barW = Math.round((r.count/_maxC)*100)+'%'; });
+              const grpSold = salesRows.reduce((a,r)=>a+r.count,0);
+              const grpRevenue = salesRows.reduce((a,r)=>a+r.revenue,0);
               return { id:g.id, name:(lang==='az'?g.az:g.ru), grad:g.grad,
                 metaLabel: own.length + ' paket · ' + own.filter(p=>p.isPublished || (p.isLegacy && p.isActive)).length + ' platformada',
                 subjLabel: (g.subs||[]).map(nmS).join(' • '),
                 subjList: (g.subs||[]).map(id => { const s=this.EXAM_SUBJECTS.find(x=>x.id===id)||{};
                   return { name:nmS(id), grad:(s.grad||'linear-gradient(135deg,#0891b2,#6366f1)'), iconHref:(s.icon||'#i-book') }; }),
-                hasPkgs: own.length>0, noPkgs: own.length===0, pkgs:own, count:own.length };
+                hasPkgs: own.length>0, noPkgs: own.length===0, pkgs:own, count:own.length,
+                salesRows, grpSold, grpRevenue, grpSoldLabel:(grpSold+' satış'), grpRevenueLabel:(money(grpRevenue)+' ₼'),
+                openSales: () => this.setState({ pkgSalesOpen:g.id }) };
             });
             const sel = all.find(g => g.id===this.state.pkgGrpSel) || null;
+            const salesGrp = all.find(g => g.id===this.state.pkgSalesOpen) || null;
             return {
               admPkgGroups: sel ? [sel] : [],
               admPkgGrpCards: all.map(g => ({ ...g,
                 pick: () => this.setState({ pkgGrpSel:g.id }, () => window.scrollTo({top:0})),
                 cardStyle:'text-align:left; width:100%; font-family:inherit; cursor:pointer; border-radius:18px; padding:18px 20px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); transition:transform .2s, border-color .2s;' })),
               pkgGrpGridOpen: !sel, pkgGrpOpen: !!sel, pkgGrpSelName: (sel ? sel.name : ''),
-              pkgGrpBack: () => this.setState({ pkgGrpSel:null }, () => window.scrollTo({top:0}))
+              pkgGrpBack: () => this.setState({ pkgGrpSel:null }, () => window.scrollTo({top:0})),
+              pkgSalesOpen: !!salesGrp, pkgSalesName:(salesGrp?salesGrp.name:''),
+              pkgSalesRows:(salesGrp?salesGrp.salesRows:[]),
+              pkgSalesTotalLabel:(salesGrp?(salesGrp.grpSoldLabel+' · '+salesGrp.grpRevenueLabel):''),
+              pkgSalesEmpty:(salesGrp? salesGrp.salesRows.every(r=>!r.hasSales) : true),
+              closePkgSales: () => this.setState({ pkgSalesOpen:null })
             };
           })(),
           ...(() => {

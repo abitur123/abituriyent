@@ -5783,6 +5783,52 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showTopics }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px; flex-wrap:wrap;">
+              <sc-if value="{{ tpActiveSubj }}" hint-placeholder-val="{{ false }}"><button onClick="{{ backTpSubjects }}" style="display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>Fənlər</button></sc-if>
+              <h3 style="font-size:18px; font-weight:700; margin:0;"><sc-if value="{{ tpActiveSubj }}" hint-placeholder-val="{{ false }}">{{ tpActiveSubjName }}</sc-if><sc-if value="{{ tpShowSubjects }}" hint-placeholder-val="{{ true }}">Fənn &amp; Mövzular</sc-if></h3>
+            </div>
+            <div style="font-size:12.5px; color:var(--muted); margin-bottom:16px;">Rəsmi mövzu strukturu — fənn üzrə idarə olunur. Müəllimlərin öz mövzuları bundan ayrıdır. Fənlər DİM strukturuna görə sabitdir. Cəmi {{ tpTotal }} mövzu.</div>
+            <sc-if value="{{ tpShowSubjects }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px;">
+                <sc-for list="{{ tpSubjCards }}" as="s" hint-placeholder-count="9">
+                  <div onClick="{{ s.open }}" style="position:relative; overflow:hidden; border-radius:16px; padding:18px; background:var(--surface-2); border:1px solid var(--border-soft); cursor:pointer; transition:transform .18s, border-color .18s;" style-hover="transform:translateY(-3px); border-color:rgba(139,92,246,.4);">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                      <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ s.iconHref }}"></use></svg></span>
+                      <div style="flex:1; min-width:0;">
+                        <div style="font-size:14px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</div>
+                        <div style="font-size:11px; font-weight:700; color:var(--muted);">{{ s.count }} mövzu</div>
+                      </div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ tpActiveSubj }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+                <input value="{{ tpDraft }}" onInput="{{ setTpDraft }}" onChange="{{ setTpDraft }}" placeholder="Yeni mövzu adı..." style="flex:1; min-width:0; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:13.5px;">
+                <button onClick="{{ addTopic }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:7px; padding:11px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#8b5cf6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Əlavə et</button>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:9px;">
+                <sc-for list="{{ topicRows }}" as="t" hint-placeholder-count="5">
+                  <div style="display:flex; align-items:center; gap:11px; padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="display:flex; flex-direction:column; gap:2px; flex-shrink:0;">
+                      <button onClick="{{ t.up }}" title="Yuxarı" style="width:22px; height:18px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--muted); cursor:pointer; padding:0;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg></button>
+                      <button onClick="{{ t.down }}" title="Aşağı" style="width:22px; height:18px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--muted); cursor:pointer; padding:0;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+                    </div>
+                    <input value="{{ t.name }}" onChange="{{ t.rename }}" style="flex:1; min-width:0; padding:8px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft); color:var(--ink); outline:none; font-family:inherit; font-size:13px; font-weight:600;">
+                    <span style="{{ t.stStyle }}">{{ t.stLabel }}</span>
+                    <button onClick="{{ t.toggle }}" title="Aktiv/Deaktiv" style="flex-shrink:0; height:28px; padding:0 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700;">{{ t.toggleLabel }}</button>
+                    <button onClick="{{ t.del }}" title="Sil" style="flex-shrink:0; width:28px; height:28px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">×</button>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminPending }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <h3 style="font-size:18px; font-weight:700; margin:0 0 18px;">{{ tr.pendingApproval }}</h3>
@@ -7203,6 +7249,7 @@ class Component extends DCLogic {
     qbList: [], qbOpenId: null,
     singleViewSubj: null,
     teacherAllMap: {},
+    topicsMap: {}, tpSubj: null, tpDraft: '',
     adminUsers: [
       {id:'u1', first:'Xəzər', last:'Bağırlı', email:'abituriyent@abituriyent.az', phone:'+994 50 111 22 33', role:'student', status:'active', sub:'active', credits:999, expires:'2026-09-01T00:00'},
       {id:'u2', first:'Məcid', last:'Bağırov', email:'muellim@abituriyent.az', phone:'+994 55 214 08 76', role:'teacher', status:'active', sub:'active', credits:999, expires:''}
@@ -7290,6 +7337,29 @@ class Component extends DCLogic {
     try { const m = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacherAll')||'null');
       if (m && typeof m==='object' && !Array.isArray(m)) this.setState({ teacherAllMap:m }); } catch(e){}
   };
+  /* ===== Fənn/Mövzu idarəsi (Modul 4) — rəsmi mövzular abtr_topics-də ===== */
+  _hydrateTopics = () => {
+    try { const m = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_topics')||'null');
+      if (m && typeof m==='object' && !Array.isArray(m)) this.setState({ topicsMap:m }); } catch(e){}
+  };
+  _saveTopics = (map) => { this.setState({ topicsMap:map });
+    try { (window.AbtrDB||localStorage).setItem('abtr_topics', JSON.stringify(map)); } catch(e){}
+    try { const B=window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_topics']); } catch(e){} };
+  openTpSubj = (id) => this.setState({ tpSubj:id, tpDraft:'' });
+  backTpSubjects = () => this.setState({ tpSubj:null });
+  setTpDraft = (e) => this.setState({ tpDraft:e.target.value });
+  addTopic = () => { const sj=this.state.tpSubj; const nm=String(this.state.tpDraft||'').trim(); if(!sj||!nm) return;
+    const map={...(this.state.topicsMap||{})}; const arr=(map[sj]||[]).slice();
+    if (arr.some(t=>String(t.name||'').toLowerCase()===nm.toLowerCase())) { try{if(window.AbtrToast)window.AbtrToast('Bu mövzu artıq var.',false);}catch(e){} return; }
+    arr.push({ id:'tp-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), name:nm, order:arr.length, active:true });
+    map[sj]=arr; this._saveTopics(map); this.setState({ tpDraft:'' }); };
+  renameTopic = (sj, id, name) => { const nm=String(name||'').trim(); if(!nm) return;
+    const map={...(this.state.topicsMap||{})}; map[sj]=(map[sj]||[]).map(t=>t.id===id?{...t, name:nm}:t); this._saveTopics(map); };
+  toggleTopic = (sj, id) => { const map={...(this.state.topicsMap||{})}; map[sj]=(map[sj]||[]).map(t=>t.id===id?{...t, active:!t.active}:t); this._saveTopics(map); };
+  delTopic = (sj, id) => { const map={...(this.state.topicsMap||{})}; map[sj]=(map[sj]||[]).filter(t=>t.id!==id); this._saveTopics(map); };
+  moveTopic = (sj, id, dir) => { const map={...(this.state.topicsMap||{})}; const arr=(map[sj]||[]).slice();
+    const i=arr.findIndex(t=>t.id===id); const j=i+dir; if(i<0||j<0||j>=arr.length) return;
+    const tmp=arr[i]; arr[i]=arr[j]; arr[j]=tmp; arr.forEach((t,k)=>t.order=k); map[sj]=arr; this._saveTopics(map); };
   _teacherName = (email) => {
     const e = String(email||'').toLowerCase();
     const u = (this.state.adminUsers||[]).find(x => String(x.email||'').toLowerCase()===e);
@@ -7336,7 +7406,8 @@ class Component extends DCLogic {
     this._mResize = () => { const w = window.innerWidth; if (w !== this.state.mVw) this.setState({ mVw: w }); };
     window.addEventListener('resize', this._mResize); window.addEventListener('keydown', this._mKey);
     this._hydrateTeacherAll();
-    this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); };
+    this._hydrateTopics();
+    this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); if (!ks.length || ks.indexOf('abtr_topics') >= 0) this._hydrateTopics(); };
     try { window.addEventListener('abtr:sync', this._onTeacherAllSync); } catch(e){}
     /* Yenilənmədən sonra son menyu bölməsinə qayıt (ən əvvəldə). */
     try { const _nv = sessionStorage.getItem('abtr_nav_admin'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.adminTab) this.setState({ screen:'admin', adminTab:_nv }); } catch(e){}
@@ -11078,6 +11149,7 @@ class Component extends DCLogic {
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
       {id:'tqbank', label:'Müəllim sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
+      {id:'topics', label:'Fənn & Mövzular', icon:'#i-layers', color:'#8b5cf6'},
       {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
@@ -13231,6 +13303,22 @@ class Component extends DCLogic {
         teacher:tnm, code:code, teacherLine: tnm+(code?(' · '+code):''),
         uses:_u, usesLabel:(_u>0?(_u+' paketdə'):'istifadə olunmayıb'), usesStyle:'font-size:10px; font-weight:700; padding:2px 8px; border-radius:9999px; white-space:nowrap; '+(_u>0?'color:#0369a1; background:rgba(2,132,199,.12);':'color:var(--muted); background:var(--surface-3);'),
         del:()=>this.delTeacherQ(em, q.id), copy:()=>this.copyTeacherQ(em, q.id) }; });
+    /* ===== Fənn & Mövzular (Modul 4) ===== */
+    const _topM = this.state.topicsMap || {};
+    const tpActiveSubj = this.state.tpSubj || null;
+    const tpShowSubjects = !tpActiveSubj;
+    const tpActiveSubjName = tpActiveSubj ? subjName(tpActiveSubj) : '';
+    const tpSubjCards = this.EXAM_SUBJECTS.map(s => ({ id:s.id, name:nm(s), grad:s.grad, iconHref:s.icon,
+      count:(_topM[s.id]||[]).length, open:()=>this.openTpSubj(s.id) }));
+    const tpTotal = Object.keys(_topM).reduce((a,k)=>a+(_topM[k]||[]).length,0);
+    const topicRows = (tpActiveSubj ? (_topM[tpActiveSubj]||[]) : []).slice().sort((a,b)=>(a.order||0)-(b.order||0)).map((t,i,arr) => ({
+      id:t.id, name:t.name, active:t.active!==false,
+      stLabel:(t.active!==false?'Aktiv':'Deaktiv'),
+      stStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; white-space:nowrap; '+(t.active!==false?'color:#059669; background:rgba(16,185,129,.13);':'color:var(--muted); background:var(--surface-3);'),
+      rename:(e)=>this.renameTopic(tpActiveSubj, t.id, e.target.value),
+      toggle:()=>this.toggleTopic(tpActiveSubj, t.id), toggleLabel:(t.active!==false?'Deaktiv':'Aktiv'),
+      del:()=>this.delTopic(tpActiveSubj, t.id),
+      up:()=>this.moveTopic(tpActiveSubj, t.id, -1), down:()=>this.moveTopic(tpActiveSubj, t.id, 1) }));
     const pendingQuestions = this.state.adminQList.map((qq,i) => ({ ...qq, idx:i })).filter(x => x.status!=='approved').map(qq => ({
       idx:qq.idx, subject:subjName(qq.subj), q: lang==='az'?qq.qAz:qq.qRu, author:qq.author,
       approve:() => this.approveQ(qq.idx), reject:() => this.rejectQ(qq.idx) }));
@@ -13755,7 +13843,7 @@ class Component extends DCLogic {
           timeStyle:'font-size:10px; color:var(--muted); margin:3px 4px 0;' })); })(),
       setSupportReply:(e) => this.setState({ supportReply: e.target.value }), sendReply:this.sendReply,
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
-      showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank',
+      showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics',
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',
@@ -14448,6 +14536,8 @@ class Component extends DCLogic {
       clearAdmStuSearch: () => this.setState({admStuSearch:''}), hasAdmStuSearch: !!(this.state.admStuSearch||'').length,
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
       tqShowSubjects, tqSubjCards, tqActiveSubj, tqActiveSubjName, teacherQFiltered, tqTotal, backTqSubjects:this.backTqSubjects,
+      tpShowSubjects, tpSubjCards, tpActiveSubj, tpActiveSubjName, topicRows, tpTotal, tpDraft:(this.state.tpDraft||''),
+      setTpDraft:this.setTpDraft, addTopic:this.addTopic, backTpSubjects:this.backTpSubjects,
       wipeAllQuestions: () => this._admWipeQuestions(),
       wipeStudents: () => this._admWipeUsers('student'),
       wipeTeachers: () => this._admWipeUsers('teacher'),

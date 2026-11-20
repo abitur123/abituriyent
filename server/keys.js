@@ -69,7 +69,8 @@ const ADMIN_WRITE = new Set([
   'abtr_teacherStudents',
   'abtr_admins',    /* admin siyahısı — YALNIZ görünüş, rol vermir */
   'abtr_tpls',      /* məktub şablonları */
-  'abtr_vahidSinaq' /* vahid sınaqlar (Buraxılış+Blok) — admin yaradır, tələbə yalnız yayımlananı görür */
+  'abtr_vahidSinaq',/* vahid sınaqlar (Buraxılış+Blok) — admin yaradır, tələbə yalnız yayımlananı görür */
+  'abtr_topics'     /* rəsmi fənn mövzuları (Modul 4) — yalnız admin idarə edir */
 ]);
 
 /* Client heç vaxt birbaşa yaza bilməz — yalnız server məntiqi yazır.
@@ -111,7 +112,8 @@ const KNOWN = new Set([
   'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage',
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
-  'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms'
+  'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
+  'abtr_topics'
 ]);
 
 function isPerUser(key) {

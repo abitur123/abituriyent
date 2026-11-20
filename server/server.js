@@ -36,6 +36,7 @@ const uploads = require('./uploads');
 const examkey = require('./examkey');
 const readscope = require('./readscope');
 const payments = require('./payments');
+const adminperms = require('./adminperms');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1261,6 +1262,7 @@ async function api(req, res, url) {
      çatmağa başlayanda müəllim hesabı ÖZ-ÖZÜNƏ aktivləşmir. */
   if (p === '/api/admin/set-role' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'users.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const want = String(b.role || '').trim();
     if (want !== 'teacher' && want !== 'student') {
@@ -1459,6 +1461,7 @@ async function api(req, res, url) {
      silmə yalnız serverdə mümkündür. */
   if (p === '/api/admin/wipe-questions' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     let removed = 0;
     const len = (v) => (Array.isArray(v) ? v.length : 0);
 
@@ -1492,6 +1495,7 @@ async function api(req, res, url) {
      Client başqa müəllimin xanasını yaza bilmədiyinə görə serverdə edilir. */
   if (p === '/api/admin/teacher-q-del' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const em = String((b && b.email) || '').trim().toLowerCase();
     const qid = String((b && b.qid) || '').trim();
@@ -1516,6 +1520,7 @@ async function api(req, res, url) {
      konfiqurasiyası (abtr_admin, sual bankı) toxunulmur. */
   if (p === '/api/admin/wipe-users' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'users.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const scope = b.scope === 'student' ? 'student' : (b.scope === 'teacher' ? 'teacher' : 'all');
     const wantRole = (r) => (scope === 'all' ? (r === 'student' || r === 'teacher') : r === scope);
@@ -1553,6 +1558,7 @@ async function api(req, res, url) {
      paketləri (abtr_teacher[*].tPkgs). Suallar/tapşırıqlar toxunulmur. */
   if (p === '/api/admin/wipe-packages' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'exams.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const scope = b.scope === 'teacher' ? 'teacher' : (b.scope === 'admin' ? 'admin' : '');
     if (!scope) return json(res, 400, { ok: false, err: 'bad_scope' });

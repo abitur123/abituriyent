@@ -278,7 +278,16 @@ function scopeSnapshot(snap, user) {
             const full = (typeof raw === 'string') ? JSON.parse(raw || '{}') : (raw || {});
             for (const em of Object.keys(full)) {
               const slot = full[em] || {};
-              if (Array.isArray(slot.tQBank) && slot.tQBank.length) slim[em] = { tQBank: slot.tQBank };
+              if (Array.isArray(slot.tQBank) && slot.tQBank.length) {
+                /* İstifadə sayı: hər sual müəllimin neçə paketində (tPkgs.qIds) işlənib.
+                   Paketlərin ÖZÜ daşınmır — yalnız sual başına kiçik `uses` ədədi. */
+                const uses = {};
+                (Array.isArray(slot.tPkgs) ? slot.tPkgs : []).forEach((p) => {
+                  (Array.isArray(p && p.qIds) ? p.qIds : []).forEach((qid) => { const k = String(qid); uses[k] = (uses[k] || 0) + 1; });
+                });
+                const qb = slot.tQBank.map((q) => (q && uses[String(q.id)] ? Object.assign({}, q, { _uses: uses[String(q.id)] }) : q));
+                slim[em] = { tQBank: qb };
+              }
             }
           } catch (e) {}
           return JSON.stringify(slim);

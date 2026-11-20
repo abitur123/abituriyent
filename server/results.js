@@ -117,6 +117,21 @@ async function add(rec) {
   return rec;
 }
 
+/* Mövcud nəticəni id-ə görə YENİLƏ (regrade üçün). Orijinal cavablar
+   (payload.qd) saxlanılır — yalnız bal/sayğaclar yenidən hesablanır. */
+async function update(rec) {
+  if (!isRemote()) {
+    const all = localAll();
+    const id = idOf(rec);
+    const i = all.findIndex((r) => idOf(r) === id);
+    if (i >= 0) all[i] = rec; else all.push(rec);
+    localWrite(all);
+    return rec;
+  }
+  await store.sb.resultsUpsert([toRow(rec)]);
+  return rec;
+}
+
 /* emails: massiv (null = hamı). */
 async function load(emails, limit, compact) {
   if (!isRemote()) {
@@ -225,4 +240,4 @@ async function migrate() {
   return rows.length;
 }
 
-module.exports = { add, load, snapshotFor, migrate, idOf, KEY, LIMITS };
+module.exports = { add, update, load, snapshotFor, migrate, idOf, KEY, LIMITS };

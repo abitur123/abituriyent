@@ -224,6 +224,9 @@ function gradeAnswers(ids, answers, allowed, idx) {
   const scoring = require('./scoring');
   const tc = {}; const subjects = {};
   let total = 0, answered = 0, correct = 0, missing = 0, noKey = 0;
+  /* Per-sual detal — regrade üçün ORİJİNAL cavablar davamlı saxlanılır.
+     Yalnız ƏLAVƏdir: sayğaclara/qiymətləndirməyə heç bir təsiri yoxdur. */
+  const detail = [];
   /* TƏKRAR id qorunması: `ids` client-dən gəlir; eyni sualı 22 dəfə
      göndərib 22 «düz» yığmaq mümkün idi (fp `allowed`-dədir). Hər sual
      BİR dəfə sayılır. */
@@ -247,10 +250,14 @@ function gradeAnswers(ids, answers, allowed, idx) {
        (wrong və qapalıda y sayğacı): tələbə açarı olmayan suala görə bal
        itirirdi, blokda hər 4 səhv 1 düzü silir. İndi sual cavablanmış da
        sayılmır; fənn kartında «boş» kimi görünür. */
-    if (isKeyless(q, type)) { noKey++; return; }
-    const a = Array.isArray(answers) ? answers[i] : undefined;
+    const aK = Array.isArray(answers) ? answers[i] : undefined;
+    if (isKeyless(q, type)) { noKey++;
+      detail.push({ qid: (q && q.id != null ? String(q.id) : id), subj: subj, type: type, a: aK, cor: null, ok: false, keyless: true, ver: (q && q.ver) || 1 });
+      return; }
+    const a = aK;
     const isAns = !(a === undefined || a === null || a === '');
-    const ok = isAns && scoring.gradeOne({ type: type, correct: correctOf(q), ans: q.ans }, a);
+    const cor = correctOf(q);
+    const ok = isAns && scoring.gradeOne({ type: type, correct: cor, ans: q.ans }, a);
     if (isAns) answered++;
     if (ok) {
       correct++; subjects[subj].c++;
@@ -259,10 +266,11 @@ function gradeAnswers(ids, answers, allowed, idx) {
       subjects[subj].w++;
       if (type === 'closed') tc[subj].y++;
     }
+    detail.push({ qid: (q && q.id != null ? String(q.id) : id), subj: subj, type: type, a: a, cor: cor, ans: (q && q.ans) || '', ok: !!ok, ver: (q && q.ver) || 1 });
   });
   if (missing > 0 || total === 0) return null;
   return { tc: tc, subjects: subjects, total: total, answered: answered,
-    correct: correct, wrong: answered - correct, noKey: noKey, at: Date.now() };
+    correct: correct, wrong: answered - correct, noKey: noKey, detail: detail, at: Date.now() };
 }
 
 function releaseKey(uid, sessionId, ids, answers) {

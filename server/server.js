@@ -37,6 +37,7 @@ const examkey = require('./examkey');
 const readscope = require('./readscope');
 const payments = require('./payments');
 const adminperms = require('./adminperms');
+const regrade = require('./regrade');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1138,6 +1139,7 @@ async function api(req, res, url) {
          itmir, saxta olanlar isə seçilir. */
       let sessOk = false;
       let sessStarted = 0;
+      let _qDetail = null;   /* per-sual detal (regrade üçün) — sessiya qiymətləndirməsindən */
       const _sid = src && src.examSid != null ? String(src.examSid) : '';
       if (_sid) {
         const vs = examkey.verifySubmission(me.id, _sid, src.total);
@@ -1155,6 +1157,7 @@ async function api(req, res, url) {
           src.answered = vs.graded.answered;
           src.correct = vs.graded.correct;
           src.wrong = vs.graded.wrong;
+          if (Array.isArray(vs.graded.detail)) _qDetail = vs.graded.detail;
         }
         sessOk = !!vs.graded;
         sessStarted = vs.startedAt || 0;
@@ -1182,6 +1185,9 @@ async function api(req, res, url) {
          dəqiqlik faizini və liderliyi saxtalaşdırırdı. Bal onsuz da
          serverdə hesablanır — indi statistik sahələr də təmizlənir. */
       Object.assign(rec, scoring.sanitizeCounts(src));
+      /* Per-sual detal (qd) — regrade/audit üçün ORİJİNAL cavablarla saxlanılır.
+         Yalnız server qiymətləndirməsindən gəlir (client göndərə bilməz). */
+      if (Array.isArray(_qDetail) && _qDetail.length) rec.qd = _qDetail.slice(0, 500);
       /* İmtahana sərf olunan vaxt CLIENT-dən gəlir və heç yerdə
          yoxlanılmırdı: tələbə 3 saatlıq imtahanı `secs: 1` kimi
          göndərib «sürət» analitikasını və müəllimin gördüyü şəkli
@@ -1512,6 +1518,47 @@ async function api(req, res, url) {
     if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     broadcast('state', { keys: ['abtr_teacher'] });
     return json(res, 200, { ok: true, removed });
+  }
+
+  /* ===== Regrade — admin təsdiqli yenidən-hesablama (Stage 4) ===== */
+  if (p === '/api/admin/regrade/list' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'results.read')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    return json(res, 200, { ok: true, requests: regrade.all() });
+  }
+  if (p === '/api/admin/regrade/scan' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const qid = String((b && b.qid) || '').trim();
+    if (!qid) return json(res, 400, { ok: false, err: 'bad_request' });
+    const r = await regrade.scan(qid, me.email, b && b.reason);
+    if (!r.ok) return json(res, 400, r);
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    return json(res, 200, r);
+  }
+  if (p === '/api/admin/regrade/apply' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const id = String((b && b.id) || '').trim();
+    if (!id) return json(res, 400, { ok: false, err: 'bad_request' });
+    const r = await regrade.apply(id, me.email);
+    if (!r.ok) return json(res, 400, r);
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    broadcast('state', { keys: ['abtr_results', 'abtr_regrade'] });
+    return json(res, 200, r);
+  }
+  if (p === '/api/admin/regrade/reject' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const id = String((b && b.id) || '').trim();
+    if (!id) return json(res, 400, { ok: false, err: 'bad_request' });
+    const r = regrade.reject(id, me.email);
+    if (!r.ok) return json(res, 400, r);
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    return json(res, 200, r);
   }
 
   /* Admin: BÜTÜN tələbə və müəllim hesablarını sil (adminlər QALIR).

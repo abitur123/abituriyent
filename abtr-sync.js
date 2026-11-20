@@ -757,6 +757,28 @@
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
     },
+    /* Regrade — admin təsdiqli yenidən-hesablama (Stage 4). */
+    regradeScan: function (qid, reason) {
+      return post('/admin/regrade/scan', { qid: qid, reason: reason || '' })
+        .then(function (r) { return r || { ok: false, err: 'bad' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
+    regradeList: function () {
+      return fetch('/api/admin/regrade/list', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (r) { return { ok: !!(r && r.ok), requests: (r && r.requests) || [] }; })
+        ['catch'](function () { return { ok: false, requests: [] }; });
+    },
+    regradeApply: function (id) {
+      return post('/admin/regrade/apply', { id: id })
+        .then(function (r) { return r || { ok: false, err: 'bad' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
+    regradeReject: function (id) {
+      return post('/admin/regrade/reject', { id: id })
+        .then(function (r) { return r || { ok: false, err: 'bad' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
     /* Hesabları sil — scope: 'student' | 'teacher' | 'all' (adminlər qalır). */
     wipeUsers: function (scope) {
       return post('/admin/wipe-users', { scope: scope })

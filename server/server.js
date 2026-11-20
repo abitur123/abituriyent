@@ -1488,6 +1488,28 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, removed });
   }
 
+  /* Admin «Müəllim sual bankı»: BİR müəllimin bankından TƏK sual silir.
+     Client başqa müəllimin xanasını yaza bilmədiyinə görə serverdə edilir. */
+  if (p === '/api/admin/teacher-q-del' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const b = await readBody(req);
+    const em = String((b && b.email) || '').trim().toLowerCase();
+    const qid = String((b && b.qid) || '').trim();
+    if (!em || !qid) return json(res, 400, { ok: false, err: 'bad_request' });
+    const tmap = store.readJSON('abtr_teacher', {}, null, false) || {};
+    const slot = tmap[em];
+    if (!slot || typeof slot !== 'object') return json(res, 404, { ok: false, err: 'teacher_not_found' });
+    let removed = 0;
+    if (Array.isArray(slot.tQBank)) { const n0 = slot.tQBank.length; slot.tQBank = slot.tQBank.filter((q) => String(q && q.id) !== qid); removed += n0 - slot.tQBank.length; }
+    if (Array.isArray(slot.qbList)) { const n0 = slot.qbList.length; slot.qbList = slot.qbList.filter((q) => String(q && q.id) !== qid); removed += n0 - slot.qbList.length; }
+    if (!removed) return json(res, 404, { ok: false, err: 'q_not_found' });
+    store.writeJSON('abtr_teacher', tmap, null, false);
+    try { billing.audit(me.email, em, 'admin_teacher_q_del', null, { qid, removed }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    broadcast('state', { keys: ['abtr_teacher'] });
+    return json(res, 200, { ok: true, removed });
+  }
+
   /* Admin: BÜTÜN tələbə və müəllim hesablarını sil (adminlər QALIR).
      Hesablar + açıq sessiyalar silinir; onlara bağlı data (nəticələr, abunə,
      müəllim bankı, qoşulma/sahiblik xəritələri) boşaldılır. Admin və onun

@@ -268,10 +268,21 @@ function scopeSnapshot(snap, user) {
          ayrıdır və panel düz forma gözləyir. */
       if (key === 'abtr_teacher') {
         out[key] = teacherSlice(snap[key], role, email, snap.abtr_stuTeacher);
-        /* Admin nəzarəti: bütün müəllimlərin paketlərini görüb önizləyə bilsin —
-           xam xəritəni ayrıca açarla veririk (yalnız-oxuma; panel öz slice-ını
-           `abtr_teacher`-dən oxumağa davam edir). */
-        out['abtr_teacherAll'] = snap[key];
+        /* Admin «Müəllim sual bankı»: müəllimlərin yüklədiyi SUALLARI (tQBank)
+           fənn üzrə görüb silə/köçürə bilsin. Yalnız sual bankını veririk —
+           paketlər/ödənişlər/ev tapşırıqları DAŞINMIR (server yükü azalır). */
+        out['abtr_teacherAll'] = (() => {
+          const slim = {};
+          try {
+            const raw = snap[key];
+            const full = (typeof raw === 'string') ? JSON.parse(raw || '{}') : (raw || {});
+            for (const em of Object.keys(full)) {
+              const slot = full[em] || {};
+              if (Array.isArray(slot.tQBank) && slot.tQBank.length) slim[em] = { tQBank: slot.tQBank };
+            }
+          } catch (e) {}
+          return JSON.stringify(slim);
+        })();
       } else if (key === 'abtr_admin') {
         /* adminUsers artıq abtr_admin-də SAXLANMIR — tək mənbə abtr_users.
            Panel siyahını həmişəki yerdən oxuyur, məzmun isə canlıdır. */

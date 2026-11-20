@@ -751,6 +751,12 @@
         .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
     },
+    /* Müəllim sual bankından TƏK sual sil (admin moderasiyası). */
+    deleteTeacherQ: function (email, qid) {
+      return post('/admin/teacher-q-del', { email: email, qid: qid })
+        .then(function (r) { return { ok: !!(r && r.ok), err: r && r.err, removed: (r && r.removed) || 0 }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
     /* Hesabları sil — scope: 'student' | 'teacher' | 'all' (adminlər qalır). */
     wipeUsers: function (scope) {
       return post('/admin/wipe-users', { scope: scope })

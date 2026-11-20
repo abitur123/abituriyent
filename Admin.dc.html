@@ -5699,6 +5699,46 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showTeacherBank }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px; flex-wrap:wrap;">
+              <sc-if value="{{ tqActiveSubj }}" hint-placeholder-val="{{ false }}"><button onClick="{{ backTqSubjects }}" style="display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrowleft"></use></svg>Fənlər</button></sc-if>
+              <h3 style="font-size:18px; font-weight:700; margin:0;"><sc-if value="{{ tqActiveSubj }}" hint-placeholder-val="{{ false }}">{{ tqActiveSubjName }}</sc-if><sc-if value="{{ tqShowSubjects }}" hint-placeholder-val="{{ true }}">Müəllim sual bankı</sc-if></h3>
+            </div>
+            <div style="font-size:12.5px; color:var(--muted); margin-bottom:16px;">Müəllimlərin yüklədiyi suallar — fənn üzrə. Hər sualda müəllimin adı və kodu göstərilir. Uyğunsuzu sil, yaxşını əsas banka köçür. Cəmi {{ tqTotal }} sual.</div>
+            <sc-if value="{{ tqShowSubjects }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px;">
+                <sc-for list="{{ tqSubjCards }}" as="s" hint-placeholder-count="9">
+                  <div onClick="{{ s.open }}" style="position:relative; overflow:hidden; border-radius:16px; padding:18px; background:var(--surface-2); border:1px solid var(--border-soft); cursor:pointer; transition:transform .18s, border-color .18s;" style-hover="transform:translateY(-3px); border-color:rgba(8,145,178,.4);">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                      <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:{{ s.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ s.iconHref }}"></use></svg></span>
+                      <div style="flex:1; min-width:0;">
+                        <div style="font-size:14px; font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.name }}</div>
+                        <div style="font-size:11px; font-weight:700; color:var(--muted);">{{ s.count }} sual</div>
+                      </div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ tqActiveSubj }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:9px;">
+                <sc-for list="{{ teacherQFiltered }}" as="q" hint-placeholder-count="5">
+                  <div style="display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="flex:1; min-width:0;">
+                      <div style="font-size:13px; font-weight:700; color:var(--ink); line-height:1.45; text-wrap:pretty;">{{ q.q }}</div>
+                      <div style="font-size:10.5px; color:var(--muted); margin-top:3px; display:inline-flex; align-items:center; gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"></use></svg>{{ q.teacherLine }}</div>
+                    </div>
+                    <button onClick="{{ q.copy }}" title="Əsas banka köçür" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 11px; border-radius:8px; border:1px solid rgba(16,185,129,.35); background:rgba(16,185,129,.1); color:#059669; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Banka</button>
+                    <button onClick="{{ q.del }}" title="Sil" style="flex-shrink:0; width:28px; height:28px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">×</button>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminPending }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <h3 style="font-size:18px; font-weight:700; margin:0 0 18px;">{{ tr.pendingApproval }}</h3>
@@ -7200,7 +7240,8 @@ class Component extends DCLogic {
   NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','vsinaq','questions','scoring','materials','subs','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
   mMenuClose = () => this.setState({ mMenuOpen:false });
   _mKey = (e) => { if (e.key==='Escape' && this.state.mMenuOpen) this.setState({ mMenuOpen:false }); };
-  /* Admin nəzarəti: bütün müəllimlərin paketlərini (abtr_teacherAll) state-ə çək. */
+  /* Admin «Müəllim sual bankı»: müəllimlərin SUAL banklarını (abtr_teacherAll =
+     {email:{tQBank}}) state-ə çək. Server yalnız sualları göndərir (paket yox). */
   _hydrateTeacherAll = () => {
     try { const m = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacherAll')||'null');
       if (m && typeof m==='object' && !Array.isArray(m)) this.setState({ teacherAllMap:m }); } catch(e){}
@@ -7210,19 +7251,42 @@ class Component extends DCLogic {
     const u = (this.state.adminUsers||[]).find(x => String(x.email||'').toLowerCase()===e);
     return (u && (u.name || ((u.firstName||'')+' '+(u.lastName||'')).trim())) || email;
   };
-  /* Müəllim paketini önizlə: qIds-i həmin müəllimin öz bankından (tQBank) həll et. */
-  startTeacherPkgExam = (email, pid) => {
+  _teacherCode = (email) => {
+    const e = String(email||'').toLowerCase();
+    const u = (this.state.adminUsers||[]).find(x => String(x.email||'').toLowerCase()===e);
+    return (u && (u.teacherCode || u.code)) || '';
+  };
+  openTqSubj = (id) => this.setState({ tqSubj:id });
+  backTqSubjects = () => this.setState({ tqSubj:null });
+  /* Müəllim sualını admin ƏSAS bankına (adminQList→abtr_qbank) köçür. */
+  copyTeacherQ = (email, qid) => {
     const tm = (this.state.teacherAllMap||{})[String(email).toLowerCase()] || (this.state.teacherAllMap||{})[email] || {};
-    const pk = (tm.tPkgs||[]).find(p => p.id===pid); if (!pk) return;
-    const byId = {}; (tm.tQBank||[]).forEach(q => { if (q && q.id) byId[q.id]=q; });
-    const _ot = (o) => (o && typeof o==='object') ? (o.text||o.az||'') : String(o);
-    const liveQ = (pk.qIds||[]).map(id => byId[id]).filter(Boolean).map(q => ({ subj:q.subj||pk.subj||'chem', type:(q.type||'closed'),
-      qAz:q.qAz||'', qRu:q.qRu||q.qAz||'', opts:(q.opts||[]).map(o => { const t=_ot(o); return { az:t, ru:t }; }),
-      correct:(typeof q.correct==='number'?q.correct:0), ans:(q.ans||''), topic:(q.topic||'') }));
-    if (!liveQ.length) { try { if (window.AbtrToast) window.AbtrToast('Bu paketin sualları bankda tapılmadı.', false); } catch(e){} return; }
-    const subj = pk.subj || 'chem'; const examMin = Math.max(20, Math.round(liveQ.length*2));
-    this.setState({ examMode:'single', selectedSubjects:[subj], examStage:'single', examGroupId:null, liveQ, examMin,
-      screen:'exam', qIndex:0, answers:{}, marked:{}, timer:0, examNotes:{}, resultSubject:null, pkgOpenId:null, activePkgId:pid }, () => window.scrollTo({top:0}));
+    const q = (tm.tQBank||[]).find(x => String(x && x.id)===String(qid));
+    if (!q) return;
+    this.setState(s => {
+      const exists = (s.adminQList||[]).some(x => (x.qAz||'')===(q.qAz||'') && x.subj===q.subj);
+      if (exists) { try{ if(window.AbtrToast) window.AbtrToast('Bu sual artıq əsas bankdadır.', false); }catch(e){} return {}; }
+      const code = this._teacherCode(email);
+      const nq = { ...q, id:'TQ-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), status:'approved',
+        author:this._teacherName(email)+(code?(' ('+code+')'):''), created:new Date().toISOString().slice(0,10), diff:q.diff||'med' };
+      try{ if(window.AbtrToast) window.AbtrToast('Sual əsas banka köçürüldü ✓', true); }catch(e){}
+      return { adminQList:[nq, ...(s.adminQList||[])] };
+    });
+  };
+  /* Müəllim sualını onun bankından sil (serverdə — başqa müəllimin xanası). */
+  delTeacherQ = (email, qid) => {
+    const A = window.AbtrAdmin;
+    if (!A || !A.deleteTeacherQ) { try{ if(window.AbtrToast) window.AbtrToast('Server əlçatan deyil.', false); }catch(e){} return; }
+    A.deleteTeacherQ(email, qid).then(r => {
+      if (r && r.ok) {
+        this.setState(s => { const m = { ...(s.teacherAllMap||{}) };
+          const k = m[String(email).toLowerCase()] ? String(email).toLowerCase() : email; const slot = m[k];
+          if (slot && Array.isArray(slot.tQBank)) m[k] = { ...slot, tQBank: slot.tQBank.filter(x => String(x && x.id)!==String(qid)) };
+          return { teacherAllMap:m }; });
+        try{ if(window.AbtrToast) window.AbtrToast('Müəllim sualı silindi ✓', true); }catch(e){}
+        const B = window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_teacher']);
+      } else { try{ if(window.AbtrToast) window.AbtrToast('Alınmadı.', false); }catch(e){} }
+    });
   };
   componentDidMount() {
     this._mResize = () => { const w = window.innerWidth; if (w !== this.state.mVw) this.setState({ mVw: w }); };
@@ -7887,10 +7951,9 @@ class Component extends DCLogic {
     const users = cnt('abtr_users', v => (Array.isArray(v) ? v.length : 0))
       || cnt('abtr_admin', v => (v.adminUsers||[]).length);
     const res = cnt('abtr_results', v => v.length);
-    /* Düzəliş: əvvəl `v.tchPkgs` oxunurdu (sahə `tPkgs`-dir) və yalnız adminin öz
-       xanası sayılırdı — həmişə 0. İndi bütün müəllimlərin tPkgs-i (abtr_teacherAll). */
-    const pkgs = cnt('abtr_teacherAll', m => (m && typeof m==='object') ? Object.keys(m).reduce((a,e)=>a+(((m[e]||{}).tPkgs||[]).length),0) : 0)
-      + cnt('abtr_admin', v => (v.admPkgs||[]).length);
+    /* Adminin öz imtahan paketləri (müəllim paketləri artıq admin panelinə
+       daşınmır — server yükü). */
+    const pkgs = cnt('abtr_admin', v => (v.admPkgs||[]).length);
     return {
       dbExport:this.dbExport, dbImport:this.dbImport, dbReset:this.dbReset,
       dbStatus:(this.state.dbMsg || (this.dbRemote() ? 'Data serverdə saxlanılır' : 'Data bu brauzerdə saxlanılır')),
@@ -10970,7 +11033,7 @@ class Component extends DCLogic {
       {id:'aiusage', label:'AI istifadəsi', icon:'#i-sparkles', color:'#a855f7'},
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
-      {id:'tsingle', label:'Müəllim sınaqları', icon:'#i-book', color:'#06b6d4', single:true},
+      {id:'tqbank', label:'Müəllim sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
@@ -11360,17 +11423,6 @@ class Component extends DCLogic {
       _allPkgs.push({ id:'manual-'+sj, kind:'bundle', subj:sj, title:snm+' — Müəllim sualları', grad:(subjOf(sj)||{}).grad||'linear-gradient(135deg,#4ade80,#14b8a6)',
         meta:arr.length+' sual • müəllim tərəfindən', diffLabel:'Qarışıq', diffColor:'#0891b2',
         created:arr[0].created||'', due:arr[0].due||'', group:'Sənin qrupun', qCount:arr.length, open:()=>this.startPkgExam('manual-'+sj) });
-    });
-    // ADMIN NƏZARƏTİ: bütün müəllimlərin tək-fənn paketləri (önizləyib açıla bilər)
-    const _tAll = this.state.teacherAllMap || {};
-    Object.keys(_tAll).forEach(em => { const tm = _tAll[em] || {}; const tnm = this._teacherName(em);
-      (tm.tPkgs||[]).forEach(p => { const sj = p.subj || (p.subjIds||[])[0] || 'chem';
-        _allPkgs.push({ id:'tpk:'+em+':'+p.id, kind:'exam', subj:sj, title:p.name, teacherPkg:true, teacherName:tnm, teacherEmail:em,
-          grad:(subjOf(sj)||{}).grad||'linear-gradient(135deg,#a855f7,#ec4899)',
-          meta:(p.questions||0)+' sual • '+tnm+(p.published?' • yayımda':' • qaralama'),
-          diffLabel:'Müəllim', diffColor:'#a855f7', created:p.created||'', due:'', group:'Müəllim: '+tnm,
-          qCount:(p.questions||0), open:()=>this.startTeacherPkgExam(em, p.id) });
-      });
     });
     // fənn kartları (əvvəlki dizayn) — hər fənnin paket sayı ilə
     const singleViewSubj = this.state.singleViewSubj;
@@ -13113,6 +13165,23 @@ class Component extends DCLogic {
     const qActiveSubjName = qActiveSubj ? subjName(qActiveSubj) : '';
     const qShowSubjects = !qActiveSubj;
     const adminQuestionsFiltered = qActiveSubj ? adminQuestions.filter(x => x.subj===qActiveSubj) : adminQuestions;
+    /* ===== Müəllim sual bankı (fənn üzrə, müəllim adı+kodu ilə) ===== */
+    const _tqMap = this.state.teacherAllMap || {};
+    const _tqAll = [];
+    Object.keys(_tqMap).forEach(em => { const slot=_tqMap[em]||{}; (slot.tQBank||[]).forEach(q => { if (q && q.id) _tqAll.push({ q, em }); }); });
+    const tqCountBySubj = {};
+    _tqAll.forEach(it => { const sj=it.q.subj||'other'; tqCountBySubj[sj]=(tqCountBySubj[sj]||0)+1; });
+    const tqActiveSubj = this.state.tqSubj || null;
+    const tqShowSubjects = !tqActiveSubj;
+    const tqActiveSubjName = tqActiveSubj ? subjName(tqActiveSubj) : '';
+    const tqSubjCards = this.EXAM_SUBJECTS.map(s => ({ id:s.id, name:nm(s), grad:s.grad, iconHref:s.icon,
+      count: tqCountBySubj[s.id]||0, open:()=>this.openTqSubj(s.id) }));
+    const tqTotal = _tqAll.length;
+    const teacherQFiltered = (tqActiveSubj ? _tqAll.filter(it=>(it.q.subj||'other')===tqActiveSubj) : _tqAll).map(it => {
+      const em=it.em, q=it.q, code=this._teacherCode(em), tnm=this._teacherName(em);
+      return { id:q.id, q:(lang==='az'?(q.qAz||q.q||''):(q.qRu||q.qAz||q.q||'')), subject:subjName(q.subj),
+        teacher:tnm, code:code, teacherLine: tnm+(code?(' · '+code):''),
+        del:()=>this.delTeacherQ(em, q.id), copy:()=>this.copyTeacherQ(em, q.id) }; });
     const pendingQuestions = this.state.adminQList.map((qq,i) => ({ ...qq, idx:i })).filter(x => x.status!=='approved').map(qq => ({
       idx:qq.idx, subject:subjName(qq.subj), q: lang==='az'?qq.qAz:qq.qRu, author:qq.author,
       approve:() => this.approveQ(qq.idx), reject:() => this.rejectQ(qq.idx) }));
@@ -13637,7 +13706,7 @@ class Component extends DCLogic {
           timeStyle:'font-size:10px; color:var(--muted); margin:3px 4px 0;' })); })(),
       setSupportReply:(e) => this.setState({ supportReply: e.target.value }), sendReply:this.sendReply,
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
-      showAdminQuestions: at==='questions', showAdminPending: at==='pending',
+      showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank',
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',
@@ -14301,6 +14370,7 @@ class Component extends DCLogic {
       clearAdmTchSearch: () => this.setState({admTchSearch:''}), hasAdmTchSearch: !!(this.state.admTchSearch||'').length,
       clearAdmStuSearch: () => this.setState({admStuSearch:''}), hasAdmStuSearch: !!(this.state.admStuSearch||'').length,
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
+      tqShowSubjects, tqSubjCards, tqActiveSubj, tqActiveSubjName, teacherQFiltered, tqTotal, backTqSubjects:this.backTqSubjects,
       wipeAllQuestions: () => this._admWipeQuestions(),
       wipeStudents: () => this._admWipeUsers('student'),
       wipeTeachers: () => this._admWipeUsers('teacher'),

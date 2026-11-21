@@ -169,9 +169,19 @@ function begin(uid, ids, meta) {
   capSessions(all);
   const list = Array.isArray(ids) ? ids.slice(0, 500).map(String) : [];
   const id = 'es_' + crypto.randomBytes(12).toString('hex');
+  const fps = list.map((x) => fingerprint(x));
+  /* AKTİV-İMTAHAN QORUMASI (Stage 4b): açarları imtahan BAŞLAYANDA dondururuq.
+     Admin/müəllim imtahan gedərkən sualın açarını dəyişsə belə, bu tələbənin
+     balı snapshot-dakı açarla hesablanır — qiymət imtahan ortasında dəyişmir.
+     Köhnə sessiyalarda snap olmur → releaseKey canlı banka düşür (geri-uyumlu). */
+  const snapIdx = bankIndex();
+  const snap = {};
+  fps.forEach((fp) => { const q = snapIdx[fp];
+    if (q) snap[fp] = { id: (q.id != null ? q.id : null), correct: correctOf(q), ans: (q.ans || ''), ver: (q.ver || 1) }; });
   all[id] = {
     uid,
-    fps: list.map((x) => fingerprint(x)),
+    fps: fps,
+    snap: snap,
     startedAt: Date.now(),
     status: 'open',
     meta: meta || null
@@ -286,7 +296,9 @@ function releaseKey(uid, sessionId, ids, answers) {
   s.status = 'submitted';
   s.submittedAt = Date.now();
   const allowed = new Set(s.fps);
-  const idx = bankIndex();
+  /* Dondurulmuş snapshot varsa ONDAN qiymətləndir (aktiv-imtahan qoruması);
+     köhnə sessiyada snap yoxdursa canlı banka düş (geri-uyumlu). */
+  const idx = (s.snap && typeof s.snap === 'object' && Object.keys(s.snap).length) ? s.snap : bankIndex();
   const idList = Array.isArray(ids) ? ids.slice(0, 500) : [];
   if (firstRelease && Array.isArray(answers)) {
     s.graded = gradeAnswers(idList, answers, allowed, idx);

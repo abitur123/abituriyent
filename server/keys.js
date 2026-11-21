@@ -98,7 +98,8 @@ const SERVER_ONLY = new Set([
   'abtr_duelQueue',
   'abtr_duelLive',
   'abtr_duelRooms',
-  'abtr_regrade'     /* regrade sorğuları/audit — yalnız server yazır */
+  'abtr_regrade',    /* regrade sorğuları/audit — yalnız server yazır */
+  'abtr_qversions'   /* sual versiya tarixçəsi — yalnız server (state-write hook) yazır */
 ]);
 
 /* Bilinən açarlar (naməlum açar yazışı rədd edilir) */
@@ -114,7 +115,7 @@ const KNOWN = new Set([
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
   'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
-  'abtr_topics', 'abtr_regrade'
+  'abtr_topics', 'abtr_regrade', 'abtr_qversions'
 ]);
 
 function isPerUser(key) {

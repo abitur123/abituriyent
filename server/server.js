@@ -38,6 +38,7 @@ const readscope = require('./readscope');
 const payments = require('./payments');
 const adminperms = require('./adminperms');
 const regrade = require('./regrade');
+const qversions = require('./qversions');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -951,6 +952,15 @@ async function api(req, res, url) {
         }
         rejected.push({ key: k, why: 'bad_shape' });
         continue;
+      }
+      /* Sual versiyalaşdırma (Stage 4b) — rəsmi bank dəyişəndə köhnə versiyanı
+         sabitlə. TAM İZOLƏ: xəta olsa belə sual yazısı pozulmur. */
+      if (k === 'abtr_qbank') {
+        try {
+          const oldArr = store.readJSON('abtr_qbank', [], null, false);
+          let newArr = null; try { newArr = JSON.parse(patch[k]); } catch (e2) { newArr = null; }
+          if (Array.isArray(oldArr) && Array.isArray(newArr)) qversions.captureQbank(oldArr, newArr);
+        } catch (e) { /* versiyalaşdırma yazını bloklamır */ }
       }
       store.writeKey(me ? me.id : null, k, patch[k], perUser);
       applied.push(k);

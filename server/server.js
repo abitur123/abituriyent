@@ -2148,6 +2148,10 @@ async function api(req, res, url) {
         aiGrading: platformSet().aiGrading === true
       },
       uploads: uploads.stats(),
+      payment: payments.providerName(),
+      results: (function () { try { return (store.readJSON('abtr_results', [], null, false) || []).length; } catch (e) { return 0; } })(),
+      qbank: (function () { try { return (store.readJSON('abtr_qbank', [], null, false) || []).length; } catch (e) { return 0; } })(),
+      regradePending: (function () { try { return (store.readJSON('abtr_regrade', [], null, false) || []).filter(function (r) { return r && r.status === 'pending'; }).length; } catch (e) { return 0; } })(),
       env: config.PROD ? 'production' : 'development',
       storage: store.isRemote() ? 'supabase' : 'file',
       dbError: req.__dbError || null

@@ -5863,6 +5863,48 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showHealth }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:linear-gradient(135deg,#22c55e,#10b981); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bar"></use></svg></span>
+                <h3 style="font-size:18px; font-weight:700; margin:0;">Sistem sağlamlığı</h3>
+              </div>
+              <button onClick="{{ refreshHealth }}" style="display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-history"></use></svg>Yenilə</button>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:16px;">Canlı serverdən (/api/health) · son yenilənmə: {{ healthUpdated }}</div>
+            <sc-if value="{{ healthDbErr }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:12px 15px; border-radius:12px; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); color:#dc2626; font-size:12.5px; font-weight:700; margin-bottom:14px;">Baza xətası: {{ healthDbErr }}</div>
+            </sc-if>
+            <sc-if value="{{ healthAdminWarn }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:12px 15px; border-radius:12px; background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.3); color:#d97706; font-size:12.5px; font-weight:700; margin-bottom:14px;">⚠ {{ healthAdminWarn }}</div>
+            </sc-if>
+            <sc-if value="{{ healthReady }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:13px; margin-bottom:18px;">
+                <sc-for list="{{ healthCards }}" as="c" hint-placeholder-count="8">
+                  <div style="border-radius:14px; padding:15px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                      <span style="{{ c.iconWrap }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><use href="{{ c.iconHref }}"></use></svg></span>
+                      <span style="font-size:11.5px; font-weight:700; color:var(--muted);">{{ c.label }}</span>
+                    </div>
+                    <div style="{{ c.valStyle }}">{{ c.v }}</div>
+                    <div style="font-size:11px; color:var(--muted); margin-top:3px;">{{ c.sub }}</div>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:10px;">Platforma açarları (serverdəki real vəziyyət)</div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <sc-for list="{{ healthFlags }}" as="f" hint-placeholder-count="4">
+                  <div style="display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <span style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ f.label }}</span>
+                    <span style="{{ f.stStyle }}">{{ f.stLabel }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminPending }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <h3 style="font-size:18px; font-weight:700; margin:0 0 18px;">{{ tr.pendingApproval }}</h3>
@@ -7284,7 +7326,7 @@ class Component extends DCLogic {
     singleViewSubj: null,
     teacherAllMap: {},
     topicsMap: {}, tpSubj: null, tpDraft: '',
-    regradeReqs: [],
+    regradeReqs: [], healthData: null, healthAt: 0,
     adminUsers: [
       {id:'u1', first:'Xəzər', last:'Bağırlı', email:'abituriyent@abituriyent.az', phone:'+994 50 111 22 33', role:'student', status:'active', sub:'active', credits:999, expires:'2026-09-01T00:00'},
       {id:'u2', first:'Məcid', last:'Bağırov', email:'muellim@abituriyent.az', phone:'+994 55 214 08 76', role:'teacher', status:'active', sub:'active', credits:999, expires:''}
@@ -7395,6 +7437,8 @@ class Component extends DCLogic {
   moveTopic = (sj, id, dir) => { const map={...(this.state.topicsMap||{})}; const arr=(map[sj]||[]).slice();
     const i=arr.findIndex(t=>t.id===id); const j=i+dir; if(i<0||j<0||j>=arr.length) return;
     const tmp=arr[i]; arr[i]=arr[j]; arr[j]=tmp; arr.forEach((t,k)=>t.order=k); map[sj]=arr; this._saveTopics(map); };
+  /* ===== Sistem sağlamlığı (Modul 18) — /api/health-dən canlı ===== */
+  _loadHealth = () => { try { fetch('/api/health', { credentials:'same-origin' }).then(r=>r.json()).then(h=>{ if (h) this.setState({ healthData:h, healthAt:Date.now() }); }).catch(()=>{}); } catch(e){} };
   /* ===== Regrade — admin təsdiqli yenidən-hesablama (Stage 4, Modul 6/8) ===== */
   _loadRegrade = () => { const A=window.AbtrAdmin; if (A && A.regradeList) A.regradeList().then(r=>{ if (r && r.ok) this.setState({ regradeReqs:(r.requests||[]) }); }); };
   scanRegrade = (qid) => { const A=window.AbtrAdmin; if (!A || !A.regradeScan) { try{if(window.AbtrToast)window.AbtrToast('Server əlçatan deyil.',false);}catch(e){} return; }
@@ -7457,6 +7501,7 @@ class Component extends DCLogic {
     this._hydrateTeacherAll();
     this._hydrateTopics();
     this._loadRegrade();
+    this._loadHealth();
     this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); if (!ks.length || ks.indexOf('abtr_topics') >= 0) this._hydrateTopics(); };
     try { window.addEventListener('abtr:sync', this._onTeacherAllSync); } catch(e){}
     /* Yenilənmədən sonra son menyu bölməsinə qayıt (ən əvvəldə). */
@@ -11201,6 +11246,7 @@ class Component extends DCLogic {
       {id:'tqbank', label:'Müəllim sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'topics', label:'Fənn & Mövzular', icon:'#i-layers', color:'#8b5cf6'},
       {id:'regrade', label:'Yenidən qiymətləndirmə', icon:'#i-history', color:'#f59e0b'},
+      {id:'health', label:'Sistem sağlamlığı', icon:'#i-bar', color:'#22c55e'},
       {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
@@ -13381,6 +13427,39 @@ class Component extends DCLogic {
         changedLabel:(rq.status==='done'?(((rq.results||[]).length)+' nəticə yeniləndi'+(rq.failed?(' · '+rq.failed+' xəta'):'')):''),
         apply:()=>this.applyRegrade(rq.id), reject:()=>this.rejectRegrade(rq.id) }; });
     const regradeEmpty = regradeRows.length===0;
+    /* ===== Sistem sağlamlığı (Modul 18) ===== */
+    const H = this.state.healthData;
+    const healthReady = !!H;
+    const healthCards = !H ? [] : (()=>{
+      const dbOk = H.db!==false && !H.dbError;
+      const defs = [
+        { label:'Baza', v:(dbOk?'Qoşulu':'Problem'), sub:(H.storage==='supabase'?'Supabase':'Fayl rejimi'), c:(dbOk?'#059669':'#dc2626'), icon:'#i-layers' },
+        { label:'Mühit', v:(H.env==='production'?'Production':'Development'), sub:'', c:'#0891b2', icon:'#i-settings' },
+        { label:'AI', v:(H.ai?'Hazır':'Açar yoxdur'), sub:'', c:(H.ai?'#059669':'#d97706'), icon:'#i-sparkles' },
+        { label:'Ödəniş', v:(H.payment==='none'?'Bağlı':(H.payment==='manual'?'Manual':'Yığım')), sub:'', c:((H.payment&&H.payment!=='none')?'#059669':'#6b7280'), icon:'#i-award' },
+        { label:'E-poçt', v:(H.mail||'—'), sub:'', c:'#0891b2', icon:'#i-mail' },
+        { label:'İstifadəçi', v:String(H.users||0), sub:((H.clients||0)+' aktiv bağlantı'), c:'#3b82f6', icon:'#i-user' },
+        { label:'Nəticə qeydi', v:String(H.results||0), sub:((H.qbank||0)+' sual bankda'), c:'#8b5cf6', icon:'#i-file' },
+        { label:'Gözləyən regrade', v:String(H.regradePending||0), sub:'', c:((H.regradePending>0)?'#d97706':'#059669'), icon:'#i-history' }
+      ];
+      return defs.map(c=>({ label:c.label, v:c.v, sub:c.sub, iconHref:c.icon,
+        iconWrap:'width:34px; height:34px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; background:'+c.c+'22; color:'+c.c+';',
+        valStyle:'font-size:19px; font-weight:800; color:'+c.c+'; line-height:1.1;' }));
+    })();
+    const _pf = (H && H.platform) || {};
+    const healthFlags = !H ? [] : [
+      { label:'Qeydiyyat', on:_pf.regOpen!==false },
+      { label:'Texniki fasilə', on:_pf.maintenance===true, warn:true },
+      { label:'AI qiymətləndirmə', on:_pf.aiGrading===true },
+      { label:'E-poçt bildirişləri', on:_pf.notifEmail!==false }
+    ].map(f=>({ label:f.label, stLabel:(f.on?'Aktiv':'Deaktiv'),
+      stStyle:'font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; '+((f.on!==!!f.warn)?'color:#059669; background:rgba(16,185,129,.13);':'color:#d97706; background:rgba(245,158,11,.14);') }));
+    const _ha = (H && H.admin) || {};
+    const healthAdminWarn = (_ha.adminPasswordStatus && _ha.adminPasswordStatus!=='ok')
+      ? ('Admin parolu: '+(_ha.adminPasswordStatus==='verilmeyib'?'env-də verilməyib':'12 simvoldan qısadır')) : '';
+    const healthDbErr = (H && H.dbError) ? String(H.dbError) : '';
+    const healthUpdated = this.state.healthAt ? new Date(this.state.healthAt).toLocaleTimeString('az') : '';
+    const refreshHealth = () => this._loadHealth();
     const pendingQuestions = this.state.adminQList.map((qq,i) => ({ ...qq, idx:i })).filter(x => x.status!=='approved').map(qq => ({
       idx:qq.idx, subject:subjName(qq.subj), q: lang==='az'?qq.qAz:qq.qRu, author:qq.author,
       approve:() => this.approveQ(qq.idx), reject:() => this.rejectQ(qq.idx) }));
@@ -13905,7 +13984,7 @@ class Component extends DCLogic {
           timeStyle:'font-size:10px; color:var(--muted); margin:3px 4px 0;' })); })(),
       setSupportReply:(e) => this.setState({ supportReply: e.target.value }), sendReply:this.sendReply,
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
-      showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showRegrade: at==='regrade',
+      showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showRegrade: at==='regrade', showHealth: at==='health',
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',
@@ -14601,6 +14680,7 @@ class Component extends DCLogic {
       tpShowSubjects, tpSubjCards, tpActiveSubj, tpActiveSubjName, topicRows, tpTotal, tpDraft:(this.state.tpDraft||''),
       setTpDraft:this.setTpDraft, addTopic:this.addTopic, backTpSubjects:this.backTpSubjects,
       regradeRows, regradeEmpty,
+      healthReady, healthCards, healthFlags, healthAdminWarn, healthDbErr, healthUpdated, refreshHealth,
       wipeAllQuestions: () => this._admWipeQuestions(),
       wipeStudents: () => this._admWipeUsers('student'),
       wipeTeachers: () => this._admWipeUsers('teacher'),

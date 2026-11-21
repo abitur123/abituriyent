@@ -63,6 +63,13 @@ let knownCount = 0;
 ['abtr_admin', 'abtr_teacher', 'abtr_results', 'abtr_users', 'abtr_regs'].forEach((k) => { if (known(k)) knownCount++; });
 ok('tanınan açar nümunələri hələ tanınır', knownCount === 5);
 
+/* Modul 4 — xüsusi (DİM-dənkənar) fənlər: admin yaza bilsin, başqa rollar yox.
+   Qeyd edilməsə client yazısı səssizcə rədd olunar (abtr_topics-də olduğu kimi). */
+ok('abtr_subjects tanınır (isKnown)', keys.isKnown('abtr_subjects'));
+ok('abtr_subjects-i admin yaza bilir', keys.canWrite('abtr_subjects', 'admin'));
+ok('abtr_subjects-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_subjects', 'student'));
+ok('abtr_subjects-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_subjects', 'teacher'));
+
 const srv = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
 ok('server bir sorğudakı açar sayını yoxlayır', /MAX_KEYS_PER_WRITE/.test(srv) && /too_many_keys/.test(srv));
 ok('server prefiksli açarların sayını yoxlayır', /isPerUserPrefix\(k\) && me/.test(srv));

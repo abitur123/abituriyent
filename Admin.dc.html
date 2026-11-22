@@ -3830,6 +3830,7 @@
                       <span style="font-size:11.5px; color:var(--muted);">{{ s.lastLogin }}</span>
                       <div style="display:flex; gap:6px; justify-content:flex-end; align-items:center; flex-wrap:nowrap;">
                         <a href="{{ s.viewHref }}" style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0; padding:7px 12px; border-radius:9px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; text-decoration:none; font-size:11.5px; font-weight:800; white-space:nowrap;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grad"></use></svg>Tələbə kimi bax</a>
+                        <button onClick="{{ s.openDrill }}" title="Tarixçə (imtahan + ödəniş)" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(34,211,238,.35); background:rgba(34,211,238,.1); color:#0891b2; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-history"></use></svg></button>
                         <button onClick="{{ s.toggleSubPanel }}" title="Abunəlik" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(168,85,247,.35); background:rgba(168,85,247,.1); color:#a855f7; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-dollar"></use></svg></button>
                         <button onClick="{{ s.toggleEdit }}" title="Redaktə" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"></use></svg></button>
                         <button onClick="{{ s.suspend }}" title="Dayandır / Aktivləşdir" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(245,158,11,.3); background:rgba(245,158,11,.1); color:#f59e0b; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-pause"></use></svg></button>
@@ -3857,7 +3858,7 @@
                     <sc-if value="{{ s.editing }}" hint-placeholder-val="{{ false }}">
                       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; padding:14px; border-top:1px solid var(--border-soft); background:var(--surface-3);">
                         <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Ad, Soyad</label><input value="{{ s.editName }}" onInput="{{ s.setEditName }}" onChange="{{ s.setEditName }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;"></div>
-                        <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">E-poçt</label><input value="{{ s.editEmail }}" onInput="{{ s.setEditEmail }}" onChange="{{ s.setEditEmail }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;"></div>
+                        <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">E-poçt (login kimliyi — dəyişmir)</label><div style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-3); border:1px solid var(--border-soft); color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.editEmail }}</div></div>
                         <button onClick="{{ s.saveEdit }}" style="padding:10px 20px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#16a34a); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Yadda saxla</button>
                       </div>
                     </sc-if>
@@ -3865,6 +3866,16 @@
                 </sc-for>
               </div>
             </div>
+            <sc-if value="{{ admStuHasPages }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:14px; padding-top:14px; border-top:1px solid var(--border-soft);">
+                <span style="font-size:12px; font-weight:700; color:var(--muted);">{{ admStuPageInfo }}</span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <button onClick="{{ admStuPrevPage }}" style="padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">‹ Əvvəlki</button>
+                  <span style="font-size:12.5px; font-weight:800; color:var(--ink);">{{ admStuPageLabel }}</span>
+                  <button onClick="{{ admStuNextPage }}" style="padding:8px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Növbəti ›</button>
+                </div>
+              </div>
+            </sc-if>
             <sc-if value="{{ admStuEmpty }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:46px 20px; border-radius:14px; background:var(--surface-2); border:1px dashed var(--border);">
                 <span style="width:48px; height:48px; border-radius:14px; background:var(--surface-3); display:flex; align-items:center; justify-content:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"></use></svg></span>
@@ -3874,6 +3885,49 @@
               </div>
             </sc-if>
           </div>
+
+          <sc-if value="{{ admStuDrillOpen }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ admStuDrill.close }}" style="position:fixed; inset:0; z-index:90; background:rgba(2,6,23,.6); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:20px;">
+              <div style="width:100%; max-width:640px; max-height:86vh; overflow-y:auto; border-radius:20px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 70px -30px rgba(0,0,0,.7);" class="app-scroll">
+                <div style="position:sticky; top:0; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 22px 14px; background:var(--surface); border-bottom:1px solid var(--border-soft);">
+                  <div style="min-width:0;">
+                    <h3 style="font-size:17px; font-weight:900; margin:0;">{{ admStuDrill.name }}</h3>
+                    <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ admStuDrill.email }}</div>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:8px;">
+                      <span style="{{ admStuDrill.subStyle }}">{{ admStuDrill.subLabel }}</span>
+                      <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admStuDrill.statusLabel }}</span>
+                      <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#0891b2; background:rgba(6,182,212,.12);">Orta {{ admStuDrill.avg }} · dəqiqlik {{ admStuDrill.accuracy }}</span>
+                    </div>
+                  </div>
+                  <button onClick="{{ admStuDrill.close }}" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                </div>
+                <div style="padding:18px 22px;">
+                  <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"></use></svg><h4 style="font-size:13.5px; font-weight:800; margin:0;">İmtahan tarixçəsi ({{ admStuDrill.examsCount }})</h4></div>
+                  <sc-if value="{{ admStuDrill.examsEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:var(--muted); padding:10px 0 18px;">Bu tələbə hələ imtahan verməyib.</div></sc-if>
+                  <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:20px;">
+                    <sc-for list="{{ admStuDrill.exams }}" as="e" hint-placeholder-count="4">
+                      <div style="display:flex; align-items:center; gap:10px; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                        <div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ e.name }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ e.date }}</div></div>
+                        <span style="font-size:12px; font-weight:800; color:var(--ink); white-space:nowrap;">{{ e.score }}</span>
+                        <span style="font-size:10.5px; font-weight:800; color:#0891b2; white-space:nowrap;">{{ e.dim }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-dollar"></use></svg><h4 style="font-size:13.5px; font-weight:800; margin:0;">Ödəniş tarixçəsi ({{ admStuDrill.paysCount }})</h4></div>
+                  <sc-if value="{{ admStuDrill.paysEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:var(--muted); padding:10px 0;">Ödəniş qeydi yoxdur.</div></sc-if>
+                  <div style="display:flex; flex-direction:column; gap:7px;">
+                    <sc-for list="{{ admStuDrill.pays }}" as="p" hint-placeholder-count="3">
+                      <div style="display:flex; align-items:center; gap:10px; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                        <div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ p.label }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ p.date }}</div></div>
+                        <span style="font-size:12.5px; font-weight:900; color:var(--ink); white-space:nowrap;">{{ p.amount }}</span>
+                        <span style="{{ p.okStyle }}">{{ p.okLabel }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
         </sc-if>
 
         <sc-if value="{{ showAdmTeachers }}" hint-placeholder-val="{{ false }}">
@@ -7480,6 +7534,20 @@ class Component extends DCLogic {
   _saveSubjects = (list) => { this.setState({ customSubjects:list });
     try { (window.AbtrDB||localStorage).setItem('abtr_subjects', JSON.stringify(list)); } catch(e){}
     try { const B=window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_subjects']); } catch(e){} };
+  /* Admin istifadəçi üst-qatı (Modul 2) — suspend + ad override SERVERDƏ persist.
+     Kimlik/e-poçt DƏYİŞMİR (login real hesaba bağlıdır). */
+  _hydrateUserOv = () => {
+    try { const o = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_userOv')||'null');
+      if (o && typeof o==='object' && !Array.isArray(o)) this.setState({ admStuOv:o }); } catch(e){}
+  };
+  _persistUserOv = (id, patch) => {
+    this.setState(st => { const m = {...(st.admStuOv||{})}; m[id] = {...(m[id]||{}), ...patch};
+      try { (window.AbtrDB||localStorage).setItem('abtr_userOv', JSON.stringify(m)); } catch(e){}
+      try { const B=window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_userOv']); } catch(e){}
+      return { admStuOv:m }; });
+  };
+  openStuDrill = (id) => this.setState({ admStuDrill:id });
+  closeStuDrill = () => this.setState({ admStuDrill:null });
   setSubjDraft = (e) => this.setState({ subjDraft:e.target.value });
   addSubject = () => { const nm=String(this.state.subjDraft||'').trim(); if(!nm) return;
     const core=(this.EXAM_SUBJECTS||[]).map(s=>String(s.az||'').toLowerCase());
@@ -7585,9 +7653,10 @@ class Component extends DCLogic {
     window.addEventListener('resize', this._mResize); window.addEventListener('keydown', this._mKey);
     this._hydrateTeacherAll();
     this._hydrateTopics();
+    this._hydrateUserOv();
     this._loadRegrade();
     this._loadHealth();
-    this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); if (!ks.length || ks.indexOf('abtr_topics') >= 0) this._hydrateTopics(); if (!ks.length || ks.indexOf('abtr_subjects') >= 0) this._hydrateSubjects(); };
+    this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); if (!ks.length || ks.indexOf('abtr_topics') >= 0) this._hydrateTopics(); if (!ks.length || ks.indexOf('abtr_subjects') >= 0) this._hydrateSubjects(); if (!ks.length || ks.indexOf('abtr_userOv') >= 0) this._hydrateUserOv(); };
     try { window.addEventListener('abtr:sync', this._onTeacherAllSync); } catch(e){}
     /* Yenilənmədən sonra son menyu bölməsinə qayıt (ən əvvəldə). */
     try { const _nv = sessionStorage.getItem('abtr_nav_admin'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.adminTab) this.setState({ screen:'admin', adminTab:_nv }); } catch(e){}
@@ -12458,6 +12527,19 @@ class Component extends DCLogic {
     const _admDel = this.state.admStuDel || [];
     const _admQ = (this.state.admStuSearch || '').toLowerCase();
     const _modDelStu = (window.AbtrMod ? window.AbtrMod.deletedStudents() : []);
+    /* === REAL akademik stat + son aktivlik — abtr_results-dan e-poçt üzrə === */
+    let _allResStu = []; try { _allResStu = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){}
+    if (!Array.isArray(_allResStu)) _allResStu = [];
+    const _resByEmail = {};
+    _allResStu.forEach(r => { const em = String(r.user||'').toLowerCase(); if (!em) return;
+      const b = _resByEmail[em] || (_resByEmail[em] = { c:0, w:0, n:0, scores:[], last:0, list:[] });
+      b.c += Number(r.correct)||0; b.w += Number(r.wrong)||0; b.n++;
+      if (r.score != null && !isNaN(Number(r.score))) b.scores.push(Number(r.score));
+      const t = new Date(r.date).getTime(); if (!isNaN(t) && t > b.last) b.last = t;
+      b.list.push(r); });
+    const _agoLbl = (t) => { if (!t) return 'hələ aktivlik yoxdur'; const m = Math.round((Date.now()-t)/6e4);
+      if (m < 1) return 'indicə'; if (m < 60) return m+' dəq əvvəl'; const h = Math.round(m/60);
+      if (h < 24) return h+' saat əvvəl'; const d = Math.round(h/24); return d===1?'dünən':(d+' gün əvvəl'); };
     const _stuBase = this.TEACHER_STUDENTS.filter(s => !_admDel.includes(s.id)).map((s,i) => {
       const ov = _admOv[s.id] || {};
       const name = ov.name || (s.first+' '+s.last);
@@ -12465,7 +12547,15 @@ class Component extends DCLogic {
          uydurma «@mail.az» ünvanı düzəldilirdi. premium isə i%3 ilə saxta
          hesablanırdı — indi həqiqi abunəlikdən gəlir. */
       const email = ov.email || s.email || ((s.first+'.'+s.last).toLowerCase().replace(/ə/g,'e').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ı/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g')+'@mail.az');
-      return { ...s, name, email, _gone:(_modDelStu.indexOf(String(email).toLowerCase())>=0), premium: this._hasPlan(email), suspended: !!ov.suspended, lastLogin: ['bugün 14:22','bugün 09:10','dünən','2 gün əvvəl','bugün 11:05','3 gün əvvəl','dünən','bugün 16:40','1 həftə əvvəl'][i%9] };
+      const _agg = _resByEmail[String(email).toLowerCase()] || { c:0, w:0, n:0, scores:[], last:0, list:[] };
+      const _avg = _agg.scores.length ? Math.round(_agg.scores.reduce((a,x)=>a+x,0)/_agg.scores.length)
+        : ((_agg.c+_agg.w) ? Math.round(_agg.c/(_agg.c+_agg.w)*100) : 0);
+      const _acc = (_agg.c+_agg.w) ? Math.round(_agg.c/(_agg.c+_agg.w)*100) : 0;
+      const _risk = _agg.n===0 ? 'low' : (_avg<50 ? 'high' : _avg<70 ? 'med' : 'low');
+      return { ...s, name, email, _gone:(_modDelStu.indexOf(String(email).toLowerCase())>=0),
+        premium: this._hasPlan(email), suspended: !!ov.suspended,
+        avg:_avg, accuracy:_acc, exams:_agg.n, risk:_risk, _lastTs:_agg.last||0,
+        lastLogin: _agg.last ? _agoLbl(_agg.last) : 'hələ aktivlik yoxdur' };
     });
     const _subOv = this.state.admSubOv || {};
     const _SUBMETA = { active:{label:'Premium', color:'#a855f7', bg:'rgba(168,85,247,.12)'}, free:{label:'Pulsuz', color:'var(--muted)', bg:'var(--surface-2)'},
@@ -12539,8 +12629,12 @@ class Component extends DCLogic {
         toggleEdit: () => this.setState(st => ({ admStuEdit: st.admStuEdit===s.id?null:s.id, admStuDraft:{} })),
         setEditName: (e) => this.setState(st => ({ admStuDraft: {...(st.admStuDraft||{}), name:e.target.value} })),
         setEditEmail: (e) => this.setState(st => ({ admStuDraft: {...(st.admStuDraft||{}), email:e.target.value} })),
-        saveEdit: () => this.setState(st => { const d = st.admStuDraft||{}; const ov2 = {...(st.admStuOv||{})}; ov2[s.id] = {...(ov2[s.id]||{}), ...(d.name?{name:d.name}:{}), ...(d.email?{email:d.email}:{})}; return { admStuOv:ov2, admStuEdit:null, admStuDraft:{} }; }),
-        suspend: () => this.setState(st => { const ov2 = {...(st.admStuOv||{})}; ov2[s.id] = {...(ov2[s.id]||{}), suspended: !s.suspended}; return { admStuOv:ov2 }; }),
+        /* Yalnız AD override persist olunur — e-poçt login kimliyidir, dəyişmir. */
+        saveEdit: () => { const d = this.state.admStuDraft||{};
+          if (d.name && String(d.name).trim()) this._persistUserOv(s.id, { name:String(d.name).trim() });
+          this.setState({ admStuEdit:null, admStuDraft:{} }); },
+        suspend: () => this._persistUserOv(s.id, { suspended: !s.suspended }),
+        openDrill: () => this.openStuDrill(s.id),
         makeTeacher: () => this._admMakeTeacher(s.email),
         scoreBar:'height:100%; border-radius:9999px; width:'+s.avg+'%; background:'+(s.avg>=80?'linear-gradient(90deg,#22c55e,#16a34a)':s.avg>=60?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#f97316,#ef4444)')+';',
         gender: _fem(s.name)?'Qadın':'Kişi',
@@ -12569,17 +12663,56 @@ class Component extends DCLogic {
     const admStuSortOpts = [{id:'name',l:'Ad (A-Z)'},{id:'scoreDesc',l:'Ən yüksək bal'},{id:'scoreAsc',l:'Ən aşağı bal'},{id:'recent',l:'Son aktivlik'}].map(o => ({ label:o.l, pick:()=>this.setState({admStuSort:o.id}),
       style:'padding:7px 13px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; border:1px solid '+(_stuSort===o.id?'transparent':'var(--border)')+'; '+(_stuSort===o.id?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
     const _num = (v) => parseInt(String(v),10)||0;
-    const admStudentsShown = admStudents
+    const _admStuFiltered = admStudents
       .filter(s => _stuGroupF==='all' || s.group==='Qrup '+_stuGroupF)
       .slice()
       .sort((a,b) => _stuSort==='name' ? a.name.localeCompare(b.name)
         : _stuSort==='scoreDesc' ? _num(b.score)-_num(a.score)
         : _stuSort==='scoreAsc' ? _num(a.score)-_num(b.score)
-        : (a.lastLogin.includes('bugün')?0:a.lastLogin.includes('dünən')?1:2) - (b.lastLogin.includes('bugün')?0:b.lastLogin.includes('dünən')?1:2));
-    const admStuShownCount = admStudentsShown.length;
-    const admStuEmpty = admStuShownCount===0;
-    const admStuResetFilters = () => this.setState({ admStuFilter:'all', admStuGroup:'all', admStuSearch:'', admStuSort:'name' });
-    const admStuAvgScore = admStudentsShown.length ? Math.round(admStudentsShown.reduce((a,s)=>a+_num(s.score),0)/admStudentsShown.length)+'%' : '—';
+        : (b._lastTs||0)-(a._lastTs||0));
+    /* === Pagination (Modul 2) — 25/səhifə, miqyas üçün === */
+    const _STU_PER = 25;
+    const _stuTotalShown = _admStuFiltered.length;
+    const _stuPages = Math.max(1, Math.ceil(_stuTotalShown/_STU_PER));
+    const _stuPage = Math.min(_stuPages, Math.max(1, this.state.admStuPage||1));
+    const admStudentsShown = _admStuFiltered.slice((_stuPage-1)*_STU_PER, _stuPage*_STU_PER);
+    const admStuPageInfo = _stuTotalShown===0 ? '' : ((_stuPage-1)*_STU_PER+1)+'–'+Math.min(_stuPage*_STU_PER,_stuTotalShown)+' / '+_stuTotalShown;
+    const admStuHasPages = _stuPages>1;
+    const admStuPrevPage = () => this.setState(st => ({ admStuPage: Math.max(1,(st.admStuPage||1)-1) }));
+    const admStuNextPage = () => this.setState(st => ({ admStuPage: Math.min(_stuPages,(st.admStuPage||1)+1) }));
+    const admStuPageLabel = _stuPage+' / '+_stuPages;
+    const admStuShownCount = _stuTotalShown;
+    const admStuEmpty = _stuTotalShown===0;
+    const admStuResetFilters = () => this.setState({ admStuFilter:'all', admStuGroup:'all', admStuSearch:'', admStuSort:'name', admStuPage:1 });
+    const admStuAvgScore = _admStuFiltered.length ? Math.round(_admStuFiltered.reduce((a,s)=>a+_num(s.score),0)/_admStuFiltered.length)+'%' : '—';
+    /* === Per-tələbə drill-down: imtahan + ödəniş + abunə (REAL) === */
+    const _drillId = this.state.admStuDrill || null;
+    const _drillStu = _drillId ? _stuBase.find(x=>x.id===_drillId) : null;
+    let admStuDrill = null;
+    const admStuDrillOpen = !!_drillStu;
+    if (_drillStu) {
+      const _dem = String(_drillStu.email||'').toLowerCase();
+      const _dagg = _resByEmail[_dem] || { list:[] };
+      const _dexams = (_dagg.list||[]).slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).map(r => ({
+        name:(r.examName||r.name||'Sınaq'), date:(isNaN(new Date(r.date))?'—':new Date(r.date).toLocaleDateString('az-AZ')),
+        score:(r.score!=null? r.score+' bal' : ((Number(r.correct)||0)+' düz · '+(Number(r.wrong)||0)+' səhv')),
+        dim:(r.dim!=null? ('DİM '+(Math.round(r.dim*10)/10)) : '') }));
+      const _dpays = (window.AbtrSub && window.AbtrSub.payments ? (window.AbtrSub.payments(_dem)||[]) : [])
+        .slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).map(p => ({
+        label:(p.label||p.type||'Ödəniş'), amount:((Number(p.amount)<0?'−':'')+Math.abs(Number(p.amount)||0)+' ₼'),
+        date:(isNaN(new Date(p.date))?'—':new Date(p.date).toLocaleDateString('az-AZ')),
+        okStyle:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; '+((p.status!=='failed'&&p.status!=='refunded')?'color:#16a34a; background:rgba(34,197,94,.12);':'color:#dc2626; background:rgba(239,68,68,.12);'),
+        okLabel:((p.status==='refunded')?'Geri ödənilib':(p.status==='failed'?'Uğursuz':'Uğurlu')) }));
+      const _dsub = (window.AbtrSub && window.AbtrSub.get) ? window.AbtrSub.get(_dem) : null;
+      admStuDrill = { name:_drillStu.name, email:_dem,
+        subLabel:(_dsub && _dsub.status==='active' ? ('Abunəli'+(_dsub.planCode?(' — '+_dsub.planCode):'')) : 'Abunəsiz'),
+        subStyle:'font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; '+((_dsub&&_dsub.status==='active')?'color:#a855f7; background:rgba(168,85,247,.12);':'color:var(--muted); background:var(--surface-2);'),
+        statusLabel:(_drillStu.suspended?'Dayandırılıb':'Aktiv'),
+        examsCount:String(_dexams.length), exams:_dexams, examsEmpty:_dexams.length===0,
+        paysCount:String(_dpays.length), pays:_dpays, paysEmpty:_dpays.length===0,
+        avg:_drillStu.avg+'%', accuracy:(_drillStu.accuracy||0)+'%',
+        close:()=>this.closeStuDrill() };
+    }
     const _femaleName2 = (n) => /(ova|eva|yeva|zadə)$/i.test((n||'').split(' ').pop()||'') || /a$/i.test((n||'').split(' ').pop()||'');
     const ADM_TEACHERS = this.ADM_TEACHERS_DEF;
     const _admTOv = this.state.admTchOv || {}; const _admTDel = this.state.admTchDel || [];
@@ -14783,6 +14916,7 @@ class Component extends DCLogic {
         const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='muellimler.csv'; a.click(); },
       admStuCount: admStudents.length, admTchCount: admTeachers.length, admStuStats, admTchStats, admStuFilterChips,
       admStudentsShown, admStuGroupChips, admStuSortOpts, admStuShownCount, admStuEmpty, admStuResetFilters, admStuAvgScore,
+      admStuDrill, admStuDrillOpen, admStuPageInfo, admStuHasPages, admStuPrevPage, admStuNextPage, admStuPageLabel,
       admTeachersShown, admTchFilterChips, admTchSortOpts, admTchSubjChips, admTchSubjLabel, admTchSubjOpen, toggleAdmTchSubj, admTchSubjBtnStyle, admTchSubjChevStyle, admTchShownCount, admTchEmpty, admTchResetFilters, admTchTotalStudents,
       admTchSearch: this.state.admTchSearch||'', setAdmTchSearch:(e)=>this.setState({admTchSearch:e.target.value}),
       clearAdmTchSearch: () => this.setState({admTchSearch:''}), hasAdmTchSearch: !!(this.state.admTchSearch||'').length,

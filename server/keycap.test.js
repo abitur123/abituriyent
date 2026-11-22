@@ -70,6 +70,12 @@ ok('abtr_subjects-i admin yaza bilir', keys.canWrite('abtr_subjects', 'admin'));
 ok('abtr_subjects-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_subjects', 'student'));
 ok('abtr_subjects-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_subjects', 'teacher'));
 
+/* Modul 2 — admin istifadəçi üst-qatı (suspend/ad override): yalnız admin. */
+ok('abtr_userOv tanınır (isKnown)', keys.isKnown('abtr_userOv'));
+ok('abtr_userOv-u admin yaza bilir', keys.canWrite('abtr_userOv', 'admin'));
+ok('abtr_userOv-u tələbə YAZA BİLMİR', !keys.canWrite('abtr_userOv', 'student'));
+ok('abtr_userOv-u müəllim YAZA BİLMİR', !keys.canWrite('abtr_userOv', 'teacher'));
+
 const srv = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
 ok('server bir sorğudakı açar sayını yoxlayır', /MAX_KEYS_PER_WRITE/.test(srv) && /too_many_keys/.test(srv));
 ok('server prefiksli açarların sayını yoxlayır', /isPerUserPrefix\(k\) && me/.test(srv));

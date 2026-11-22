@@ -183,6 +183,25 @@ try { var _a = localStorage.getItem('abtr_admin'); if (_a) { var _o = JSON.parse
       var old = all.find(function(p){return p.code===code;});
       wr(K.plans, all.map(function(p){ return p.code===code ? Object.assign({}, p, patch) : p; }));
       this._audit(adminId||'admin', code, 'plan_update', old, patch); },
+    createPlan: function(plan, adminId){ plan = plan || {}; var all = rd(K.plans, []);
+      var code = plan.code || ('plan_' + Date.now().toString(36));
+      if (all.some(function(p){ return p.code===code; })) return { ok:false, err:'exists' };
+      var np = { code:code, name:plan.name||'Yeni plan', role:plan.role||'student',
+        tier:plan.tier||'silver', price:Number(plan.price)||0, currency:plan.currency||'AZN',
+        interval:plan.interval||'monthly', active:plan.active!==false,
+        sort:(all.reduce(function(m,p){ return Math.max(m, p.sort||0); }, 0) + 1),
+        trialDays:Number(plan.trialDays)||0, desc:plan.desc||'', features:(plan.features||[]).slice() };
+      wr(K.plans, all.concat([np]));
+      this._audit(adminId||'admin', code, 'plan_create', null, np);
+      return { ok:true, plan:np }; },
+    /* Planı silmək abunəçilərin TARİXÇƏSİNƏ toxunmur: abtr_subs-də hər abunə
+       öz planCode + priceAtStart snapshot-unu saxlayır. */
+    deletePlan: function(code, adminId){ var all = rd(K.plans, []);
+      var old = all.find(function(p){ return p.code===code; });
+      if (!old) return { ok:false, err:'not_found' };
+      wr(K.plans, all.filter(function(p){ return p.code!==code; }));
+      this._audit(adminId||'admin', code, 'plan_delete', old, null);
+      return { ok:true }; },
 
     /* ---- abunəliklər ---- */
     _subs: function(){ return rd(K.subs, {}); },

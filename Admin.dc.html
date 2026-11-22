@@ -3732,6 +3732,35 @@
             </div>
           </div>
 
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin-bottom:4px;">
+            <div style="border-radius:18px; padding:22px 24px; background:var(--surface); border:1px solid var(--border);">
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trendup"></use></svg><h3 style="font-size:16.5px; font-weight:800; margin:0;">Son fəaliyyət</h3></div>
+              <div style="display:flex; flex-direction:column; gap:2px;">
+                <sc-for list="{{ admActivity }}" as="a" hint-placeholder-count="6">
+                  <div style="display:flex; gap:12px;">
+                    <div style="display:flex; flex-direction:column; align-items:center; flex-shrink:0;"><span style="width:9px; height:9px; margin-top:5px; border-radius:9999px; background:{{ a.dot }};"></span><span style="flex:1; width:1.5px; background:var(--border);"></span></div>
+                    <div style="padding-bottom:14px; min-width:0;"><div style="font-size:13px; font-weight:600; color:var(--ink); line-height:1.4;">{{ a.txt }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ a.t }}</div></div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="border-radius:18px; padding:22px 24px; background:var(--surface); border:1px solid var(--border);">
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bell"></use></svg><h3 style="font-size:16.5px; font-weight:800; margin:0;">Diqqət tələb edir</h3></div>
+              <sc-if value="{{ admAttentionEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex; align-items:center; gap:10px; padding:16px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg><span style="font-size:13px; font-weight:600; color:var(--muted);">Gözləyən iş yoxdur — hər şey qaydasındadır.</span></div>
+              </sc-if>
+              <div style="display:flex; flex-direction:column; gap:9px;">
+                <sc-for list="{{ admAttention }}" as="n" hint-placeholder-count="3">
+                  <button onClick="{{ n.go }}" style="display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft); cursor:pointer; font-family:inherit; text-align:left;" style-hover="border-color:rgba(245,158,11,.45); transform:translateY(-1px);">
+                    <span style="{{ n.dotStyle }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="{{ n.color }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ n.icon }}"></use></svg></span>
+                    <span style="flex:1; font-size:13px; font-weight:700; color:var(--ink);">{{ n.label }}</span>
+                    <span style="{{ n.countStyle }}">{{ n.count }}</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </div>
 
         </sc-if>
 
@@ -12805,9 +12834,10 @@ class Component extends DCLogic {
     const admAcqPeriods = [{id:'day',label:'Günlük'},{id:'week',label:'Həftəlik'},{id:'month',label:'Aylıq'}].map(p => ({
       label:p.label, pick:()=>this.setState({acqPeriod:p.id}),
       style:'padding:7px 14px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; border:0; '+(_acqPer===p.id?'background:linear-gradient(90deg,#f59e0b,#ef4444); color:#fff;':'background:transparent; color:var(--muted);') }));
+    /* Qeyd: anonim ziyarətçi izləməsi yoxdur — ona görə «Sayta girənlər» kimi
+       saxta ziyarətçi metrikası GÖSTƏRİLMİR. Baza = real qeydiyyatlı istifadəçi. */
     const admAcqTotals = [
-      { label:'Sayta girənlər', value:_fmt(Number(_acqN(_visitors))), icon:'#i-users', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)', pct:'100%', pctStyle:'margin-left:auto; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:#0891b2; background:rgba(6,182,212,.12);' },
-      { label:'İlkin qeydiyyat', value:_acqN(_regAll), icon:'#i-user', grad:'linear-gradient(135deg,#a855f7,#6366f1)', pct:Math.round(_regAll/_visitors*100)+'%', pctStyle:'margin-left:auto; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:#7c3aed; background:rgba(168,85,247,.12);' },
+      { label:'Qeydiyyatlı istifadəçi', value:_acqN(_regAll), icon:'#i-users', grad:'linear-gradient(135deg,#22d3ee,#3b82f6)', pct:'100%', pctStyle:'margin-left:auto; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:#0891b2; background:rgba(6,182,212,.12);' },
       { label:'Abunə olanlar', value:_acqN(_subAll), icon:'#i-award', grad:'linear-gradient(135deg,#10b981,#059669)', pct:(_regAll?Math.round(_subAll/_regAll*100):0)+'%', pctStyle:'margin-left:auto; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:#059669; background:rgba(16,185,129,.12);' }
     ];
     const _segMax = Math.max(1, _stuRegN, _tchRegN, _stuPrem, _tchPremN, _pkgBuyers);
@@ -12820,27 +12850,22 @@ class Component extends DCLogic {
     ].map(s => ({ ...s, pct:Math.round(s.raw/_segMax*100)+'%' }));
     const admGroupCount = String(_gsplit.length);
     const admGroupSubtitle = _fmt(_gtot) + ' tələbə qrupa yazılıb';
-    const _funReg = _stuAll.length + admTeachers.length;
-    const _funExam = Math.min(_funReg, [...new Set(_liveRes.map(r=>r.user))].length || 0);
-    const admFunnel = [
-      { label:'Səhifəyə baxış', value:_fmt(_funReg), pct:'100%', grad:'linear-gradient(90deg,#22d3ee,#3b82f6)' },
-      { label:'Qeydiyyat', value:_fmt(_funReg), pct:'100%', grad:'linear-gradient(90deg,#3b82f6,#6366f1)' },
-      { label:'İlk sınaq verdi', value:_fmt(_funExam), pct:(_funReg? Math.round(_funExam/_funReg*100):0)+'%', grad:'linear-gradient(90deg,#a855f7,#ec4899)' },
-      { label:'Premium abunə', value:_fmt(_premAll), pct:(_funReg? Math.round(_premAll/_funReg*100):0)+'%', grad:'linear-gradient(90deg,#facc15,#fb923c)' }
-    ];
-    const _accMap = (() => { const m={}; _liveRes.forEach(r => { const sj=r.subjects||{}; Object.keys(sj).forEach(k => { if(!m[k]) m[k]={c:0,t:0}; m[k].c+=sj[k].c; m[k].t+=sj[k].c+sj[k].w; }); });
-      const o={}; Object.keys(m).forEach(k => { if(m[k].t) o[k]=Math.round(m[k].c/m[k].t*100); }); return o; })();
-    const admSubjAcc = this.EXAM_SUBJECTS.slice(0,6).map(s => ({ name:(lang==='az'?s.az:s.ru), icon:s.icon, grad:s.grad, pct:(_accMap[s.id]!==undefined?_accMap[s.id]:0)+'%' }));
-    const admTopTeachers = admTeachers.map(t => { const nm=t.name||''; const ini=nm.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-      const rs=_liveRes.filter(r=>r.teacher===nm); const tot=rs.reduce((a,r)=>a+r.correct+r.wrong,0), cor=rs.reduce((a,r)=>a+r.correct,0);
-      const qn=_liveQBank.filter(q=>q.author===nm).length;
-      return { name:nm, meta:(t.subject||'—')+' • '+(t.students||0)+' tələbə • '+qn+' sual', score: tot?String(Math.round(cor/tot*100)):'—', init:ini, grad:t.grad||'linear-gradient(135deg,#22d3ee,#3b82f6)' }; });
-    const admHealth = [
-      { name:'API servisi', meta:'99.98% • 84ms', dot:'#16a34a' },
-      { name:'Verilənlər bazası', meta:'Sağlam • 12% yük', dot:'#16a34a' },
-      { name:'AI servisi', meta:'Aktiv • 1.2s orta', dot:'#16a34a' },
-      { name:'Ödəniş şlüzü', meta:'2 uğursuz əməliyyat', dot:'#f59e0b' }
-    ];
+    /* === Diqqət tələb edir (sistem bildirişləri) — REAL pending sayğaclar === */
+    const _goTab = (t) => this.setState({ screen:'admin', adminTab:t }, () => window.scrollTo({top:0}));
+    const _pendTeach = admTeachers.filter(x => x.isPending).length;
+    const _pendQ = _liveQBank.filter(q => q.status==='pending').length;
+    const _pendRegrade = (this.state.regradeReqs||[]).filter(r => r.status==='pending').length;
+    let _openSupport = 0; try { const _st = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_supportThreads')||'[]');
+      if (Array.isArray(_st)) _openSupport = _st.filter(t => t && !t.resolved).length; } catch(e){}
+    const admAttention = [
+      { key:'t', label:'Müəllim təsdiqi gözləyir', count:_pendTeach, color:'#a855f7', icon:'#i-user', go:()=>_goTab('teachers') },
+      { key:'q', label:'Təsdiq gözləyən sual', count:_pendQ, color:'#06b6d4', icon:'#i-filequestion', go:()=>_goTab('pending') },
+      { key:'r', label:'Yenidən qiymətləndirmə sorğusu', count:_pendRegrade, color:'#f59e0b', icon:'#i-history', go:()=>_goTab('regrade') },
+      { key:'s', label:'Açıq dəstək müraciəti', count:_openSupport, color:'#ef4444', icon:'#i-send', go:()=>_goTab('support') }
+    ].filter(x => x.count > 0).map(x => ({ ...x,
+      countStyle:'font-size:13px; font-weight:900; color:#fff; min-width:24px; height:24px; padding:0 7px; border-radius:9999px; display:inline-flex; align-items:center; justify-content:center; background:'+x.color+';',
+      dotStyle:'width:34px; height:34px; flex-shrink:0; border-radius:10px; display:flex; align-items:center; justify-content:center; background:'+x.color+'22;' }));
+    const admAttentionEmpty = admAttention.length === 0;
     const admToday = new Date().toLocaleDateString(lang==='az'?'az-AZ':'ru-RU', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
     const admHeroLine = 'Bu gün ' + (_liveRes.filter(r => (Date.now()-new Date(r.date).getTime())<864e5).length) + ' sınaq verilib, bazada ' + _liveQBank.length + ' sual var və ' + _pendCnt + ' təsdiq gözləyir.';
     const admDashStats = [
@@ -14192,7 +14217,7 @@ class Component extends DCLogic {
       })(),
       admDashStats, admActivity, admPayments, admNewUsers, admStudents, admTeachers, admPendingTeachers,
       admPeriods, admQuickActions, admHeroKpis, admMiniStats, admRevBars, admDonut, admGroupSplit, admGroupCount, admGroupSubtitle, admRevSubtitle, admRevLineD, admRevAreaD, admRevDots, admRevLineLabels, admRevGrowth, admAcqPeriods, admAcqTotals, admAcqSegs,
-      admFunnel, admSubjAcc, admTopTeachers, admHealth, admToday, admHeroLine,
+      admAttention, admAttentionEmpty, admToday, admHeroLine,
       ...(() => {
         const d = this.state.pkgDraft || {};
         const grp = this.EXAM_GROUPS.find(g=>g.id===d.group) || this.EXAM_GROUPS[0];

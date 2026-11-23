@@ -650,7 +650,7 @@ class Component extends DCLogic {
       .then(d => {
         if (d && d.ok && d.needRole) { this.setState({ authView: 'rolePick', onbToken: d.onbToken, googleErr: '' }); return; }
         if (d && d.ok) { this._authDone(d); return; }
-        const E = { google_not_configured: 'Google girişi konfiqurasiya olunmayıb.', google_verify_failed: 'Google yoxlaması alınmadı.', google_aud_mismatch: 'Google Client ID uyğun deyil.', google_email_unverified: 'Google e-poçtu təsdiqlənməyib.', blocked: 'Hesab bloklanıb.', deleted: 'Hesab silinib.', too_many_attempts: 'Çox cəhd — bir az sonra yenidən.', db_write_failed: 'Baza xətası, yenidən cəhd edin.' };
+        const E = { google_not_configured: 'Google girişi konfiqurasiya olunmayıb.', google_verify_failed: 'Google yoxlaması alınmadı.', google_aud_mismatch: 'Google Client ID uyğun deyil.', google_email_unverified: 'Google e-poçtu təsdiqlənməyib.', blocked: 'Hesab bloklanıb.', suspended: 'Hesabınız müvəqqəti dayandırılıb — admin ilə əlaqə saxlayın.', deleted: 'Hesab silinib.', too_many_attempts: 'Çox cəhd — bir az sonra yenidən.', db_write_failed: 'Baza xətası, yenidən cəhd edin.' };
         this.setState({ googleErr: (d && E[d.err]) || 'Google ilə giriş alınmadı.' });
       })
       .catch(() => this.setState({ googleErr: 'Şəbəkə xətası.' }));
@@ -706,7 +706,7 @@ class Component extends DCLogic {
       (B && B.flush ? B.flush() : Promise.resolve()).then(go, go);
       return;
     }
-    const ERR = { email_not_verified:'E-poçtunuz hələ təsdiqlənməyib.', bad_password:'Şifrə yanlışdır.', no_such_user:'Belə istifadəçi yoxdur.', email_taken:'Bu e-poçt artıq qeydiyyatdadır.', invalid_email:'Düzgün e-poçt ünvanı yazın.', weak_password:'Şifrə ən azı 6 simvol olmalıdır.', blocked:'Hesab bloklanıb.', deleted:'Hesab silinib.', registration_closed:'Qeydiyyat müvəqqəti bağlıdır.', db_write_failed:'Baza yazısı alınmadı, bir az sonra yenidən cəhd edin.', network:'Şəbəkə xətası, yenidən cəhd edin.' };
+    const ERR = { email_not_verified:'E-poçtunuz hələ təsdiqlənməyib.', bad_password:'Şifrə yanlışdır.', no_such_user:'Belə istifadəçi yoxdur.', email_taken:'Bu e-poçt artıq qeydiyyatdadır.', invalid_email:'Düzgün e-poçt ünvanı yazın.', weak_password:'Şifrə ən azı 6 simvol olmalıdır.', blocked:'Hesab bloklanıb.', suspended:'Hesabınız müvəqqəti dayandırılıb — admin ilə əlaqə saxlayın.', deleted:'Hesab silinib.', registration_closed:'Qeydiyyat müvəqqəti bağlıdır.', db_write_failed:'Baza yazısı alınmadı, bir az sonra yenidən cəhd edin.', network:'Şəbəkə xətası, yenidən cəhd edin.' };
     this.setState({ authBusy: false, err: (r && ERR[r.err]) || 'Əməliyyat alınmadı, yenidən cəhd edin.' });
   };
   submitAuth = (e) => { if (e && e.preventDefault) e.preventDefault();

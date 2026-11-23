@@ -3860,6 +3860,10 @@
                         <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Ad, Soyad</label><input value="{{ s.editName }}" onInput="{{ s.setEditName }}" onChange="{{ s.setEditName }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;"></div>
                         <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">E-poçt (login kimliyi — dəyişmir)</label><div style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-3); border:1px solid var(--border-soft); color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.editEmail }}</div></div>
                         <button onClick="{{ s.saveEdit }}" style="padding:10px 20px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#16a34a); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Yadda saxla</button>
+                        <div style="flex:1 1 100%; margin-top:4px;">
+                          <label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:6px;">Qrup (DİM imtahan qrupu)</label>
+                          <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ s.groupOpts }}" as="g" hint-placeholder-count="6"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button></sc-for></div>
+                        </div>
                       </div>
                     </sc-if>
                   </div>
@@ -3892,10 +3896,11 @@
                 <div style="position:sticky; top:0; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 22px 14px; background:var(--surface); border-bottom:1px solid var(--border-soft);">
                   <div style="min-width:0;">
                     <h3 style="font-size:17px; font-weight:900; margin:0;">{{ admStuDrill.name }}</h3>
-                    <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ admStuDrill.email }}</div>
+                    <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ admStuDrill.email }} · {{ admStuDrill.regDate }}</div>
                     <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:8px;">
                       <span style="{{ admStuDrill.subStyle }}">{{ admStuDrill.subLabel }}</span>
                       <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admStuDrill.statusLabel }}</span>
+                      <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#0891b2; background:rgba(6,182,212,.1);">{{ admStuDrill.groupLabel }}</span>
                       <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#0891b2; background:rgba(6,182,212,.12);">Orta {{ admStuDrill.avg }} · dəqiqlik {{ admStuDrill.accuracy }}</span>
                     </div>
                   </div>
@@ -12540,6 +12545,10 @@ class Component extends DCLogic {
     const _agoLbl = (t) => { if (!t) return 'hələ aktivlik yoxdur'; const m = Math.round((Date.now()-t)/6e4);
       if (m < 1) return 'indicə'; if (m < 60) return m+' dəq əvvəl'; const h = Math.round(m/60);
       if (h < 24) return h+' saat əvvəl'; const d = Math.round(h/24); return d===1?'dünən':(d+' gün əvvəl'); };
+    /* Qeydiyyat tarixi — abtr_regs-dən e-poçt üzrə (Modul 2: registration info) */
+    const _regDateByEmail = {};
+    try { (JSON.parse((window.AbtrDB||localStorage).getItem('abtr_regs')||'[]')||[]).forEach(r => {
+      const em = String((r&&r.email)||'').toLowerCase(); if (em && r.date) _regDateByEmail[em] = r.date; }); } catch(e){}
     const _stuBase = this.TEACHER_STUDENTS.filter(s => !_admDel.includes(s.id)).map((s,i) => {
       const ov = _admOv[s.id] || {};
       const name = ov.name || (s.first+' '+s.last);
@@ -12552,9 +12561,10 @@ class Component extends DCLogic {
         : ((_agg.c+_agg.w) ? Math.round(_agg.c/(_agg.c+_agg.w)*100) : 0);
       const _acc = (_agg.c+_agg.w) ? Math.round(_agg.c/(_agg.c+_agg.w)*100) : 0;
       const _risk = _agg.n===0 ? 'low' : (_avg<50 ? 'high' : _avg<70 ? 'med' : 'low');
-      return { ...s, name, email, _gone:(_modDelStu.indexOf(String(email).toLowerCase())>=0),
+      return { ...s, name, email, group:(ov.group || s.group), _gone:(_modDelStu.indexOf(String(email).toLowerCase())>=0),
         premium: this._hasPlan(email), suspended: !!ov.suspended,
         avg:_avg, accuracy:_acc, exams:_agg.n, risk:_risk, _lastTs:_agg.last||0,
+        _regDate:(_regDateByEmail[String(email).toLowerCase()]||null),
         lastLogin: _agg.last ? _agoLbl(_agg.last) : 'hələ aktivlik yoxdur' };
     });
     const _subOv = this.state.admSubOv || {};
@@ -12635,6 +12645,9 @@ class Component extends DCLogic {
           this.setState({ admStuEdit:null, admStuDraft:{} }); },
         suspend: () => this._persistUserOv(s.id, { suspended: !s.suspended }),
         openDrill: () => this.openStuDrill(s.id),
+        groupOpts: this.EXAM_GROUPS.map(G => ({ label:G.az,
+          pick:()=>this._persistUserOv(s.id, { group:G.id }),
+          style:'padding:6px 11px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:800; border:1px solid '+(s.group===G.id?'transparent':'var(--border)')+'; '+(s.group===G.id?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface); color:var(--muted);') })),
         makeTeacher: () => this._admMakeTeacher(s.email),
         scoreBar:'height:100%; border-radius:9999px; width:'+s.avg+'%; background:'+(s.avg>=80?'linear-gradient(90deg,#22c55e,#16a34a)':s.avg>=60?'linear-gradient(90deg,#facc15,#fb923c)':'linear-gradient(90deg,#f97316,#ef4444)')+';',
         gender: _fem(s.name)?'Qadın':'Kişi',
@@ -12705,6 +12718,8 @@ class Component extends DCLogic {
         okLabel:((p.status==='refunded')?'Geri ödənilib':(p.status==='failed'?'Uğursuz':'Uğurlu')) }));
       const _dsub = (window.AbtrSub && window.AbtrSub.get) ? window.AbtrSub.get(_dem) : null;
       admStuDrill = { name:_drillStu.name, email:_dem,
+        regDate: _drillStu._regDate ? ('Qeydiyyat: '+new Date(_drillStu._regDate).toLocaleDateString('az-AZ')) : 'Qeydiyyat tarixi məlum deyil',
+        groupLabel: 'Qrup '+(_drillStu.group||'I'),
         subLabel:(_dsub && _dsub.status==='active' ? ('Abunəli'+(_dsub.planCode?(' — '+_dsub.planCode):'')) : 'Abunəsiz'),
         subStyle:'font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; '+((_dsub&&_dsub.status==='active')?'color:#a855f7; background:rgba(168,85,247,.12);':'color:var(--muted); background:var(--surface-2);'),
         statusLabel:(_drillStu.suspended?'Dayandırılıb':'Aktiv'),

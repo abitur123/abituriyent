@@ -85,6 +85,18 @@ function moderationStatus(email) {
   if (has('stuBlocked') || has('tchBlocked')) return 'blocked';
   return 'active';
 }
+/* Admin «Dayandır» (suspend) — abtr_userOv[`u:<email>`].suspended. Blokdan
+   yumşaqdır, amma ARTIQ SERVERDƏ məcburidir: dayandırılmış istifadəçi giriş
+   edə bilmir və açıq sessiyası ləğv olunur. Açar ADMIN_WRITE (yalnız admin). */
+function isSuspended(email) {
+  const em = String(email || '').trim().toLowerCase();
+  if (!em) return false;
+  let o = null;
+  try { o = store.readJSON('abtr_userOv', {}, null, false); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return false;
+  const rec = o['u:' + em];
+  return !!(rec && rec.suspended);
+}
 function currentUser(req) {
   const cookies = parseCookies(req);
   let token = cookies[COOKIE];
@@ -100,7 +112,8 @@ function currentUser(req) {
   /* Bloklama yalnız login-də yoxlanılırdı: admin hesabı bloklayandan sonra
      həmin adamın AÇIQ sessiyası TTL bitənə qədər (günlərlə) tam səlahiyyətlə
      işləməyə davam edirdi. İndi sessiya dərhal ləğv olunur. */
-  if (acc.status === 'blocked' || moderationStatus(acc.email) !== 'active') {
+  if (acc.status === 'blocked' || moderationStatus(acc.email) !== 'active'
+      || (acc.role !== 'admin' && isSuspended(acc.email))) {
     try { store.dropSession(token); } catch (e) {}
     return null;
   }
@@ -225,6 +238,7 @@ function login(email, password) {
     const ms = moderationStatus(acc.email);
     if (ms !== 'active') return { ok: false, err: ms };
   }
+  if (acc.role !== 'admin' && isSuspended(acc.email)) return { ok: false, err: 'suspended' };
   if (!verifyPassword(password, acc.salt, acc.hash)) return { ok: false, err: 'bad_password' };
   /* Parol düzgündür, amma e-poçt təsdiqlənməyib */
   if (!require('./verify').isVerified(acc)) {

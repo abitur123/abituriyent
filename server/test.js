@@ -290,6 +290,27 @@ async function main() {
       await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
     }
 
+    /* === Admin «Dayandır» (suspend) SERVERDƏ məcbur edilir (Modul 2) === */
+    {
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      await call('POST', '/api/state', { patch: { abtr_userOv:
+        JSON.stringify({ 'u:abituriyent@abituriyent.az': { suspended: true } }) } });
+      cookie = '';
+      const rSus = await call('POST', '/api/auth/login',
+        { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+      ok('dayandırılmış tələbə giriş edə bilmir', rSus.status === 401 && rSus.body && rSus.body.err === 'suspended', rSus.body);
+      /* təmizlik: suspend-i qaldır, savedStudent sessiyasını bərpa et */
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      await call('POST', '/api/state', { patch: { abtr_userOv: JSON.stringify({}) } });
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'abituriyent@abituriyent.az', password: 'Abituriyent2026' });
+      savedStudent = cookie;
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+    }
+
     /* QLOBAL müəllim xəritəsinin məhvi (AUDIT) — bir müəllim
        abtr_teacher: "123" göndərib bütün müəllimlərin sual bankını,
        paketlərini, tapşırıqlarını silə bilirdi: obyekt olmayan dəyər

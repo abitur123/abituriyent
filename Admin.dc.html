@@ -3901,6 +3901,7 @@
                       <span style="{{ admStuDrill.subStyle }}">{{ admStuDrill.subLabel }}</span>
                       <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admStuDrill.statusLabel }}</span>
                       <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#0891b2; background:rgba(6,182,212,.1);">{{ admStuDrill.groupLabel }}</span>
+                      <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#a855f7; background:rgba(168,85,247,.1);">Müəllim: {{ admStuDrill.assignedTeacher }}</span>
                       <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#0891b2; background:rgba(6,182,212,.12);">Orta {{ admStuDrill.avg }} · dəqiqlik {{ admStuDrill.accuracy }}</span>
                     </div>
                   </div>
@@ -12717,7 +12718,13 @@ class Component extends DCLogic {
         okStyle:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; '+((p.status!=='failed'&&p.status!=='refunded')?'color:#16a34a; background:rgba(34,197,94,.12);':'color:#dc2626; background:rgba(239,68,68,.12);'),
         okLabel:((p.status==='refunded')?'Geri ödənilib':(p.status==='failed'?'Uğursuz':'Uğurlu')) }));
       const _dsub = (window.AbtrSub && window.AbtrSub.get) ? window.AbtrSub.get(_dem) : null;
-      admStuDrill = { name:_drillStu.name, email:_dem,
+      /* Təyinat: tələbə hansı müəllimə bağlıdır (abtr_stuTeacher) */
+      let _assignedT = 'Müəllimə bağlı deyil';
+      try { const _stMap = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_stuTeacher')||'{}')||{};
+        const _tEm = String(_stMap[_dem]||'').toLowerCase();
+        if (_tEm) { const _tAcc = this._accounts().find(u=>String(u.email||'').toLowerCase()===_tEm);
+          _assignedT = _tAcc ? ((_tAcc.name || ((_tAcc.firstName||'')+' '+(_tAcc.lastName||'')).trim() || _tEm)) : _tEm; } } catch(e){}
+      admStuDrill = { name:_drillStu.name, email:_dem, assignedTeacher:_assignedT,
         regDate: _drillStu._regDate ? ('Qeydiyyat: '+new Date(_drillStu._regDate).toLocaleDateString('az-AZ')) : 'Qeydiyyat tarixi məlum deyil',
         groupLabel: 'Qrup '+(_drillStu.group||'I'),
         subLabel:(_dsub && _dsub.status==='active' ? ('Abunəli'+(_dsub.planCode?(' — '+_dsub.planCode):'')) : 'Abunəsiz'),

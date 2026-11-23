@@ -4018,9 +4018,9 @@
                   </div>
                     <sc-if value="{{ t.editing }}" hint-placeholder-val="{{ false }}">
                       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; padding:14px; border-top:1px solid var(--border-soft); background:var(--surface-3);">
-                        <div style="flex:1 1 180px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Ad, Soyad</label><input value="{{ t.editName }}" onInput="{{ t.setEditName }}" onChange="{{ t.setEditName }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
-                        <div style="flex:1 1 180px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">E-poçt</label><input value="{{ t.editEmail }}" onInput="{{ t.setEditEmail }}" onChange="{{ t.setEditEmail }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
-                        <div style="flex:1 1 140px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Fənn</label><input value="{{ t.editSubject }}" onInput="{{ t.setEditSubject }}" onChange="{{ t.setEditSubject }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
+                        <div style="flex:1 1 180px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Ad, Soyad — dəyişmək üçün yeni ad yazın</label><input placeholder="{{ t.editName }}" data-tch-name="{{ t.id }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
+                        <div style="flex:1 1 180px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">E-poçt (login kimliyi — dəyişmir)</label><div style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-3); border:1px solid var(--border-soft); color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ t.editEmail }}</div></div>
+                        <div style="flex:1 1 140px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Fənn — dəyişmək üçün yazın</label><input placeholder="{{ t.editSubject }}" data-tch-subject="{{ t.id }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
                         <button onClick="{{ t.saveEdit }}" style="padding:10px 20px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#16a34a); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Yadda saxla</button>
                       </div>
                     </sc-if>
@@ -12529,7 +12529,13 @@ class Component extends DCLogic {
       color: s.avg>=80?'#4ade80':s.avg>=65?'#facc15':'#fb923c' }));
 
     // ===== ADMIN MGMT (SaaS panel) =====
-    const _admOv = this.state.admStuOv || {};
+    /* İstifadəçi üst-qatı: STORAGE (getItem) + STATE birləşir. Belə olanda
+       display mount-dakı hidrasiya yarışından asılı olmur — yenicə yazılan
+       (state) və reload-dan sonra yazılan (storage) override hər ikisi görünür. */
+    const _userOvNow = (() => { let o = {};
+      try { o = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_userOv')||'{}') || {}; } catch(e){}
+      return { ...o, ...(this.state.admStuOv || {}) }; })();
+    const _admOv = _userOvNow;
     const _admDel = this.state.admStuDel || [];
     const _admQ = (this.state.admStuSearch || '').toLowerCase();
     const _modDelStu = (window.AbtrMod ? window.AbtrMod.deletedStudents() : []);
@@ -12742,7 +12748,11 @@ class Component extends DCLogic {
     }
     const _femaleName2 = (n) => /(ova|eva|yeva|zadə)$/i.test((n||'').split(' ').pop()||'') || /a$/i.test((n||'').split(' ').pop()||'');
     const ADM_TEACHERS = this.ADM_TEACHERS_DEF;
-    const _admTOv = this.state.admTchOv || {}; const _admTDel = this.state.admTchDel || [];
+    /* Müəllim üst-qatı da DAVAMLIDIR: abtr_userOv (admStuOv-a hidratlanır,
+       açar `u:<email>` — müəllim id-si ilə eynidir). Köhnə, yalnız-state
+       admTchOv üstdən birləşir ki, cari sessiyadakı dəyişiklik itməsin. */
+    const _admTOv = { ..._userOvNow, ...(this.state.admTchOv || {}) };
+    const _admTDel = this.state.admTchDel || [];
     const _modDelTch = (window.AbtrMod ? window.AbtrMod.deletedTeachers() : []);
     const _tchLive = ADM_TEACHERS.filter(t => !_admTDel.includes(t.id) && _modDelTch.indexOf(String(t.email||'').toLowerCase())<0);
     const _tchStuCount = {};
@@ -12768,11 +12778,25 @@ class Component extends DCLogic {
         setEditName: (e) => this.setState(st => ({ admTchDraft: {...(st.admTchDraft||{}), name:e.target.value} })),
         setEditEmail: (e) => this.setState(st => ({ admTchDraft: {...(st.admTchDraft||{}), email:e.target.value} })),
         setEditSubject: (e) => this.setState(st => ({ admTchDraft: {...(st.admTchDraft||{}), subject:e.target.value} })),
-        saveEdit: () => this.setState(st => { const d = st.admTchDraft||{}; const o = {...(st.admTchOv||{})};
-          o[t.id] = {...(o[t.id]||{}), ...(d.name?{name:d.name}:{}), ...(d.email?{email:d.email}:{}), ...(d.subject?{subject:d.subject}:{})};
-          return { admTchOv:o, admTchEdit:null, admTchDraft:{} }; }),
-        approve: () => this.setState(st => { const o={...(st.admTchOv||{})}; o[t.id]={...(o[t.id]||{}), approved:true}; return { admTchOv:o }; }),
-        suspend: () => this.setState(st => { const o={...(st.admTchOv||{})}; o[t.id]={...(o[t.id]||{}), suspended:!ov.suspended}; return { admTchOv:o }; }),
+        /* Ad/Fənn DOM-dan oxunur: bu inputlar sc-for içindəki nested sc-if
+           daxilindədir və DC orada onInput/onChange-i bağlamır (tələbə
+           redaktəsindəki eyni qüsur). E-poçt login kimliyidir — dəyişmir. */
+        saveEdit: () => {
+          /* Hər şey AÇIQ panelin öz DOM elementlərindən oxunur: id də, cari
+             dəyər də (placeholder cari addır). Belə olanda köhnəlmiş closure
+             və ya id uyğunsuzluğu saxlamanı pozmur. */
+          const nmEl = document.querySelector('input[data-tch-name]');
+          const sjEl = document.querySelector('input[data-tch-subject]');
+          const id = (nmEl && nmEl.getAttribute('data-tch-name')) || (sjEl && sjEl.getAttribute('data-tch-subject')) || t.id;
+          const nm = nmEl ? String(nmEl.value || '').trim() : '';
+          const sj = sjEl ? String(sjEl.value || '').trim() : '';
+          const patch = {};
+          if (nm && nm !== String((nmEl && nmEl.placeholder) || '').trim()) patch.name = nm;
+          if (sj && sj !== String((sjEl && sjEl.placeholder) || '').trim()) patch.subject = sj;
+          if (Object.keys(patch).length) this._persistUserOv(id, patch);
+          this.setState({ admTchEdit:null, admTchDraft:{} }); },
+        approve: () => this._persistUserOv(t.id, { approved:true }),
+        suspend: () => this._persistUserOv(t.id, { suspended: !ov.suspended }),
         gender: _femaleName2(name)?'Qadın':'Kişi',
         genderStyle:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; '+(_femaleName2(name)?'color:#ec4899; background:rgba(236,72,153,.12);':'color:#3b82f6; background:rgba(59,130,246,.12);'),
         del: () => this.askConfirm({ title:'Müəllimi silmək', msg:'Müəllim platformadan silinəcək. Ona bağlı tələbələr müəllimsiz qalacaq, gəlir və komissiya tarixçəsi əlçatan olmayacaq.',

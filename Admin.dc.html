@@ -3857,7 +3857,7 @@
                     </sc-if>
                     <sc-if value="{{ s.editing }}" hint-placeholder-val="{{ false }}">
                       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; padding:14px; border-top:1px solid var(--border-soft); background:var(--surface-3);">
-                        <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Ad, Soyad</label><input value="{{ s.editName }}" onInput="{{ s.setEditName }}" onChange="{{ s.setEditName }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;"></div>
+                        <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">Ad, Soyad — dəyişmək üçün yeni ad yazın</label><input placeholder="{{ s.editName }}" data-stu-name="{{ s.id }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;"></div>
                         <div style="flex:1 1 200px;"><label style="display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px;">E-poçt (login kimliyi — dəyişmir)</label><div style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-3); border:1px solid var(--border-soft); color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ s.editEmail }}</div></div>
                         <button onClick="{{ s.saveEdit }}" style="padding:10px 20px; border-radius:10px; border:0; background:linear-gradient(90deg,#22c55e,#16a34a); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Yadda saxla</button>
                         <div style="flex:1 1 100%; margin-top:4px;">
@@ -12641,8 +12641,13 @@ class Component extends DCLogic {
         setEditName: (e) => this.setState(st => ({ admStuDraft: {...(st.admStuDraft||{}), name:e.target.value} })),
         setEditEmail: (e) => this.setState(st => ({ admStuDraft: {...(st.admStuDraft||{}), email:e.target.value} })),
         /* Yalnız AD override persist olunur — e-poçt login kimliyidir, dəyişmir. */
-        saveEdit: () => { const d = this.state.admStuDraft||{};
-          if (d.name && String(d.name).trim()) this._persistUserOv(s.id, { name:String(d.name).trim() });
+        saveEdit: () => {
+          /* Adı DOM input-dan oxuyuruq (etibarlı mənbə) — DC per-row onInput
+             bəzən state draft-ını yeniləmir, onda da ad itməsin. */
+          let nm = '';
+          try { const el = document.querySelector('[data-stu-name="'+s.id+'"]'); if (el) nm = String(el.value||'').trim(); } catch(e){}
+          if (!nm) { const d = this.state.admStuDraft||{}; nm = String(d.name||'').trim(); }
+          if (nm && nm !== (s.name||'')) this._persistUserOv(s.id, { name:nm });
           this.setState({ admStuEdit:null, admStuDraft:{} }); },
         suspend: () => this._persistUserOv(s.id, { suspended: !s.suspended }),
         openDrill: () => this.openStuDrill(s.id),

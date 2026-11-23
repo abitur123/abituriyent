@@ -252,6 +252,13 @@ const SERVABLE = new Set([
 ]);
 function serveStatic(req, res, urlPath) {
   let rel = decodeURIComponent(urlPath);
+  /* DC skeleton (hint-placeholder) bəzən bağlanmamış «{{ x.icon }}» ifadəsini
+     SVG <use href> / <img src> içinə yazır → brauzer onu URL kimi çəkir. Bu
+     heç vaxt real fayl deyil; 404 əvəzinə səssiz 204 qaytarırıq ki, konsol
+     qırmızı xətalarla dolmasın (funksiyaya təsiri yoxdur). */
+  if (rel.indexOf('{{') >= 0 || rel.indexOf('}}') >= 0) {
+    res.writeHead(204); return res.end();
+  }
   if (rel === '/' || rel === '') rel = '/Landing Page.dc.html';
   const full = path.join(ROOT, rel);
 

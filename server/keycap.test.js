@@ -70,6 +70,13 @@ ok('abtr_subjects-i admin yaza bilir', keys.canWrite('abtr_subjects', 'admin'));
 ok('abtr_subjects-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_subjects', 'student'));
 ok('abtr_subjects-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_subjects', 'teacher'));
 
+/* Modul 4 — rəsmi fənn mövzuları (abtr_topics): yalnız admin idarə edir.
+   Müəllim öz mövzularını abtr_teacher-də saxlayır, rəsmi struktura toxunmur. */
+ok('abtr_topics tanınır (isKnown)', keys.isKnown('abtr_topics'));
+ok('abtr_topics-i admin yaza bilir', keys.canWrite('abtr_topics', 'admin'));
+ok('abtr_topics-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_topics', 'student'));
+ok('abtr_topics-i müəllim YAZA BİLMİR (rəsmi struktur qorunur)', !keys.canWrite('abtr_topics', 'teacher'));
+
 /* Modul 2 — admin istifadəçi üst-qatı (suspend/ad override): yalnız admin. */
 ok('abtr_userOv tanınır (isKnown)', keys.isKnown('abtr_userOv'));
 ok('abtr_userOv-u admin yaza bilir', keys.canWrite('abtr_userOv', 'admin'));

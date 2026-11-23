@@ -5959,6 +5959,10 @@
                 <input value="{{ tpDraft }}" onInput="{{ setTpDraft }}" onChange="{{ setTpDraft }}" placeholder="Yeni mövzu adı..." style="flex:1; min-width:0; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:13.5px;">
                 <button onClick="{{ addTopic }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:7px; padding:11px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#8b5cf6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Əlavə et</button>
               </div>
+              <div style="display:flex; align-items:center; gap:9px; padding:9px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:14px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-search"></use></svg>
+                <input value="{{ tpSearchVal }}" onInput="{{ setTpSearch }}" onChange="{{ setTpSearch }}" placeholder="Mövzu axtar..." style="flex:1; min-width:0; border:0; background:transparent; color:var(--ink); outline:none; font-family:inherit; font-size:13px;">
+              </div>
               <div style="display:flex; flex-direction:column; gap:9px;">
                 <sc-for list="{{ topicRows }}" as="t" hint-placeholder-count="5">
                   <div style="display:flex; align-items:center; gap:11px; padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
@@ -5967,6 +5971,7 @@
                       <button onClick="{{ t.down }}" title="Aşağı" style="width:22px; height:18px; display:flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--muted); cursor:pointer; padding:0;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
                     </div>
                     <input value="{{ t.name }}" onChange="{{ t.rename }}" style="flex:1; min-width:0; padding:8px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft); color:var(--ink); outline:none; font-family:inherit; font-size:13px; font-weight:600;">
+                    <span style="{{ t.usesStyle }}">{{ t.usesLabel }}</span>
                     <span style="{{ t.stStyle }}">{{ t.stLabel }}</span>
                     <button onClick="{{ t.toggle }}" title="Aktiv/Deaktiv" style="flex-shrink:0; height:28px; padding:0 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700;">{{ t.toggleLabel }}</button>
                     <button onClick="{{ t.del }}" title="Sil" style="flex-shrink:0; width:28px; height:28px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">×</button>
@@ -7472,7 +7477,7 @@ class Component extends DCLogic {
     qbList: [], qbOpenId: null,
     singleViewSubj: null,
     teacherAllMap: {},
-    topicsMap: {}, tpSubj: null, tpDraft: '', customSubjects: [], subjDraft: '', admFeatDraft: {},
+    topicsMap: {}, tpSubj: null, tpDraft: '', tpSearch: '', customSubjects: [], subjDraft: '', admFeatDraft: {},
     regradeReqs: [], healthData: null, healthAt: 0,
     adminUsers: [
       {id:'u1', first:'Xəzər', last:'Bağırlı', email:'abituriyent@abituriyent.az', phone:'+994 50 111 22 33', role:'student', status:'active', sub:'active', credits:999, expires:'2026-09-01T00:00'},
@@ -7628,9 +7633,25 @@ class Component extends DCLogic {
     arr.push({ id:'tp-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), name:nm, order:arr.length, active:true });
     map[sj]=arr; this._saveTopics(map); this.setState({ tpDraft:'' }); };
   renameTopic = (sj, id, name) => { const nm=String(name||'').trim(); if(!nm) return;
-    const map={...(this.state.topicsMap||{})}; map[sj]=(map[sj]||[]).map(t=>t.id===id?{...t, name:nm}:t); this._saveTopics(map); };
+    const map={...(this.state.topicsMap||{})};
+    const oldT=(map[sj]||[]).find(t=>t.id===id); const oldName=oldT?String(oldT.name||''):'';
+    if (nm===oldName) return;
+    map[sj]=(map[sj]||[]).map(t=>t.id===id?{...t, name:nm}:t); this._saveTopics(map);
+    /* KASKAD: bu fənndə köhnə mövzu adlı sualların etiketini yeni ada yenilə —
+       rəsmi mövzu ilə sual əlaqəsi qırılmasın (tarixçə qorunur, yalnız etiket). */
+    if (oldName && oldName!==nm) {
+      this.setState(s => { let ch=false;
+        const list=(s.adminQList||[]).map(q=>{ if(q && q.subj===sj && String(q.topic||'')===oldName){ ch=true; return {...q, topic:nm}; } return q; });
+        return ch ? { adminQList:list } : {}; });
+    } };
   toggleTopic = (sj, id) => { const map={...(this.state.topicsMap||{})}; map[sj]=(map[sj]||[]).map(t=>t.id===id?{...t, active:!t.active}:t); this._saveTopics(map); };
-  delTopic = (sj, id) => { const map={...(this.state.topicsMap||{})}; map[sj]=(map[sj]||[]).filter(t=>t.id!==id); this._saveTopics(map); };
+  delTopic = (sj, id) => {
+    const t=((this.state.topicsMap||{})[sj]||[]).find(x=>x.id===id); if(!t) return;
+    const used=(this.state.adminQList||[]).filter(q=>q && q.subj===sj && String(q.topic||'')===String(t.name||'')).length;
+    this.askConfirm({ title:'Mövzunu silmək', danger:true,
+      msg:'«'+t.name+'» mövzusu rəsmi siyahıdan silinəcək.'+(used?(' Diqqət: '+used+' sual bu mövzu adını daşıyır — SUALLAR SİLİNMİR, yalnız mövzu rəsmi strukturdan çıxır.'):''),
+      targetLabel:'Mövzu', target:t.name, note:'Suallar və onların tarixçəsi qorunur.', okLabel:'Bəli, sil',
+      onOk:()=>{ const map={...(this.state.topicsMap||{})}; map[sj]=(map[sj]||[]).filter(x=>x.id!==id); this._saveTopics(map); } }); };
   moveTopic = (sj, id, dir) => { const map={...(this.state.topicsMap||{})}; const arr=(map[sj]||[]).slice();
     const i=arr.findIndex(t=>t.id===id); const j=i+dir; if(i<0||j<0||j>=arr.length) return;
     const tmp=arr[i]; arr[i]=arr[j]; arr[j]=tmp; arr.forEach((t,k)=>t.order=k); map[sj]=arr; this._saveTopics(map); };
@@ -13767,14 +13788,23 @@ class Component extends DCLogic {
       del:(e)=>{ if(e&&e.stopPropagation)e.stopPropagation(); this.delSubject(s.id); } }));
     const tpSubjCards = _coreCards.concat(_custCards);
     const tpTotal = Object.keys(_topM).reduce((a,k)=>a+(_topM[k]||[]).length,0);
-    const topicRows = (tpActiveSubj ? (_topM[tpActiveSubj]||[]) : []).slice().sort((a,b)=>(a.order||0)-(b.order||0)).map((t,i,arr) => ({
+    /* Mövzu-başına sual sayı (q.subj + q.topic sətir uyğunluğu) + axtarış */
+    const _tpQ = String(this.state.tpSearch||'').trim().toLowerCase();
+    const _tpUses = (() => { const m={}; (this.state.adminQList||[]).forEach(q => { if(q && q.subj===tpActiveSubj){ const k=String(q.topic||''); if(k) m[k]=(m[k]||0)+1; } }); return m; })();
+    const topicRows = (tpActiveSubj ? (_topM[tpActiveSubj]||[]) : []).slice().sort((a,b)=>(a.order||0)-(b.order||0))
+      .filter(t => !_tpQ || String(t.name||'').toLowerCase().indexOf(_tpQ)>=0)
+      .map((t,i,arr) => { const _u=_tpUses[String(t.name||'')]||0; return {
       id:t.id, name:t.name, active:t.active!==false,
       stLabel:(t.active!==false?'Aktiv':'Deaktiv'),
       stStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; white-space:nowrap; '+(t.active!==false?'color:#059669; background:rgba(16,185,129,.13);':'color:var(--muted); background:var(--surface-3);'),
+      uses:_u, usesLabel:(_u>0?(_u+' sual'):'sual yoxdur'),
+      usesStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; white-space:nowrap; '+(_u>0?'color:#0369a1; background:rgba(2,132,199,.12);':'color:var(--muted); background:var(--surface-3);'),
       rename:(e)=>this.renameTopic(tpActiveSubj, t.id, e.target.value),
       toggle:()=>this.toggleTopic(tpActiveSubj, t.id), toggleLabel:(t.active!==false?'Deaktiv':'Aktiv'),
       del:()=>this.delTopic(tpActiveSubj, t.id),
-      up:()=>this.moveTopic(tpActiveSubj, t.id, -1), down:()=>this.moveTopic(tpActiveSubj, t.id, 1) }));
+      up:()=>this.moveTopic(tpActiveSubj, t.id, -1), down:()=>this.moveTopic(tpActiveSubj, t.id, 1) }; });
+    const tpSearchVal = String(this.state.tpSearch||'');
+    const setTpSearch = (e) => this.setState({ tpSearch: e.target.value });
     /* ===== Regrade sorğuları ===== */
     const _RGST = { pending:{l:'Təsdiq gözləyir',c:'#d97706'}, done:{l:'Tətbiq edildi',c:'#059669'}, rejected:{l:'Rədd edildi',c:'#6b7280'}, failed:{l:'Xəta',c:'#dc2626'} };
     const regradeRows = (this.state.regradeReqs||[]).map(rq => { const st=_RGST[rq.status]||_RGST.pending;
@@ -15041,7 +15071,7 @@ class Component extends DCLogic {
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
       tqShowSubjects, tqSubjCards, tqActiveSubj, tqActiveSubjName, teacherQFiltered, tqTotal, backTqSubjects:this.backTqSubjects,
       tpShowSubjects, tpSubjCards, tpActiveSubj, tpActiveSubjName, topicRows, tpTotal, tpDraft:(this.state.tpDraft||''),
-      setTpDraft:this.setTpDraft, addTopic:this.addTopic, backTpSubjects:this.backTpSubjects,
+      setTpDraft:this.setTpDraft, addTopic:this.addTopic, backTpSubjects:this.backTpSubjects, tpSearchVal, setTpSearch,
       subjDraft:(this.state.subjDraft||''), setSubjDraft:this.setSubjDraft, addSubject:this.addSubject,
       regradeRows, regradeEmpty,
       healthReady, healthCards, healthFlags, healthAdminWarn, healthDbErr, healthUpdated, refreshHealth,

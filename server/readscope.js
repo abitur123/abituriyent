@@ -278,15 +278,18 @@ function scopeSnapshot(snap, user) {
             const full = (typeof raw === 'string') ? JSON.parse(raw || '{}') : (raw || {});
             for (const em of Object.keys(full)) {
               const slot = full[em] || {};
-              if (Array.isArray(slot.tQBank) && slot.tQBank.length) {
+              const tQBank = Array.isArray(slot.tQBank) ? slot.tQBank : [];
+              const tPkgs = Array.isArray(slot.tPkgs) ? slot.tPkgs : [];
+              if (tQBank.length || tPkgs.length) {
                 /* İstifadə sayı: hər sual müəllimin neçə paketində (tPkgs.qIds) işlənib.
-                   Paketlərin ÖZÜ daşınmır — yalnız sual başına kiçik `uses` ədədi. */
+                   Paketlərin ÖZÜ daşınmır — yalnız sual başına kiçik `uses` ədədi və
+                   admin müəllim-infosu üçün paket/sual SAYLARI (kiçik ədədlər). */
                 const uses = {};
-                (Array.isArray(slot.tPkgs) ? slot.tPkgs : []).forEach((p) => {
+                tPkgs.forEach((p) => {
                   (Array.isArray(p && p.qIds) ? p.qIds : []).forEach((qid) => { const k = String(qid); uses[k] = (uses[k] || 0) + 1; });
                 });
-                const qb = slot.tQBank.map((q) => (q && uses[String(q.id)] ? Object.assign({}, q, { _uses: uses[String(q.id)] }) : q));
-                slim[em] = { tQBank: qb };
+                const qb = tQBank.map((q) => (q && uses[String(q.id)] ? Object.assign({}, q, { _uses: uses[String(q.id)] }) : q));
+                slim[em] = { tQBank: qb, qCount: tQBank.length, pkgCount: tPkgs.length };
               }
             }
           } catch (e) {}

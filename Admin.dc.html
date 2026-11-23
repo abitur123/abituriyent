@@ -4010,6 +4010,7 @@
                         <button onClick="{{ t.del }}" style="padding:7px 11px; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Rədd et</button>
                       </sc-if>
                       <button onClick="{{ t.toggleEdit }}" title="Redaktə et" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path></svg></button>
+                      <button onClick="{{ t.openDrill }}" title="İnfo (sual bankı + paket + tələbələr)" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(34,211,238,.35); background:rgba(34,211,238,.1); color:#0891b2; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-history"></use></svg></button>
                       <button onClick="{{ t.toggleSubPanel }}" title="Abunəlik" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(168,85,247,.35); background:rgba(168,85,247,.1); color:#a855f7; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-dollar"></use></svg></button>
                       <button onClick="{{ t.suspend }}" title="Dayandır / Aktivləşdir" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(245,158,11,.3); background:rgba(245,158,11,.1); color:#f59e0b; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-pause"></use></svg></button>
 <button onClick="{{ t.block }}" title="Blokla / Blokdan çıxar" style="{{ t.blockStyle }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line></svg></button>
@@ -4053,6 +4054,41 @@
               </div>
             </sc-if>
           </div>
+
+          <sc-if value="{{ admTchDrillOpen }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ admTchDrill.close }}" style="position:fixed; inset:0; z-index:90; background:rgba(2,6,23,.6); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; padding:20px;">
+              <div style="width:100%; max-width:600px; max-height:86vh; overflow-y:auto; border-radius:20px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 70px -30px rgba(0,0,0,.7);" class="app-scroll">
+                <div style="position:sticky; top:0; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 22px 14px; background:var(--surface); border-bottom:1px solid var(--border-soft);">
+                  <div style="min-width:0;">
+                    <h3 style="font-size:17px; font-weight:900; margin:0;">{{ admTchDrill.name }}</h3>
+                    <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ admTchDrill.email }}</div>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:8px;">
+                      <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#a855f7; background:rgba(168,85,247,.12);">Fənn: {{ admTchDrill.subject }}</span>
+                      <span style="font-size:11px; font-weight:800; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admTchDrill.statusLabel }}</span>
+                    </div>
+                  </div>
+                  <button onClick="{{ admTchDrill.close }}" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                </div>
+                <div style="padding:18px 22px;">
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:20px;">
+                    <div style="padding:14px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:22px; font-weight:900; color:var(--ink);">{{ admTchDrill.qCount }}</div><div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:3px;">Sual bankı</div></div>
+                    <div style="padding:14px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:22px; font-weight:900; color:var(--ink);">{{ admTchDrill.pkgCount }}</div><div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:3px;">Yaratdığı paket</div></div>
+                    <div style="padding:14px; border-radius:13px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:22px; font-weight:900; color:var(--ink);">{{ admTchDrill.assignedCount }}</div><div style="font-size:11px; font-weight:700; color:var(--muted); margin-top:3px;">Təyin tələbə</div></div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grad"></use></svg><h4 style="font-size:13.5px; font-weight:800; margin:0;">Təyin olunmuş tələbələr ({{ admTchDrill.assignedCount }})</h4></div>
+                  <sc-if value="{{ admTchDrill.assignedEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:var(--muted); padding:8px 0;">Bu müəllimə bağlı tələbə yoxdur.</div></sc-if>
+                  <div style="display:flex; flex-direction:column; gap:7px;">
+                    <sc-for list="{{ admTchDrill.assigned }}" as="a" hint-placeholder-count="4">
+                      <div style="display:flex; align-items:center; gap:10px; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                        <span style="width:30px; height:30px; flex-shrink:0; border-radius:9px; background:linear-gradient(135deg,#22d3ee,#3b82f6); display:flex; align-items:center; justify-content:center; color:#fff; font-size:11px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grad"></use></svg></span>
+                        <div style="flex:1; min-width:0;"><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ a.name }}</div><div style="font-size:11px; color:var(--muted); margin-top:1px;">{{ a.email }}</div></div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
         </sc-if>
 
         <sc-if value="{{ showAdmExams }}" hint-placeholder-val="{{ false }}">
@@ -7554,6 +7590,8 @@ class Component extends DCLogic {
   };
   openStuDrill = (id) => this.setState({ admStuDrill:id });
   closeStuDrill = () => this.setState({ admStuDrill:null });
+  openTchDrill = (id) => this.setState({ admTchDrill:id });
+  closeTchDrill = () => this.setState({ admTchDrill:null });
   setSubjDraft = (e) => this.setState({ subjDraft:e.target.value });
   addSubject = () => { const nm=String(this.state.subjDraft||'').trim(); if(!nm) return;
     const core=(this.EXAM_SUBJECTS||[]).map(s=>String(s.az||'').toLowerCase());
@@ -12765,6 +12803,7 @@ class Component extends DCLogic {
         ..._subCtl(t.id, t.premium?'active':'free', t.premium?999:0),
         subPanelOpen: this.state.admSubPanel === t.id,
         toggleSubPanel: () => this.setState(st => ({ admSubPanel: st.admSubPanel===t.id?null:t.id })),
+        openDrill: () => this.openTchDrill(t.id),
         status: ov.suspended?'Dayandırılıb':(pend?'Təsdiq gözləyir':'Aktiv'),
         statusStyle:'font-size:11px; font-weight:800; padding:3px 10px; border-radius:9999px; '+(ov.suspended?'color:#ef4444; background:rgba(239,68,68,.12);':pend?'color:#f59e0b; background:rgba(245,158,11,.12);':'color:#16a34a; background:rgba(34,197,94,.12);'),
         viewHref: 'Teacher.dc.html?adminview=1&vn='+encodeURIComponent(name),
@@ -12853,6 +12892,32 @@ class Component extends DCLogic {
     const admTchResetFilters = () => this.setState({ admTchFilter:'all', admTchSearch:'', admTchSort:'name', admTchSubj:'all', admTchSubjOpen:false });
     const admTchTotalStudents = admTeachersShown.reduce((a,t)=>a+(t.studentsN||0),0);
     const admPendingTeachers = admTeachers.filter(t => t.isPending);
+    /* === Müəllim drill-down (Modul 3): fənn + sual bankı + yaratdığı paket
+       sayı + təyin olunmuş tələbələr + aktivlik. REAL datadan (teacherAllMap,
+       abtr_stuTeacher). Paketlərin ÖZÜ serverdə kəsilib — yalnız SAY gəlir. */
+    const _tchDrillId = this.state.admTchDrill || null;
+    const _tchDrillT = _tchDrillId ? admTeachers.find(x=>x.id===_tchDrillId) : null;
+    let admTchDrill = null;
+    const admTchDrillOpen = !!_tchDrillT;
+    if (_tchDrillT) {
+      const _tem = String(_tchDrillT.email||'').toLowerCase();
+      const _tall = (this.state.teacherAllMap||{})[_tem] || (this.state.teacherAllMap||{})[_tchDrillT.email] || {};
+      const _qCount = Number(_tall.qCount != null ? _tall.qCount : (Array.isArray(_tall.tQBank)?_tall.tQBank.length:0)) || 0;
+      const _pkgCount = Number(_tall.pkgCount||0) || 0;
+      const _qUsedTotal = (Array.isArray(_tall.tQBank)?_tall.tQBank:[]).reduce((a,q)=>a+(Number(q&&q._uses)||0),0);
+      /* Təyin olunmuş tələbələr: abtr_stuTeacher-də dəyəri bu müəllim olanlar */
+      let _assigned = [];
+      try { const _stm = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_stuTeacher')||'{}')||{};
+        const _stuEmails = Object.keys(_stm).filter(se => String(_stm[se]||'').toLowerCase()===_tem);
+        _assigned = _stuEmails.map(se => { const acc = this._accounts().find(u=>String(u.email||'').toLowerCase()===String(se).toLowerCase());
+          return { name:(acc? (acc.name || ((acc.firstName||'')+' '+(acc.lastName||'')).trim() || se) : se), email:se }; }); } catch(e){}
+      admTchDrill = { name:_tchDrillT.name, email:_tem,
+        subject:(_tchDrillT.subject||'—'),
+        statusLabel:_tchDrillT.status,
+        qCount:String(_qCount), pkgCount:String(_pkgCount), qUsedTotal:String(_qUsedTotal),
+        assignedCount:String(_assigned.length), assigned:_assigned, assignedEmpty:_assigned.length===0,
+        close:()=>this.closeTchDrill() };
+    }
     const _statCard = (label, value, icon, grad) => ({ label, value:String(value), icon, grad });
     const _femaleName = (n) => /(ova|eva|yeva|zadə)$/i.test((n||'').split(' ').pop()||'') || /a$/i.test((n||'').split(' ').pop()||'');
     const _stuAll = _stuBase.map(x => { const ov=(_subOv[x.id]||{}); return { name:x.name, prem:(ov.sub||(x.premium?'active':'free'))==='active', susp:x.suspended }; });
@@ -14969,6 +15034,7 @@ class Component extends DCLogic {
       admStudentsShown, admStuGroupChips, admStuSortOpts, admStuShownCount, admStuEmpty, admStuResetFilters, admStuAvgScore,
       admStuDrill, admStuDrillOpen, admStuPageInfo, admStuHasPages, admStuPrevPage, admStuNextPage, admStuPageLabel,
       admTeachersShown, admTchFilterChips, admTchSortOpts, admTchSubjChips, admTchSubjLabel, admTchSubjOpen, toggleAdmTchSubj, admTchSubjBtnStyle, admTchSubjChevStyle, admTchShownCount, admTchEmpty, admTchResetFilters, admTchTotalStudents,
+      admTchDrill, admTchDrillOpen,
       admTchSearch: this.state.admTchSearch||'', setAdmTchSearch:(e)=>this.setState({admTchSearch:e.target.value}),
       clearAdmTchSearch: () => this.setState({admTchSearch:''}), hasAdmTchSearch: !!(this.state.admTchSearch||'').length,
       clearAdmStuSearch: () => this.setState({admStuSearch:''}), hasAdmStuSearch: !!(this.state.admStuSearch||'').length,

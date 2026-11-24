@@ -1543,6 +1543,15 @@ async function api(req, res, url) {
     if (!adminperms.hasPerm(me, 'results.read')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     return json(res, 200, { ok: true, requests: regrade.all() });
   }
+  /* Sual versiya tarixçəsi (Modul 5): abtr_qversions SERVER_ONLY-dir, client
+     birbaşa oxuya bilmir — admin audit üçün təhlükəsiz endpoint. */
+  if (p === '/api/admin/qversions' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const qid = String(url.searchParams.get('qid') || '');
+    if (!qid) return json(res, 400, { ok: false, err: 'qid_required' });
+    return json(res, 200, { ok: true, qid: qid, versions: qversions.history(qid) });
+  }
   if (p === '/api/admin/regrade/scan' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });

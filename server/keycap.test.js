@@ -77,6 +77,14 @@ ok('abtr_topics-i admin yaza bilir', keys.canWrite('abtr_topics', 'admin'));
 ok('abtr_topics-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_topics', 'student'));
 ok('abtr_topics-i müəllim YAZA BİLMİR (rəsmi struktur qorunur)', !keys.canWrite('abtr_topics', 'teacher'));
 
+/* Modul 5 — mərkəzi sual bankı: abtr_qbank yalnız admin; abtr_qversions
+   (versiya tarixçəsi) SERVER_ONLY — heç bir rol birbaşa yaza bilməz. */
+ok('abtr_qbank-ı admin yaza bilir', keys.canWrite('abtr_qbank', 'admin'));
+ok('abtr_qbank-ı müəllim YAZA BİLMİR', !keys.canWrite('abtr_qbank', 'teacher'));
+ok('abtr_qbank-ı tələbə YAZA BİLMİR', !keys.canWrite('abtr_qbank', 'student'));
+ok('abtr_qversions SERVER_ONLY — admin də client-dən yaza bilmir', !keys.canWrite('abtr_qversions', 'admin'));
+ok('abtr_qversions tanınır (server state-write hook yazır)', keys.isKnown('abtr_qversions'));
+
 /* Modul 2 — admin istifadəçi üst-qatı (suspend/ad override): yalnız admin. */
 ok('abtr_userOv tanınır (isKnown)', keys.isKnown('abtr_userOv'));
 ok('abtr_userOv-u admin yaza bilir', keys.canWrite('abtr_userOv', 'admin'));

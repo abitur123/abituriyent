@@ -311,6 +311,27 @@ async function main() {
       await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
     }
 
+    /* === Sual versiya tarixçəsi endpoint-i (Modul 5) === */
+    {
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      const q0 = JSON.stringify([{ id:'QVE1', subj:'math', topic:'Limitlər', qAz:'2+2=?', opts:['3','4','5','6'], correct:1, type:'closed', status:'approved' }]);
+      await call('POST', '/api/state', { patch: { abtr_qbank: q0 } });
+      /* açarı dəyiş → versiya tutulsun (gradeable content dəyişdi) */
+      const q1 = JSON.stringify([{ id:'QVE1', subj:'math', topic:'Limitlər', qAz:'2+2=?', opts:['3','4','5','6'], correct:2, type:'closed', status:'approved' }]);
+      await call('POST', '/api/state', { patch: { abtr_qbank: q1 } });
+      const rv = await call('GET', '/api/admin/qversions?qid=QVE1');
+      ok('qversions endpoint admin-ə versiya tarixçəsi qaytarır',
+        rv.status === 200 && rv.body && rv.body.ok && Array.isArray(rv.body.versions) && rv.body.versions.length >= 2, rv.body);
+      const rn = await call('GET', '/api/admin/qversions');
+      ok('qversions qid olmadan 400', rn.status === 400 && rn.body && rn.body.err === 'qid_required', rn.body);
+      /* təmizlik + sessiyanı əvvəlki vəziyyətə (muellim) qaytar ki, sonrakı
+         testlər gözlənilən sessiya ilə işləsin. */
+      await call('POST', '/api/state', { patch: { abtr_qbank: '[]' } });
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+    }
+
     /* QLOBAL müəllim xəritəsinin məhvi (AUDIT) — bir müəllim
        abtr_teacher: "123" göndərib bütün müəllimlərin sual bankını,
        paketlərini, tapşırıqlarını silə bilirdi: obyekt olmayan dəyər

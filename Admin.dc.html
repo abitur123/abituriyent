@@ -5612,7 +5612,8 @@
                   <sc-for list="{{ qdSubjects }}" as="s" hint-placeholder-count="9"><button onClick="{{ s.pick }}" style="{{ s.style }}">{{ s.name }}</button></sc-for>
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="opacity:.7;">— könüllü</span></label>
-                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" list="qdTopicDL" placeholder="Mövzu (mütləq) — məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <datalist id="qdTopicDL"><sc-for list="{{ qdTopicOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o.name }}"></option></sc-for></datalist>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual növü</label>
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
@@ -6793,7 +6794,8 @@
                   </sc-if>
                 </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="opacity:.7;">— könüllü</span></label>
-                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" list="qdTopicDL" placeholder="Mövzu (mütləq) — məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <datalist id="qdTopicDL"><sc-for list="{{ qdTopicOptions }}" as="o" hint-placeholder-count="5"><option value="{{ o.name }}"></option></sc-for></datalist>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual növü</label>
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
@@ -9503,12 +9505,21 @@ class Component extends DCLogic {
     if (has >= 2) return 'closed';
     return (correct === null || correct === undefined || correct === '') ? 'written' : 'coded';
   };
-  saveQ = () => this.setState(s => { const d = s.qDraft;
+  saveQ = () => {
+    /* MÖVZU MƏCBURİDİR: analitika (zəif mövzular, mövzu performansı) mövzu adı
+       üzrə qruplaşır — boş mövzu fənn adına fallback edib statistikanı korlayırdı. */
+    const _d = this.state.qDraft || {};
+    if (!String(_d.topic||'').trim()) {
+      try { if (window.AbtrToast) window.AbtrToast('Mövzu adı mütləqdir — analitika mövzu üzrə qruplaşır.', false); } catch(e){}
+      return;
+    }
+    return this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();
     if (s.editQIdx != null) { const list = s.adminQList.slice(); const cur = list[s.editQIdx];
       list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
     const _newId = 'Q'+String(Date.now()).slice(-6);
     return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
+  };
   MP_DIFF = { easy:{label:'Asan', color:'#059669', bg:'rgba(16,185,129,.12)'}, medium:{label:'Orta', color:'#d97706', bg:'rgba(245,158,11,.14)'}, hard:{label:'Çətin', color:'#e11d48', bg:'rgba(244,63,94,.12)'} };
   MP_TYPE = { closed:'Qapalı test', coded:'Kodlaşdırılan', written:'Yazılı açıq', image:'Şəkilli', video:'Video' };
   manualPkgVals(lang) {
@@ -14280,6 +14291,9 @@ class Component extends DCLogic {
       qdVisRemove: () => this.setQDraft({ svg:'', image:'', imageName:'' }),
       saveQLabel: this.state.editQIdx!=null ? (lang==='az'?'Yadda saxla':'Сохранить') : (lang==='az'?'Yarat':'Создать'),
       qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts, ...this._qkUI(lang, qd.subj),
+      /* Rəsmi mövzu təklifləri (abtr_topics[fənn]) — datalist autocomplete; admin
+         mövcud rəsmi mövzunu seçib ad uyğunluğunu təmin edir (analitika üçün). */
+      qdTopicOptions: ((this.state.topicsMap||{})[qd.subj]||[]).filter(t=>t&&t.active!==false).map(t=>({ name:t.name })),
       qLockGroup: !!this.state.qLockGroup, qGroupFree: !this.state.qLockGroup,
       qLockGroupLabel: this.state.qLockGroupLabel || '',
       qdExplain:qd.explain, setQExplain:(e) => this.setQDraft({explain:e.target.value}),

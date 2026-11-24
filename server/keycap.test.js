@@ -85,6 +85,12 @@ ok('abtr_qbank-ı tələbə YAZA BİLMİR', !keys.canWrite('abtr_qbank', 'studen
 ok('abtr_qversions SERVER_ONLY — admin də client-dən yaza bilmir', !keys.canWrite('abtr_qversions', 'admin'));
 ok('abtr_qversions tanınır (server state-write hook yazır)', keys.isKnown('abtr_qversions'));
 
+/* PART 6 — dublikat aşkarlama qərarları: yalnız admin yaza bilər (audit). */
+ok('abtr_dupDecisions tanınır', keys.isKnown('abtr_dupDecisions'));
+ok('abtr_dupDecisions-i admin yaza bilir', keys.canWrite('abtr_dupDecisions', 'admin'));
+ok('abtr_dupDecisions-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_dupDecisions', 'teacher'));
+ok('abtr_dupDecisions-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_dupDecisions', 'student'));
+
 /* Modul 2 — admin istifadəçi üst-qatı (suspend/ad override): yalnız admin. */
 ok('abtr_userOv tanınır (isKnown)', keys.isKnown('abtr_userOv'));
 ok('abtr_userOv-u admin yaza bilir', keys.canWrite('abtr_userOv', 'admin'));

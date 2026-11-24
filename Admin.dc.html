@@ -6048,6 +6048,66 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showDups }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); margin-bottom:20px;">
+            <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Dublikat suallar</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 16px;">Fənn-daxili mətn oxşarlığı ilə tapılır. Qərar yalnız qeyd olunur — heç bir sual avtomatik SİLİNMİR və ya birləşdirilmir. Aktiv: {{ dupActiveCount }}, həll olunmuş: {{ dupResolvedCount }}.</p>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+              <span style="font-size:12px; font-weight:800; color:var(--muted);">Oxşarlıq həddi:</span>
+              <sc-for list="{{ dupThresholdOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+            </div>
+            <sc-if value="{{ dupCapped }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px; color:#d97706; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.3); padding:9px 13px; border-radius:10px; margin-bottom:14px;">Bank çox böyükdür — müqayisə limiti tətbiq olundu. Hədi artırın və ya fənn üzrə təmizləyin.</div></sc-if>
+            <sc-if value="{{ dupEmpty }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:40px 20px; border-radius:14px; background:var(--surface-2); border:1px dashed var(--border);">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <div style="font-size:14.5px; font-weight:800; color:var(--ink);">Potensial dublikat tapılmadı</div>
+                <div style="font-size:12.5px; color:var(--muted); text-align:center; max-width:340px;">Bu hədd üzrə oxşar sual cütü yoxdur. Daha çox tapmaq üçün həddi aşağı salın.</div>
+              </div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <sc-for list="{{ dupPairs }}" as="p" hint-placeholder-count="3">
+                <div style="border-radius:15px; padding:16px; background:var(--surface); border:1px solid var(--border-soft);">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                    <span style="{{ p.simStyle }}">{{ p.simLabel }}</span>
+                    <span style="font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ p.subject }}</span>
+                    <span style="font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ p.ansLabel }}</span>
+                  </div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                    <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Sual A · {{ p.aTopic }}</div>
+                      <div style="font-size:13px; color:var(--ink); line-height:1.45;">{{ p.aText }}</div>
+                    </div>
+                    <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Sual B · {{ p.bTopic }}</div>
+                      <div style="font-size:13px; color:var(--ink); line-height:1.45;">{{ p.bText }}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button onClick="{{ p.markDup }}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 15px; border-radius:10px; border:0; background:linear-gradient(90deg,#ef4444,#dc2626); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Dublikatdır</button>
+                    <button onClick="{{ p.markDist }}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Fərqlidir</button>
+                    <span style="flex:1;"></span>
+                    <button onClick="{{ p.delB }}" title="Sual B-ni sil (əl ilə)" style="display:inline-flex; align-items:center; gap:6px; padding:8px 13px; border-radius:10px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#dc2626; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Sual B-ni sil</button>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ dupResolvedCount }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border-soft);">
+                <h4 style="font-size:14px; font-weight:800; margin:0 0 12px;">Qərar tarixçəsi ({{ dupResolvedCount }})</h4>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <sc-for list="{{ dupResolved }}" as="r" hint-placeholder-count="3">
+                    <div style="display:flex; align-items:center; gap:11px; padding:10px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <span style="{{ r.decStyle }}">{{ r.decLabel }}</span>
+                      <span style="flex:1; min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.subject }} · {{ r.aText }}</span>
+                      <button onClick="{{ r.undo }}" style="flex-shrink:0; padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Geri al</button>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showHealth }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; flex-wrap:wrap;">
@@ -7513,6 +7573,7 @@ class Component extends DCLogic {
     teacherAllMap: {},
     topicsMap: {}, tpSubj: null, tpDraft: '', tpSearch: '', customSubjects: [], subjDraft: '', admFeatDraft: {},
     regradeReqs: [], healthData: null, healthAt: 0, qVerOpen: null, qVerData: null, qVerLoading: false,
+    dupDecisions: {}, dupThreshold: 80,
     adminUsers: [
       {id:'u1', first:'Xəzər', last:'Bağırlı', email:'abituriyent@abituriyent.az', phone:'+994 50 111 22 33', role:'student', status:'active', sub:'active', credits:999, expires:'2026-09-01T00:00'},
       {id:'u2', first:'Məcid', last:'Bağırov', email:'muellim@abituriyent.az', phone:'+994 55 214 08 76', role:'teacher', status:'active', sub:'active', credits:999, expires:''}
@@ -7700,6 +7761,41 @@ class Component extends DCLogic {
       .catch(()=>{ this.setState({ qVerData:[], qVerLoading:false }); }); }
     catch(e){ this.setState({ qVerData:[], qVerLoading:false }); } };
   closeQVersions = () => this.setState({ qVerOpen:null, qVerData:null, qVerLoading:false });
+  /* ===== Dublikat sual aşkarlama (Modul, PART 6) — mətn normalizə + Jaccard
+     oxşarlıq; qərarlar abtr_dupDecisions-da (dublikat/fərqli). Sual SİLİNMİR. ===== */
+  _hydrateDupDec = () => {
+    try { const o = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_dupDecisions')||'null');
+      if (o && typeof o==='object' && !Array.isArray(o)) this.setState({ dupDecisions:o }); } catch(e){}
+  };
+  _dupNorm = (s) => String(s||'').toLowerCase()
+    .replace(/<[^>]*>/g,' ')
+    .replace(/[.,;:!?()\[\]{}"'`%#@~|]+/g,' ')
+    /* riyazi notasiya: operator ətrafı boşluqları sil → «2 + 2» = «2+2» */
+    .replace(/\s*([+\-*/=^<>×÷·])\s*/g,'$1')
+    .replace(/\s+/g,' ').trim();
+  _dupTokens = (s) => { const n=this._dupNorm(s); return n ? n.split(' ').filter(Boolean) : []; };
+  _dupSim = (a, b) => { const ta=new Set(this._dupTokens(a)), tb=new Set(this._dupTokens(b));
+    if (!ta.size && !tb.size) return 1; if (!ta.size || !tb.size) return 0;
+    let inter=0; ta.forEach(x=>{ if(tb.has(x)) inter++; });
+    return inter/(ta.size+tb.size-inter); };
+  _dupPairKey = (a, b) => [String(a),String(b)].sort().join('|');
+  setDupThreshold = (v) => this.setState({ dupThreshold:Number(v)||80 });
+  _dupDecide = (pairKey, decision) => {
+    this.setState(st => {
+      /* STORAGE + STATE birləşir ki, ardıcıl qərarlar bir-birini üzərinə yazmasın
+         (AbtrDB write-through lag-ına qarşı). */
+      let stored={}; try{ stored=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_dupDecisions')||'{}')||{}; }catch(e){}
+      const m = { ...stored, ...(st.dupDecisions||{}) };
+      if (decision===null) delete m[pairKey];
+      else m[pairKey] = { decision, by:(this.USER&&this.USER.email)||'admin', at:new Date().toISOString() };
+      try { (window.AbtrDB||localStorage).setItem('abtr_dupDecisions', JSON.stringify(m)); } catch(e){}
+      try { const B=window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_dupDecisions']); } catch(e){}
+      try { window.AbtrAudit && window.AbtrAudit.log('admin','dup_decision','questions','',null,{pair:pairKey,decision:decision}); } catch(e){}
+      return { dupDecisions:m }; });
+  };
+  markDuplicate = (a, b) => this._dupDecide(this._dupPairKey(a,b), 'duplicate');
+  markDistinct = (a, b) => this._dupDecide(this._dupPairKey(a,b), 'distinct');
+  undoDupDecision = (pairKey) => this._dupDecide(pairKey, null);
   scanRegrade = (qid) => { const A=window.AbtrAdmin; if (!A || !A.regradeScan) { try{if(window.AbtrToast)window.AbtrToast('Server əlçatan deyil.',false);}catch(e){} return; }
     A.regradeScan(qid, '').then(r=>{ if (r && r.ok) {
         try{if(window.AbtrToast)window.AbtrToast((r.request.estCount||0)+' nəticə təsirlənir — təsdiq gözləyir',true);}catch(e){}
@@ -7760,9 +7856,10 @@ class Component extends DCLogic {
     this._hydrateTeacherAll();
     this._hydrateTopics();
     this._hydrateUserOv();
+    this._hydrateDupDec();
     this._loadRegrade();
     this._loadHealth();
-    this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); if (!ks.length || ks.indexOf('abtr_topics') >= 0) this._hydrateTopics(); if (!ks.length || ks.indexOf('abtr_subjects') >= 0) this._hydrateSubjects(); if (!ks.length || ks.indexOf('abtr_userOv') >= 0) this._hydrateUserOv(); };
+    this._onTeacherAllSync = (e) => { const ks = (e && e.detail && e.detail.keys) || []; if (!ks.length || ks.indexOf('abtr_teacher') >= 0 || ks.indexOf('abtr_teacherAll') >= 0) this._hydrateTeacherAll(); if (!ks.length || ks.indexOf('abtr_topics') >= 0) this._hydrateTopics(); if (!ks.length || ks.indexOf('abtr_subjects') >= 0) this._hydrateSubjects(); if (!ks.length || ks.indexOf('abtr_userOv') >= 0) this._hydrateUserOv(); if (!ks.length || ks.indexOf('abtr_dupDecisions') >= 0) this._hydrateDupDec(); };
     try { window.addEventListener('abtr:sync', this._onTeacherAllSync); } catch(e){}
     /* Yenilənmədən sonra son menyu bölməsinə qayıt (ən əvvəldə). */
     try { const _nv = sessionStorage.getItem('abtr_nav_admin'); if (_nv && this.NAV_KEEP.indexOf(_nv) >= 0 && _nv !== this.state.adminTab) this.setState({ screen:'admin', adminTab:_nv }); } catch(e){}
@@ -11514,6 +11611,7 @@ class Component extends DCLogic {
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
       {id:'tqbank', label:'Müəllim sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'topics', label:'Fənn & Mövzular', icon:'#i-layers', color:'#8b5cf6'},
+      {id:'dups', label:'Dublikat suallar', icon:'#i-filequestion', color:'#ef4444'},
       {id:'regrade', label:'Yenidən qiymətləndirmə', icon:'#i-history', color:'#f59e0b'},
       {id:'health', label:'Sistem sağlamlığı', icon:'#i-bar', color:'#22c55e'},
       {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
@@ -13806,6 +13904,50 @@ class Component extends DCLogic {
         when:(v.at?String(v.at).slice(0,16).replace('T',' '):'—'),
         qText:String(v.qAz||'').slice(0,80) })),
       close:()=>this.closeQVersions() } : null;
+    /* === Dublikat aşkarlama (PART 6): fənn-daxili normalizə + Jaccard oxşarlıq.
+       Qərar verilmiş cütlər (fərqli) gizlənir; heç bir sual avtomatik silinmir. === */
+    const _dupThr = (this.state.dupThreshold||80)/100;
+    const _dupDec = (() => { let s={}; try{ s=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_dupDecisions')||'{}')||{}; }catch(e){} return { ...s, ...(this.state.dupDecisions||{}) }; })();
+    const _dupBank = this.state.adminQList||[];
+    const _dupBySubj = {};
+    _dupBank.forEach(q => { if(q&&q.id!=null){ const s=q.subj||'other'; (_dupBySubj[s]||(_dupBySubj[s]=[])).push(q); } });
+    const _dupFound = []; let _dupCmp = 0; const _DUP_CAP = 40000;
+    const _letter = (q)=> (Array.isArray(q.opts)&&q.opts.length)?String.fromCharCode(65+(Number(q.correct)||0)):(q.ans?String(q.ans).slice(0,14):'—');
+    Object.keys(_dupBySubj).some(subj => { const arr=_dupBySubj[subj];
+      for (let i=0;i<arr.length;i++){ for (let j=i+1;j<arr.length;j++){
+        if (++_dupCmp > _DUP_CAP) return true;
+        const a=arr[i], b=arr[j];
+        const na=this._dupNorm(a.qAz||a.q), nb=this._dupNorm(b.qAz||b.q);
+        const exact = na!=='' && na===nb;
+        const sim = exact?1:this._dupSim(a.qAz||a.q, b.qAz||b.q);
+        if (exact || sim>=_dupThr) { const key=this._dupPairKey(a.id,b.id); const dec=_dupDec[key];
+          _dupFound.push({ key, aId:a.id, bId:b.id, sim:Math.round(sim*100), exact,
+            subject:subjName(subj), decision:(dec?dec.decision:null),
+            aText:String(a.qAz||a.q||'').slice(0,140), bText:String(b.qAz||b.q||'').slice(0,140),
+            aTopic:(a.topic||'—'), bTopic:(b.topic||'—'), sameTopic:((a.topic||'')===(b.topic||'')),
+            aAns:_letter(a), bAns:_letter(b), sameAns:(_letter(a)===_letter(b)),
+            aIdx:_dupBank.indexOf(a), bIdx:_dupBank.indexOf(b) }); }
+      } } return false; });
+    _dupFound.sort((x,y)=> (y.exact-x.exact) || (y.sim-x.sim));
+    const _dupActive = _dupFound.filter(p => p.decision!=='distinct' && p.decision!=='duplicate');
+    const dupPairs = _dupActive.map(p => ({ ...p,
+      simLabel:(p.exact?'Eyni mətn':p.sim+'% oxşar'),
+      simStyle:'font-size:11px; font-weight:800; padding:3px 11px; border-radius:9999px; '+(p.exact?'color:#dc2626; background:rgba(239,68,68,.13);':p.sim>=90?'color:#d97706; background:rgba(245,158,11,.14);':'color:#0369a1; background:rgba(2,132,199,.12);'),
+      topicLabel:(p.sameTopic?'Eyni mövzu':'Fərqli mövzu'), topicWarn:!p.sameTopic,
+      ansLabel:(p.sameAns?('Cavab eyni: '+p.aAns):('Cavab fərqli: '+p.aAns+' / '+p.bAns)),
+      markDup:()=>this.markDuplicate(p.aId,p.bId), markDist:()=>this.markDistinct(p.aId,p.bId),
+      delB:()=>this.deleteQ(_dupBank.indexOf(_dupBank.find(q=>q.id===p.bId))) }));
+    const dupResolved = _dupFound.filter(p => p.decision==='distinct' || p.decision==='duplicate').map(p => ({ ...p,
+      decLabel:(p.decision==='duplicate'?'Dublikat sayıldı':'Fərqli sayıldı'),
+      decStyle:'font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:9999px; '+(p.decision==='duplicate'?'color:#dc2626; background:rgba(239,68,68,.12);':'color:#16a34a; background:rgba(34,197,94,.12);'),
+      undo:()=>this.undoDupDecision(p.key) }));
+    const dupThresholdOpts = [70,80,90,95].map(v => ({ label:v+'%', val:v, active:(this.state.dupThreshold||80)===v,
+      pick:()=>this.setDupThreshold(v),
+      style:'padding:7px 14px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800; border:1px solid '+((this.state.dupThreshold||80)===v?'transparent':'var(--border)')+'; '+((this.state.dupThreshold||80)===v?'background:linear-gradient(90deg,#f59e0b,#ef4444); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
+    const dupActiveCount = dupPairs.length;
+    const dupEmpty = dupPairs.length===0;
+    const dupResolvedCount = dupResolved.length;
+    const dupCapped = _dupCmp > _DUP_CAP;
     // subject folders for questions admin
     const qCountBySubj = {};
     this.state.adminQList.forEach(qq => { qCountBySubj[qq.subj]=(qCountBySubj[qq.subj]||0)+1; });
@@ -14250,6 +14392,7 @@ class Component extends DCLogic {
       ...this.teacherVals(lang, tr),
       // admin
       adminQuestions, approvedQuestions, pendingQuestions, adminStats, admQVer, admQVerOpen,
+      dupPairs, dupResolved, dupThresholdOpts, dupActiveCount, dupEmpty, dupResolvedCount, dupCapped,
       adminUsers, userSearch: this.state.userSearch,
       setUserSearch:(e) => this.setState({ userSearch: e.target.value }),
       subOpen, subUserName: subUser ? subUser.first+' '+subUser.last : '', subDraft, subStatusOpts,
@@ -14440,7 +14583,7 @@ class Component extends DCLogic {
           timeStyle:'font-size:10px; color:var(--muted); margin:3px 4px 0;' })); })(),
       setSupportReply:(e) => this.setState({ supportReply: e.target.value }), sendReply:this.sendReply,
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
-      showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showRegrade: at==='regrade', showHealth: at==='health',
+      showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showDups: at==='dups', showRegrade: at==='regrade', showHealth: at==='health',
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',

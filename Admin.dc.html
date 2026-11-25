@@ -6273,6 +6273,101 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showSales }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); margin-bottom:20px;">
+            <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Satışlar & ödənişlər</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 4px; line-height:1.5;">Provayder sifariş dəftəri — referanslar, status, valyuta və event tarixçəsi. Yalnız oxuyur; heç bir ödəniş simulyasiya olunmur, balans dəyişmir.</p>
+            <p style="font-size:11.5px; color:var(--muted); margin:0 0 16px;">{{ salesProviderNote }} · cəmi {{ salesTotal }} sifariş</p>
+
+            <div data-m-2col style="display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:18px;">
+              <sc-for list="{{ salesSummary }}" as="s" hint-placeholder-count="5">
+                <div style="{{ s.style }}"><span style="{{ s.dot }}"></span><span style="{{ s.nStyle }}">{{ s.n }}</span><span style="font-size:11.5px; color:var(--muted);">{{ s.label }}</span></div>
+              </sc-for>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px;">
+              <sc-for list="{{ salesStatusFilters }}" as="f" hint-placeholder-count="6"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px;">
+              <sc-for list="{{ salesKindFilters }}" as="f" hint-placeholder-count="3"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+            </div>
+            <input value="{{ salesSearchVal }}" onInput="{{ setSalesSearch }}" onChange="{{ setSalesSearch }}" placeholder="İstifadəçi, sifariş № və ya provayder referansı üzrə axtar…" style="width:100%; box-sizing:border-box; padding:10px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; margin-bottom:16px;">
+
+            <sc-if value="{{ salesEmpty }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:40px 20px; border-radius:14px; background:var(--surface-2); border:1px dashed var(--border);">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-dollar"></use></svg>
+                <div style="font-size:14px; font-weight:800; color:var(--ink);">Sifariş tapılmadı</div>
+                <div style="font-size:12.5px; color:var(--muted); text-align:center;">Provayder aktiv olduqda və ya filtr dəyişdikdə burada görünəcək.</div>
+              </div>
+            </sc-if>
+
+            <sc-for list="{{ salesRows }}" as="r" hint-placeholder-count="5">
+              <div onClick="{{ r.open }}" style="border-radius:14px; padding:14px 17px; background:var(--surface); border:1px solid var(--border); margin-bottom:10px; cursor:pointer;" style-hover="border-color:rgba(16,185,129,.4);">
+                <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:6px;">
+                  <span style="font-size:14px; font-weight:800; color:var(--ink);">{{ r.label }}</span>
+                  <span style="{{ r.statusStyle }}">{{ r.statusLabel }}</span>
+                  <span style="flex:1;"></span>
+                  <span style="font-size:15px; font-weight:900; color:var(--ink);">{{ r.amount }}</span>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.user }}</span>
+                  <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.kindLabel }}</span>
+                  <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:9999px; color:#0369a1; background:rgba(2,132,199,.1);">{{ r.provider }} · {{ r.providerRef }}</span>
+                  <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.when }}</span>
+                  <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.evCount }} event</span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+
+          <sc-if value="{{ salesDrillOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto;">
+              <div onClick="{{ salesDetail.close }}" style="position:fixed; inset:0; background:rgba(2,6,23,.55); backdrop-filter:blur(3px);"></div>
+              <div style="position:relative; z-index:1; width:100%; max-width:640px; border-radius:18px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 80px -30px rgba(0,0,0,.6);">
+                <div style="display:flex; align-items:flex-start; gap:12px; padding:20px 22px; border-bottom:1px solid var(--border-soft);">
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:16px; font-weight:800; color:var(--ink);">{{ salesDetail.label }}</div>
+                    <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">{{ salesDetail.orderId }}</div>
+                  </div>
+                  <span style="{{ salesDetail.statusStyle }}">{{ salesDetail.statusLabel }}</span>
+                  <button onClick="{{ salesDetail.close }}" style="padding:6px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">✕</button>
+                </div>
+                <div style="padding:20px 22px;">
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-bottom:16px;">
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Məbləğ</div><div style="font-size:15px; font-weight:900; color:var(--ink);">{{ salesDetail.amount }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">İstifadəçi</div><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ salesDetail.user }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Provayder</div><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ salesDetail.provider }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Provayder referansı</div><div style="font-size:12.5px; font-weight:700; color:var(--ink); overflow-wrap:anywhere;">{{ salesDetail.providerRef }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Növ</div><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ salesDetail.kindLabel }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Yaradılıb</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ salesDetail.createdAt }}</div></div>
+                  </div>
+                  <sc-if value="{{ salesDetail.metaHas }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">
+                      <sc-for list="{{ salesDetail.metaPairs }}" as="m" hint-placeholder-count="2"><span style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ m.k }}: {{ m.v }}</span></sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ salesDetail.hasError }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:10px 13px; border-radius:11px; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.28); color:#b91c1c; font-size:12px; font-weight:700; margin-bottom:16px;">Xəta: {{ salesDetail.error }}</div>
+                  </sc-if>
+                  <div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:10px;">Ödəniş event tarixçəsi ({{ salesDetail.eventCount }})</div>
+                  <sc-if value="{{ salesDetail.eventsEmpty }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:16px; text-align:center; border-radius:12px; border:1px dashed var(--border); color:var(--muted); font-size:12.5px;">Hələ provayder eventi yoxdur.</div>
+                  </sc-if>
+                  <sc-for list="{{ salesDetail.events }}" as="e" hint-placeholder-count="3">
+                    <div style="display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--border-soft);">
+                      <span style="{{ e.dotStyle }}"></span>
+                      <div style="flex:1; min-width:0;">
+                        <div style="font-size:12.5px; font-weight:800; color:var(--ink);">{{ e.statusLabel }} · {{ e.amount }}</div>
+                        <div style="font-size:11px; color:var(--muted);">{{ e.when }} · ref: {{ e.ref }}</div>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+        </sc-if>
+
         <sc-if value="{{ showRegrade }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
@@ -7929,7 +8024,7 @@ class Component extends DCLogic {
       main: {} } };
 
   /* Bərpa olunan admin bölmələri — yalnız yan menyunun id-ləri. */
-  NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','vsinaq','questions','scoring','materials','subs','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
+  NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','dimgroups','allexams','tqbank','topics','dups','regrade','health','vsinaq','questions','scoring','materials','subs','sales','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
   mMenuClose = () => this.setState({ mMenuOpen:false });
   _mKey = (e) => { if (e.key==='Escape' && this.state.mMenuOpen) this.setState({ mMenuOpen:false }); };
   /* Admin «Müəllim sual bankı»: müəllimlərin SUAL banklarını (abtr_teacherAll =
@@ -9479,6 +9574,109 @@ class Component extends DCLogic {
         mkFilter(fStatus,'draft','Qaralama',()=>this.setAeStatus('draft')),
         mkFilter(fStatus,'archived','Arxiv',()=>this.setAeStatus('archived')) ],
       aeSearchVal: this.state.aeSearch||'', setAeSearch:this.setAeSearch
+    };
+  };
+
+  /* === PART 13 — Satışlar & ödənişlər (provayder sifariş dəftəri) ===
+     abtr_payOrders (SERVER_ONLY) YALNIZ OXUNUR — provayder referansları, status,
+     valyuta, event tarixçəsi. Heç bir ödəniş SİMULYASİYA olunmur, balans
+     dəyişmir (refund mövcud icazəli maliyyə axınındadır). */
+  setSalesStatus = (s) => this.setState({ salesStatus:s });
+  setSalesKind = (k) => this.setState({ salesKind:k });
+  setSalesSearch = (e) => this.setState({ salesSearch:(e&&e.target)?e.target.value:e });
+  openOrder = (o) => this.setState({ salesDrill:o });
+  closeOrder = () => this.setState({ salesDrill:null });
+  _salesVals = (at) => {
+    if (at !== 'sales') return {};
+    let orders = [];
+    try { orders = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_payOrders')||'[]'); if (!Array.isArray(orders)) orders=[]; } catch(e){ orders=[]; }
+    const _regNames = (() => { const m={}; try { (JSON.parse((window.AbtrDB||localStorage).getItem('abtr_regs')||'[]')||[]).forEach(r => { m[String(r.email||'').toLowerCase()] = ((r.firstName||'')+' '+(r.lastName||'')).trim(); }); } catch(e){} return m; })();
+    const provName = (window.AbtrBackend && window.AbtrBackend.paymentProvider) ? window.AbtrBackend.paymentProvider() : '';
+    const money = (a) => (Math.round((Number(a)||0)*100)/100);
+    const ST = { created:{l:'Yaradılıb',c:'#64748b'}, pending:{l:'Gözləyir',c:'#d97706'}, paid:{l:'Ödənilib',c:'#059669'},
+      failed:{l:'Uğursuz',c:'#dc2626'}, expired:{l:'Vaxtı bitib',c:'#6b7280'}, refunded:{l:'Geri ödənilib',c:'#dc2626'} };
+    const kindLabel = (k) => k==='subscription'?'Abunəlik':k==='exam'?'Sınaq paketi':(k||'—');
+    const shortRef = (r) => r ? (String(r).length>14?String(r).slice(0,14)+'…':String(r)) : '—';
+
+    const rows = orders.map(o => {
+      const st = ST[o.status] || ST.created;
+      const em = String(o.user||'').toLowerCase();
+      const d = new Date(o.createdAt||o.date||'');
+      const evCount = Array.isArray(o.attempts) ? o.attempts.length : 0;
+      return { _o:o, orderId:o.orderId||'—', user:(_regNames[em]||em||'—'), email:em,
+        label:(o.label||kindLabel(o.kind)), kind:o.kind, kindLabel:kindLabel(o.kind),
+        amount:money(o.amount)+' '+(o.currency||'AZN'),
+        provider:(o.provider||provName||'—'), providerRef:shortRef(o.providerRef),
+        statusKey:o.status, statusLabel:st.l,
+        statusStyle:'font-size:10.5px; font-weight:800; padding:3px 11px; border-radius:9999px; white-space:nowrap; color:'+st.c+'; background:'+st.c+'1f;',
+        when: isNaN(d)?'—':(d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'})),
+        evCount:evCount, open:()=>this.openOrder(o) };
+    });
+
+    const fSt = this.state.salesStatus || 'all';
+    const fKind = this.state.salesKind || 'all';
+    const q = String(this.state.salesSearch||'').trim().toLowerCase();
+    const filtered = rows.filter(r =>
+      (fSt==='all' || r.statusKey===fSt) && (fKind==='all' || r.kind===fKind) &&
+      (!q || (r.user||'').toLowerCase().indexOf(q)>=0 || (r.email||'').toLowerCase().indexOf(q)>=0 ||
+             (r.orderId||'').toLowerCase().indexOf(q)>=0 || String(r._o.providerRef||'').toLowerCase().indexOf(q)>=0));
+
+    const cnt = (k) => orders.filter(o=>o.status===k).length;
+    const paidGross = money(orders.filter(o=>o.status==='paid').reduce((s,o)=>s+(Number(o.amount)||0),0));
+    const mkF = (cur,val,label,set) => ({ label, pick:set, style:'padding:5px 13px; border:0; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; '+(cur===val?'background:linear-gradient(90deg,#059669,#10b981); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+
+    /* Detal modalı — event tarixçəsi ilə */
+    const drill = this.state.salesDrill || null;
+    let salesDetail = null;
+    if (drill) {
+      const st = ST[drill.status] || ST.created;
+      const em = String(drill.user||'').toLowerCase();
+      const cd = new Date(drill.createdAt||'');
+      const ed = drill.expiresAt ? new Date(drill.expiresAt) : null;
+      const metaPairs = [];
+      if (drill.meta && typeof drill.meta==='object') Object.keys(drill.meta).forEach(k => metaPairs.push({ k:k, v:String(drill.meta[k]) }));
+      const events = (Array.isArray(drill.attempts)?drill.attempts:[]).map(a => { const ad=new Date(a.at||'');
+        const s2 = ST[a.status] || { l:(a.status||'—'), c:'#64748b' };
+        return { when: isNaN(ad)?'—':(ad.toLocaleDateString('az-AZ',{day:'2-digit',month:'short'})+' '+ad.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'})),
+          statusLabel:s2.l, amount:(a.amount!=null?(money(a.amount)+' '+(drill.currency||'AZN')):'—'), ref:(a.providerRef||'—'),
+          dotStyle:'width:9px;height:9px;border-radius:9999px;flex-shrink:0;margin-top:5px;background:'+s2.c+';' }; });
+      salesDetail = {
+        orderId:drill.orderId||'—', user:(_regNames[em]||em||'—'), email:em,
+        label:(drill.label||kindLabel(drill.kind)), kindLabel:kindLabel(drill.kind),
+        amount:money(drill.amount)+' '+(drill.currency||'AZN'),
+        provider:(drill.provider||provName||'—'), providerRef:(drill.providerRef||'—'),
+        statusLabel:st.l, statusStyle:'font-size:11px; font-weight:800; padding:3px 12px; border-radius:9999px; color:'+st.c+'; background:'+st.c+'1f;',
+        createdAt: isNaN(cd)?'—':(cd.toLocaleDateString('az-AZ',{day:'2-digit',month:'long',year:'numeric'})+' '+cd.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'})),
+        expiresAt: ed&&!isNaN(ed)?(ed.toLocaleDateString('az-AZ',{day:'2-digit',month:'long'})+' '+ed.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'})):'—',
+        metaPairs, metaHas:metaPairs.length>0,
+        events, eventsEmpty:events.length===0, eventCount:events.length,
+        error:(drill.error||''), hasError:!!drill.error,
+        close:()=>this.closeOrder() };
+    }
+
+    return {
+      salesRows: filtered, salesEmpty: filtered.length===0, salesTotal: orders.length,
+      salesProvider: provName || '—', salesProviderNote: (provName==='manual' ? 'İnkişaf rejimi (manual) — real pul hərəkəti yoxdur.' : provName==='none' ? 'Provayder qoşulmayıb — ödənişlər bağlıdır.' : ('Aktiv provayder: '+(provName||'—'))),
+      salesSummary: [
+        { label:'Ümumi sifariş', n:String(orders.length), c:'#3b82f6' },
+        { label:'Ödənilib', n:String(cnt('paid')), c:'#059669' },
+        { label:'Gözləyir', n:String(cnt('pending')+cnt('created')), c:'#d97706' },
+        { label:'Uğursuz/bitib', n:String(cnt('failed')+cnt('expired')), c:'#dc2626' },
+        { label:'Yekun ödənilən', n:paidGross+' ₼', c:'#10b981' }
+      ].map(s => ({ ...s, dot:'width:9px; height:9px; border-radius:9999px; background:'+s.c+';',
+        style:'display:flex; align-items:center; gap:8px; padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);',
+        nStyle:'font-size:17px; font-weight:900; color:var(--ink);' })),
+      salesStatusFilters: [ mkF(fSt,'all','Bütün status',()=>this.setSalesStatus('all')),
+        mkF(fSt,'paid','Ödənilib',()=>this.setSalesStatus('paid')),
+        mkF(fSt,'pending','Gözləyir',()=>this.setSalesStatus('pending')),
+        mkF(fSt,'failed','Uğursuz',()=>this.setSalesStatus('failed')),
+        mkF(fSt,'expired','Vaxtı bitib',()=>this.setSalesStatus('expired')),
+        mkF(fSt,'refunded','Geri ödənilib',()=>this.setSalesStatus('refunded')) ],
+      salesKindFilters: [ mkF(fKind,'all','Hamısı',()=>this.setSalesKind('all')),
+        mkF(fKind,'subscription','Abunəlik',()=>this.setSalesKind('subscription')),
+        mkF(fKind,'exam','Sınaq paketi',()=>this.setSalesKind('exam')) ],
+      salesSearchVal: this.state.salesSearch||'', setSalesSearch:this.setSalesSearch,
+      salesDrillOpen: !!drill, salesDetail
     };
   };
 
@@ -12252,6 +12450,7 @@ class Component extends DCLogic {
       {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
       {id:'materials', label:'Materiallar', icon:'#i-file', color:'#38bdf8'},
       {id:'subs', label:'Abunəliklər', icon:'#i-award', color:'#facc15'},
+      {id:'sales', label:'Satışlar & ödənişlər', icon:'#i-dollar', color:'#10b981'},
       {id:'analytics', label:'Hesabatlar', icon:'#i-bar', color:'#6366f1'},
       {id:'support', label:'Dəstək növbəsi', icon:'#i-send', color:'#ef4444'},
       {id:'team', label:'Komanda', icon:'#i-users', color:'#0ea5e9'},
@@ -15234,6 +15433,7 @@ class Component extends DCLogic {
       showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showDups: at==='dups', showRegrade: at==='regrade', showHealth: at==='health',
       showDimGroups: at==='dimgroups', ...this._dimGroupsVals(at),
       showAllExams: at==='allexams', ...this._allExamsVals(at),
+      showSales: at==='sales', ...this._salesVals(at),
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',

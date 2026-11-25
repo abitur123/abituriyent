@@ -98,6 +98,13 @@ ok('abtr_dimGroupCfg-i admin yaza bilir', keys.canWrite('abtr_dimGroupCfg', 'adm
 ok('abtr_dimGroupCfg-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_dimGroupCfg', 'student'));
 ok('abtr_dimGroupCfg-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_dimGroupCfg', 'teacher'));
 
+/* PART 13 — ödəniş sifarişləri: SERVER_ONLY. Heç bir rol (admin daxil) client-dən
+   yaza bilməz; admin yalnız OXUYUR (snapshot). Provayder referansları qorunur. */
+ok('abtr_payOrders tanınır (isKnown)', keys.isKnown('abtr_payOrders'));
+ok('abtr_payOrders SERVER_ONLY — admin də client-dən yaza bilmir', !keys.canWrite('abtr_payOrders', 'admin'));
+ok('abtr_payOrders-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_payOrders', 'student'));
+ok('abtr_payOrders-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_payOrders', 'teacher'));
+
 /* Modul 2 — admin istifadəçi üst-qatı (suspend/ad override): yalnız admin. */
 ok('abtr_userOv tanınır (isKnown)', keys.isKnown('abtr_userOv'));
 ok('abtr_userOv-u admin yaza bilir', keys.canWrite('abtr_userOv', 'admin'));

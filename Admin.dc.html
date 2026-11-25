@@ -5198,6 +5198,7 @@
                 <sc-for list="{{ admAttFilters }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
               </div>
             </div>
+            <input value="{{ admAttSearchVal }}" onInput="{{ setAttSearch }}" onChange="{{ setAttSearch }}" placeholder="Tələbə adı, e-poçt və ya imtahan üzrə axtar…" style="width:100%; box-sizing:border-box; padding:10px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; margin-bottom:16px;">
             <sc-if value="{{ admAttEmpty }}" hint-placeholder-val="{{ false }}">
               <div style="padding:36px 20px; text-align:center; border-radius:14px; border:1px dashed var(--border); color:var(--muted); font-size:13px;">Hələ heç bir imtahan nəticəsi yoxdur.</div>
             </sc-if>
@@ -5207,7 +5208,7 @@
                   <span>Tələbə</span><span>İmtahan</span><span>Qrup</span><span>Tarix</span><span>Düz</span><span>Səhv</span><span>Boş</span><span>DİM</span><span>Faiz</span><span>Müddət</span><span style="text-align:right;">Status</span>
                 </div>
                 <sc-for list="{{ admAttRows }}" as="r" hint-placeholder-count="8">
-                  <div style="display:grid; grid-template-columns:1.5fr 1.6fr 0.8fr 1.1fr 0.5fr 0.5fr 0.5fr 0.7fr 0.7fr 0.9fr 1fr; gap:10px; align-items:center; padding:13px 14px; border-bottom:1px solid var(--border-soft); font-size:13px;">
+                  <div onClick="{{ r.open }}" style="display:grid; grid-template-columns:1.5fr 1.6fr 0.8fr 1.1fr 0.5fr 0.5fr 0.5fr 0.7fr 0.7fr 0.9fr 1fr; gap:10px; align-items:center; padding:13px 14px; border-bottom:1px solid var(--border-soft); font-size:13px; cursor:pointer;" style-hover="background:var(--surface-2);">
                     <span style="font-weight:800; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.name }}</span>
                     <span style="color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.pkg }}</span>
                     <span style="color:var(--muted);">{{ r.grp }}</span>
@@ -5224,6 +5225,74 @@
               </div>
             </div>
           </div>
+          <sc-if value="{{ admAttDrillOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto;">
+              <div onClick="{{ admAttDetail.close }}" style="position:fixed; inset:0; background:rgba(2,6,23,.55); backdrop-filter:blur(3px);"></div>
+              <div style="position:relative; z-index:1; width:100%; max-width:720px; border-radius:18px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 80px -30px rgba(0,0,0,.6);">
+                <div style="display:flex; align-items:flex-start; gap:12px; padding:20px 22px; border-bottom:1px solid var(--border-soft);">
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:17px; font-weight:800; color:var(--ink);">{{ admAttDetail.name }}</div>
+                    <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ admAttDetail.email }}</div>
+                  </div>
+                  <span style="{{ admAttDetail.stStyle }}">{{ admAttDetail.stLabel }}</span>
+                  <button onClick="{{ admAttDetail.close }}" style="padding:6px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">✕</button>
+                </div>
+                <div style="padding:20px 22px;">
+                  <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px;">
+                    <span style="font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:9999px; color:#0369a1; background:rgba(2,132,199,.1);">{{ admAttDetail.pkg }} {{ admAttDetail.pkgNo }}</span>
+                    <span style="font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admAttDetail.grp }}</span>
+                    <span style="font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admAttDetail.attempt }}</span>
+                    <span style="font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admAttDetail.when }}</span>
+                    <span style="font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ admAttDetail.dur }}</span>
+                  </div>
+
+                  <div style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:18px;">
+                    <div style="padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); text-align:center;"><div style="font-size:19px; font-weight:900; color:var(--ink);">{{ admAttDetail.dim }}</div><div style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--muted);">DİM / {{ admAttDetail.dimMax }}</div></div>
+                    <div style="padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); text-align:center;"><div style="font-size:19px; font-weight:900; color:#16a34a;">{{ admAttDetail.c }}</div><div style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--muted);">Düz</div></div>
+                    <div style="padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); text-align:center;"><div style="font-size:19px; font-weight:900; color:#dc2626;">{{ admAttDetail.w }}</div><div style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--muted);">Səhv</div></div>
+                    <div style="padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); text-align:center;"><div style="font-size:19px; font-weight:900; color:var(--muted);">{{ admAttDetail.blank }}</div><div style="font-size:10px; font-weight:800; text-transform:uppercase; color:var(--muted);">Boş</div></div>
+                  </div>
+
+                  <sc-if value="{{ admAttDetail.subjHas }}" hint-placeholder-val="{{ true }}">
+                  <div style="margin-bottom:18px;">
+                    <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:9px; text-transform:uppercase; letter-spacing:.04em;">Fənn üzrə bölgü</div>
+                    <sc-for list="{{ admAttDetail.subjRows }}" as="s" hint-placeholder-count="3">
+                      <div style="margin-bottom:9px;">
+                        <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px;"><span style="font-weight:700; color:var(--ink);">{{ s.subj }}</span><span style="color:var(--muted);">{{ s.c }}/{{ s.t }} · {{ s.pct }}</span></div>
+                        <div style="height:6px; border-radius:9999px; background:var(--surface-2); overflow:hidden;"><div style="{{ s.barStyle }}"></div></div>
+                      </div>
+                    </sc-for>
+                  </div>
+                  </sc-if>
+
+                  <div style="display:flex; align-items:center; gap:8px; margin-bottom:11px;">
+                    <span style="font-size:12px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;">Cavab icmalı ({{ admAttDetail.answerCount }})</span>
+                    <span style="flex:1;"></span>
+                    <sc-if value="{{ admAttDetail.canRegrade }}" hint-placeholder-val="{{ true }}"><button onClick="{{ admAttDetail.goRegrade }}" style="padding:7px 14px; border-radius:9px; border:1px solid rgba(245,158,11,.4); background:rgba(245,158,11,.1); color:#b45309; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Yenidən qiymətləndir →</button></sc-if>
+                  </div>
+                  <div style="font-size:11px; color:var(--muted); margin-bottom:12px;">Bu görünüş yalnız oxuyur — orijinal cavablar heç vaxt üzərinə yazılmır. Qiymətləndirmə düzəlişi yalnız admin təsdiqli regrade axını ilə aparılır (orijinal qorunur).</div>
+                  <sc-if value="{{ admAttDetail.answerEmpty }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:20px; text-align:center; border-radius:12px; border:1px dashed var(--border); color:var(--muted); font-size:12.5px;">Bu cəhd üçün cavab jurnalı yoxdur.</div>
+                  </sc-if>
+                  <sc-for list="{{ admAttDetail.answerRows }}" as="a" hint-placeholder-count="6">
+                    <div style="{{ a.rowStyle }}">
+                      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                        <span style="font-size:11px; font-weight:800; color:var(--muted);">{{ a.n }}. {{ a.subj }}</span>
+                        <span style="font-size:10.5px; color:var(--muted);">{{ a.topic }}</span>
+                        <span style="flex:1;"></span>
+                        <span style="{{ a.stStyle }}">{{ a.stLabel }}</span>
+                      </div>
+                      <div style="font-size:13px; color:var(--ink); margin-bottom:6px; line-height:1.4;">{{ a.q }}</div>
+                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:2px;">Cavabı</div><div style="{{ a.yourStyle }}">{{ a.your }}</div></div>
+                        <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:2px;">Düzgün</div><div style="font-size:12.5px; font-weight:700; color:#059669;">{{ a.right }}</div></div>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </sc-if>
         </sc-if>
 
         <sc-if value="{{ showAdmAudit }}" hint-placeholder-val="{{ false }}">
@@ -15700,11 +15769,14 @@ class Component extends DCLogic {
           admNotifBadge:String(unread), admNotifEmpty:items.length===0, admNotifMarkAll:markAll };
       })(),
       ...(() => {
-        if (at!=='attempts') return { admAttRows:[], admAttKpis:[], admAttEmpty:true, admAttFilters:[], admAttCount:'0' };
+        if (at!=='attempts') return { admAttRows:[], admAttKpis:[], admAttEmpty:true, admAttFilters:[], admAttCount:'0', admAttDrillOpen:false };
         let res = []; try { res = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){}
         res = res.slice().reverse();
         const fl = this.state.admAttFilter || 'all';
-        const shown = res.filter(r => fl==='all' ? true : fl==='done' ? (r.answered>=r.total) : (r.answered<r.total));
+        const q = String(this.state.admAttSearch||'').trim().toLowerCase();
+        const shown = res.filter(r =>
+          (fl==='all' ? true : fl==='done' ? (r.answered>=r.total) : (r.answered<r.total)) &&
+          (!q || String(r.name||r.user||'').toLowerCase().indexOf(q)>=0 || String(r.pkg||r.examName||'').toLowerCase().indexOf(q)>=0 || String(r.user||'').toLowerCase().indexOf(q)>=0));
         const _n = res.length;
         const avgPct = _n ? Math.round(res.reduce((a,r)=>a+(r.correct+r.wrong>0?r.correct/(r.correct+r.wrong)*100:0),0)/_n) : 0;
         const avgDim = _n ? Math.round(res.reduce((a,r)=>a+(r.dim||0),0)/_n*10)/10 : 0;
@@ -15724,7 +15796,7 @@ class Component extends DCLogic {
         const admAttRows = shown.slice(0,100).map((r,i) => { const d=new Date(r.date);
           const pct = (r.correct+r.wrong)>0 ? Math.round(r.correct/(r.correct+r.wrong)*100) : 0;
           const full = r.answered>=r.total;
-          return { key:'t'+i, name:r.name||r.user||'—', pkg:r.pkg||'İmtahan', grp:(r.group?('Qrup '+r.group):({single:'Tək fənn',stage1:'Buraxılış',burax:'Buraxılış',blok:'Blok'}[r.stage]||r.stage||'—')),
+          return { key:'t'+i, open:()=>this.setState({ admAttDrill:r }), name:r.name||r.user||'—', pkg:r.pkg||r.examName||'İmtahan', grp:(r.group?('Qrup '+r.group):({single:'Tək fənn',stage1:'Buraxılış',burax:'Buraxılış',blok:'Blok'}[r.stage]||r.stage||'—')),
             when: isNaN(d)?'':d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'}),
             c:String(r.correct||0), w:String(r.wrong||0), blank:String(Math.max(0,(r.total||0)-(r.answered||0))),
             dim:String(r.dim!=null?r.dim:'—'), pct:pct+'%',
@@ -15732,7 +15804,55 @@ class Component extends DCLogic {
             pctStyle:'font-size:12.5px; font-weight:900; color:'+(pct>=70?'#16a34a':pct>=45?'#d97706':'#dc2626')+';',
             stLabel: full?'Tamamlanıb':'Yarımçıq',
             stStyle:'font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; white-space:nowrap; '+(full?'color:#059669; background:rgba(16,185,129,.13); border:1px solid rgba(16,185,129,.3);':'color:#d97706; background:rgba(245,158,11,.13); border:1px solid rgba(245,158,11,.3);') }; });
-        return { admAttRows, admAttKpis, admAttEmpty:res.length===0, admAttFilters, admAttCount:String(shown.length) };
+        /* === Cəhd detalı (yalnız-oxunan; tarixçə DƏYİŞMİR) === */
+        const drill = this.state.admAttDrill || null;
+        const az = this.state.lang === 'az';
+        const sName = (id) => { const s=this.EXAM_SUBJECTS.find(x=>x.id===id); return s?(az?s.az:s.ru):id; };
+        /* Regrade icazəsi SERVERDƏ (adminperms questions.approve) tətbiq olunur;
+           keçid göstərilir, serverin təsdiqi yoxsa endpoint rədd edir. */
+        const canRegrade = this.USER.role === 'admin';
+        let admAttDetail = null;
+        if (drill) {
+          const d = new Date(drill.date);
+          const pct = (drill.correct+drill.wrong)>0 ? Math.round(drill.correct/(drill.correct+drill.wrong)*100) : 0;
+          const full = (drill.answered||0) >= (drill.total||0);
+          const blank = Math.max(0, (drill.total||0)-(drill.answered||0));
+          const secs = drill.secs||0;
+          /* Fənn bölgüsü: subjects {c,w,t} və ya tc-dən */
+          const subjSrc = (drill.subjects && typeof drill.subjects==='object') ? drill.subjects : {};
+          const subjRows = Object.keys(subjSrc).map(id => { const s=subjSrc[id]||{}; const t=s.t||((s.c||0)+(s.w||0));
+            const p = t>0 ? Math.round((s.c||0)/t*100) : 0;
+            return { subj:sName(id), c:String(s.c||0), w:String(s.w||0), t:String(t), pct:p+'%',
+              barStyle:'height:6px; border-radius:9999px; background:linear-gradient(90deg,#06b6d4,#3b82f6); width:'+p+'%;' }; });
+          /* Cavab icmalı — orijinal qa jurnalı (dəyişmir) */
+          const qa = Array.isArray(drill.qa) ? drill.qa : [];
+          const answerRows = qa.map(a => ({ n:String(a.n||''), subj:sName(a.subj||''), topic:a.topic||'',
+            q:a.q||'', your:a.your||'—', right:a.right||'—',
+            stKey: !a.answered ? 'blank' : (a.ok ? 'ok' : 'wrong'),
+            stLabel: !a.answered ? 'Boş' : (a.ok ? 'Düz' : 'Səhv'),
+            stStyle:'font-size:10px; font-weight:800; padding:2px 9px; border-radius:9999px; white-space:nowrap; '+(!a.answered?'color:#64748b; background:rgba(100,116,139,.14);':a.ok?'color:#059669; background:rgba(16,185,129,.14);':'color:#dc2626; background:rgba(239,68,68,.12);'),
+            rowStyle:'padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:8px;',
+            yourStyle:'font-size:12.5px; font-weight:700; color:'+(!a.answered?'var(--muted)':a.ok?'#059669':'#dc2626')+';' }));
+          admAttDetail = {
+            name: drill.name||drill.user||'—', email: drill.user||'',
+            pkg: drill.pkg||drill.examName||'İmtahan', pkgNo: drill.pkgNo?('№ '+drill.pkgNo):'',
+            grp: drill.group?('Qrup '+drill.group):({single:'Tək fənn',stage1:'Buraxılış',blok:'Blok',main:'Blok'}[drill.stage]||drill.stage||'—'),
+            attempt: drill.attempt?('Cəhd '+drill.attempt):'Cəhd 1',
+            when: isNaN(d)?'—':(d.toLocaleDateString('az-AZ',{day:'2-digit',month:'long',year:'numeric'})+' '+d.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'})),
+            dur: Math.floor(secs/60)+' dəq '+(secs%60)+' san',
+            dim: String(drill.dim!=null?drill.dim:'—'), dimMax: String(drill.dimMax!=null?drill.dimMax:'—'),
+            pct: pct+'%', c:String(drill.correct||0), w:String(drill.wrong||0), blank:String(blank), total:String(drill.total||0),
+            stLabel: full?'Tamamlanıb':'Yarımçıq',
+            stStyle:'font-size:11px; font-weight:800; padding:3px 12px; border-radius:9999px; '+(full?'color:#059669; background:rgba(16,185,129,.16);':'color:#d97706; background:rgba(245,158,11,.16);'),
+            subjRows, subjHas: subjRows.length>0,
+            answerRows, answerEmpty: answerRows.length===0, answerCount: answerRows.length,
+            canRegrade, goRegrade: () => this.setState({ screen:'admin', adminTab:'regrade' }, () => { try{ this._loadRegrade && this._loadRegrade(); }catch(e){} window.scrollTo({top:0}); }),
+            close: () => this.setState({ admAttDrill:null })
+          };
+        }
+        return { admAttRows, admAttKpis, admAttEmpty:res.length===0, admAttFilters, admAttCount:String(shown.length),
+          admAttSearchVal: this.state.admAttSearch||'', setAttSearch:(e)=>this.setState({ admAttSearch:(e&&e.target)?e.target.value:e }),
+          admAttDrillOpen: !!drill, admAttDetail };
       })(),
       ...(() => {
         if (at!=='auditlog') return { admAuditRows: [], admAuditCount:'0', admAuditEmpty:true };

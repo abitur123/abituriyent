@@ -27,7 +27,8 @@ const ADMIN_ONLY = new Set([
   'abtr_commTiers',
   'abtr_commSettings',
   'abtr_admins',      /* admin siyahısı — adları/e-poçtları açmırıq */
-  'abtr_tpls'         /* məktub şablonları */
+  'abtr_tpls',        /* məktub şablonları */
+  'abtr_supportNotes' /* dəstək DAXİLİ qeydləri — istifadəçi HEÇ VAXT görmür */
 ]);
 
 /* Müəllim və admin görə bilər (tələbə yox) */

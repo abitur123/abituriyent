@@ -7270,11 +7270,17 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
                 <input value="{{ supportSearch }}" onInput="{{ setSupportSearch }}" onChange="{{ setSupportSearch }}" placeholder="Axtar..." style="width:100%; box-sizing:border-box; padding:10px 12px 10px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
               </div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">
+                <sc-for list="{{ supportStatusFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px;">
+                <sc-for list="{{ supportCatFilters }}" as="f" hint-placeholder-count="6"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+              </div>
               <div style="display:flex; flex-direction:column; gap:4px;">
                 <sc-for list="{{ supportThreads }}" as="t" hint-placeholder-count="3">
                   <button onClick="{{ t.select }}" style="{{ t.rowStyle }}" style-hover="background:var(--surface-2);">
                     <div style="position:relative; flex-shrink:0;"><div style="width:40px; height:40px; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#fff;">{{ t.initials }}</div><sc-if value="{{ t.isStudent }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; right:-1px; bottom:-1px; width:12px; height:12px; border-radius:9999px; background:#22c55e; border:2px solid var(--surface);"></span></sc-if></div>
-                    <div style="flex:1; min-width:0;"><div style="font-size:14px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:6px;">{{ t.name }}<sc-if value="{{ t.resolved }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></sc-if></div><div style="font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ t.last }}</div></div>
+                    <div style="flex:1; min-width:0;"><div style="font-size:14px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:6px;">{{ t.name }}<span style="{{ t.priStyle }}">{{ t.priLabel }}</span><sc-if value="{{ t.resolved }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></sc-if></div><div style="font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ t.catLabel }} · {{ t.last }}</div></div>
                     <sc-if value="{{ t.unread }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0; min-width:20px; height:20px; border-radius:9999px; background:linear-gradient(90deg,#ef4444,#ec4899); color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 6px;">{{ t.unread }}</span></sc-if>
                   </button>
                 </sc-for>
@@ -7292,6 +7298,31 @@
                 </div>
                 <button onClick="{{ toggleResolveThread }}" title="{{ supportResolveLabel }}" style="flex-shrink:0; margin-left:auto; display:inline-flex; align-items:center; gap:6px; padding:9px 11px; border-radius:10px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; white-space:nowrap; border:1px solid {{ supportResolveBorder }}; background:{{ supportResolveBg }}; color:{{ supportResolveColor }};"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
               </div>
+              <sc-if value="{{ supportMeta }}" hint-placeholder-val="{{ true }}">
+                <div style="padding:10px 20px; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; align-items:center; gap:7px 12px; background:var(--surface);">
+                  <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Status</span>
+                  <sc-for list="{{ supportMeta.stOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+                  <span style="width:1px; height:16px; background:var(--border);"></span>
+                  <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Prioritet</span>
+                  <sc-for list="{{ supportMeta.priOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+                  <span style="width:1px; height:16px; background:var(--border);"></span>
+                  <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Kateqoriya</span>
+                  <sc-for list="{{ supportMeta.catOpts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+                </div>
+                <div style="padding:12px 20px; border-bottom:1px solid var(--border); background:rgba(245,158,11,.05);">
+                  <div style="display:flex; align-items:center; gap:7px; margin-bottom:8px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"></use></svg><span style="font-size:11px; font-weight:800; color:#b45309;">Daxili qeydlər ({{ supportNoteCount }}) — yalnız admin görür, istifadəçi GÖRMÜR</span></div>
+                  <sc-for list="{{ supportNotes }}" as="n" hint-placeholder-count="2">
+                    <div style="display:flex; align-items:flex-start; gap:8px; padding:8px 11px; border-radius:10px; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.22); margin-bottom:6px;">
+                      <div style="flex:1; min-width:0;"><div style="font-size:12.5px; color:var(--ink); line-height:1.45;">{{ n.text }}</div><div style="font-size:10px; color:var(--muted); margin-top:2px;">{{ n.by }} · {{ n.when }}</div></div>
+                      <button onClick="{{ n.del }}" title="Sil" style="flex-shrink:0; width:24px; height:24px; border-radius:7px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">×</button>
+                    </div>
+                  </sc-for>
+                  <div style="display:flex; gap:8px; margin-top:4px;">
+                    <input value="{{ supNoteDraft }}" onInput="{{ setSupNoteDraft }}" onChange="{{ setSupNoteDraft }}" placeholder="Daxili qeyd yaz (istifadəçiyə göndərilmir)…" style="flex:1; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-size:12.5px; font-family:inherit;">
+                    <button onClick="{{ addSupportNote }}" style="flex-shrink:0; padding:0 14px; border-radius:10px; border:0; background:linear-gradient(90deg,#f59e0b,#d97706); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Qeyd</button>
+                  </div>
+                </div>
+              </sc-if>
               <div style="flex:1; min-height:0; padding:22px; display:flex; flex-direction:column; gap:14px; overflow-y:auto; background:var(--page-bg);" class="app-scroll">
                 <sc-for list="{{ supportMsgs }}" as="m" hint-placeholder-count="3">
                   <div style="{{ m.rowStyle }}">
@@ -11452,8 +11483,27 @@ class Component extends DCLogic {
   selectThread = (id) => { const list=this._supLoad(); const th=list.find(t=>t.id===id); if(th && th.unread){ th.unread=0; this._supSave(list); }
     this.setState(s => ({ supportSel:id, supportThreads: s.supportThreads.map(t => t.id===id ? {...t, unread:0} : t) })); };
   setSupportSearch = (e) => this.setState({ supportSearch: e.target.value });
-  toggleResolveThread = () => { const sel=this.state.supportSel; const list=this._supLoad(); const th=list.find(t=>t.id===sel); if(th){ th.resolved=!th.resolved; this._supSave(list); }
-    this.setState(s => ({ supportThreads: s.supportThreads.map(t => t.id===sel ? {...t, resolved:!t.resolved} : t) })); };
+  toggleResolveThread = () => { const sel=this.state.supportSel; const list=this._supLoad(); const th=list.find(t=>t.id===sel); if(th){ th.resolved=!th.resolved; th.status=th.resolved?'resolved':'open'; this._supSave(list); }
+    this.setState(s => ({ supportThreads: s.supportThreads.map(t => t.id===sel ? {...t, resolved:!t.resolved, status:(!t.resolved?'resolved':'open')} : t) })); };
+  /* Thread meta (kateqoriya/prioritet/status) — SHARED thread-də saxlanılır
+     (istifadəçi öz sorğusunun statusunu görə bilər; həssas deyil). */
+  setThreadField = (field, value) => { const sel=this.state.supportSel; const list=this._supLoad(); const th=list.find(t=>t.id===sel);
+    if (th) { th[field]=value; if (field==='status') th.resolved = value==='resolved'; this._supSave(list); }
+    this.setState(s => ({ supportThreads: s.supportThreads.map(t => t.id===sel ? {...t, [field]:value, ...(field==='status'?{resolved:value==='resolved'}:{})} : t) })); };
+  /* DAXİLİ qeydlər — AYRI admin-only açar (abtr_supportNotes). İstifadəçi
+     dəstək thread-ini oxuyanda bunları HEÇ VAXT görmür (ADMIN_ONLY readscope). */
+  _supNotesKey = 'abtr_supportNotes';
+  _supNotesAll = () => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem(this._supNotesKey)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; } catch(e){ return {}; } };
+  _supNotesSave = (m) => { try { (window.AbtrDB||localStorage).setItem(this._supNotesKey, JSON.stringify(m)); } catch(e){}
+    try { const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_supportNotes']); }catch(e){}
+    this.setState({ supNoteTick:(this.state.supNoteTick||0)+1 }); };
+  addSupportNote = () => { const sel=this.state.supportSel; const txt=String(this.state.supNoteDraft||'').trim(); if(!sel||!txt) return;
+    const m=this._supNotesAll(); const arr=Array.isArray(m[sel])?m[sel]:[];
+    arr.push({ text:txt.slice(0,600), by:((this.USER&&this.USER.email)||'admin'), at:new Date().toISOString() });
+    m[sel]=arr; this._supNotesSave(m); this.setState({ supNoteDraft:'' }); };
+  setSupNoteDraft = (e) => this.setState({ supNoteDraft:(e&&e.target)?e.target.value:e });
+  delSupportNote = (idx) => { const sel=this.state.supportSel; const m=this._supNotesAll(); if(Array.isArray(m[sel])){ m[sel]=m[sel].filter((x,i)=>i!==idx); this._supNotesSave(m); } };
+  setSupFilter = (k, v) => this.setState({ [k]:v });
   openStChat = () => this.setState(s => ({ stChatOpen:true, supportThreads: s.supportThreads.map(t => t.id==='me' ? {...t, adminUnread:0} : t) }));
   closeStChat = () => this.setState({ stChatOpen:false });
   setStChatMsg = (e) => this.setState({ stChatMsg: e.target.value });
@@ -15465,9 +15515,19 @@ class Component extends DCLogic {
 
     // support
     const _spQ = (this.state.supportSearch||'').trim().toLowerCase();
+    const _spStatus = this.state.supStatusFilter || 'all';
+    const _spCat = this.state.supCatFilter || 'all';
+    const CAT = { technical:'Texniki', payment:'Ödəniş', exam:'İmtahan', account:'Hesab', other:'Digər' };
+    const PRI = { low:{l:'Aşağı',c:'#64748b'}, normal:{l:'Normal',c:'#0891b2'}, high:{l:'Yüksək',c:'#dc2626'} };
+    const _thStatus = (t) => t.status || (t.resolved ? 'resolved' : 'open');
     const supportThreads = this.state.supportThreads
       .filter(t => !_spQ || ((t.name||'')+' '+(t.email||'')).toLowerCase().includes(_spQ))
+      .filter(t => _spStatus==='all' || _thStatus(t)===_spStatus)
+      .filter(t => _spCat==='all' || (t.category||'other')===_spCat)
       .map(t => ({ id:t.id, name:(t.name || t.email || t.id || '—'), unread:t.unread,
+      catLabel: CAT[t.category||'other']||'Digər', priLabel:(PRI[t.priority||'normal']||PRI.normal).l,
+      priStyle:'font-size:9px; font-weight:800; padding:1px 7px; border-radius:9999px; color:'+((PRI[t.priority||'normal']||PRI.normal).c)+'; background:'+((PRI[t.priority||'normal']||PRI.normal).c)+'1f;',
+      statusKey:_thStatus(t),
       /* Ortaq siyahıdakı natamam sap (mesajsız və ya adsız) əvvəl BÜTÜN
          admin panelini dayandırırdı — hər ikisi qorunur. */
       last: ((t.msgs || []).length ? (t.msgs[t.msgs.length-1].text || '') : ''),
@@ -15492,6 +15552,26 @@ class Component extends DCLogic {
       email: supportActive.email||'', phone: supportActive.phone||'', group: supportActive.group||'',
       isStudent: !!supportActive.student, roleLabel: supportActive.student ? (lang==='az'?'Tələbə':'Студент') : (lang==='az'?'İstifadəçi':'Пользователь'),
       hasEmail: !!supportActive.email, hasPhone: !!supportActive.phone, hasGroup: !!supportActive.group } : null;
+    /* Kateqoriya / Prioritet / Status idarəetmə + filtr + DAXİLİ qeydlər */
+    const _curCat = supportActive ? (supportActive.category||'other') : 'other';
+    const _curPri = supportActive ? (supportActive.priority||'normal') : 'normal';
+    const _curSt = supportActive ? (_thStatus(supportActive)) : 'open';
+    const STLBL = { open:'Açıq', pending:'Gözləyir', resolved:'Həll olundu' };
+    const chip = (cur, val, label, set) => ({ label, pick:set, style:'padding:4px 11px; border:0; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700; '+(cur===val?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+    const supportMeta = supportActive ? {
+      catOpts: Object.keys(CAT).map(k => chip(_curCat, k, CAT[k], ()=>this.setThreadField('category', k))),
+      priOpts: Object.keys(PRI).map(k => chip(_curPri, k, PRI[k].l, ()=>this.setThreadField('priority', k))),
+      stOpts: ['open','pending','resolved'].map(k => chip(_curSt, k, STLBL[k], ()=>this.setThreadField('status', k))),
+      catLabel: CAT[_curCat], priLabel: PRI[_curPri].l, stLabel: STLBL[_curSt] } : null;
+    const _supNotesArr = (() => { try { const m=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_supportNotes')||'{}'); const a=m && this.state.supportSel ? m[this.state.supportSel] : null; return Array.isArray(a)?a:[]; } catch(e){ return []; } })();
+    const supportNotes = _supNotesArr.map((n, i) => { const d=new Date(n.at);
+      return { text:n.text, by:(n.by||'admin'), when:isNaN(d)?'':d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'}), del:()=>this.delSupportNote(i) }; });
+    const supportStatusFilters = [ chip(_spStatus,'all','Hamısı',()=>this.setSupFilter('supStatusFilter','all')),
+      chip(_spStatus,'open','Açıq',()=>this.setSupFilter('supStatusFilter','open')),
+      chip(_spStatus,'pending','Gözləyir',()=>this.setSupFilter('supStatusFilter','pending')),
+      chip(_spStatus,'resolved','Həll',()=>this.setSupFilter('supStatusFilter','resolved')) ];
+    const supportCatFilters = [ chip(_spCat,'all','Bütün kateqoriya',()=>this.setSupFilter('supCatFilter','all')) ]
+      .concat(Object.keys(CAT).map(k => chip(_spCat,k,CAT[k],()=>this.setSupFilter('supCatFilter',k))));
     const supportMsgs = supportActive ? supportActive.msgs.map((m,i) => ({ me:m.me, text:m.text, at:m.at||'', hasAt:!!m.at,
       initials: m.me ? 'D' : (window.AbtrInitials(supportActive.name)),
       rowStyle:'display:flex; align-items:flex-end; gap:9px; '+(m.me?'flex-direction:row-reverse;':'flex-direction:row;'),
@@ -15868,6 +15948,9 @@ class Component extends DCLogic {
       supportThreads, supportMsgs, supportActiveName, supportActiveProfile, supportReply:this.state.supportReply,
       supportSearch:this.state.supportSearch, setSupportSearch:this.setSupportSearch,
       supportCanned, supportUnreadTotal, hasSupportUnread:supportUnreadTotal>0,
+      supportMeta, supportNotes, supportHasNotes: supportNotes.length>0, supportNoteCount: String(supportNotes.length),
+      supportStatusFilters, supportCatFilters,
+      supNoteDraft: this.state.supNoteDraft||'', setSupNoteDraft:this.setSupNoteDraft, addSupportNote:this.addSupportNote,
       supportActiveResolved, supportResolveLabel, toggleResolveThread:this.toggleResolveThread,
       supportResolveBg, supportResolveColor, supportResolveBorder,
       stChatOpen:this.state.stChatOpen, openStChat:this.openStChat, closeStChat:this.closeStChat,

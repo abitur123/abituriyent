@@ -8417,6 +8417,24 @@ class Component extends DCLogic {
     {id:'IV', az:'Qrup IV', ru:'Группа IV', subs:['az','math','eng','bio','phys','chem'], main:['bio','chem','phys'], mainW:{bio:1.5,chem:1.5,phys:1}, grad:'linear-gradient(135deg,#f97316,#facc15)'}
   ];
 
+  /* Admin DİM qrup üst-qatı (PART 8): yalnız sıralama, görünmə və ad override.
+     Çəki/fənn/id DƏYİŞMİR — scoring üçün hər zaman kanonik EXAM_GROUPS.find()
+     istifadə olunur. Bu helper yalnız qrup SEÇİMİ siyahısı üçündür. */
+  _dimGroups = () => {
+    let cfg = { order:[], groups:{} };
+    try { const o = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_dimGroupCfg')||'null');
+      if (o && typeof o==='object') cfg = { order:Array.isArray(o.order)?o.order:[], groups:(o.groups&&typeof o.groups==='object')?o.groups:{} };
+    } catch(e){}
+    const byId = {}; this.EXAM_GROUPS.forEach(g => { byId[g.id]=g; });
+    const ordered = [];
+    (cfg.order||[]).forEach(id => { if (byId[id] && ordered.indexOf(byId[id])<0) ordered.push(byId[id]); });
+    this.EXAM_GROUPS.forEach(g => { if (ordered.indexOf(g)<0) ordered.push(g); });
+    return ordered.map(g => { const ov=(cfg.groups||{})[g.id]||{};
+      return { ...g, _enabled: ov.enabled!==false,
+        _az:(ov.labelAz||'').trim()||g.az, _ru:(ov.labelRu||'').trim()||g.ru, _desc:(ov.desc||'').trim() }; })
+      .filter(g => g._enabled);
+  };
+
   // ===== DIM bal sistemi (Elm və Təhsil Nazirliyi) =====
   // Birinci mərhələ (Buraxılış) — maksimal 300. Hər fən 100.
   SCORING_BLOK = {
@@ -12450,14 +12468,14 @@ _aiPlain = (s) => String(s||'')
           }) })) };
     }
 
-    const examGroupsUI = this.EXAM_GROUPS.map(g => {
+    const examGroupsUI = this._dimGroups().map(g => {
       const sel = this.state.selectedGroup === g.id;
       const burIds = g.subs.filter(id => this.BLOK_SUBS.includes(id));
       const blokIds = g.main || g.subs.filter(id => !this.BLOK_SUBS.includes(id));
       const az = lang==='az';
       const burQ = burIds.reduce((a,id)=>a+this._partCount(id,'blok'),0);
       const blokQ = blokIds.length*30;
-      return { name:nm(g), grad:g.grad, select:() => this.selectGroup(g.id), sel, notSel:!sel,
+      return { name:(az?g._az:g._ru)||nm(g), grad:g.grad, select:() => this.selectGroup(g.id), sel, notSel:!sel,
         burLabel: az?'Buraxılış İmtahanı':'Выпускной экзамен',
         blokLabel: az?'Blok İmtahanı':'Блочный экзамен',
         burSubs: burIds.map(subjName), blokSubs: blokIds.map(subjName),

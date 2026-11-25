@@ -91,6 +91,13 @@ ok('abtr_dupDecisions-i admin yaza bilir', keys.canWrite('abtr_dupDecisions', 'a
 ok('abtr_dupDecisions-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_dupDecisions', 'teacher'));
 ok('abtr_dupDecisions-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_dupDecisions', 'student'));
 
+/* PART 8 — DİM qrup idarəetmə üst-qatı (sıra/görünmə/etiket): yalnız admin.
+   Qeyd edilməsə client yazısı səssizcə rədd olunar; çəki/fənn/id dəyişmir. */
+ok('abtr_dimGroupCfg tanınır (isKnown)', keys.isKnown('abtr_dimGroupCfg'));
+ok('abtr_dimGroupCfg-i admin yaza bilir', keys.canWrite('abtr_dimGroupCfg', 'admin'));
+ok('abtr_dimGroupCfg-i tələbə YAZA BİLMİR', !keys.canWrite('abtr_dimGroupCfg', 'student'));
+ok('abtr_dimGroupCfg-i müəllim YAZA BİLMİR', !keys.canWrite('abtr_dimGroupCfg', 'teacher'));
+
 /* Modul 2 — admin istifadəçi üst-qatı (suspend/ad override): yalnız admin. */
 ok('abtr_userOv tanınır (isKnown)', keys.isKnown('abtr_userOv'));
 ok('abtr_userOv-u admin yaza bilir', keys.canWrite('abtr_userOv', 'admin'));

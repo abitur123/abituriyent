@@ -73,7 +73,9 @@ const ADMIN_WRITE = new Set([
   'abtr_topics',    /* rəsmi fənn mövzuları (Modul 4) — yalnız admin idarə edir */
   'abtr_subjects',  /* xüsusi (DİM-dənkənar) fənlər — yalnız admin; bala təsir etmir */
   'abtr_userOv',    /* admin istifadəçi üst-qatı (suspend/ad override) — kimlik/e-poçt dəyişmir */
-  'abtr_dupDecisions' /* dublikat aşkarlama qərarları (dublikat/fərqli) — audit; sual SİLİNMİR */
+  'abtr_dupDecisions', /* dublikat aşkarlama qərarları (dublikat/fərqli) — audit; sual SİLİNMİR */
+  'abtr_dimGroupCfg' /* DİM qrup idarəetmə üst-qatı — YALNIZ sıralama/görünmə/etiket override;
+                        rəsmi çəki, fənn və id-lərə TOXUNMUR (dim-scoring.js kanonikdir) */
 ]);
 
 /* Client heç vaxt birbaşa yaza bilməz — yalnız server məntiqi yazır.
@@ -118,7 +120,8 @@ const KNOWN = new Set([
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
   'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
-  'abtr_topics', 'abtr_regrade', 'abtr_qversions', 'abtr_subjects', 'abtr_userOv', 'abtr_dupDecisions'
+  'abtr_topics', 'abtr_regrade', 'abtr_qversions', 'abtr_subjects', 'abtr_userOv', 'abtr_dupDecisions',
+  'abtr_dimGroupCfg'
 ]);
 
 function isPerUser(key) {

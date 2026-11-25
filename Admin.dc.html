@@ -6020,6 +6020,84 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showDimGroups }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); margin-bottom:20px;">
+            <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">DİM imtahan qrupları</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 14px; line-height:1.5;">Rəsmi DİM strukturu — çəkilər, fənlər və qrup kodu <b>kilidlidir</b> (dəyişdirilə bilməz). İdarə oluna bilən: göstərmə sırası, görünmə və tələbəyə göstərilən ad/təsvir. {{ dimEnabledCount }}/{{ dimGroupCount }} qrup aktivdir.</p>
+            <div style="display:flex; align-items:center; gap:8px; padding:9px 13px; border-radius:10px; background:rgba(2,132,199,.08); border:1px solid rgba(2,132,199,.2); margin-bottom:18px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0369a1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"></use></svg>
+              <span style="font-size:12px; color:#0369a1; font-weight:700;">Bu qruplar müəllimin tək-fənn sınaqları ilə eyni deyil — bal 700-lük DİM formuluna görə serverdə hesablanır.</span>
+            </div>
+
+            <sc-if value="{{ dimGroupHasIssues }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-bottom:18px;">
+                <h4 style="font-size:13.5px; font-weight:800; margin:0 0 9px; color:#b91c1c;">Diqqət tələb edən konfiqurasiya</h4>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <sc-for list="{{ dimGroupIssues }}" as="iss" hint-placeholder-count="2">
+                    <div style="{{ iss.style }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; margin-top:1px;"><use href="#i-alert"></use></svg><span>{{ iss.text }}</span></div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ dimGroupOk }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:11px; background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.28); margin-bottom:18px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span style="font-size:12.5px; color:#047857; font-weight:700;">{{ dimGroupOkLabel }}</span>
+              </div>
+            </sc-if>
+
+            <sc-for list="{{ dimGroups }}" as="g" hint-placeholder-count="6">
+              <div data-dimrow="{{ g.id }}" style="{{ g.cardStyle }}">
+                <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-bottom:14px;">
+                  <div style="width:40px; height:40px; flex-shrink:0; border-radius:11px; background:{{ g.grad }}; display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grad"></use></svg></div>
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:16px; font-weight:800; color:var(--ink);">{{ g.code }}</div>
+                    <div style="font-size:11.5px; color:var(--muted);">{{ g.codeRu }} · kod: {{ g.id }}</div>
+                  </div>
+                  <span style="{{ g.statusStyle }}">{{ g.statusLabel }}</span>
+                  <span style="{{ g.pkgStyle }}">{{ g.pkgLabel }}</span>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+                  <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Buraxılış fənləri · {{ g.burMax }} bal</div>
+                    <div style="font-size:12.5px; color:var(--ink); line-height:1.45;">{{ g.burSubs }}</div>
+                  </div>
+                  <div style="padding:12px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:6px;">Blok fənləri · {{ g.blokMax }} bal</div>
+                    <div style="font-size:12.5px; color:var(--ink); line-height:1.45;">{{ g.blokSubs }}</div>
+                  </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:14px;">
+                  <span style="font-size:10.5px; font-weight:800; color:var(--muted); display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"></use></svg>DİM çəkiləri (kilidli):</span>
+                  <sc-for list="{{ g.weightRows }}" as="w" hint-placeholder-count="3">
+                    <span style="font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:9999px; color:var(--ink); background:var(--surface-2); border:1px solid var(--border-soft);">{{ w.subj }} × {{ w.w }}</span>
+                  </sc-for>
+                  <span style="font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:9999px; color:#0369a1; background:rgba(2,132,199,.1);">Cəmi {{ g.totalMax }} bal</span>
+                </div>
+
+                <div style="border-top:1px solid var(--border-soft); padding-top:13px;">
+                  <div style="font-size:11px; font-weight:800; color:var(--muted); margin-bottom:8px;">Göstərilən ad / təsvir (boş buraxsanız rəsmi ada qayıdır)</div>
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:9px;">
+                    <input data-dim-az placeholder="{{ g.labelAz }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-size:13px; outline:none;">
+                    <input data-dim-ru placeholder="{{ g.labelRu }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-size:13px; outline:none;">
+                  </div>
+                  <input data-dim-desc placeholder="{{ g.desc }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-size:13px; outline:none; margin-bottom:11px;">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <button onClick="{{ g.saveLabel }}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 15px; border-radius:10px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Etiketi saxla</button>
+                    <sc-if value="{{ g.saved }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px; font-weight:800; color:#059669;">✓ Saxlanıldı</span></sc-if>
+                    <span style="flex:1;"></span>
+                    <button onClick="{{ g.moveUp }}" title="Yuxarı" style="padding:8px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">↑</button>
+                    <button onClick="{{ g.moveDown }}" title="Aşağı" style="padding:8px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">↓</button>
+                    <button onClick="{{ g.toggle }}" style="padding:8px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">{{ g.toggleLabel }}</button>
+                  </div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showRegrade }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
@@ -8870,6 +8948,143 @@ class Component extends DCLogic {
     {id:'IV', az:'Qrup IV', ru:'Группа IV', subs:['az','math','eng','bio','phys','chem'], main:['bio','chem','phys'], mainW:{bio:1.5,chem:1.5,phys:1}, grad:'linear-gradient(135deg,#f97316,#facc15)'}
   ];
 
+  /* ===== DİM QRUP İDARƏETMƏ ÜST-QATI (PART 8) =====
+     abtr_dimGroupCfg YALNIZ təqdimat override saxlayır: sıralama, görünmə
+     (enabled) və etiket/təsvir. Rəsmi çəkilər (mainW), fənlər (subs/main) və
+     id-lər DƏYİŞMİR — onlar dim-scoring.js ilə dondurulub. Konfiqurasiya
+     olmasa və ya zədələnsə, kanonik EXAM_GROUPS olduğu kimi qayıdır. */
+  _dimCfg = () => {
+    try { const o = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_dimGroupCfg')||'null');
+      if (o && typeof o === 'object') return { order: Array.isArray(o.order)?o.order:[], groups:(o.groups&&typeof o.groups==='object')?o.groups:{} };
+    } catch(e){}
+    return { order:[], groups:{} };
+  };
+  /* Kanonik qruplar + cfg override. Çəki/fənn/id toxunulmur; yalnız
+     sıralama, enabled bayrağı və göstərilən ad/təsvir tətbiq olunur. */
+  _dimGroups = (opts) => {
+    const cfg = this._dimCfg(); const base = this.EXAM_GROUPS;
+    const byId = {}; base.forEach(g => { byId[g.id] = g; });
+    const ordered = [];
+    (cfg.order||[]).forEach(id => { if (byId[id] && ordered.indexOf(byId[id])<0) ordered.push(byId[id]); });
+    base.forEach(g => { if (ordered.indexOf(g)<0) ordered.push(g); }); /* cfg-də olmayanlar sona */
+    return ordered.map(g => {
+      const ov = (cfg.groups||{})[g.id] || {};
+      const enabled = ov.enabled === false ? false : true;
+      return { ...g, enabled,
+        _labelAz: (ov.labelAz||'').trim() || g.az,
+        _labelRu: (ov.labelRu||'').trim() || g.ru,
+        _desc: (ov.desc||'').trim() };
+    }).filter(g => opts && opts.onlyEnabled ? g.enabled : true);
+  };
+  _saveDimCfg = (next) => {
+    try { (window.AbtrDB||localStorage).setItem('abtr_dimGroupCfg', JSON.stringify(next)); } catch(e){}
+    try { const B=window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_dimGroupCfg']); } catch(e){}
+  };
+  /* Sıralamanı dəyişir (yuxarı/aşağı) — struktura toxunmur. */
+  moveDimGroup = (id, dir) => this.setState(() => {
+    const ids = this._dimGroups().map(g => g.id);
+    const i = ids.indexOf(id); if (i<0) return {};
+    const j = i + (dir<0 ? -1 : 1); if (j<0 || j>=ids.length) return {};
+    const t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+    const cfg = this._dimCfg(); cfg.order = ids; this._saveDimCfg(cfg);
+    return { dimCfgTick: (this.state.dimCfgTick||0)+1 };
+  });
+  /* Görünməni açıb-bağlayır — tələbə seçimindən gizlədir, SİLMİR.
+     Tarixi nəticələr qrup id-ə görə həll olunmağa davam edir. */
+  toggleDimGroup = (id) => this.setState(() => {
+    const cfg = this._dimCfg(); cfg.groups = cfg.groups||{};
+    const cur = cfg.groups[id]||{}; const was = cur.enabled===false ? false : true;
+    cfg.groups[id] = { ...cur, enabled: !was }; this._saveDimCfg(cfg);
+    return { dimCfgTick: (this.state.dimCfgTick||0)+1 };
+  });
+  /* Göstərilən ad/təsvir override — uncontrolled input + data-attr (DC nested
+     sc-if binding tələsi üçün), DOM-dan oxunur. Boş → kanonik ada qayıdır. */
+  saveDimLabel = (id) => {
+    const root = (typeof document!=='undefined') ? document.querySelector('[data-dimrow="'+id+'"]') : null;
+    const rd = (sel) => { const el = root && root.querySelector(sel); return el ? String(el.value||'').trim() : ''; };
+    const labelAz = rd('[data-dim-az]'), labelRu = rd('[data-dim-ru]'), desc = rd('[data-dim-desc]');
+    const cfg = this._dimCfg(); cfg.groups = cfg.groups||{};
+    cfg.groups[id] = { ...(cfg.groups[id]||{}), labelAz, labelRu, desc };
+    this._saveDimCfg(cfg);
+    this.setState({ dimCfgTick:(this.state.dimCfgTick||0)+1, dimSavedId:id }, () => setTimeout(()=>{ try{ this.setState({ dimSavedId:null }); }catch(e){} }, 2200));
+  };
+  /* DİM qrup idarəetmə ekranının render datası. Yalnız tab aktiv olanda
+     hesablanır. Kanonik struktur KİLİDLİ göstərilir; paket təyinatı və
+     yanlış konfiqurasiya (orfan/uyğunsuz) real admPkgs-dən yoxlanır. */
+  _dimGroupsVals = (at) => {
+    if (at !== 'dimgroups') return {};
+    const az = this.state.lang === 'az';
+    const sMap = {}; this.EXAM_SUBJECTS.forEach(s => { sMap[s.id] = az ? s.az : s.ru; });
+    const subjName = (id) => sMap[id] || id;
+    const BLOK_SUBS = this.BLOK_SUBS || ['az','math','eng'];
+    const groups = this._dimGroups();
+    const knownIds = this.EXAM_GROUPS.map(g => g.id);
+    const pkgs = this.state.admPkgs || [];
+    const savedId = this.state.dimSavedId;
+
+    const issues = [];
+    /* Orfan paketlər: qrup id-i rəsmi siyahıda yoxdur (struktur dəyişib və ya
+       köhnə məlumat) — bal serverdə sıfır ola bilər, admin xəbərdar olmalıdır. */
+    pkgs.forEach(p => {
+      if (p.group && knownIds.indexOf(p.group) < 0) {
+        issues.push({ kind:'orphan', text:'«'+(p.name||p.id)+'» paketi naməlum «'+p.group+'» qrupuna bağlıdır — rəsmi DİM qrupu deyil.',
+          style:'display:flex; gap:9px; align-items:flex-start; padding:11px 14px; border-radius:11px; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.28); color:#b91c1c; font-size:13px;' });
+      }
+    });
+    /* Uyğunsuz fənn kombinasiyası: paketin fənləri qrupun kanonik fənlərində
+       deyil — qrup strukturu ilə ziddiyyət. */
+    pkgs.forEach(p => {
+      const g = this.EXAM_GROUPS.find(x => x.id === p.group);
+      if (!g || !Array.isArray(p.subjIds)) return;
+      const bad = p.subjIds.filter(s => g.subs.indexOf(s) < 0);
+      if (bad.length) {
+        issues.push({ kind:'mismatch', text:'«'+(p.name||p.id)+'» paketində '+g.az+' qrupuna aid olmayan fən(lər) var: '+bad.map(subjName).join(', ')+'.',
+          style:'display:flex; gap:9px; align-items:flex-start; padding:11px 14px; border-radius:11px; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.3); color:#92400e; font-size:13px;' });
+      }
+    });
+
+    const dimGroups = groups.map((g, idx) => {
+      const burIds = g.subs.filter(id => BLOK_SUBS.includes(id));
+      const blokIds = g.main || g.subs.filter(id => !BLOK_SUBS.includes(id));
+      const wSum = Object.keys(g.mainW).reduce((a,k)=>a+g.mainW[k], 0);
+      const blokMax = Math.round(wSum * 100 * 10) / 10;
+      const gpPkgs = pkgs.filter(p => p.group === g.id);
+      const pubCount = gpPkgs.filter(p => p.published === true).length;
+      const enabled = g.enabled;
+      return {
+        id: g.id, code: g.az, codeRu: g.ru, grad: g.grad,
+        labelAz: g._labelAz, labelRu: g._labelRu, desc: g._desc,
+        enabled, notFirst: idx > 0, notLast: idx < groups.length - 1,
+        statusLabel: enabled ? (az?'Aktiv':'Активна') : (az?'Gizli':'Скрыта'),
+        statusStyle: 'font-size:11px; font-weight:800; padding:3px 11px; border-radius:9999px; ' + (enabled ? 'color:#059669; background:rgba(16,185,129,.14);' : 'color:#92400e; background:rgba(245,158,11,.16);'),
+        toggleLabel: enabled ? (az?'Gizlət':'Скрыть') : (az?'Aktivləşdir':'Включить'),
+        toggle: () => this.toggleDimGroup(g.id),
+        moveUp: () => this.moveDimGroup(g.id, -1),
+        moveDown: () => this.moveDimGroup(g.id, 1),
+        saveLabel: () => this.saveDimLabel(g.id),
+        saved: savedId === g.id,
+        burSubs: burIds.map(subjName).join(', '),
+        blokSubs: blokIds.map(subjName).join(', '),
+        weightRows: blokIds.map(id => ({ subj: subjName(id), w: (g.mainW[id] !== undefined ? g.mainW[id] : '—') })),
+        blokMax: blokMax, burMax: 300, totalMax: Math.round((blokMax + 300) * 10) / 10,
+        pkgCount: gpPkgs.length, pubCount,
+        pkgLabel: gpPkgs.length ? (gpPkgs.length + (az?' paket · ':' пакет · ') + pubCount + (az?' dərc olunub':' опубл.')) : (az?'Təyin edilmiş paket yoxdur':'Нет пакетов'),
+        pkgStyle: 'font-size:12px; font-weight:700; padding:4px 11px; border-radius:9999px; ' + (gpPkgs.length ? 'color:#0369a1; background:rgba(2,132,199,.12);' : 'color:var(--muted); background:var(--surface-2);'),
+        cardStyle: 'position:relative; border-radius:16px; padding:20px 22px; background:var(--surface); border:1px solid ' + (enabled ? 'var(--border)' : 'rgba(245,158,11,.35)') + '; margin-bottom:16px; ' + (enabled ? '' : 'opacity:.82;')
+      };
+    });
+
+    return {
+      dimGroups,
+      dimGroupIssues: issues,
+      dimGroupHasIssues: issues.length > 0,
+      dimGroupOk: issues.length === 0,
+      dimGroupOkLabel: az ? 'Bütün paketlər düzgün qruplara bağlıdır.' : 'Все пакеты привязаны к корректным группам.',
+      dimGroupCount: dimGroups.length,
+      dimEnabledCount: dimGroups.filter(g => g.enabled).length
+    };
+  };
+
   // ===== DIM bal sistemi (Elm və Təhsil Nazirliyi) =====
   // Birinci mərhələ (Buraxılış) — maksimal 300. Hər fən 100.
   SCORING_BLOK = {
@@ -11628,6 +11843,7 @@ class Component extends DCLogic {
       {id:'aiusage', label:'AI istifadəsi', icon:'#i-sparkles', color:'#a855f7'},
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
+      {id:'dimgroups', label:'DİM qrupları', icon:'#i-grad', color:'#06b6d4'},
       {id:'tqbank', label:'Müəllim sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'topics', label:'Fənn & Mövzular', icon:'#i-layers', color:'#8b5cf6'},
       {id:'dups', label:'Dublikat suallar', icon:'#i-filequestion', color:'#ef4444'},
@@ -14603,6 +14819,7 @@ class Component extends DCLogic {
       setSupportReply:(e) => this.setState({ supportReply: e.target.value }), sendReply:this.sendReply,
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
       showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showDups: at==='dups', showRegrade: at==='regrade', showHealth: at==='health',
+      showDimGroups: at==='dimgroups', ...this._dimGroupsVals(at),
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',

@@ -186,6 +186,102 @@ PANELS.forEach((f) => {
   ok('submit yolunda təmizləyici işlədilir',
     srv.indexOf("scoring.sanitizeCounts(src)") >= 0);
 }
+/* =========================================================================
+   PART 8 — DİM qrup idarəetmə üst-qatı (abtr_dimGroupCfg)
+   -------------------------------------------------------------------------
+   Admin yalnız SIRALAMANI, GÖRÜNMƏNİ və ETİKETİ dəyişə bilər. Çəkilər,
+   fənlər və id-lər KİLİDLİDİR. Bu blok həm mənbə mövcudluğunu, həm də
+   override məntiqinin struktura TOXUNMADIĞINI yoxlayır.
+   ========================================================================= */
+console.log('\n  DİM qrup idarəetmə (PART 8)\n  ' + '─'.repeat(52));
+
+/* Mənbə mövcudluğu */
+{
+  const adm = read('Admin.dc.html');
+  ok('Admin: _dimGroups helper var', /_dimGroups\s*=\s*\(/.test(adm));
+  ok('Admin: abtr_dimGroupCfg oxunur/yazılır', adm.indexOf('abtr_dimGroupCfg') >= 0);
+  ok('Admin: DİM qrupları naviqasiya elementi var', adm.indexOf("id:'dimgroups'") >= 0);
+  ok('Admin: idarəetmə ekranı render olunur', /showDimGroups/.test(adm));
+  ok('Admin: moveDimGroup/toggleDimGroup/saveDimLabel var',
+    /moveDimGroup\s*=/.test(adm) && /toggleDimGroup\s*=/.test(adm) && /saveDimLabel\s*=/.test(adm));
+  ok('Admin: çəkilər KİLİDLİ göstərilir (mainW dəyişmir)',
+    adm.indexOf('weightRows') >= 0 && /çəki.*toxun|TOXUN|kilidli|KİLİDLİ/i.test(adm));
+  const stu = read('Student.dc.html');
+  ok('Student: qrup siyahısı _dimGroups()-dan gəlir',
+    /examGroupsUI\s*=\s*this\._dimGroups\(\)/.test(stu));
+  ok('Student: _dimGroups helper var', /_dimGroups\s*=\s*\(/.test(stu));
+}
+
+/* Override məntiqinin saf simulyasiyası — struktura TOXUNMUR */
+{
+  const BASE = [
+    {id:'I', az:'Qrup I (RK)', subs:['az','math','eng','phys','chem'], mainW:{math:1.5,phys:1.5,chem:1}},
+    {id:'I-Ri', az:'Qrup I (Rİ)', subs:['az','math','eng','inf','phys'], mainW:{math:1.5,inf:1,phys:1.5}},
+    {id:'II', az:'Qrup II', subs:['az','math','eng','geo','hist'], mainW:{math:1.5,geo:1.5,hist:1}},
+    {id:'III', az:'Qrup III (DT)', subs:['az','math','eng','lit','hist'], mainW:{az:1.5,hist:1.5,lit:1}},
+    {id:'III-Tc', az:'Qrup III (TC)', subs:['az','math','eng','geo','hist'], mainW:{az:1.5,geo:1,hist:1.5}},
+    {id:'IV', az:'Qrup IV', subs:['az','math','eng','bio','phys','chem'], mainW:{bio:1.5,chem:1.5,phys:1}}
+  ];
+  function apply(cfg, onlyEnabled) {
+    const byId = {}; BASE.forEach(g => { byId[g.id]=g; });
+    const ordered = [];
+    (cfg.order||[]).forEach(id => { if (byId[id] && ordered.indexOf(byId[id])<0) ordered.push(byId[id]); });
+    BASE.forEach(g => { if (ordered.indexOf(g)<0) ordered.push(g); });
+    return ordered.map(g => { const ov=(cfg.groups||{})[g.id]||{};
+      return { ...g, _enabled: ov.enabled!==false, _az:(ov.labelAz||'').trim()||g.az }; })
+      .filter(g => onlyEnabled ? g._enabled : true);
+  }
+
+  /* Boş cfg → kanonik 6 qrup, dəyişməz */
+  const d0 = apply({}, true);
+  ok('cfg boşdursa altı qrup kanonik sıra ilə qayıdır',
+    JSON.stringify(d0.map(g=>g.id)) === JSON.stringify(IDS), d0.map(g=>g.id));
+
+  /* Sıralama override */
+  const d1 = apply({ order:['IV','II'] }, true);
+  ok('sıralama override tətbiq olunur (IV, II öndə)',
+    d1[0].id==='IV' && d1[1].id==='II', d1.map(g=>g.id));
+  ok('sıralama heç bir qrupu itirmir (yenə 6)', d1.length === 6, d1.length);
+
+  /* Görünmə override — gizli qrup tələbə siyahısından çıxır, SİLİNMİR */
+  const d2 = apply({ groups:{ 'I-Ri':{enabled:false} } }, true);
+  ok('gizli qrup tələbə siyahısından çıxır', !d2.some(g=>g.id==='I-Ri'), d2.map(g=>g.id));
+  ok('gizli qrup yalnız gizlədilir (admin görünüşündə qalır)',
+    apply({ groups:{ 'I-Ri':{enabled:false} } }, false).some(g=>g.id==='I-Ri'));
+
+  /* Etiket override — yalnız göstərilən ad dəyişir */
+  const d3 = apply({ groups:{ 'I':{labelAz:'Mühəndislik qrupu'} } }, true);
+  ok('etiket override göstərilən adı dəyişir', d3.find(g=>g.id==='I')._az === 'Mühəndislik qrupu');
+
+  /* ƏN VACİB: override çəkiləri və fənləri HEÇ VAXT dəyişmir */
+  const after = apply({ order:['IV'], groups:{ 'I':{labelAz:'X', enabled:true}, 'II':{labelAz:'Y'} } }, false);
+  after.forEach(g => {
+    const orig = BASE.find(b => b.id===g.id);
+    ok('override sonrası ' + g.id + ' çəkiləri dəyişməyib',
+      JSON.stringify(g.mainW) === JSON.stringify(orig.mainW), { after:g.mainW, orig:orig.mainW });
+    ok('override sonrası ' + g.id + ' fənləri dəyişməyib',
+      JSON.stringify(g.subs) === JSON.stringify(orig.subs));
+  });
+}
+
+/* Yanlış konfiqurasiya aşkarlanması — orfan və uyğunsuz paket */
+{
+  const knownIds = IDS;
+  const pkgs = [
+    { id:'p1', name:'Düzgün', group:'I', subjIds:['math','phys','chem'] },
+    { id:'p2', name:'Orfan', group:'ZZZ', subjIds:['math'] },
+    { id:'p3', name:'Uyğunsuz', group:'I', subjIds:['math','bio'] } /* bio I-də yoxdur */
+  ];
+  const SUBS = { I:["math","phys","chem","az","eng"] };
+  const orphans = pkgs.filter(p => p.group && knownIds.indexOf(p.group) < 0);
+  ok('orfan paket aşkarlanır (naməlum qrup id)', orphans.length === 1 && orphans[0].id==='p2');
+  const mismatch = pkgs.filter(p => {
+    const subs = SUBS[p.group]; if (!subs || !Array.isArray(p.subjIds)) return false;
+    return p.subjIds.some(s => subs.indexOf(s) < 0);
+  });
+  ok('uyğunsuz fənn kombinasiyası aşkarlanır', mismatch.length === 1 && mismatch[0].id==='p3');
+}
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

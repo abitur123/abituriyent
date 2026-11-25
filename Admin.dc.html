@@ -7273,14 +7273,17 @@
               <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">
                 <sc-for list="{{ supportStatusFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
               </div>
-              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px;">
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">
                 <sc-for list="{{ supportCatFilters }}" as="f" hint-placeholder-count="6"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:12px;">
+                <sc-for list="{{ supportAssignFilters }}" as="f" hint-placeholder-count="3"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
               </div>
               <div style="display:flex; flex-direction:column; gap:4px;">
                 <sc-for list="{{ supportThreads }}" as="t" hint-placeholder-count="3">
                   <button onClick="{{ t.select }}" style="{{ t.rowStyle }}" style-hover="background:var(--surface-2);">
                     <div style="position:relative; flex-shrink:0;"><div style="width:40px; height:40px; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; color:#fff;">{{ t.initials }}</div><sc-if value="{{ t.isStudent }}" hint-placeholder-val="{{ false }}"><span style="position:absolute; right:-1px; bottom:-1px; width:12px; height:12px; border-radius:9999px; background:#22c55e; border:2px solid var(--surface);"></span></sc-if></div>
-                    <div style="flex:1; min-width:0;"><div style="font-size:14px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:6px;">{{ t.name }}<span style="{{ t.priStyle }}">{{ t.priLabel }}</span><sc-if value="{{ t.resolved }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></sc-if></div><div style="font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ t.catLabel }} · {{ t.last }}</div></div>
+                    <div style="flex:1; min-width:0;"><div style="font-size:14px; font-weight:700; color:var(--ink); display:flex; align-items:center; gap:6px;">{{ t.name }}<span style="{{ t.priStyle }}">{{ t.priLabel }}</span><sc-if value="{{ t.resolved }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></sc-if></div><div style="font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ t.catLabel }}<sc-if value="{{ t.hasAssign }}" hint-placeholder-val="{{ false }}"> · 👤 {{ t.assignedName }}</sc-if> · {{ t.last }}</div></div>
                     <sc-if value="{{ t.unread }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0; min-width:20px; height:20px; border-radius:9999px; background:linear-gradient(90deg,#ef4444,#ec4899); color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 6px;">{{ t.unread }}</span></sc-if>
                   </button>
                 </sc-for>
@@ -7309,6 +7312,11 @@
                   <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Kateqoriya</span>
                   <sc-for list="{{ supportMeta.catOpts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
                 </div>
+                <div style="padding:9px 20px; border-bottom:1px solid var(--border); display:flex; flex-wrap:wrap; align-items:center; gap:7px 10px; background:var(--surface);">
+                  <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Təyinat</span>
+                  <sc-for list="{{ supportMeta.assignOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+                  <sc-if value="{{ supportMeta.hasAssign }}" hint-placeholder-val="{{ false }}"><span style="font-size:10.5px; font-weight:800; padding:2px 9px; border-radius:9999px; color:#a855f7; background:rgba(168,85,247,.12);">👤 {{ supportMeta.assignedName }}</span></sc-if>
+                </div>
                 <div style="padding:12px 20px; border-bottom:1px solid var(--border); background:rgba(245,158,11,.05);">
                   <div style="display:flex; align-items:center; gap:7px; margin-bottom:8px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"></use></svg><span style="font-size:11px; font-weight:800; color:#b45309;">Daxili qeydlər ({{ supportNoteCount }}) — yalnız admin görür, istifadəçi GÖRMÜR</span></div>
                   <sc-for list="{{ supportNotes }}" as="n" hint-placeholder-count="2">
@@ -7327,7 +7335,7 @@
                 <sc-for list="{{ supportMsgs }}" as="m" hint-placeholder-count="3">
                   <div style="{{ m.rowStyle }}">
                     <div style="{{ m.avatarStyle }}">{{ m.initials }}</div>
-                    <div style="{{ m.colStyle }}"><div style="{{ m.bubbleStyle }}">{{ m.text }}</div><sc-if value="{{ m.hasAt }}" hint-placeholder-val="{{ false }}"><span style="{{ m.timeStyle }}">{{ m.at }}</span></sc-if></div>
+                    <div style="{{ m.colStyle }}"><div style="{{ m.bubbleStyle }}">{{ m.text }}</div><sc-if value="{{ m.hasAtt }}" hint-placeholder-val="{{ false }}"><a href="{{ m.attUrl }}" target="_blank" rel="noopener" style="display:block; margin-top:6px;"><img ref="{{ m.attRef }}" alt="{{ m.attName }}" style="max-width:200px; max-height:160px; border-radius:11px; border:1px solid var(--border-soft); display:block;"></a></sc-if><sc-if value="{{ m.hasAt }}" hint-placeholder-val="{{ false }}"><span style="{{ m.timeStyle }}">{{ m.at }}</span></sc-if></div>
                   </div>
                 </sc-for>
               </div>
@@ -7335,7 +7343,16 @@
                 <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px;">
                   <sc-for list="{{ supportCanned }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.send }}" style="padding:6px 12px; border-radius:9999px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:600; transition:all .15s;" style-hover="border-color:#06b6d4; color:#06b6d4;">{{ c.txt }}</button></sc-for>
                 </div>
+                <sc-if value="{{ supAttHas }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex; align-items:center; gap:9px; padding:7px 11px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:9px;">
+                    <img src="{{ supAttUrl }}" alt="" style="width:36px; height:36px; object-fit:cover; border-radius:8px; flex-shrink:0;">
+                    <span style="flex:1; min-width:0; font-size:12px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ supAttName }}</span>
+                    <button onClick="{{ clearSupAtt }}" title="Sil" style="flex-shrink:0; width:26px; height:26px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; padding:0; font-size:14px;">×</button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ supAttHasErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:11.5px; color:#dc2626; font-weight:700; margin-bottom:8px;">{{ supAttErr }}</div></sc-if>
                 <div style="display:flex; gap:10px;">
+                  <label title="Şəkil əlavə et" style="width:46px; flex-shrink:0; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-image"></use></svg><input type="file" accept="image/*" onChange="{{ attachSupportFile }}" style="display:none;"></label>
                   <input value="{{ supportReply }}" onInput="{{ setSupportReply }}" onChange="{{ setSupportReply }}" placeholder="Cavab yazın..." style="flex:1; padding:12px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; font-family:inherit;">
                   <button onClick="{{ sendReply }}" style="width:48px; flex-shrink:0; border-radius:12px; border:0; background:linear-gradient(120deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(6,182,212,.35);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></button>
                 </div>
@@ -11504,6 +11521,15 @@ class Component extends DCLogic {
   setSupNoteDraft = (e) => this.setState({ supNoteDraft:(e&&e.target)?e.target.value:e });
   delSupportNote = (idx) => { const sel=this.state.supportSel; const m=this._supNotesAll(); if(Array.isArray(m[sel])){ m[sel]=m[sel].filter((x,i)=>i!==idx); this._supNotesSave(m); } };
   setSupFilter = (k, v) => this.setState({ [k]:v });
+  /* Təyinat — AYRI admin-only açar (abtr_supportAssign) {threadId: adminEmail}.
+     İstifadəçi görmür (readscope ADMIN_ONLY). */
+  _supAssignKey = 'abtr_supportAssign';
+  _supAssignAll = () => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem(this._supAssignKey)||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; } catch(e){ return {}; } };
+  _supAssignSave = (m) => { try { (window.AbtrDB||localStorage).setItem(this._supAssignKey, JSON.stringify(m)); } catch(e){}
+    try { const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_supportAssign']); }catch(e){}
+    this.setState({ supAssignTick:(this.state.supAssignTick||0)+1 }); };
+  assignThread = (email) => { const sel=this.state.supportSel; if(!sel) return;
+    const m=this._supAssignAll(); if(email) m[sel]=String(email).toLowerCase(); else delete m[sel]; this._supAssignSave(m); };
   openStChat = () => this.setState(s => ({ stChatOpen:true, supportThreads: s.supportThreads.map(t => t.id==='me' ? {...t, adminUnread:0} : t) }));
   closeStChat = () => this.setState({ stChatOpen:false });
   setStChatMsg = (e) => this.setState({ stChatMsg: e.target.value });
@@ -11511,12 +11537,24 @@ class Component extends DCLogic {
     supportThreads: s.supportThreads.map(x => x.id==='me' ? {...x, unread:(x.unread||0)+1, resolved:false, msgs:[...x.msgs, {me:false, text:t, at:this._clock()}]} : x) })); };
   sendStChat = () => this._pushStMsg(this.state.stChatMsg);
   sendStQuick = (txt) => this._pushStMsg(txt);
-  _pushReply = (txt) => { const t = (txt||'').trim(); if (!t) return;
+  _pushReply = (txt) => { const t = (txt||'').trim();
+    const att = this.state.supAttDraft || null;
+    if (!t && !att) return;                     /* mətn və ya fayl olmalıdır */
     const sel=this.state.supportSel; const list=this._supLoad(); const th=list.find(x=>x.id===sel);
-    if(th){ th.msgs=[...(th.msgs||[]), {me:true, text:t, at:this._clock()}]; this._supSave(list); }
-    this.setState(s => ({ supportReply:'',
-      supportThreads: s.supportThreads.map(x => x.id===s.supportSel ? {...x, msgs:[...x.msgs,{me:true,text:t, at:this._clock()}]} : x) })); };
+    const msg = { me:true, text:t, at:this._clock() };
+    if (att) msg.att = { url:att.dataUrl, name:att.name };   /* data-URL — write-through avtomatik yükləyir */
+    if(th){ th.msgs=[...(th.msgs||[]), msg]; this._supSave(list); }
+    this.setState(s => ({ supportReply:'', supAttDraft:null,
+      supportThreads: s.supportThreads.map(x => x.id===s.supportSel ? {...x, msgs:[...x.msgs, msg]} : x) })); };
   sendReply = () => this._pushReply(this.state.supportReply);
+  /* Dəstək cavabına ŞƏKİL əlavə et (data-URL; göndəriləndə write-through serverə
+     yükləyir və URL-ə çevirir). Yalnız şəkil tiplərinə icazə var. */
+  attachSupportFile = (e) => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) { this.setState({ supAttErr:'Yalnız şəkil əlavə edilə bilər.' }); return; }
+    if (f.size > 5*1024*1024) { this.setState({ supAttErr:'Şəkil 5 MB-dan böyük olmamalıdır.' }); return; }
+    const r = new FileReader(); r.onload = () => this.setState({ supAttDraft:{ dataUrl:r.result, name:f.name, mime:f.type }, supAttErr:'' });
+    r.readAsDataURL(f); try { e.target.value=''; } catch(x){} };
+  clearSupAtt = () => this.setState({ supAttDraft:null, supAttErr:'' });
   sendCanned = (txt) => this._pushReply(txt);
 
   fmtTimer(s) { const m = Math.floor(s/60), sec = s%60; return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`; }
@@ -15520,11 +15558,17 @@ class Component extends DCLogic {
     const CAT = { technical:'Texniki', payment:'Ödəniş', exam:'İmtahan', account:'Hesab', other:'Digər' };
     const PRI = { low:{l:'Aşağı',c:'#64748b'}, normal:{l:'Normal',c:'#0891b2'}, high:{l:'Yüksək',c:'#dc2626'} };
     const _thStatus = (t) => t.status || (t.resolved ? 'resolved' : 'open');
+    const _assignMap = (() => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_supportAssign')||'{}'); return (v&&typeof v==='object'&&!Array.isArray(v))?v:{}; } catch(e){ return {}; } })();
+    const _myEmail = ((this.USER&&this.USER.email)||'').toLowerCase();
+    const _spAssign = this.state.supAssignFilter || 'all';   /* all | mine | unassigned */
+    const _assignName = (em) => { if(!em) return ''; try { const ad=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admins')||'[]'); const a=Array.isArray(ad)?ad.find(x=>String(x.email).toLowerCase()===String(em).toLowerCase()):null; return (a&&a.name)||em; } catch(e){ return em; } };
     const supportThreads = this.state.supportThreads
       .filter(t => !_spQ || ((t.name||'')+' '+(t.email||'')).toLowerCase().includes(_spQ))
       .filter(t => _spStatus==='all' || _thStatus(t)===_spStatus)
       .filter(t => _spCat==='all' || (t.category||'other')===_spCat)
+      .filter(t => _spAssign==='all' || (_spAssign==='mine' ? (_assignMap[t.id]===_myEmail) : !_assignMap[t.id]))
       .map(t => ({ id:t.id, name:(t.name || t.email || t.id || '—'), unread:t.unread,
+      assignedName: _assignName(_assignMap[t.id]), hasAssign: !!_assignMap[t.id],
       catLabel: CAT[t.category||'other']||'Digər', priLabel:(PRI[t.priority||'normal']||PRI.normal).l,
       priStyle:'font-size:9px; font-weight:800; padding:1px 7px; border-radius:9999px; color:'+((PRI[t.priority||'normal']||PRI.normal).c)+'; background:'+((PRI[t.priority||'normal']||PRI.normal).c)+'1f;',
       statusKey:_thStatus(t),
@@ -15558,10 +15602,18 @@ class Component extends DCLogic {
     const _curSt = supportActive ? (_thStatus(supportActive)) : 'open';
     const STLBL = { open:'Açıq', pending:'Gözləyir', resolved:'Həll olundu' };
     const chip = (cur, val, label, set) => ({ label, pick:set, style:'padding:4px 11px; border:0; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700; '+(cur===val?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+    /* Təyinat üçün admin siyahısı (aktiv) + cari admin */
+    const _adminList = (() => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admins')||'[]'); const arr=Array.isArray(v)?v.filter(a=>a&&a.email&&a.active!==false):[];
+      if (_myEmail && !arr.some(a=>String(a.email).toLowerCase()===_myEmail)) arr.unshift({ name:(this.USER&&this.USER.name)||'Mən', email:_myEmail });
+      return arr; } catch(e){ return []; } })();
+    const _curAssign = supportActive ? (_assignMap[supportActive.id]||'') : '';
     const supportMeta = supportActive ? {
       catOpts: Object.keys(CAT).map(k => chip(_curCat, k, CAT[k], ()=>this.setThreadField('category', k))),
       priOpts: Object.keys(PRI).map(k => chip(_curPri, k, PRI[k].l, ()=>this.setThreadField('priority', k))),
       stOpts: ['open','pending','resolved'].map(k => chip(_curSt, k, STLBL[k], ()=>this.setThreadField('status', k))),
+      assignOpts: [{ label:'Təyin etmə', val:'' }].concat(_adminList.map(a=>({ label:(a.name||a.email), val:String(a.email).toLowerCase() })))
+        .map(o => chip(_curAssign, o.val, o.label, ()=>this.assignThread(o.val))),
+      assignedName: _assignName(_curAssign), hasAssign: !!_curAssign,
       catLabel: CAT[_curCat], priLabel: PRI[_curPri].l, stLabel: STLBL[_curSt] } : null;
     const _supNotesArr = (() => { try { const m=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_supportNotes')||'{}'); const a=m && this.state.supportSel ? m[this.state.supportSel] : null; return Array.isArray(a)?a:[]; } catch(e){ return []; } })();
     const supportNotes = _supNotesArr.map((n, i) => { const d=new Date(n.at);
@@ -15578,8 +15630,15 @@ class Component extends DCLogic {
       avatarStyle:'width:30px; height:30px; flex-shrink:0; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; color:#fff; '+(m.me?'background:linear-gradient(135deg,#06b6d4,#3b82f6);':'background:linear-gradient(135deg,#a855f7,#ec4899);'),
       colStyle:'display:flex; flex-direction:column; max-width:72%; '+(m.me?'align-items:flex-end;':'align-items:flex-start;'),
       bubbleStyle:'padding:11px 15px; border-radius:16px; font-size:14px; line-height:1.5; box-shadow:0 2px 10px rgba(0,0,0,.06); '+(m.me?'background:linear-gradient(120deg,#06b6d4,#3b82f6); color:#fff; border-bottom-right-radius:5px;':'background:var(--surface-2); color:var(--ink); border:1px solid var(--border-soft); border-bottom-left-radius:5px;'),
-      timeStyle:'font-size:10px; color:var(--muted); margin:3px 6px 0;' })) : [];
+      timeStyle:'font-size:10px; color:var(--muted); margin:3px 6px 0;',
+      hasAtt: !!(m.att && m.att.url), attUrl:(m.att&&m.att.url)||'', attName:(m.att&&m.att.name)||'şəkil',
+      attRef:((v)=>(el)=>{ if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); })((m.att&&m.att.url)||'') })) : [];
     const supportActiveName = supportActive ? supportActive.name : '';
+    /* Assign filtri + attachment qaralaması */
+    const supportAssignFilters = [ chip(_spAssign,'all','Hamısı',()=>this.setSupFilter('supAssignFilter','all')),
+      chip(_spAssign,'mine','Mənə təyin',()=>this.setSupFilter('supAssignFilter','mine')),
+      chip(_spAssign,'unassigned','Təyin edilməyib',()=>this.setSupFilter('supAssignFilter','unassigned')) ];
+    const supAttDraft = this.state.supAttDraft || null;
 
     // landing video
     const lv = this.state.landingVideo;
@@ -15949,7 +16008,10 @@ class Component extends DCLogic {
       supportSearch:this.state.supportSearch, setSupportSearch:this.setSupportSearch,
       supportCanned, supportUnreadTotal, hasSupportUnread:supportUnreadTotal>0,
       supportMeta, supportNotes, supportHasNotes: supportNotes.length>0, supportNoteCount: String(supportNotes.length),
-      supportStatusFilters, supportCatFilters,
+      supportStatusFilters, supportCatFilters, supportAssignFilters,
+      attachSupportFile:this.attachSupportFile, clearSupAtt:this.clearSupAtt,
+      supAttHas: !!supAttDraft, supAttName: supAttDraft?supAttDraft.name:'', supAttUrl: supAttDraft?supAttDraft.dataUrl:'',
+      supAttErr: this.state.supAttErr||'', supAttHasErr: !!this.state.supAttErr,
       supNoteDraft: this.state.supNoteDraft||'', setSupNoteDraft:this.setSupNoteDraft, addSupportNote:this.addSupportNote,
       supportActiveResolved, supportResolveLabel, toggleResolveThread:this.toggleResolveThread,
       supportResolveBg, supportResolveColor, supportResolveBorder,

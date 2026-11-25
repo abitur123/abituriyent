@@ -81,8 +81,10 @@ const ADMIN_WRITE = new Set([
   'abtr_dupDecisions', /* dublikat aşkarlama qərarları (dublikat/fərqli) — audit; sual SİLİNMİR */
   'abtr_dimGroupCfg', /* DİM qrup idarəetmə üst-qatı — YALNIZ sıralama/görünmə/etiket override;
                         rəsmi çəki, fənn və id-lərə TOXUNMUR (dim-scoring.js kanonikdir) */
-  'abtr_supportNotes' /* dəstək daxili qeydləri — yalnız admin yazır/oxuyur;
+  'abtr_supportNotes', /* dəstək daxili qeydləri — yalnız admin yazır/oxuyur;
                          istifadəçi (SHARED support thread-dən fərqli) HEÇ VAXT görmür */
+  'abtr_supportAssign' /* dəstək təyinatı {threadId: adminEmail} — yalnız admin;
+                          istifadəçi görmür (daxili operativ məlumat) */
 ]);
 
 /* Client heç vaxt birbaşa yaza bilməz — yalnız server məntiqi yazır.
@@ -130,7 +132,7 @@ const KNOWN = new Set([
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
   'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
   'abtr_topics', 'abtr_regrade', 'abtr_qversions', 'abtr_subjects', 'abtr_userOv', 'abtr_dupDecisions',
-  'abtr_dimGroupCfg', 'abtr_payOrders', 'abtr_scoreCalc', 'abtr_annSeen', 'abtr_supportNotes'
+  'abtr_dimGroupCfg', 'abtr_payOrders', 'abtr_scoreCalc', 'abtr_annSeen', 'abtr_supportNotes', 'abtr_supportAssign'
 ]);
 
 function isPerUser(key) {

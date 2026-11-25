@@ -44,12 +44,26 @@ ok('abtr_supportNotes tanınır', keys.isKnown('abtr_supportNotes'));
 /* dəstək sapı ortaq (SHARED) — sahibi yaza bilir, amma daxili qeyd AYRIDIR */
 ok('abtr_supportThreads ortaq siyahıdır (istifadəçi öz sapına yazır)', keys.isSharedList('abtr_supportThreads'));
 
+/* === TƏYİNAT gizliliyi (abtr_supportAssign) === */
+{
+  const SNAP2 = {
+    abtr_supportThreads: JSON.stringify([{ id:'t1', email:'a@x.az', name:'A', msgs:[{me:false,text:'salam'}] }]),
+    abtr_supportAssign: JSON.stringify({ t1:'z@x.az' })
+  };
+  ok('tələbə təyinatı GÖRMÜR', rs.scopeSnapshot(SNAP2, student).abtr_supportAssign === undefined);
+  ok('admin təyinatı GÖRÜR', rs.scopeSnapshot(SNAP2, admin).abtr_supportAssign !== undefined);
+  ok('abtr_supportAssign yalnız admin yazır', keys.canWrite('abtr_supportAssign','admin') && !keys.canWrite('abtr_supportAssign','student'));
+}
+
 /* === Admin UI mənbəsi === */
 {
   const adm = read('Admin.dc.html');
   ok('Admin: status/prioritet/kateqoriya idarəetmə (setThreadField)', /setThreadField/.test(adm) && /supportMeta/.test(adm));
   ok('Admin: daxili qeyd əlavə/sil + «istifadəçi görmür» qeydi', /addSupportNote/.test(adm) && /istifadəçi GÖRMÜR/.test(adm));
-  ok('Admin: status + kateqoriya filtri', /supportStatusFilters/.test(adm) && /supportCatFilters/.test(adm));
+  ok('Admin: status + kateqoriya + təyinat filtri', /supportStatusFilters/.test(adm) && /supportCatFilters/.test(adm) && /supportAssignFilters/.test(adm));
+  ok('Admin: təyinat (assignThread) admin siyahısından', /assignThread/.test(adm) && /assignOpts/.test(adm));
+  ok('Admin: şəkil əlavəsi (attachSupportFile) + mesajda att', /attachSupportFile/.test(adm) && /msg\.att/.test(adm));
+  ok('Admin: attachment data-URL kimi saxlanılır (write-through yükləyir)', /att\.dataUrl/.test(adm) || /att:\s*\{\s*url:att\.dataUrl/.test(adm));
 }
 
 /* === Filtr məntiqi === */

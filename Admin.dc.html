@@ -6422,6 +6422,92 @@
           </sc-if>
         </sc-if>
 
+        <sc-if value="{{ showCommission }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-bottom:20px;">
+            <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Müəllim komissiyası</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 16px; line-height:1.5;">Komissiya dəftəri, payout sorğuları və tier qaydaları. {{ commEligLabel }}. Saxlama müddəti: {{ commHoldDays }} gün · minimum payout: {{ commMinPayout }} ₼. Tarixi komissiyalar avtomatik dəyişmir.</p>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:11px; margin-bottom:18px;">
+              <sc-for list="{{ commKpis }}" as="k" hint-placeholder-count="6">
+                <div style="border-radius:14px; padding:15px 17px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="{{ k.barStyle }}"></div>
+                  <div style="font-size:19px; font-weight:900; color:var(--ink); letter-spacing:-.02em;">{{ k.value }}</div>
+                  <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-top:3px;">{{ k.label }}</div>
+                </div>
+              </sc-for>
+            </div>
+
+            <!-- Payout sorğuları -->
+            <sc-if value="{{ hasPayouts }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:16px; padding:20px 22px; background:var(--surface); border:1px solid var(--border); margin-bottom:18px;">
+                <h4 style="font-size:15px; font-weight:800; margin:0 0 4px;">Payout sorğuları</h4>
+                <p style="font-size:12px; color:var(--muted); margin:0 0 14px;">{{ pendingPayoutCount }} təsdiq gözləyir. Təsdiq = komissiyalar «ödənilib»; rədd = yenidən «çıxarıla bilən».</p>
+                <div style="display:flex; flex-direction:column; gap:9px;">
+                  <sc-for list="{{ payoutRows }}" as="p" hint-placeholder-count="2">
+                    <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="flex:1; min-width:150px;"><div style="font-size:13px; font-weight:800; color:var(--ink);">{{ p.teacher }}</div><div style="font-size:11px; color:var(--muted);">{{ p.when }}</div></div>
+                      <span style="font-size:15px; font-weight:900; color:var(--ink);">{{ p.amount }}</span>
+                      <span style="{{ p.statusStyle }}">{{ p.statusLabel }}</span>
+                      <sc-if value="{{ p.isPending }}" hint-placeholder-val="{{ false }}">
+                        <button onClick="{{ p.approve }}" style="height:32px; padding:0 14px; border-radius:9px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Ödənildi</button>
+                        <button onClick="{{ p.reject }}" style="height:32px; padding:0 13px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;">Rədd et</button>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <!-- Per-müəllim icmal -->
+            <div style="border-radius:16px; padding:20px 22px; background:var(--surface); border:1px solid var(--border); margin-bottom:18px;">
+              <h4 style="font-size:15px; font-weight:800; margin:0 0 14px;">Müəllim üzrə icmal</h4>
+              <sc-if value="{{ teacherOverviewEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px; color:var(--muted);">Hələ komissiya yoxdur — müəllimə bağlı ödənişlərdən sonra görünəcək.</div></sc-if>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <sc-for list="{{ teacherOverview }}" as="t" hint-placeholder-count="3">
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <span style="flex:1; min-width:150px; font-size:13px; font-weight:700; color:var(--ink);">{{ t.teacher }}</span>
+                    <span style="font-size:11.5px; color:#d97706;">gözləyən {{ t.pending }}</span>
+                    <span style="font-size:11.5px; color:#059669;">çıxarıla bilər {{ t.available }}</span>
+                    <span style="font-size:11.5px; color:#06b6d4;">ödənilib {{ t.paid }}</span>
+                    <span style="font-size:12.5px; font-weight:800; color:var(--ink);">cəmi {{ t.lifetime }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <!-- Komissiya ledger -->
+            <div style="border-radius:16px; padding:20px 22px; background:var(--surface); border:1px solid var(--border); margin-bottom:18px;">
+              <h4 style="font-size:15px; font-weight:800; margin:0 0 12px;">Komissiya dəftəri (tranzaksiya səviyyəsi)</h4>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                <sc-for list="{{ commFilters }}" as="f" hint-placeholder-count="6"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+              </div>
+              <input value="{{ commSearchVal }}" onInput="{{ setCommSearch }}" onChange="{{ setCommSearch }}" placeholder="Müəllim, tələbə və ya ödəniş üzrə axtar…" style="width:100%; box-sizing:border-box; padding:9px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:13.5px; outline:none; margin-bottom:12px;">
+              <sc-if value="{{ commLedgerEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:24px; text-align:center; border-radius:12px; border:1px dashed var(--border); color:var(--muted); font-size:12.5px;">Bu filtrdə komissiya qeydi yoxdur.</div></sc-if>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <sc-for list="{{ commLedgerRows }}" as="c" hint-placeholder-count="4">
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="flex:1; min-width:160px;"><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ c.teacher }}</div><div style="font-size:11px; color:var(--muted);">{{ c.student }} · {{ c.label }} · {{ c.when }}</div></div>
+                    <span style="font-size:11px; color:var(--muted);">{{ c.gross }} × {{ c.pct }}</span>
+                    <span style="font-size:13px; font-weight:800; color:var(--ink);">{{ c.amount }}</span>
+                    <span style="{{ c.statusStyle }}">{{ c.statusLabel }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+
+            <!-- Tier qaydaları -->
+            <div style="border-radius:16px; padding:20px 22px; background:var(--surface); border:1px solid var(--border);">
+              <h4 style="font-size:15px; font-weight:800; margin:0 0 4px;">Komissiya tier qaydaları</h4>
+              <p style="font-size:12px; color:var(--muted); margin:0 0 14px;">Faiz aktiv ödənişli tələbə sayına görə təyin olunur. Dəyişiklik yalnız GƏLƏCƏK komissiyalara aiddir.</p>
+              <div style="display:flex; flex-wrap:wrap; gap:9px;">
+                <sc-for list="{{ tierRows }}" as="t" hint-placeholder-count="5">
+                  <div style="padding:11px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);"><div style="font-size:13px; font-weight:800; color:var(--ink);">{{ t.name }} · {{ t.pct }}</div><div style="font-size:11px; color:var(--muted);">{{ t.range }}</div></div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showRegrade }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
@@ -8085,7 +8171,7 @@ class Component extends DCLogic {
       main: {} } };
 
   /* Bərpa olunan admin bölmələri — yalnız yan menyunun id-ləri. */
-  NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','dimgroups','allexams','tqbank','topics','dups','regrade','health','vsinaq','questions','scoring','materials','subs','sales','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
+  NAV_KEEP = ['dash','students','teachers','verify','aiusage','exams','pkgs','dimgroups','allexams','tqbank','topics','dups','regrade','health','vsinaq','questions','scoring','materials','subs','sales','commission','analytics','support','team','attempts','leaderboard','notifs','admins','qreports','templates','auditlog','platset'];
   mMenuClose = () => this.setState({ mMenuOpen:false });
   _mKey = (e) => { if (e.key==='Escape' && this.state.mMenuOpen) this.setState({ mMenuOpen:false }); };
   /* Admin «Müəllim sual bankı»: müəllimlərin SUAL banklarını (abtr_teacherAll =
@@ -9746,6 +9832,100 @@ class Component extends DCLogic {
         mkF(fKind,'exam','Sınaq paketi',()=>this.setSalesKind('exam')) ],
       salesSearchVal: this.state.salesSearch||'', setSalesSearch:this.setSalesSearch,
       salesDrillOpen: !!drill, salesDetail
+    };
+  };
+
+  /* === PART 15 — Müəllim komissiya idarəetməsi ===
+     Mövcud komissiya ledger-ini (abtr_commTx), payout-ları (abtr_payouts),
+     tier/ayarları (abtr_commTiers/abtr_commSettings) YALNIZ OXUYUR — DUBLİKAT
+     LEDGER YARADILMIR. Payout təsdiqi/rədd mövcud icazəli axındadır
+     (AbtrEarn.setPayout → /api/earn/payout/set, payouts.approve). Tarixi
+     komissiyalar avtomatik dəyişmir. */
+  setCommFilter = (f) => this.setState({ commFilter:f });
+  setCommSearch = (e) => this.setState({ commSearch:(e&&e.target)?e.target.value:e });
+  approvePayout = (id, teacher, amount) => this.askConfirm({ title:'Payout-u təsdiq et (ödənildi)', danger:false,
+    msg:'Bu payout «ödənildi» kimi işarələnəcək və bağlı komissiyalar «paid» statusuna keçəcək. Bu, real pul köçürməsini TƏSDİQ edir (köçürmə bankda ayrıca edilir).',
+    targetLabel:'Müəllim', target:(teacher||''), meta:(amount+' ₼'), okLabel:'Ödənildi kimi təsdiqlə',
+    onOk:()=>{ try { const E=window.AbtrEarn; if(E&&E.setPayout){ const r=E.setPayout(id,'paid','admin'); if(r&&r.then){ r.then(()=>{ const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_commTx','abtr_payouts']); this.forceUpdate(); }); } else { const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_commTx','abtr_payouts']); this.forceUpdate(); } } } catch(e){ console.error(e); } } });
+  rejectPayout = (id, teacher, amount) => this.askConfirm({ title:'Payout-u rədd et', danger:true,
+    msg:'Bu payout rədd ediləcək və bağlı komissiyalar yenidən «available» (çıxarıla bilən) olacaq. Pul köçürülmür.',
+    targetLabel:'Müəllim', target:(teacher||''), meta:(amount+' ₼'), okLabel:'Rədd et',
+    onOk:()=>{ try { const E=window.AbtrEarn; if(E&&E.setPayout){ const r=E.setPayout(id,'rejected','admin'); if(r&&r.then){ r.then(()=>{ const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_commTx','abtr_payouts']); this.forceUpdate(); }); } else { const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_commTx','abtr_payouts']); this.forceUpdate(); } } } catch(e){ console.error(e); } } });
+  _commissionVals = (at) => {
+    if (at !== 'commission') return {};
+    const money = (a) => Math.round((Number(a)||0)*100)/100;
+    const rd = (k, d) => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem(k)||'null'); return v==null?d:v; } catch(e){ return d; } };
+    const ledger = (rd('abtr_commTx', []) || []).filter(c => c && c.teacher);
+    const payouts = (rd('abtr_payouts', []) || []);
+    const tiers = (rd('abtr_commTiers', []) || []).slice().sort((a,b)=>(a.sort||0)-(b.sort||0));
+    const set = Object.assign({ holdDays:14, minPayout:20, eligible:{subscription:true, exam:true} }, rd('abtr_commSettings', {}) || {});
+    const _regNames = (() => { const m={}; try { (rd('abtr_regs', [])||[]).forEach(r => { m[String(r.email||'').toLowerCase()] = ((r.firstName||'')+' '+(r.lastName||'')).trim(); }); } catch(e){} return m; })();
+    const nm = (em) => _regNames[String(em||'').toLowerCase()] || em || '—';
+    const ST = { pending:{l:'Gözləyir',c:'#d97706'}, available:{l:'Çıxarıla bilər',c:'#059669'}, reserved:{l:'Rezerv (payout)',c:'#6366f1'}, paid:{l:'Ödənilib',c:'#16a34a'}, reversed:{l:'Geri alınıb (refund)',c:'#dc2626'} };
+
+    /* Aqreqat balans (bütün müəllimlər) */
+    let pending=0, available=0, reserved=0, paid=0, reversed=0;
+    ledger.forEach(c => { const a=Number(c.amount)||0;
+      if (c.status==='pending') pending+=a; else if (c.status==='available') available+=a;
+      else if (c.status==='reserved') reserved+=a; else if (c.status==='paid') paid+=a; else if (c.status==='reversed') reversed+=a; });
+    const teachers = Array.from(new Set(ledger.map(c => String(c.teacher).toLowerCase())));
+
+    const commKpis = [
+      { label:'Gözləyən', value:money(pending)+' ₼', grad:'linear-gradient(135deg,#f59e0b,#ea580c)' },
+      { label:'Çıxarıla bilən', value:money(available)+' ₼', grad:'linear-gradient(135deg,#22c55e,#10b981)' },
+      { label:'Rezervdə (payout)', value:money(reserved)+' ₼', grad:'linear-gradient(135deg,#6366f1,#a855f7)' },
+      { label:'Ödənilib', value:money(paid)+' ₼', grad:'linear-gradient(135deg,#06b6d4,#3b82f6)' },
+      { label:'Geri alınıb', value:money(reversed)+' ₼', grad:'linear-gradient(135deg,#ef4444,#dc2626)' },
+      { label:'Komissiyalı müəllim', value:String(teachers.length), grad:'linear-gradient(135deg,#a855f7,#ec4899)' }
+    ].map(k => ({ ...k, barStyle:'width:34px; height:4px; border-radius:9999px; background:'+k.grad+'; margin-bottom:10px;' }));
+
+    /* Payout sorğuları */
+    const payoutRows = payouts.slice().sort((a,b)=>String(b.requestedAt||'').localeCompare(String(a.requestedAt||''))).map(po => {
+      const d = new Date(po.requestedAt||'');
+      const st = po.status==='pending' ? {l:'Təsdiq gözləyir',c:'#d97706'} : po.status==='paid' ? {l:'Ödənilib',c:'#16a34a'} : po.status==='rejected' ? {l:'Rədd edilib',c:'#dc2626'} : {l:po.status,c:'#6b7280'};
+      return { id:po.id, teacher:nm(po.teacher), teacherEmail:po.teacher, amount:money(po.amount)+' ₼', rawAmount:money(po.amount),
+        when: isNaN(d)?'—':d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short',year:'numeric'}),
+        statusLabel:st.l, statusStyle:'font-size:10.5px; font-weight:800; padding:3px 11px; border-radius:9999px; color:'+st.c+'; background:'+st.c+'1f;',
+        isPending: po.status==='pending',
+        approve:()=>this.approvePayout(po.id, nm(po.teacher), money(po.amount)),
+        reject:()=>this.rejectPayout(po.id, nm(po.teacher), money(po.amount)) }; });
+    const pendingPayoutCount = payouts.filter(po=>po.status==='pending').length;
+
+    /* Komissiya ledger (tranzaksiya səviyyəsi) + filtr/axtarış */
+    const fl = this.state.commFilter || 'all';
+    const q = String(this.state.commSearch||'').trim().toLowerCase();
+    const ledgerRows = ledger
+      .filter(c => (fl==='all' || c.status===fl) && (!q || String(c.teacher||'').toLowerCase().indexOf(q)>=0 || String(c.student||'').toLowerCase().indexOf(q)>=0 || String(c.label||'').toLowerCase().indexOf(q)>=0))
+      .slice(0,200).map(c => { const st=ST[c.status]||{l:c.status,c:'#6b7280'}; const d=new Date(c.createdAt||'');
+        return { teacher:nm(c.teacher), student:nm(c.student), label:(c.label||c.paymentType||'—'),
+          gross:money(c.gross)+' ₼', pct:(c.pct!=null?c.pct+'%':'—'), amount:money(c.amount)+' ₼',
+          when: isNaN(d)?'—':d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short'}),
+          statusLabel:st.l, statusStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:'+st.c+'; background:'+st.c+'1f;' }; });
+
+    const mkF = (val,label) => ({ label, pick:()=>this.setCommFilter(val), style:'padding:5px 12px; border:0; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; '+(fl===val?'background:linear-gradient(90deg,#f59e0b,#ea580c); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+
+    /* Per-müəllim icmal */
+    const byT = {};
+    ledger.forEach(c => { const t=String(c.teacher).toLowerCase(); const b=byT[t]||(byT[t]={pending:0,available:0,reserved:0,paid:0,lifetime:0});
+      const a=Number(c.amount)||0; if(c.status!=='reversed'){ b.lifetime+=a; } if(c.status==='pending')b.pending+=a; else if(c.status==='available')b.available+=a; else if(c.status==='reserved')b.reserved+=a; else if(c.status==='paid')b.paid+=a; });
+    const teacherOverview = Object.keys(byT).sort((a,b)=>byT[b].lifetime-byT[a].lifetime).slice(0,50).map(t => ({
+      teacher:nm(t), email:t, pending:money(byT[t].pending)+' ₼', available:money(byT[t].available)+' ₼',
+      paid:money(byT[t].paid)+' ₼', lifetime:money(byT[t].lifetime)+' ₼' }));
+
+    /* Tier qaydaları (oxu) */
+    const tierRows = tiers.map(t => ({ name:(t.name||t.id), range:(t.min+(t.max!=null?('–'+t.max):'+')+' tələbə'), pct:(t.pct+'%') }));
+
+    return {
+      commKpis,
+      payoutRows, hasPayouts: payoutRows.length>0, pendingPayoutCount,
+      commLedgerRows: ledgerRows, commLedgerEmpty: ledgerRows.length===0,
+      commFilters: [ mkF('all','Hamısı'), mkF('pending','Gözləyir'), mkF('available','Çıxarıla bilər'),
+        mkF('reserved','Rezerv'), mkF('paid','Ödənilib'), mkF('reversed','Geri alınıb') ],
+      commSearchVal: this.state.commSearch||'', setCommSearch:this.setCommSearch,
+      teacherOverview, teacherOverviewEmpty: teacherOverview.length===0,
+      tierRows, commHoldDays:(set.holdDays||14), commMinPayout:money(set.minPayout||20),
+      commEligSub: set.eligible&&set.eligible.subscription!==false, commEligExam: set.eligible&&set.eligible.exam!==false,
+      commEligLabel: 'Uyğun ödənişlər: '+[(set.eligible&&set.eligible.subscription!==false)?'abunəlik':null,(set.eligible&&set.eligible.exam!==false)?'paket':null].filter(Boolean).join(' + ')
     };
   };
 
@@ -12534,6 +12714,7 @@ class Component extends DCLogic {
       {id:'materials', label:'Materiallar', icon:'#i-file', color:'#38bdf8'},
       {id:'subs', label:'Abunəliklər', icon:'#i-award', color:'#facc15'},
       {id:'sales', label:'Satışlar & ödənişlər', icon:'#i-dollar', color:'#10b981'},
+      {id:'commission', label:'Müəllim komissiyası', icon:'#i-dollar', color:'#f59e0b'},
       {id:'analytics', label:'Hesabatlar', icon:'#i-bar', color:'#6366f1'},
       {id:'support', label:'Dəstək növbəsi', icon:'#i-send', color:'#ef4444'},
       {id:'team', label:'Komanda', icon:'#i-users', color:'#0ea5e9'},
@@ -15569,6 +15750,7 @@ class Component extends DCLogic {
       showDimGroups: at==='dimgroups', ...this._dimGroupsVals(at),
       showAllExams: at==='allexams', ...this._allExamsVals(at),
       showSales: at==='sales', ...this._salesVals(at),
+      showCommission: at==='commission', ...this._commissionVals(at),
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',

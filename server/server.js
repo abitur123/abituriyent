@@ -1133,6 +1133,8 @@ async function api(req, res, url) {
 
   if (p === '/api/earn/payout/set' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    /* Payout təsdiqi/rədd PUL HƏRƏKƏTİDİR — icazə ilə məhdudlaşır (PART 15). */
+    if (!adminperms.hasPerm(me, 'payouts.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const r = billing.setPayout(b.id, b.status, me.email);
     /* Ödənişin statusu pul hərəkətidir — yazı alınmasa uğur demirik. */

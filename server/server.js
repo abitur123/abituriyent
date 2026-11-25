@@ -1052,6 +1052,23 @@ async function api(req, res, url) {
     return json(res, r.ok ? 200 : 400, r);
   }
 
+  /* ADMIN abunəlik ləğvi (PART 14) — başqa istifadəçinin abunəliyini DÖVR
+     SONUNDA ləğv edir (cancelAtPeriodEnd): entitlement dövr bitənə qədər
+     QORUNUR. Admin + ayrıca confirm tələb olunur; balansa toxunmur. */
+  if (p === '/api/admin/sub/cancel' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'plans.update')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const email = String((b && b.email) || '').trim().toLowerCase();
+    if (!email) return json(res, 400, { ok: false, err: 'bad_request' });
+    if (b.confirm !== true) return json(res, 409, { ok: false, err: 'confirm_required' });
+    const r = billing.cancel(email);
+    if (r.ok) { billing.audit(me.email, email, 'admin_cancel_sub', null, { at: new Date().toISOString() });
+      if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' }); }
+    broadcast('state', { keys: ['abtr_subs'] });
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
   if (p === '/api/sub/resume' && method === 'POST') {
     if (!me) return json(res, 401, { ok: false, err: 'unauthorized' });
     const r = billing.resume(me.email);

@@ -4702,10 +4702,17 @@
 
           <sc-if value="{{ hasAdmSubRows }}" hint-placeholder-val="{{ false }}">
             <div style="border-radius:18px; padding:22px 24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:20px;">
-              <h3 style="font-size:16px; font-weight:800; margin:0 0 14px;">Abunə olan istifadəçilər</h3>
+              <h3 style="font-size:16px; font-weight:800; margin:0 0 12px;">Abunə olan istifadəçilər</h3>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                <sc-for list="{{ admSubStatusFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                <sc-for list="{{ admSubTierFilters }}" as="f" hint-placeholder-count="3"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+              </div>
+              <input value="{{ admSubSearchVal }}" onInput="{{ setAdmSubSearch }}" onChange="{{ setAdmSubSearch }}" placeholder="E-poçt və ya plan üzrə axtar…" style="width:100%; box-sizing:border-box; padding:9px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:13.5px; outline:none; margin-bottom:12px;">
               <div style="display:flex; flex-direction:column; gap:8px;">
                 <sc-for list="{{ admSubRows }}" as="r" hint-placeholder-count="2">
-                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <div onClick="{{ r.open }}" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); cursor:pointer;" style-hover="border-color:rgba(6,182,212,.4);">
                     <span style="flex:1; min-width:180px; font-size:13px; font-weight:700; color:var(--ink);">{{ r.email }}</span>
                     <span style="font-size:11.5px; color:var(--muted); min-width:60px;">{{ r.role }}</span>
                     <span style="font-size:12.5px; font-weight:700; color:var(--ink); min-width:110px;">{{ r.plan }}</span>
@@ -4714,6 +4721,53 @@
                     <span style="font-size:11.5px; color:var(--muted);">bitir: {{ r.endLabel }}</span>
                   </div>
                 </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ admSubDrillOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto;">
+              <div onClick="{{ admSubDetail.close }}" style="position:fixed; inset:0; background:rgba(2,6,23,.55); backdrop-filter:blur(3px);"></div>
+              <div style="position:relative; z-index:1; width:100%; max-width:600px; border-radius:18px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 80px -30px rgba(0,0,0,.6);">
+                <div style="display:flex; align-items:flex-start; gap:12px; padding:20px 22px; border-bottom:1px solid var(--border-soft);">
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:16px; font-weight:800; color:var(--ink);">{{ admSubDetail.plan }} · {{ admSubDetail.tierLabel }}</div>
+                    <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ admSubDetail.email }} · {{ admSubDetail.role }}</div>
+                  </div>
+                  <span style="{{ admSubDetail.statusStyle }}">{{ admSubDetail.statusLabel }}</span>
+                  <button onClick="{{ admSubDetail.close }}" style="padding:6px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">✕</button>
+                </div>
+                <div style="padding:20px 22px;">
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-bottom:16px;">
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Qiymət</div><div style="font-size:14px; font-weight:900; color:var(--ink);">{{ admSubDetail.price }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Başlanıb</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ admSubDetail.startedAt }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Dövr bitir / müddət</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ admSubDetail.periodEnd }}</div></div>
+                    <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Yenilənmə</div><div style="{{ admSubDetail.renewalStyle }}">{{ admSubDetail.renewalLabel }}</div></div>
+                  </div>
+
+                  <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:8px;">Giriş hüquqları (entitlements)</div>
+                  <sc-if value="{{ admSubDetail.featsEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; color:var(--muted); margin-bottom:16px;">Bu plan üçün xüsusi hüquq siyahısı yoxdur.</div></sc-if>
+                  <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:18px;">
+                    <sc-for list="{{ admSubDetail.feats }}" as="f" hint-placeholder-count="3"><span style="font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:9999px; color:#047857; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.25);">✓ {{ f.label }}</span></sc-for>
+                  </div>
+
+                  <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:8px;">Ödəniş əlaqəsi ({{ admSubDetail.payCount }})</div>
+                  <sc-if value="{{ admSubDetail.paysEmpty }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Bu abunəliyə bağlı ödəniş tapılmadı.</div></sc-if>
+                  <sc-for list="{{ admSubDetail.pays }}" as="t" hint-placeholder-count="2">
+                    <div style="display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border-soft);">
+                      <div style="flex:1; min-width:0;"><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ t.label }}</div><div style="font-size:11px; color:var(--muted);">{{ t.when }}</div></div>
+                      <span style="{{ t.statusStyle }}">{{ t.statusLabel }}</span>
+                      <span style="font-size:13px; font-weight:800; color:var(--ink);">{{ t.amount }}</span>
+                    </div>
+                  </sc-for>
+
+                  <sc-if value="{{ admSubDetail.canCancel }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border-soft);">
+                      <button onClick="{{ admSubDetail.cancel }}" style="padding:9px 16px; border-radius:10px; border:1px solid rgba(239,68,68,.35); background:rgba(239,68,68,.08); color:#dc2626; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Dövr sonunda ləğv et</button>
+                      <div style="font-size:10.5px; color:var(--muted); margin-top:7px;">Giriş hüququ dövr bitənə qədər qalır. Ödəniş geri qaytarılmır (refund ayrıca maliyyə əməliyyatıdır).</div>
+                    </div>
+                  </sc-if>
+                </div>
               </div>
             </div>
           </sc-if>
@@ -8181,6 +8235,13 @@ class Component extends DCLogic {
         else { try{if(window.AbtrToast)window.AbtrToast(r&&r.err==='confirm_required'?'Təsdiq tələb olunur.':'Alınmadı.',false);}catch(e){} } }); } }); };
   rejectRegrade = (id) => { this.askConfirm({ title:'Sorğunu rədd et', msg:'Yenidən hesablama edilməyəcək, ballar olduğu kimi qalır.', okLabel:'Rədd et',
     onOk:()=>{ const A=window.AbtrAdmin; if(!A||!A.regradeReject) return; A.regradeReject(id).then(r=>{ if (r && r.ok) { try{if(window.AbtrToast)window.AbtrToast('Rədd edildi.',true);}catch(e){} this._loadRegrade(); } }); } }); };
+  adminCancelSub = (email, planName) => { this.askConfirm({ title:'Abunəliyi ləğv et', danger:false,
+    msg:'Bu istifadəçinin abunəliyi DÖVR SONUNDA ləğv olunacaq — giriş hüququ dövr bitənə qədər qalır (dərhal kəsilmir). Ödəniş geri qaytarılmır.',
+    targetLabel:'Abunə', target:(planName||'Abunə'), meta:email, okLabel:'Dövr sonunda ləğv et',
+    onOk:()=>{ const A=window.AbtrAdmin;
+      if (A && A.subCancel) { A.subCancel(email, true).then(r=>{ if (r && r.ok) { try{if(window.AbtrToast)window.AbtrToast('Abunəlik dövr sonunda ləğv olunacaq ✓',true);}catch(e){} const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_subs']); this.setState({ admSubDrill:null }); }
+        else { try{if(window.AbtrToast)window.AbtrToast(r&&r.err==='confirm_required'?'Təsdiq tələb olunur.':'Alınmadı.',false);}catch(e){} } });
+      } else { try { window.AbtrSub && window.AbtrSub.cancel && window.AbtrSub.cancel(email); }catch(e){} this.setState({ admSubDrill:null }); } } }); };
   rollbackRegrade = (id) => { this.askConfirm({ title:'Yenidən hesablamanı geri al', danger:true,
     msg:'Bu sorğu ilə dəyişdirilmiş ballar ƏVVƏLKİ vəziyyətə bərpa olunacaq (apply-dakı snapshot-dan). Orijinal cavablar və tarixçə qorunur.',
     okLabel:'Geri al', onOk:()=>{ const A=window.AbtrAdmin; if(!A||!A.regradeRollback) return;
@@ -14263,13 +14324,65 @@ class Component extends DCLogic {
       { label:'Konversiya', value:(_subTotalUsers? Math.round(_sstats.active/_subTotalUsers*100):0)+'%', sub:'istifadəçi → abunə', icon:'#i-users', grad:'linear-gradient(135deg,#a855f7,#ec4899)' },
       { label:'Ləğv planlanıb', value:String(_sstats.cancelling), sub:'dövr sonunda bitir', icon:'#i-ban', grad:'linear-gradient(135deg,#f97316,#ef4444)' }
     ];
-    const admSubRows = _sstats.rows.map(r => ({ email:r.email, plan:r.plan, role:(r.role==='teacher'?'Müəllim':'Tələbə'),
-      tierLabel:(r.tier==='gold'?'Gold':'Silver'),
-      tierStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; '+(r.tier==='gold'?'color:#d97706; background:rgba(245,158,11,.14);':'color:#64748b; background:rgba(100,116,139,.14);'),
-      statusLabel:(r.status==='active'?(r.cancelAtPeriodEnd?'Ləğv planlanıb':'Aktiv'):(r.status==='expired'?'Müddəti bitib':r.status)),
-      statusStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; '+(r.status==='active'?(r.cancelAtPeriodEnd?'color:#d97706; background:rgba(245,158,11,.13);':'color:#16a34a; background:rgba(34,197,94,.13);'):'color:#dc2626; background:rgba(239,68,68,.12);'),
-      endLabel: r.periodEnd ? new Date(r.periodEnd).toLocaleDateString('az-AZ') : '—' }));
+    const _statusKey = (r) => r.status==='active' ? (r.cancelAtPeriodEnd?'cancelling':'active') : (r.status==='expired'?'expired':r.status);
+    const _subStFilter = this.state.subStatusFilter || 'all';
+    const _subTierFilter = this.state.subTierFilter || 'all';
+    const _subQ = String(this.state.subSearch||'').trim().toLowerCase();
+    const _subRowView = (r) => { const sk=_statusKey(r);
+      return { _r:r, email:r.email, plan:r.plan, code:r.code, role:(r.role==='teacher'?'Müəllim':'Tələbə'), tier:r.tier,
+        tierLabel:(r.tier==='gold'?'Gold':'Silver'),
+        tierStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; '+(r.tier==='gold'?'color:#d97706; background:rgba(245,158,11,.14);':'color:#64748b; background:rgba(100,116,139,.14);'),
+        statusKey:sk,
+        statusLabel:(r.status==='active'?(r.cancelAtPeriodEnd?'Ləğv planlanıb':'Aktiv'):(r.status==='expired'?'Müddəti bitib':r.status)),
+        statusStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; '+(r.status==='active'?(r.cancelAtPeriodEnd?'color:#d97706; background:rgba(245,158,11,.13);':'color:#16a34a; background:rgba(34,197,94,.13);'):'color:#dc2626; background:rgba(239,68,68,.12);'),
+        endLabel: r.periodEnd ? new Date(r.periodEnd).toLocaleDateString('az-AZ') : '—',
+        open:()=>this.setState({ admSubDrill:r }) }; };
+    const admSubRows = _sstats.rows
+      .filter(r => (_subStFilter==='all' || _statusKey(r)===_subStFilter) && (_subTierFilter==='all' || r.tier===_subTierFilter)
+        && (!_subQ || String(r.email||'').toLowerCase().indexOf(_subQ)>=0 || String(r.plan||'').toLowerCase().indexOf(_subQ)>=0))
+      .map(_subRowView);
     const hasAdmSubRows = admSubRows.length>0;
+    const _mkSubF = (cur,val,label,set) => ({ label, pick:set, style:'padding:5px 12px; border:0; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; '+(cur===val?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+    const admSubStatusFilters = [ _mkSubF(_subStFilter,'all','Hamısı',()=>this.setState({subStatusFilter:'all'})),
+      _mkSubF(_subStFilter,'active','Aktiv',()=>this.setState({subStatusFilter:'active'})),
+      _mkSubF(_subStFilter,'cancelling','Ləğv planlanıb',()=>this.setState({subStatusFilter:'cancelling'})),
+      _mkSubF(_subStFilter,'expired','Müddəti bitib',()=>this.setState({subStatusFilter:'expired'})) ];
+    const admSubTierFilters = [ _mkSubF(_subTierFilter,'all','Bütün səviyyə',()=>this.setState({subTierFilter:'all'})),
+      _mkSubF(_subTierFilter,'gold','Gold',()=>this.setState({subTierFilter:'gold'})),
+      _mkSubF(_subTierFilter,'silver','Silver',()=>this.setState({subTierFilter:'silver'})) ];
+    const admSubSearchVal = this.state.subSearch||'';
+    const setAdmSubSearch = (e)=>this.setState({ subSearch:(e&&e.target)?e.target.value:e });
+    /* === Abunə detalı (entitlements + ödəniş əlaqəsi) === */
+    const _subDrill = this.state.admSubDrill || null;
+    let admSubDetail = null;
+    if (_subDrill) {
+      const r = _subDrill;
+      const planObj = (_S ? _S.plans() : []).find(p => p.code===r.code) || {};
+      const feats = Array.isArray(planObj.features) ? planObj.features : [];
+      const featLabels = { exam_access:'İmtahan girişi', ai_analysis:'AI analiz', ai_access:'AI giriş', all_packages:'Bütün paketlər', priority_support:'Prioritet dəstək', unlimited:'Limitsiz', analytics:'Analitika' };
+      const sPays = (() => { try { return (_S ? _S.payments(r.email) : []).filter(t => t && t.type==='subscription'); } catch(e){ return []; } })();
+      admSubDetail = {
+        email:r.email, plan:r.plan, tierLabel:(r.tier==='gold'?'Gold':'Silver'),
+        role:(r.role==='teacher'?'Müəllim':'Tələbə'),
+        statusLabel:(r.status==='active'?(r.cancelAtPeriodEnd?'Ləğv planlanıb (dövr sonunda)':'Aktiv'):(r.status==='expired'?'Müddəti bitib':r.status)),
+        statusStyle:'font-size:11px; font-weight:800; padding:3px 12px; border-radius:9999px; '+(r.status==='active'?(r.cancelAtPeriodEnd?'color:#d97706; background:rgba(245,158,11,.16);':'color:#059669; background:rgba(16,185,129,.16);'):'color:#dc2626; background:rgba(239,68,68,.12);'),
+        price:(Number(r.price)||0)+' ₼ / ay',
+        startedAt: r.startedAt ? new Date(r.startedAt).toLocaleDateString('az-AZ',{day:'2-digit',month:'long',year:'numeric'}) : '—',
+        periodEnd: r.periodEnd ? new Date(r.periodEnd).toLocaleDateString('az-AZ',{day:'2-digit',month:'long',year:'numeric'}) : '—',
+        renewalLabel: r.status!=='active' ? 'Yenilənmir (bitib)' : (r.cancelAtPeriodEnd ? 'Yenilənməyəcək — dövr sonunda bitir' : 'Avtomatik yenilənir'),
+        renewalStyle:'font-size:12px; font-weight:700; color:'+(r.status==='active'&&!r.cancelAtPeriodEnd?'#059669':'#d97706')+';',
+        feats: feats.map(f => ({ label:(featLabels[f]||f) })), featsEmpty: feats.length===0,
+        pays: sPays.slice(0,8).map(t => { const d=new Date(t.date);
+          return { label:(t.label||'Abunə ödənişi'), amount:(Number(t.amount)<0?'−':'')+Math.abs(Number(t.amount)||0)+' ₼',
+            when: isNaN(d)?'—':d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short',year:'numeric'}),
+            statusLabel:(t.status==='refunded'?'Geri ödənilib':t.status==='failed'?'Uğursuz':'Uğurlu'),
+            statusStyle:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; '+((t.status==='refunded'||t.status==='failed')?'color:#dc2626; background:rgba(239,68,68,.12);':'color:#16a34a; background:rgba(34,197,94,.12);') }; }),
+        paysEmpty: sPays.length===0, payCount: sPays.length,
+        canCancel: r.status==='active' && !r.cancelAtPeriodEnd,
+        cancel: () => this.adminCancelSub(r.email, r.plan),
+        close: () => this.setState({ admSubDrill:null })
+      };
+    }
 
     const _promos = this.state.admPromos || this.ADM_PROMOS_DEF;
     const _pd = this.state.admPromoDraft || { code:'', pct:'20', days:'30', limit:'100' };
@@ -16158,7 +16271,9 @@ class Component extends DCLogic {
       cfmOkLabel: (this.state.cfmDlg&&this.state.cfmDlg.okLabel)||'Bəli, davam et',
       cfmOkStyle: 'padding:10px 18px; border-radius:11px; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; border:0; color:#fff; box-shadow:0 10px 22px -10px '+((!this.state.cfmDlg || this.state.cfmDlg.danger !== false)?'rgba(239,68,68,.7)':'rgba(245,158,11,.7)')+'; background:'+((!this.state.cfmDlg || this.state.cfmDlg.danger !== false)?'linear-gradient(90deg,#ef4444,#dc2626)':'linear-gradient(90deg,#f59e0b,#ea580c)')+';',
       ...this.dbVals(),
-      admSubKpis, admSubRows, hasAdmSubRows, admPromoCodes, admPromoDraft, addPromoCode,
+      admSubKpis, admSubRows, hasAdmSubRows, admSubStatusFilters, admSubTierFilters,
+      admSubSearchVal, setAdmSubSearch, admSubDrillOpen:!!_subDrill, admSubDetail,
+      admPromoCodes, admPromoDraft, addPromoCode,
       addPlan: () => { const _S=window.AbtrSub; if(!_S||!_S.createPlan) return;
         const r=_S.createPlan({ name:'Yeni plan', role:'student', tier:'silver', price:0, active:false, features:[] }, 'admin');
         if(r&&r.ok){ this.forceUpdate(); try{if(window.AbtrToast)window.AbtrToast('Yeni plan əlavə olundu — aşağıdan redaktə et.',true);}catch(e){} } },

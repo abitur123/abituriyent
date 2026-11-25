@@ -786,6 +786,13 @@
         .then(function (r) { return r || { ok: false, err: 'bad' }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
     },
+    /* ADMIN abunəlik ləğvi — hədəf istifadəçinin abunəsini dövr sonunda ləğv
+       edir (confirm:true tələb olunur; entitlement dövr bitənə qədər qalır). */
+    subCancel: function (email, confirm) {
+      return post('/admin/sub/cancel', { email: email, confirm: confirm === true })
+        .then(function (r) { return r || { ok: false, err: 'bad' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
     /* Hesabları sil — scope: 'student' | 'teacher' | 'all' (adminlər qalır). */
     wipeUsers: function (scope) {
       return post('/admin/wipe-users', { scope: scope })

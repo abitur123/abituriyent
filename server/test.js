@@ -336,6 +336,22 @@ async function main() {
       await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
     }
 
+    /* === ADMIN abunəlik ləğvi — auth + confirm gate (PART 14) === */
+    {
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+      const forb = await call('POST', '/api/admin/sub/cancel', { email: 'x@y.az', confirm: true });
+      ok('admin-cancel: admin olmayana 403', forb.status === 403, forb.status);
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      const noConf = await call('POST', '/api/admin/sub/cancel', { email: 'x@y.az' });
+      ok('admin-cancel: confirm olmadan 409', noConf.status === 409 && noConf.body && noConf.body.err === 'confirm_required', noConf.body);
+      const noEmail = await call('POST', '/api/admin/sub/cancel', { confirm: true });
+      ok('admin-cancel: email olmadan 400', noEmail.status === 400, noEmail.status);
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+    }
+
     /* === DİM qrup fənn redaktəsi — admin re-auth (PART 8) === */
     {
       cookie = '';

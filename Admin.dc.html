@@ -9325,7 +9325,11 @@ class Component extends DCLogic {
         statusLabel: st==='published' ? 'Platformada' : st==='archived' ? 'Arxivdə' : 'Qaralama',
         statusStyle: chip(st==='published'?'#059669':st==='archived'?'#92400e':'#64748b', st==='published'?'rgba(16,185,129,.16)':st==='archived'?'rgba(245,158,11,.16)':'rgba(100,116,139,.14)'),
         schedLabel: 'Daimi',
-        qCount: ((bp&&bp.questions)||0) + ((kp&&kp.questions)||0), attempts: attemptsOf(v.id),
+        /* Vahid sınaq öz iki alt-paketi ilə icra olunur (startVsPart →
+           startAdmPkgExam(altPaketId)): nəticə alt-paketin pkgId-si ilə yazılır,
+           v.id ilə DEYİL. Ona görə attempt = hər iki hissənin cəhdləri. */
+        qCount: ((bp&&bp.questions)||0) + ((kp&&kp.questions)||0),
+        attempts: attemptsOf(v.buraxilisPkgId) + attemptsOf(v.blokPkgId),
         assignLabel: st==='published' ? 'Platformada (hamıya)' : 'Yerləşdirilməyib',
         relLabel: 'Buraxılış: '+(bp?(bp.name||bp.no||'—'):'—')+' · Blok: '+(kp?(kp.name||kp.no||'—'):'—'),
         created: v.created||'',

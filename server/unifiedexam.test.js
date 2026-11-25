@@ -55,9 +55,11 @@ console.log('\n  Vahid İmtahan İdarəetməsi (PART 9)\n  ' + '─'.repeat(52))
     admPkgs.forEach(p => rows.push({ id:p.id, kind:'admin', name:p.name,
       statusKey: p.status==='archived'||p.status==='cancelled'?'archived':(p.published?'published':'draft'),
       attempts: results.filter(r=>String(r.pkgId)===String(p.id)).length }));
+    /* Vahid sınaq alt-paketləri ilə icra olunur → attempt = hissələrin cəmi */
     vSinaqs.forEach(v => rows.push({ id:v.id, kind:'dim', name:v.name,
       statusKey: v.status==='archived'?'archived':(v.status==='published'?'published':'draft'),
-      attempts: results.filter(r=>String(r.pkgId)===String(v.id)).length }));
+      attempts: results.filter(r=>String(r.pkgId)===String(v.buraxilisPkgId)).length
+              + results.filter(r=>String(r.pkgId)===String(v.blokPkgId)).length }));
     Object.keys(teacherAllMap).forEach(em => { const t=teacherAllMap[em];
       const qn = t.qCount!=null?t.qCount:(Array.isArray(t.tQBank)?t.tQBank.length:0);
       if (!qn && !t.pkgCount) return;
@@ -96,8 +98,9 @@ console.log('\n  Vahid İmtahan İdarəetməsi (PART 9)\n  ' + '─'.repeat(52))
   ok('axtarış ada görə süzür', fSearch('vahid').length === 1 && fSearch('vahid')[0].kind==='dim');
 
   /* Attempt sayı düzgün (pkgId üzrə, yanlış id sayılmır) */
-  ok('attempt sayı abtr_results-dan düzgün hesablanır',
-    rows.find(r=>r.id==='ap1').attempts === 2 && rows.find(r=>r.id==='vs1').attempts === 1 && rows.find(r=>r.id==='ap2').attempts === 0);
+  /* vs1 → buraxilis ap1 (2 cəhd) + blok ap2 (0) = 2; v.id ilə yazılmır */
+  ok('attempt sayı abtr_results-dan düzgün hesablanır (vahid = alt-paketlərin cəmi)',
+    rows.find(r=>r.id==='ap1').attempts === 2 && rows.find(r=>r.id==='vs1').attempts === 2 && rows.find(r=>r.id==='ap2').attempts === 0);
 
   /* Yanlış təsnifat yoxdur: admin paketi müəllim kimi görünmür və əksinə */
   ok('tiplər düzgün təsnif olunur (yanlış reklassifikasiya yox)',

@@ -325,6 +325,10 @@ async function main() {
         rv.status === 200 && rv.body && rv.body.ok && Array.isArray(rv.body.versions) && rv.body.versions.length >= 2, rv.body);
       const rn = await call('GET', '/api/admin/qversions');
       ok('qversions qid olmadan 400', rn.status === 400 && rn.body && rn.body.err === 'qid_required', rn.body);
+      /* PART 11: CANLI bank sualının versiya nömrəsi bump olunub (snapshot izlənir) */
+      const sr = await call('GET', '/api/state?keys=abtr_qbank');
+      let liveQ = null; try { const raw = sr.body && sr.body.state && sr.body.state.abtr_qbank; const arr = raw ? JSON.parse(raw) : []; liveQ = arr.find(q=>q.id==='QVE1'); } catch(e){}
+      ok('açar dəyişdikdən sonra canlı sual ver=2 daşıyır', liveQ && liveQ.ver === 2, liveQ && liveQ.ver);
       /* təmizlik + sessiyanı əvvəlki vəziyyətə (muellim) qaytar ki, sonrakı
          testlər gözlənilən sessiya ilə işləsin. */
       await call('POST', '/api/state', { patch: { abtr_qbank: '[]' } });

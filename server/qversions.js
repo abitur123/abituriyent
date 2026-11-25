@@ -46,7 +46,12 @@ function captureQbank(oldArr, newArr) {
     if (gfp(oq) === gfp(nq)) return;     /* qiymətləndirmə məzmunu dəyişməyib */
     const hist = Array.isArray(vers[id]) ? vers[id] : (vers[id] = []);
     if (!hist.length) hist.push(snapOf(oq, 1));          /* köhnəni V1 kimi sabitlə */
-    hist.push(snapOf(nq, hist.length + 1));              /* yeni versiya */
+    const newVer = hist.length + 1;
+    hist.push(snapOf(nq, newVer));                        /* yeni versiya tarixçəyə */
+    /* CANLI sualın versiya nömrəsini bump et — snapshot/attempt bu nömrəni
+       dondurur, yəni dərc olunmuş imtahanın hansı versiyaya əsaslandığı
+       izlənilir. Tarixi məzmun DƏYİŞMİR; yalnız metadata artır. */
+    nq.ver = newVer;
     if (hist.length > 50) vers[id] = hist.slice(-50);
     changed++;
   });

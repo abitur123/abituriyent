@@ -966,7 +966,13 @@ async function api(req, res, url) {
         try {
           const oldArr = store.readJSON('abtr_qbank', [], null, false);
           let newArr = null; try { newArr = JSON.parse(patch[k]); } catch (e2) { newArr = null; }
-          if (Array.isArray(oldArr) && Array.isArray(newArr)) qversions.captureQbank(oldArr, newArr);
+          if (Array.isArray(oldArr) && Array.isArray(newArr)) {
+            /* captureQbank dəyişən sualların CANLI ver-ini bump edir (massivi
+               yerində dəyişir); bump olunmuş massivi yazırıq ki, versiya
+               nömrəsi davamlı olsun və snapshot onu dondursun. */
+            const changed = qversions.captureQbank(oldArr, newArr);
+            if (changed) patch[k] = JSON.stringify(newArr);
+          }
         } catch (e) { /* versiyalaşdırma yazını bloklamır */ }
       }
       store.writeKey(me ? me.id : null, k, patch[k], perUser);

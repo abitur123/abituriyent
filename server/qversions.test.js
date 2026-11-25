@@ -41,6 +41,22 @@ store.runInContext(() => {
   qv.captureQbank([], [{ id: 'NEWQ', subj: 'math', type: 'closed', qAz: 'yeni', correct: 1 }]);
   ok('tamam yeni sual → tarixçə yoxdur', qv.history('NEWQ').length === 0);
 
+  /* === CANLI versiya nömrəsi bump (PART 11) === */
+  store.writeJSON('abtr_qversions', {}, null, false);
+  const mk = (correct, ver) => ({ id:'BUMP', subj:'math', type:'closed', qAz:'1+1=?', correct:correct, ver:ver, opts:['',''] });
+  /* ilk dəyişiklik → canlı ver 2 (tarixçə V1+V2) */
+  let nb = [mk(2)]; qv.captureQbank([mk(1,1)], nb);
+  ok('ilk dəyişiklikdə canlı sual ver=2 olur', nb[0].ver === 2, nb[0].ver);
+  ok('bump tarixçə nömrəsi ilə üst-üstə düşür', qv.history('BUMP').slice(-1)[0].ver === 2);
+  /* ikinci dəyişiklik → canlı ver 3 */
+  let nb2 = [mk(0)]; qv.captureQbank([mk(2,2)], nb2);
+  ok('ikinci dəyişiklikdə canlı sual ver=3 olur', nb2[0].ver === 3, nb2[0].ver);
+  /* dəyişiklik yoxdursa ver TOXUNULMUR (bump yalnız qiymətləndirmə dəyişəndə) */
+  let nb3 = [mk(0,3)]; qv.captureQbank([mk(0,3)], nb3);
+  ok('dəyişiklik yoxdursa canlı ver dəyişmir', nb3[0].ver === 3, nb3[0].ver);
+  /* bump tarixi məzmunu POZMUR — köhnə versiyalar qalır */
+  ok('bump köhnə versiyaları silmir (tarixi bütövlük)', qv.history('BUMP').length === 3);
+
   console.log('──────────────────────────────────────────────────');
   console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
   if (fail) process.exit(1);

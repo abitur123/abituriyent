@@ -330,8 +330,14 @@ function stripAnswers(questions) {
   });
 }
 
+/* DİM hesablama formullarının versiyası — formul dəyişəndə (CLAUDE.md-də
+   dondurulub) bump olunur. Regrade audit-i bu versiyanı qeyd edir ki, hər
+   yenidən-hesablamanın hansı formul nəsli ilə aparıldığı izlənsin.
+   2026.09 = DİM rəsmi düzəlişi (5/2, 25/8, 100/37). */
+const SCORING_VERSION = 'dim-2026.09';
+
 module.exports = {
   round1, STAGE1, STAGE1_MAX, STAGE2, TOTAL_MAX, GROUPS, mainMax, sanitizeCounts, sanitizeRecord,
   nbStage1, nbStage2, gradeOne, scoreAttempt, stripAnswers,
-  verifyRecord, BLOK_SUBS, MAIN_W, STAGES, isStage, RECORD_FIELDS, pickRecord
+  verifyRecord, BLOK_SUBS, MAIN_W, STAGES, isStage, RECORD_FIELDS, pickRecord, SCORING_VERSION
 };

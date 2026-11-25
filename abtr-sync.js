@@ -769,13 +769,20 @@
         .then(function (r) { return { ok: !!(r && r.ok), requests: (r && r.requests) || [] }; })
         ['catch'](function () { return { ok: false, requests: [] }; });
     },
-    regradeApply: function (id) {
-      return post('/admin/regrade/apply', { id: id })
+    /* Apply PRODUKSİYA təsdiqi tələb edir — confirm:true ayrıca ötürülür. */
+    regradeApply: function (id, confirm) {
+      return post('/admin/regrade/apply', { id: id, confirm: confirm === true })
         .then(function (r) { return r || { ok: false, err: 'bad' }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
     },
     regradeReject: function (id) {
       return post('/admin/regrade/reject', { id: id })
+        .then(function (r) { return r || { ok: false, err: 'bad' }; })
+        ['catch'](function () { return { ok: false, err: 'network' }; });
+    },
+    /* Rollback — tətbiq olunmuş regrade-i geri al (confirm:true tələb olunur). */
+    regradeRollback: function (id, confirm) {
+      return post('/admin/regrade/rollback', { id: id, confirm: confirm === true })
         .then(function (r) { return r || { ok: false, err: 'bad' }; })
         ['catch'](function () { return { ok: false, err: 'network' }; });
     },

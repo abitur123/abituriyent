@@ -48,6 +48,7 @@ async function computeAffected(qid) {
   const q = bankByQid()[String(qid)];
   if (!q) return { ok: false, err: 'q_not_found' };
   const key = { type: q.type || 'closed', correct: q.correct, ans: q.ans };
+  const calcVer = (q.ver || 1);                    /* sualın cari versiyası (PART 11) */
   const rows = await results.load(null, 5000, false);
   const affected = []; const rowsById = {};
   rows.forEach((r) => {
@@ -59,10 +60,16 @@ async function computeAffected(qid) {
     if (!!newOk === !!e.ok) return;      /* dəyişiklik yoxdur */
     const id = results.idOf(r);
     rowsById[id] = r;
+    /* TƏKLİF OLUNAN bal — ƏSLİ nəticə DƏYİŞMİR: klon üzərində hesablanır.
+       Preview admin-ə köhnə→təklif balı göstərir (hələ heç nə yazılmır). */
+    let newDim = r.dim;
+    try { const clone = JSON.parse(JSON.stringify(r));
+      const ce = clone.qd.find((x) => String(x.qid) === String(qid));
+      if (ce && _rescoreOne(clone, ce, key)) newDim = clone.dim; } catch (e2) {}
     affected.push({ rid: id, user: r.user, date: r.date, subj: e.subj, type: e.type,
-      answer: e.a, wasOk: !!e.ok, nowOk: !!newOk, oldDim: r.dim });
+      answer: e.a, wasOk: !!e.ok, nowOk: !!newOk, oldDim: r.dim, newDim: newDim, delta: r1(newDim - r.dim) });
   });
-  return { ok: true, q: q, key: key, affected: affected, rowsById: rowsById };
+  return { ok: true, q: q, key: key, calcVer: calcVer, affected: affected, rowsById: rowsById };
 }
 
 /* Bir nəticədə bir sualın qiymətini dəyiş — tc/subjects/sayğacları gradeAnswers
@@ -100,10 +107,13 @@ async function scan(qid, by, reason) {
   const c = await computeAffected(qid);
   if (!c.ok) return c;
   const list = all();
+  const totalDelta = r1(c.affected.reduce((s, a) => s + (a.delta || 0), 0));
   const req = {
     id: rid(), qid: String(qid), key: c.key, qText: String((c.q && (c.q.qAz || c.q.q)) || '').slice(0, 120),
     reason: String(reason || ''), estCount: c.affected.length,
-    affected: c.affected.slice(0, 2000).map((a) => ({ rid: a.rid, user: a.user, wasOk: a.wasOk, nowOk: a.nowOk, oldDim: a.oldDim })),
+    /* Hesablama versiyası — sualın versiyası + formul nəsli (audit/izləmə) */
+    calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION, totalDelta: totalDelta,
+    affected: c.affected.slice(0, 2000).map((a) => ({ rid: a.rid, user: a.user, wasOk: a.wasOk, nowOk: a.nowOk, oldDim: a.oldDim, newDim: a.newDim, delta: a.delta })),
     status: 'pending', createdAt: new Date().toISOString(), createdBy: low(by)
   };
   list.unshift(req); save(list);
@@ -111,12 +121,15 @@ async function scan(qid, by, reason) {
   return { ok: true, request: req };
 }
 
-/* 2) APPLY — admin təsdiqi. Idempotent (yalnız pending). */
-async function apply(id, by) {
+/* 2) APPLY — admin təsdiqi. Idempotent (yalnız pending).
+   PRODUKSİYA TƏSDİQİ: confirm !== true olarsa HEÇ NƏ dəyişmir — ayrıca açıq
+   təsdiq tələb olunur (təsadüfi klik tarixi balları dəyişməsin). */
+async function apply(id, by, confirm) {
   const list = all();
   const req = list.find((x) => x.id === id);
   if (!req) return { ok: false, err: 'not_found' };
   if (req.status !== 'pending') return { ok: false, err: 'not_pending' };   /* təkrar/dublikat qoruması */
+  if (confirm !== true) return { ok: false, err: 'confirm_required', estCount: req.estCount };
   const c = await computeAffected(req.qid);
   if (!c.ok) { req.status = 'failed'; req.error = c.err; req.doneAt = new Date().toISOString(); save(list);
     return { ok: false, err: c.err }; }
@@ -128,9 +141,15 @@ async function apply(id, by) {
       const e = r.qd.find((x) => String(x.qid) === String(req.qid));
       if (!e || e.keyless) continue;
       const oldDim = r.dim;
+      /* ROLLBACK üçün bal-aid sahələrin TAM snapshot-u (orijinal cavab e.a
+         onsuz da toxunulmur). Rollback bu snapshot-dan bərpa edir. */
+      const before = { dim: r.dim, dimMax: r.dimMax, correct: r.correct, wrong: r.wrong,
+        tc: JSON.parse(JSON.stringify(r.tc || {})), subjects: JSON.parse(JSON.stringify(r.subjects || {})),
+        ok: !!e.ok, cor: e.cor };
       if (!_rescoreOne(r, e, c.key)) continue;
       r.regrade = Array.isArray(r.regrade) ? r.regrade : [];
-      r.regrade.push({ qid: String(req.qid), at: new Date().toISOString(), oldDim: oldDim, newDim: r.dim, by: low(by), reqId: req.id });
+      r.regrade.push({ qid: String(req.qid), at: new Date().toISOString(), oldDim: oldDim, newDim: r.dim,
+        by: low(by), reqId: req.id, calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION, before: before });
       await results.update(r);
       out.push({ rid: a.rid, user: a.user, oldDim: oldDim, newDim: r.dim, delta: r1(r.dim - oldDim) });
     } catch (err) { failed++; }
@@ -138,8 +157,45 @@ async function apply(id, by) {
   req.status = 'done'; req.doneAt = new Date().toISOString(); req.approvedBy = low(by);
   req.results = out; req.failed = failed;
   save(list);
-  try { billing.audit(by, 'all', 'regrade_apply', null, { qid: req.qid, changed: out.length, failed: failed }); } catch (e) {}
+  try { billing.audit(by, 'all', 'regrade_apply', null, { qid: req.qid, changed: out.length, failed: failed, calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION }); } catch (e) {}
   return { ok: true, request: req, changed: out.length, failed: failed };
+}
+
+/* 4) ROLLBACK — tətbiq olunmuş regrade-i geri al. Hər nəticənin bal sahələrini
+   APPLY-dakı `before` snapshot-undan bərpa edir. Orijinal cavablar (qd[].a) onsuz
+   da heç vaxt dəyişmirdi. Tarixçə POZULMUR — regrade[] qeydi qalır, əlavə
+   rollback qeydi yazılır. confirm tələb olunur (produksiya qorunması). */
+async function rollback(id, by, confirm) {
+  const list = all();
+  const req = list.find((x) => x.id === id);
+  if (!req) return { ok: false, err: 'not_found' };
+  if (req.status !== 'done') return { ok: false, err: 'not_done' };
+  if (req.rolledBack) return { ok: false, err: 'already_rolled_back' };
+  if (confirm !== true) return { ok: false, err: 'confirm_required' };
+  const rows = await results.load(null, 5000, false);
+  const byId = {}; rows.forEach((r) => { byId[results.idOf(r)] = r; });
+  let restored = 0, failed = 0;
+  for (const o of (req.results || [])) {
+    try {
+      const r = byId[o.rid];
+      if (!r || !Array.isArray(r.regrade)) { failed++; continue; }
+      /* bu sorğuya aid SON regrade qeydini tap (before snapshot-u orada) */
+      const ent = [...r.regrade].reverse().find((x) => x.reqId === req.id && x.before && !x.rolledBack);
+      if (!ent) { failed++; continue; }
+      const b = ent.before;
+      r.dim = b.dim; r.dimMax = b.dimMax; r.correct = b.correct; r.wrong = b.wrong;
+      r.tc = b.tc; r.subjects = b.subjects;
+      const e = r.qd.find((x) => String(x.qid) === String(req.qid));
+      if (e) { e.ok = b.ok; e.cor = b.cor; }
+      ent.rolledBack = true; ent.rolledBackAt = new Date().toISOString(); ent.rolledBackBy = low(by);
+      await results.update(r);
+      restored++;
+    } catch (err) { failed++; }
+  }
+  req.rolledBack = true; req.rolledBackAt = new Date().toISOString(); req.rolledBackBy = low(by); req.restored = restored;
+  save(list);
+  try { billing.audit(by, 'all', 'regrade_rollback', null, { qid: req.qid, restored: restored, failed: failed }); } catch (e) {}
+  return { ok: true, request: req, restored: restored, failed: failed };
 }
 
 /* 3) REJECT */
@@ -154,4 +210,4 @@ function reject(id, by) {
   return { ok: true, request: req };
 }
 
-module.exports = { scan, apply, reject, all, computeAffected, RKEY, _rescoreOne };
+module.exports = { scan, apply, reject, rollback, all, computeAffected, RKEY, _rescoreOne };

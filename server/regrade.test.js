@@ -54,8 +54,18 @@ store.runInContext(async () => {
   const rj = regrade.reject(sc2.request.id, 'admin@x.test');
   ok('reject → rejected, bal dəyişmir', rj.ok && rj.request.status === 'rejected' && (await results.load(['a@x.test'], 10, false))[0].dim === dimA0, rj);
 
-  /* 6) APPLY — təsdiq */
-  const ap = await regrade.apply(sc.request.id, 'admin@x.test');
+  /* PART 12: önizləmədə TƏKLİF olunan bal + delta + hesablama versiyası */
+  ok('scan təklif balını göstərir (newDim)', typeof sc.request.affected[0].newDim === 'number', sc.request.affected[0]);
+  ok('scan yekun delta hesablayır (totalDelta)', typeof sc.request.totalDelta === 'number', sc.request.totalDelta);
+  ok('scan hesablama versiyasını yazır (calcVer+scoreVer)', sc.request.calcVer != null && !!sc.request.scoreVer, { v: sc.request.calcVer, s: sc.request.scoreVer });
+
+  /* PART 12: PRODUKSİYA TƏSDİQİ — confirm olmadan HEÇ NƏ dəyişmir */
+  const noConf = await regrade.apply(sc.request.id, 'admin@x.test');
+  ok('confirm olmadan apply → confirm_required', noConf.ok === false && noConf.err === 'confirm_required', noConf);
+  ok('confirm olmadan bal DƏYİŞMİR', (await results.load(['a@x.test'], 10, false))[0].dim === dimA0);
+
+  /* 6) APPLY — təsdiq (confirm:true) */
+  const ap = await regrade.apply(sc.request.id, 'admin@x.test', true);
   ok('apply → done, 2 nəticə dəyişdi', ap.ok && ap.changed === 2, ap);
 
   const rA = (await results.load(['a@x.test'], 10, false))[0];
@@ -73,6 +83,9 @@ store.runInContext(async () => {
 
   /* köhnə bal audit-də saxlanılır */
   ok('regrade tarixçəsi (köhnə+yeni bal)', Array.isArray(rA.regrade) && rA.regrade[0].oldDim === dimA0 && rA.regrade[0].newDim === rA.dim, rA.regrade);
+  /* PART 12: audit hesablama versiyasını + rollback snapshot-unu saxlayır */
+  ok('regrade audit calcVer/scoreVer saxlayır', rA.regrade[0].calcVer != null && !!rA.regrade[0].scoreVer, rA.regrade[0]);
+  ok('regrade audit rollback snapshot-u (before) saxlayır', rA.regrade[0].before && rA.regrade[0].before.dim === dimA0, rA.regrade[0].before);
 
   /* 7+8) DUBLİKAT/təkrar — ikinci apply idempotent */
   const ap2 = await regrade.apply(sc.request.id, 'admin@x.test');
@@ -84,6 +97,20 @@ store.runInContext(async () => {
 
   /* 2) eyni sual başqa nəticədə də — artıq A/B iki ayrı attempt idi (əhatə olundu) */
   ok('çoxlu attempt bir scan-da əhatə olunur', sc.request.estCount === 2);
+
+  /* === PART 12: ROLLBACK — balları əvvəlki vəziyyətə bərpa === */
+  const rbNo = await regrade.rollback(sc.request.id, 'admin@x.test');
+  ok('rollback confirm olmadan → confirm_required', rbNo.ok === false && rbNo.err === 'confirm_required', rbNo);
+  const rb = await regrade.rollback(sc.request.id, 'admin@x.test', true);
+  ok('rollback → 2 nəticə bərpa olundu', rb.ok && rb.restored === 2, rb);
+  const rA2 = (await results.load(['a@x.test'], 10, false))[0];
+  const rB2 = (await results.load(['b@x.test'], 10, false))[0];
+  ok('rollback: A balı/correct bərpa (dimA0, 1)', rA2.dim === dimA0 && rA2.correct === 1, { dim: rA2.dim, was: dimA0, c: rA2.correct });
+  ok('rollback: B balı/correct bərpa (dimB0, 0)', rB2.dim === dimB0 && rB2.correct === 0, { dim: rB2.dim, was: dimB0, c: rB2.correct });
+  ok('rollback ORİJİNAL cavabı dəyişmir (A=1, B=2)', rA2.qd[0].a === 1 && rB2.qd[0].a === 2);
+  ok('rollback tarixçəni POZMUR (regrade qeydi qalır, rolledBack)', Array.isArray(rA2.regrade) && rA2.regrade[0].rolledBack === true, rA2.regrade[0]);
+  const rb2 = await regrade.rollback(sc.request.id, 'admin@x.test', true);
+  ok('təkrar rollback → already_rolled_back', rb2.ok === false && rb2.err === 'already_rolled_back', rb2);
 
   console.log('──────────────────────────────────────────────────');
   console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');

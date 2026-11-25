@@ -96,6 +96,22 @@ store.runInContext(() => {
     billing.examAccess(U, pk('PK-GOLD')).hasAccess === false && billing.examAccess(U, pk('PK-SILVER')).hasAccess === true);
   ok('Silver: ai_analysis hüququ YOXDUR', billing.hasFeature(U, 'ai_analysis') === false);
 
+  /* === ADMIN HƏDİYYƏSİ — 0 ₼ + grantedByAdmin (real pul yoxdur) === */
+  const GU = 'granted@x.az';
+  const gr = billing.subscribe(GU, 'gold_s', 'admin_g1', { grantedBy: 'admin@x.az' });
+  ok('admin grant → aktiv abunə', gr.ok && gr.sub.status === 'active');
+  ok('admin grant ödənişi 0 ₼ (25 deyil)', gr.payment.amount === 0, gr.payment.amount);
+  ok('admin grant ödənişi grantedByAdmin işarəli', gr.payment.grantedByAdmin === true && gr.payment.grantedBy === 'admin@x.az');
+  ok('admin grant listPrice-i saxlayır (əsl qiymət)', gr.payment.listPrice === 15, gr.payment.listPrice);
+  ok('admin grant sub priceAtStart = 0', gr.sub.priceAtStart === 0 && gr.sub.grantedByAdmin === true);
+  ok('admin grant tələbəyə hüquq verir', billing.hasFeature(GU, 'exam_access') === true);
+  const gp = billing.payments(GU).find(t => t.grantedByAdmin);
+  ok('grant ödəniş tarixçəsində grantedByAdmin saxlanılır', !!gp && gp.amount === 0);
+  /* admin hədiyyəsi MRR/gəlirə SAYILMIR (priceAtStart 0) */
+  const stG = billing.stats();
+  const grRow = stG.rows.find(r => r.email === GU);
+  ok('admin grant MRR-ə 0 qatır (gəlir deyil)', grRow && grRow.price === 0, grRow && grRow.price);
+
   /* STATS — admin görünüşü üçün aqreqat */
   const st = billing.stats();
   ok('stats aktiv abunə sayır', st.active >= 1 && Array.isArray(st.rows) && st.rows.length >= 1, { active: st.active });

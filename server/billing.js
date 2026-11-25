@@ -248,27 +248,39 @@ function reverseByPayment(paymentId, reason) {
 
 /* ---------------- əməliyyatlar ---------------- */
 
-function subscribe(email, planCode, idemKey) {
+function subscribe(email, planCode, idemKey, opts) {
   const pl = plan(planCode);
   if (!pl || !pl.active) return { ok: false, err: 'plan_inactive' };
   const now = new Date();
   const cur = getSub(email);
+  /* ADMIN HƏDİYYƏSİ: admin premiumu əl ilə verəndə REAL pul hərəkəti YOXDUR.
+     Ödəniş 0 ₼ yazılır, grantedByAdmin işarələnir — tələbə tarixçəsində və
+     maliyyə hesabatında «25 ₼ · Uğurlu» kimi yox, «0 ₼ · Admin verib» kimi
+     görünür və gəlirə/komissiyaya SAYILMIR. */
+  const grantedBy = opts && opts.grantedBy ? String(opts.grantedBy).toLowerCase() : null;
+  const listPrice = Number(pl.price) || 0;
+  const paidAmount = grantedBy ? 0 : listPrice;
   const sub = {
     planCode,
-    priceAtStart: Number(pl.price) || 0,           /* AUDIT-007 */
+    priceAtStart: paidAmount,                      /* AUDIT-007; admin hədiyyəsində 0 */
     currency: pl.currency || 'AZN',
     status: 'active',
     startedAt: (cur && cur.startedAt) || iso(now),
     periodStart: iso(now),
     periodEnd: iso(addMonth(now)),
     cancelAtPeriodEnd: false, cancelledAt: null,
+    grantedByAdmin: !!grantedBy, grantedBy: grantedBy, listPrice: listPrice,
     prevPlan: (cur && cur.status === 'active' && cur.planCode !== planCode) ? cur.planCode : null,
     nextPlan: null
   };
   putSub(email, sub);
   /* qiymət client-dən DEYİL, plandan (AUDIT-003) */
-  const tx = pay(email, { type: 'subscription', label: pl.name + ' — aylıq abunə', amount: pl.price, status: 'ok' }, idemKey);
-  audit('system', low(email), 'subscribe', cur || null, { planCode, price: pl.price });
+  const txRec = { type: 'subscription',
+    label: pl.name + (grantedBy ? ' — admin tərəfindən verildi' : ' — aylıq abunə'),
+    amount: paidAmount, status: 'ok' };
+  if (grantedBy) { txRec.grantedByAdmin = true; txRec.grantedBy = grantedBy; txRec.listPrice = listPrice; }
+  const tx = pay(email, txRec, idemKey);
+  audit('system', low(email), 'subscribe', cur || null, { planCode, price: paidAmount, grantedBy: grantedBy });
   return { ok: true, sub, payment: tx };
 }
 

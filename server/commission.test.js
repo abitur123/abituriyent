@@ -99,6 +99,11 @@ store.runInContext(() => {
   const rej = billing.setPayout(po2.payout.id, 'rejected', 'admin@x.az');
   ok('payout rədd → komissiya yenidən available', rej.ok && billing.commissions(T).find(c=>c.id==='c_rej').status === 'available');
 
+  /* ADMIN HƏDİYYƏSİ komissiya YARATMIR (0 ₼ ödəniş — real pul yoxdur) */
+  const cBefore = billing.commissions(T).length;
+  billing.subscribe(S, 'gold_s', 'admin_grant_1', { grantedBy: 'admin@x.az' });
+  ok('admin grant (0 ₼) müəllimə komissiya YARATMIR', billing.commissions(T).length === cBefore, { before: cBefore, after: billing.commissions(T).length });
+
   /* LEDGER BÜTÖVLÜYÜ: unikal id, mənfi balans yox */
   const all = store.readJSON('abtr_commTx', [], null, false);
   const ids = all.map(c => c.id);

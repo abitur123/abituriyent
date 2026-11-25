@@ -1354,7 +1354,7 @@ async function api(req, res, url) {
     const cancelling = b.action === 'cancel';
     const r = cancelling
       ? billing.cancelNow(email)
-      : billing.subscribe(email, String(b.planCode || ''), 'admin_' + Date.now().toString(36));
+      : billing.subscribe(email, String(b.planCode || ''), 'admin_' + Date.now().toString(36), { grantedBy: me.email });
     if (!r || !r.ok) return json(res, 400, r || { ok: false, err: 'failed' });
 
     billing.audit(me.email, email, cancelling ? 'admin_sub_cancel' : 'admin_sub_grant',

@@ -27,6 +27,7 @@ const PER_USER = new Set([
   'abtr_admNotifRead',   /* oxunmuş bildiriş nişanları */
   'abtr_payRemind',      /* müəllimin ödəniş xatırlatmaları */
   'abtr_tjoin',          /* müəllimin qoşulma qərarları */
+  'abtr_annSeen',        /* oxunmuş admin elanları (per-user) — dublikat yox */
   'abtr_scoreCalc'       /* admin bal kalkulyatorunun iş sahəsi — yalnız fərdi,
                             bala/formula təsir ETMİR */
 ]);
@@ -68,6 +69,8 @@ const ADMIN_WRITE = new Set([
   'abtr_qbList',    /* qlobal siyahılar — panellər onları yazmır */
   'abtr_hwList',
   'abtr_notifs',
+  'abtr_announce',  /* admin elanları (broadcast) — admin yazır, hər kəs oxuyur;
+                       auditoriya (all/students/teachers) client-də süzülür */
   'abtr_teacherStudents',
   'abtr_admins',    /* admin siyahısı — YALNIZ görünüş, rol vermir */
   'abtr_tpls',      /* məktub şablonları */
@@ -120,12 +123,12 @@ const KNOWN = new Set([
   'abtr_moderation', 'abtr_qReports', 'abtr_subAudit', 'abtr_supportThreads',
   'abtr_examPaused', 'abtr_examDone', 'abtr_taskDone', 'abtr_hwDone', 'abtr_hwSeen',
   'abtr_joinReqs', 'abtr_seed_v', 'abt-landing-theme', 'abtr_theme',
-  'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_qbank', 'abtr_aiUsage',
+  'abtr_qbList', 'abtr_hwList', 'abtr_notifs', 'abtr_announce', 'abtr_qbank', 'abtr_aiUsage',
   'abtr_user_teacher', 'abtr_user_admin', 'abtr_admNotifRead',
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
   'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
   'abtr_topics', 'abtr_regrade', 'abtr_qversions', 'abtr_subjects', 'abtr_userOv', 'abtr_dupDecisions',
-  'abtr_dimGroupCfg', 'abtr_payOrders', 'abtr_scoreCalc'
+  'abtr_dimGroupCfg', 'abtr_payOrders', 'abtr_scoreCalc', 'abtr_annSeen'
 ]);
 
 function isPerUser(key) {

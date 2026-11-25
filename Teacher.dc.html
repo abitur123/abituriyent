@@ -9957,8 +9957,10 @@ class Component extends DCLogic {
     const hwAll=(this.state.hwList||[]); let hwDoneN=0, hwTotalN=0; const _nowISO=new Date().toISOString().slice(0,10);
     hwAll.forEach(h=>{ students.forEach(s=>{ if(this._hwAppliesTo(h,s)){ hwTotalN++; if(this._hwDoneMapFor(s)[h.id]) hwDoneN++; } }); });
     const hwActiveN=hwAll.filter(h=>{ if(!h.due||h.due==='Təyin edilməyib') return true; const d=new Date(h.due); return isNaN(d)||d.getTime()>=Date.now()-864e5; }).length; const hwPct=hwTotalN?Math.round(hwDoneN/hwTotalN*100):0;
-    // notifications: question reports + pending join requests
-    const notif=[]; try { const myCode=this._ownCode(); const Q=window.AbtrQReport;
+    // notifications: admin announcements + question reports + pending join requests
+    const notif=[];
+    try { this._unseenAnnounces().slice(0,8).forEach((a,k)=>notif.push({ key:'an'+k, title:(a.title||'Elan'), sub:(a.body||''), color:'#6366f1', icon:'#i-bell', go:()=>this._notifGo('qreports') })); } catch(e){}
+    try { const myCode=this._ownCode(); const Q=window.AbtrQReport;
       if(Q) Q.list().filter(r=>r.target==='teacher'&&(!r.tCode||r.tCode===myCode)&&r.status!=='resolved').slice(0,5).forEach((r,k)=>notif.push({ key:'nq'+k, title:'Sual reportu', sub:(r.reason||'Səhv bildirilib')+(r.student?' · '+r.student:''), color:'#f43f5e', icon:'#i-alert', go:()=>this._notifGo('qreports') }));
       const _myEm=String((window.AbtrBackend&&window.AbtrBackend.user&&window.AbtrBackend.user.email)||(this.REG&&this.REG.email)||'').toLowerCase();
       const _myC=String(myCode||'').toUpperCase();
@@ -9984,7 +9986,22 @@ class Component extends DCLogic {
       notif, notifEmpty:notif.length===0, notifHasNew:notifN>0, notifBadge:(notifN?notifN+' yeni':'Təmiz'), notifGo:()=>this._notifGo('qreports') };
   }
   /* Zəngdəki bildirişə basanda modal bağlanıb müvafiq bölməyə keçir. */
-  _notifGo = (id) => { this.setState({ notifsOpen:false, notifPrefsView:false }); this.setTSub(id); };
+  _notifGo = (id) => { this.markAnnouncesSeen(); this.setState({ notifsOpen:false, notifPrefsView:false }); this.setTSub(id); };
+  /* Admin elanları — müəllimə aid (all/teachers), oxunmamış; per-user izləmə. */
+  _annSeen = () => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_annSeen')||'{}'); return (v&&typeof v==='object')?v:{}; } catch(e){ return {}; } };
+  _unseenAnnounces = () => {
+    try { const list = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_announce')||'[]');
+      if (!Array.isArray(list)) return [];
+      const seen = this._annSeen();
+      return list.filter(a => a && a.id && !seen[a.id] && (a.audience==='all' || a.audience==='teachers'));
+    } catch(e){ return []; }
+  };
+  markAnnouncesSeen = () => {
+    const un = this._unseenAnnounces(); if (!un.length) return;
+    const seen = this._annSeen(); un.forEach(a => { seen[a.id] = true; });
+    try { (window.AbtrDB||localStorage).setItem('abtr_annSeen', JSON.stringify(seen)); } catch(e){}
+    this.setState({ annSeenTick:(this.state.annSeenTick||0)+1 });
+  };
   setTSub = (id) => this.setState({ tSub:id, tStudentId:null, tAiPage:null, tResPkg:null, tResStu:null, pkgSubjSel:null }, () => window.scrollTo({top:0}));
   openTStudent = (id) => this.setState({ tStudentId:id, tAiPage:null, tResPkg:null, tResStu:null }, () => window.scrollTo({top:0}));
   _emOf = (id) => { try { const s=(this.TEACHER_STUDENTS||[]).find(x=>x.id===id); return String((s&&s.email)||'').toLowerCase(); } catch(e){ return ''; } };
@@ -16614,7 +16631,7 @@ _aiPlain = (s) => String(s||'')
       toggleTheme:() => this.setState(s => ({ theme: s.theme==='dark' ? 'light' : 'dark' })),
       notifsOpen: !!this.state.notifsOpen,
       openNotifs:() => this.setState({ notifsOpen:true, menuOpen:false, notifPrefsView:false }),
-      closeNotifs:() => this.setState({ notifsOpen:false }),
+      closeNotifs:() => { this.markAnnouncesSeen(); this.setState({ notifsOpen:false }); },
       notifPrefsView: !!this.state.notifPrefsView,
       notifListView: !this.state.notifPrefsView,
       notifModalTitle: this.state.notifPrefsView ? 'Bildiriş tənzimləmələri' : 'Bildirişlər',

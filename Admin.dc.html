@@ -5207,9 +5207,41 @@
         </sc-if>
 
         <sc-if value="{{ showAdmNotifs }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:18px;">
+            <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Elan göndər</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 16px;">Tələbələrə və ya müəllimlərə in-app bildiriş göndər. Elan seçilmiş auditoriyanın «Bildirişlər» bölməsində görünür. Hər istifadəçi elanı bir dəfə görür (dublikat yoxdur).</p>
+            <input value="{{ annTitle }}" onInput="{{ setAnnTitle }}" onChange="{{ setAnnTitle }}" placeholder="Başlıq (məs. «İmtahan cədvəli yeniləndi»)" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; margin-bottom:10px;">
+            <textarea value="{{ annBody }}" onInput="{{ setAnnBody }}" onChange="{{ setAnnBody }}" rows="3" placeholder="Mətn…" style="width:100%; box-sizing:border-box; resize:vertical; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:14px; line-height:1.55; outline:none; margin-bottom:12px; font-family:inherit;"></textarea>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span style="font-size:12px; font-weight:800; color:var(--muted);">Auditoriya:</span>
+              <sc-for list="{{ annAudiences }}" as="a" hint-placeholder-count="3"><button onClick="{{ a.pick }}" style="{{ a.style }}">{{ a.label }}</button></sc-for>
+              <span style="flex:1;"></span>
+              <sc-if value="{{ annSent }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px; font-weight:800; color:#059669;">✓ Göndərildi</span></sc-if>
+              <button onClick="{{ sendAnnounce }}" style="display:inline-flex; align-items:center; gap:6px; padding:9px 18px; border-radius:10px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg>Göndər</button>
+            </div>
+            <sc-if value="{{ annHasErr }}" hint-placeholder-val="{{ false }}"><div style="margin-top:10px; font-size:12px; color:#dc2626; font-weight:700;">{{ annErr }}</div></sc-if>
+
+            <sc-if value="{{ annHistoryHas }}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border-soft);">
+                <div style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:10px;">Göndərilmiş elanlar ({{ annHistoryCount }})</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  <sc-for list="{{ annHistory }}" as="a" hint-placeholder-count="3">
+                    <div style="display:flex; align-items:flex-start; gap:10px; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="flex:1; min-width:0;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:13px; font-weight:800; color:var(--ink);">{{ a.title }}</span><span style="{{ a.audStyle }}">{{ a.audLabel }}</span></div>
+                        <div style="font-size:12px; color:var(--muted); margin-top:3px; line-height:1.5;">{{ a.body }}</div>
+                        <div style="font-size:10.5px; color:var(--muted); margin-top:4px;">{{ a.when }}</div>
+                      </div>
+                      <button onClick="{{ a.del }}" title="Sil" style="flex-shrink:0; width:30px; height:30px; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg></button>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px;">
-              <h3 style="font-size:18px; font-weight:800; margin:0;">Bildirişlər</h3>
+              <h3 style="font-size:18px; font-weight:800; margin:0;">Daxil olan bildirişlər</h3>
               <div style="display:flex; align-items:center; gap:9px;">
                 <sc-if value="{{ admNotifHasUnread }}" hint-placeholder-val="{{ false }}">
                   <span style="font-size:11.5px; font-weight:800; padding:4px 12px; border-radius:9999px; color:#d97706; background:rgba(245,158,11,.13); border:1px solid rgba(245,158,11,.3);">{{ admNotifBadge }} oxunmamış</span>
@@ -8208,6 +8240,52 @@ class Component extends DCLogic {
       try { (window.AbtrDB||localStorage).setItem('abtr_userOv', JSON.stringify(m)); } catch(e){}
       try { const B=window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_userOv']); } catch(e){}
       return { admStuOv:m }; });
+  };
+  /* === PART 18 — Admin elanları (broadcast) ===
+     abtr_announce: hər kəs oxuyur, admin yazır. Auditoriya (all/students/
+     teachers) tələbə/müəllim tərəfində süzülür. Hər elanın unikal id-si var —
+     istifadəçi oxuduğunu per-user işarələyir (dublikat çatdırılma yoxdur). */
+  _readAnnounce = () => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_announce')||'[]'); return Array.isArray(v)?v:[]; } catch(e){ return []; } };
+  _saveAnnounce = (list) => { try { (window.AbtrDB||localStorage).setItem('abtr_announce', JSON.stringify(list.slice(0,200))); } catch(e){}
+    try { const B=window.AbtrBackend; if(B&&B.refresh)B.refresh(['abtr_announce']); }catch(e){}
+    this.setState({ annTick:(this.state.annTick||0)+1 }); };
+  setAnnTitle = (e) => this.setState({ annTitle:(e&&e.target)?e.target.value:e });
+  setAnnBody = (e) => this.setState({ annBody:(e&&e.target)?e.target.value:e });
+  setAnnAud = (a) => this.setState({ annAud:a });
+  sendAnnounce = () => {
+    const title = String(this.state.annTitle||'').trim();
+    const body = String(this.state.annBody||'').trim();
+    if (!title) { this.setState({ annErr:'Başlıq yazın.' }); return; }
+    if (!body) { this.setState({ annErr:'Mətn yazın.' }); return; }
+    const aud = this.state.annAud || 'all';
+    const rec = { id:'an_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+      title: title.slice(0,120), body: body.slice(0,600), audience: aud,
+      createdAt: new Date().toISOString(), createdBy: (this.USER && this.USER.email) || 'admin' };
+    this._saveAnnounce([rec, ...this._readAnnounce()]);
+    this.setState({ annTitle:'', annBody:'', annErr:'', annSent:true }, () => setTimeout(()=>{ try{ this.setState({ annSent:false }); }catch(e){} }, 2200));
+  };
+  delAnnounce = (id) => this.askConfirm({ title:'Elanı sil', msg:'Elan silinəcək — yeni istifadəçilər onu görməyəcək. Artıq oxumuş istifadəçilərə təsir etmir.', okLabel:'Sil', danger:true,
+    onOk:()=>this._saveAnnounce(this._readAnnounce().filter(x=>x.id!==id)) });
+  _announceVals = (at) => {
+    if (at !== 'notifs') return {};
+    const aud = this.state.annAud || 'all';
+    const AUD = { all:{l:'Hamı',c:'#6366f1'}, students:{l:'Tələbələr',c:'#3b82f6'}, teachers:{l:'Müəllimlər',c:'#a855f7'} };
+    const list = this._readAnnounce();
+    const mkAud = (v) => ({ label:AUD[v].l, pick:()=>this.setAnnAud(v),
+      style:'padding:5px 13px; border:0; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; '+(aud===v?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+    return {
+      annTitle: this.state.annTitle||'', annBody: this.state.annBody||'',
+      setAnnTitle:this.setAnnTitle, setAnnBody:this.setAnnBody,
+      annAudiences: ['all','students','teachers'].map(mkAud),
+      sendAnnounce:this.sendAnnounce, annSent:this.state.annSent===true,
+      annErr:this.state.annErr||'', annHasErr:!!this.state.annErr,
+      annHistory: list.slice(0,30).map(a => { const d=new Date(a.createdAt); const au=AUD[a.audience]||AUD.all;
+        return { title:a.title, body:a.body,
+          audLabel:au.l, audStyle:'font-size:10px; font-weight:800; padding:2px 9px; border-radius:9999px; color:'+au.c+'; background:'+au.c+'1f;',
+          when: isNaN(d)?'—':d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'}),
+          del:()=>this.delAnnounce(a.id) }; }),
+      annHistoryHas: list.length>0, annHistoryCount: String(list.length)
+    };
   };
   openStuDrill = (id) => this.setState({ admStuDrill:id });
   closeStuDrill = () => this.setState({ admStuDrill:null });
@@ -15875,7 +15953,7 @@ class Component extends DCLogic {
           admLbTopName:(rowsAll[0]?rowsAll[0].name:'—'), admLbCount:_fRows.length+' / '+rows.length,
           admLbQuery:(this.state.admLbQuery||''), setAdmLbQuery:(e)=>this.setState({admLbQuery:e.target.value}),
           admLbTitle:(scope==='global'?'Platforma üzrə Top 5':scope+' Qrup — Top 5') };
-      })(), showAdmNotifs: at==='notifs', showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', showAdmVSinaq: at==='vsinaq', ...this._admVerVals(at), ...this._admAiVals(at), showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
+      })(), showAdmNotifs: at==='notifs', ...this._announceVals(at), showAdmAdmins: at==='admins', showAdmQReports: at==='qreports', showAdmVSinaq: at==='vsinaq', ...this._admVerVals(at), ...this._admAiVals(at), showAdmTemplates: at==='templates', showAdmPayments: false, showAdmAi: at==='aiset', showAdmPlat: at==='platset',
       ...(() => {
         const d = this.state.vsDraft || {}; const allPk = this.state.admPkgs || []; const vs = this.state.vSinaqs || [];
         const grpName = (g) => (this.EXAM_GROUPS.find(x=>x.id===g)||{}).az || ('Qrup '+g);

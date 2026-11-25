@@ -10146,8 +10146,30 @@ class Component extends DCLogic {
   /* Zəngdəki bildirişlər: görülməmiş yeni ev tapşırıqları. Tələbə bildirişə
      basanda modal bağlanıb müvafiq bölməyə keçir. */
   _notifGo = (fn) => { this.setState({ notifsOpen:false, notifPrefsView:false }); try { if (typeof fn === 'function') fn(); } catch(e){} };
+  /* Admin elanlarının per-user «oxundu» xəritəsi (dublikat çatdırılma yox). */
+  _annSeen = () => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_annSeen')||'{}'); return (v&&typeof v==='object')?v:{}; } catch(e){ return {}; } };
+  _myRole = () => (this.USER && this.USER.role === 'teacher') ? 'teachers' : 'students';
+  /* Mənə aid, oxunmamış elanlar (auditoriya: all və ya mənim rolum). */
+  _unseenAnnounces = () => {
+    try { const list = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_announce')||'[]');
+      if (!Array.isArray(list)) return [];
+      const seen = this._annSeen(); const role = this._myRole();
+      return list.filter(a => a && a.id && !seen[a.id] && (a.audience==='all' || a.audience===role));
+    } catch(e){ return []; }
+  };
+  markAnnouncesSeen = () => {
+    const un = this._unseenAnnounces(); if (!un.length) return;
+    const seen = this._annSeen(); un.forEach(a => { seen[a.id] = true; });
+    try { (window.AbtrDB||localStorage).setItem('abtr_annSeen', JSON.stringify(seen)); } catch(e){}
+    this.setState({ annSeenTick:(this.state.annSeenTick||0)+1 });
+  };
   _studentNotifs = () => {
     const out = [];
+    /* Admin elanları — mənə aid, oxunmamış (ən yuxarıda). */
+    try {
+      this._unseenAnnounces().slice(0, 8).forEach((a, k) =>
+        out.push({ key:'an'+k, title:(a.title||'Elan'), sub:(a.body||''), color:'#6366f1', icon:'#i-bell', go:() => this._notifGo(this.closeNotifs||(()=>{})) }));
+    } catch (e) {}
     try {
       const hw = this.state.hwList || [], seen = this.state.stHwSeen || {}, done = this.state.stHwDone || {};
       hw.filter(h => h && h.id && !seen[h.id] && !done[h.id]).slice(0, 6).forEach((h, k) =>
@@ -14629,7 +14651,7 @@ _aiPlain = (s) => String(s||'')
       toggleTheme:() => this.setState(s => ({ theme: s.theme==='dark' ? 'light' : 'dark' })),
       notifsOpen: !!this.state.notifsOpen,
       openNotifs:() => this.setState({ notifsOpen:true, menuOpen:false, notifPrefsView:false }),
-      closeNotifs:() => this.setState({ notifsOpen:false }),
+      closeNotifs:() => { this.markAnnouncesSeen(); this.setState({ notifsOpen:false }); },
       ...(() => { const _n = this._studentNotifs();
         return { notif:_n, notifEmpty:_n.length===0, notifHasNew:_n.length>0, notifBadge:(_n.length?_n.length+' yeni':'Təmiz'),
           notifGo:() => this._notifGo(this.goHomework),

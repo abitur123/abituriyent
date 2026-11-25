@@ -7201,9 +7201,10 @@
             <p style="color:var(--muted); margin:0 0 12px; font-size:14px;">DIM bal hesablama sistemi — düz/yanlış sayını dəyişib nisbi balı və cəmi yoxlayın.</p>
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:11px 14px; border-radius:11px; background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.25); margin-bottom:16px;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>
-              <span style="flex:1; min-width:200px; font-size:12px; color:#047857; font-weight:600;">Nəticə dərhal hesablanır — ayrıca saxlama lazım deyil. Daxil etdiyiniz dəyərlər avtomatik yadda saxlanılır (bu, rəsmi DİM formuluna və real nəticələrə təsir etmir).</span>
+              <span style="flex:1; min-width:180px; font-size:12px; color:#047857; font-weight:600;">Nəticə dərhal hesablanır. Daxil etdiyiniz dəyərlər yadda saxlanılır (rəsmi DİM formuluna və real nəticələrə təsir etmir).</span>
               <sc-if value="{{ scoreCalcSaved }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px; font-weight:800; color:#059669;">✓ Saxlanıldı</span></sc-if>
-              <button onClick="{{ resetScoreCalc }}" style="padding:7px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Sıfırla</button>
+              <button onClick="{{ saveScoreCalc }}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:10px; border:0; background:linear-gradient(90deg,#059669,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Yadda saxla</button>
+              <button onClick="{{ resetScoreCalc }}" style="padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Sıfırla</button>
             </div>
             <div style="display:flex; gap:10px; margin-bottom:20px;">
               <sc-for list="{{ scStageTabs }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.name }}</button></sc-for>
@@ -11108,6 +11109,9 @@ class Component extends DCLogic {
     if (o && typeof o==='object' && o.blok) this.setState({ scoreCalc: Object.assign({}, this.SCORE_CALC_DEF, o) }); } catch(e){} };
   resetScoreCalc = () => { const def = JSON.parse(JSON.stringify(this.SCORE_CALC_DEF));
     this.setState({ scoreCalc:def }, () => this._persistScoreCalc(def)); };
+  /* Açıq «Yadda saxla» düyməsi — cari dəyərləri saxlayır və təsdiq göstərir. */
+  saveScoreCalc = () => { this._persistScoreCalc(this.state.scoreCalc);
+    try { if (window.AbtrToast) window.AbtrToast('Bal dəyərləri yadda saxlanıldı ✓', true); } catch(e){} };
   setCalcStage = (st) => this.setState(s => { const sc={...s.scoreCalc, stage:st}; this._persistScoreCalc(sc); return { scoreCalc:sc }; });
   setCalcGroup = (g) => this.setState(s => { const sc={...s.scoreCalc, group:g}; this._persistScoreCalc(sc); return { scoreCalc:sc }; });
   setCalcBlok = (subj, field, val) => this.setState(s => { const v=Math.max(0, Number(val)||0);
@@ -16351,7 +16355,7 @@ class Component extends DCLogic {
       contactDraft: this.state.contactDraft,
       showAdminScoring: at==='scoring',
       scStage: sc.stage, scStageBlok: sc.stage==='blok', scStageMain: sc.stage==='main', scStageTabs, scGroupTabs, blokRows, blokTotal, mainRows, mainTotal,
-      resetScoreCalc: this.resetScoreCalc, scoreCalcSaved: this.state.scoreCalcSaved===true,
+      resetScoreCalc: this.resetScoreCalc, saveScoreCalc: this.saveScoreCalc, scoreCalcSaved: this.state.scoreCalcSaved===true,
       scGroupName: scGroup.label,
       contactEditing: this.state.editContactId != null,
       setContactLabelAz:(e) => this.setContactDraft({labelAz:e.target.value}),

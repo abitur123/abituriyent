@@ -4354,6 +4354,7 @@
                           </div>
                           <div style="position:relative; display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:10px;">
                             <span style="{{ p.stateStyle }}">{{ p.stateLabel }}</span>
+                            <sc-if value="{{ p.hasSched }}" hint-placeholder-val="{{ false }}"><span style="{{ p.schedStyle }}">{{ p.schedLabel }}</span></sc-if>
                             <sc-if value="{{ p.isDraft }}" hint-placeholder-val="{{ false }}">
                               <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); white-space:nowrap;">{{ p.fillLabel }}</span>
                             </sc-if>
@@ -4508,6 +4509,10 @@
                         <div style="padding:20px; text-align:center; font-size:12px; color:var(--muted); border-radius:12px; border:1px dashed var(--border); background:var(--surface-2);">Uyğun sual tapılmadı</div>
                       </sc-if>
                     </div>
+                  </div>
+                  <div style="flex-shrink:0; padding:14px 22px 0; display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+                    <div style="flex:1 1 170px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Başlama tarixi (boş = dərc olanda)</label><input value="{{ pkgEditFrom }}" onInput="{{ setPkgEditFrom }}" onChange="{{ setPkgEditFrom }}" type="date" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
+                    <div style="flex:1 1 170px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Bitmə tarixi (boş = müddətsiz)</label><input value="{{ pkgEditTo }}" onInput="{{ setPkgEditTo }}" onChange="{{ setPkgEditTo }}" type="date" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;"></div>
                   </div>
                   <div style="flex-shrink:0; padding:16px 22px; border-top:1px solid var(--border-soft); display:flex; gap:10px; justify-content:flex-end;">
                     <button onClick="{{ closePkgEdit }}" style="padding:12px 18px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;">Ləğv et</button>
@@ -9871,6 +9876,16 @@ class Component extends DCLogic {
       if (p0.status!=='ready' || !full) { try{ if(window.AbtrToast) window.AbtrToast('Paket dərc üçün hazır deyil — suallar tam doldurulmalıdır.', false); }catch(e){} return {}; }
     }
     return { admPkgs:(s.admPkgs||[]).map(p => p.id!==id ? p : ({ ...p, published:!p.published, active:!p.published })) }; });
+  /* Paket planlaması (PART 7): dərc olunmuş paket yalnız tarix pəncərəsində
+     tələbəyə görünür. Pəncərə boşdursa — dərc olunan kimi aktivdir. */
+  _pkgAvail = (p) => { if (!p || p.published!==true) return false; const now=Date.now();
+    if (p.schedFrom){ const t=new Date(p.schedFrom).getTime(); if(!isNaN(t) && now<t) return false; }
+    if (p.schedTo){ const t=new Date(String(p.schedTo)+'T23:59:59').getTime(); if(!isNaN(t) && now>t) return false; }
+    return true; };
+  _pkgSchedStatus = (p) => { if (!p || p.published!==true) return 'unpub'; const now=Date.now();
+    if (p.schedFrom){ const t=new Date(p.schedFrom).getTime(); if(!isNaN(t) && now<t) return 'scheduled'; }
+    if (p.schedTo){ const t=new Date(String(p.schedTo)+'T23:59:59').getTime(); if(!isNaN(t) && now>t) return 'ended'; }
+    return 'active'; };
   togglePkgTier = (id, tier) => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(p => { if (p.id!==id) return p;
     if (tier==='silver') return { ...p, silverAccess: !(p.silverAccess===true) };
     return { ...p, goldAccess: !(p.goldAccess!==false) }; }) }));
@@ -10039,9 +10054,12 @@ class Component extends DCLogic {
     let ids = Array.isArray(p.qIds) ? p.qIds.slice() : [];
     if (!ids.length && p.mode!=='shell') { const bank=s.adminQList||[];
       ids = bank.filter(x => x.id && (p.subjIds||[]).includes(x.subj)).slice(0, p.questions||20).map(x=>x.id); }
-    return { pkgEditId:id, pkgEditIds:ids, pkgEditName:p.name||'', pkgEditQuery:'', pkgEditSubj:'all', pkgEditDiff:'all' }; });
+    return { pkgEditId:id, pkgEditIds:ids, pkgEditName:p.name||'', pkgEditQuery:'', pkgEditSubj:'all', pkgEditDiff:'all',
+      pkgEditFrom:(p.schedFrom||''), pkgEditTo:(p.schedTo||'') }; });
   closePkgEdit = () => this.setState({ pkgEditId:null, pkgEditIds:[], pkgEditQuery:'' });
   setPkgEditName = (e) => this.setState({ pkgEditName:e.target.value });
+  setPkgEditFrom = (e) => this.setState({ pkgEditFrom:e.target.value });
+  setPkgEditTo = (e) => this.setState({ pkgEditTo:e.target.value });
   setPkgEditQuery = (e) => this.setState({ pkgEditQuery:e.target.value });
   setPkgEditSubj = (e) => this.setState({ pkgEditSubj:e.target.value });
   setPkgEditDiff = (d) => this.setState({ pkgEditDiff:d });
@@ -10065,6 +10083,7 @@ class Component extends DCLogic {
     const subjIds=[...new Set(rows.map(r=>r.subj))];
     return { admPkgs: s.admPkgs.map(p => p.id!==id ? p : ({ ...p,
       name:(s.pkgEditName||'').trim()||p.name,
+      schedFrom:(s.pkgEditFrom||''), schedTo:(s.pkgEditTo||''),
       qIds:s.pkgEditIds.slice(), questions:rows.length,
       points: (p.mode==='shell' || p.part) ? p.points : rows.length*5,
       easy:Math.round(cnt.easy/tot*100), med:Math.round(cnt.medium/tot*100), hard:Math.round(cnt.hard/tot*100),
@@ -14747,6 +14766,15 @@ class Component extends DCLogic {
             : 'color:#0891b2; background:rgba(8,145,178,.14); border:1px solid rgba(8,145,178,.28);'),
           publishLabel: p.published ? 'Platformadan çıxar' : 'Platformaya yerləşdir',
           publish: () => this.togglePublishPkg(p.id),
+          /* Planlama göstəricisi */
+          hasSched: !!(p.schedFrom || p.schedTo),
+          schedLabel: (()=>{ const st=this._pkgSchedStatus(p);
+            const fr=p.schedFrom?('başlar '+p.schedFrom):''; const to=p.schedTo?('bitər '+p.schedTo):'';
+            if (st==='scheduled') return 'Planlanıb · '+fr; if (st==='ended') return 'Müddəti bitib · '+to;
+            if (st==='active' && (p.schedFrom||p.schedTo)) return 'Aktiv · '+[fr,to].filter(Boolean).join(', ');
+            return ''; })(),
+          schedStyle: (()=>{ const st=this._pkgSchedStatus(p);
+            return 'font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; white-space:nowrap; '+(st==='scheduled'?'color:#7c3aed; background:rgba(124,58,237,.12);':st==='ended'?'color:#dc2626; background:rgba(239,68,68,.12);':'color:#059669; background:rgba(16,185,129,.12);'); })(),
           paidPkg: !p.isFree && Number(p.price)>0,
           toggleSilver: () => this.togglePkgTier(p.id,'silver'),
           toggleGold: () => this.togglePkgTier(p.id,'gold'),
@@ -14947,6 +14975,8 @@ class Component extends DCLogic {
               pkgEditOpen:true,
               pkgEditTitle: open.no + ' · ' + (open.part==='blok'?'Buraxılış':'Blok') + ' imtahanı',
               pkgEditName: st.pkgEditName||'', setPkgEditName:this.setPkgEditName,
+              pkgEditFrom: st.pkgEditFrom||'', setPkgEditFrom:this.setPkgEditFrom,
+              pkgEditTo: st.pkgEditTo||'', setPkgEditTo:this.setPkgEditTo,
               pkgEditCount: String(rows.length),
               pkgEditDist: ['easy','medium','hard'].map(k => ({ label:D[k].l, color:D[k].c,
                 value:String(cnt[k]||0), pct:Math.round((cnt[k]||0)/tot*100)+'%' })),

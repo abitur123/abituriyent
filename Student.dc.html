@@ -7572,6 +7572,11 @@ class Component extends DCLogic {
   };
   /* Vahid sınaqlar — serverdən yalnız yayımlanan gəlir (readscope). Oxu-only. */
   _hydrateVSinaq = () => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_vahidSinaq')||'null'); if (Array.isArray(v)) this.setState({ vSinaqs: v }); } catch(e){} };
+  /* Paket planlaması (PART 7): dərc + tarix pəncərəsi daxilində olsa görünür. */
+  _pkgAvail = (p) => { if (!p || p.published!==true) return false; const now=Date.now();
+    if (p.schedFrom){ const t=new Date(p.schedFrom).getTime(); if(!isNaN(t) && now<t) return false; }
+    if (p.schedTo){ const t=new Date(String(p.schedTo)+'T23:59:59').getTime(); if(!isNaN(t) && now>t) return false; }
+    return true; };
   /* ===== Mobil (≤767px) exam/menyu idarəsi ===== */
   _mCancelRef = React.createRef();
   mMenuClose = () => this.setState({ mMenuOpen:false });
@@ -11535,7 +11540,7 @@ _aiPlain = (s) => String(s||'')
     const goSetup=(patch)=>()=>this.setState({screen:'examSetup', menuOpen:false, ...patch},()=>window.scrollTo({top:0}));
     // next exam: pending published group package, else official exam countdown
     const done=this.state.stExamDone||{};
-    const pend=(this.state.admPkgs||[]).filter(p=>p.published===true&&p.group===grp&&!done[p.id]);
+    const pend=(this.state.admPkgs||[]).filter(p=>this._pkgAvail(p)&&p.group===grp&&!done[p.id]);
     const _dl=(iso)=>Math.max(0, Math.floor((new Date(iso).getTime()-Date.now())/864e5));
     const _fd=(iso)=>{ const d=new Date(iso); return d.getDate()+' '+(az?['Yanvar','Fevral','Mart','Aprel','May','İyun','İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr']:['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'])[d.getMonth()]+' '+d.getFullYear(); };
     const BURAX='2027-06-20T10:00:00', BLOK='2027-07-11T10:00:00';
@@ -13911,7 +13916,7 @@ _aiPlain = (s) => String(s||'')
         const isPro = false;
         const prog = this.state.pkgProgress || {};
         const months = az ? ['Yanvar','Fevral','Mart','Aprel','May','İyun','İyul','Avqust','Sentyabr','Oktyabr','Noyabr','Dekabr'] : ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-        const fromAdmin = (this.state.admPkgs||[]).filter(p => p.published===true && p.group!=='single' && p.group===grp.id && p.part===part).map((p,i) => ({
+        const fromAdmin = (this.state.admPkgs||[]).filter(p => this._pkgAvail(p) && p.group!=='single' && p.group===grp.id && p.part===part).map((p,i) => ({
           id:p.id, no:p.no||('#'+String(i+1).padStart(3,'0')), idx:1000+i, name:p.name,
           points:p.points||(isBlok?300:400), questions:p.questions||85, hours:p.hours||3,
           easy:p.easy||30, med:p.med||45, hard:p.hard||25, subjIds:p.subjIds||subjIds,
@@ -13960,7 +13965,7 @@ _aiPlain = (s) => String(s||'')
         const perSubj = Math.round(detail.questions/subjIds.length);
         const _gLabel = { g1:'Qrup I', g2:'Qrup II', g3:'Qrup III', g4:'Qrup IV' };
         const _poolExtra = [];
-        (this.state.admPkgs||[]).filter(p => p.published===true).forEach(p => {
+        (this.state.admPkgs||[]).filter(p => this._pkgAvail(p)).forEach(p => {
           const isSingle = p.group==='single' || !p.group;
           _poolExtra.push({ id:p.id, no:p.no||'', name:p.name, isFree:!!p.isFree,
             _meta:(isSingle ? (az?'Tək fənn':'Один предмет') : ((_gLabel['g'+({I:1,II:2,III:3,IV:4}[p.group]||String(p.group).replace(/\D/g,''))] || _gLabel[p.group] || p.group || '') + ' · ' + (p.part==='blok' ? (az?'Buraxılış imtahanı':'Выпускной') : (az?'Blok imtahanı':'Блок')))),

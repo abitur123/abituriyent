@@ -1880,8 +1880,9 @@ async function api(req, res, url) {
     if (!ai.configured()) return json(res, 503, { ok: false, err: 'ai_not_configured' });
     if (!ai.canUseAI(me)) return json(res, 403, { ok: false, err: 'ai_not_in_plan' });
     const lim = rl.ai(req, me.id);
-    if (!lim.ok) return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter },
-      { 'Retry-After': String(lim.retryAfter) });
+    if (!lim.ok) { aiusage.addError('ai_complete', 'rate_limited');
+      return json(res, 429, { ok: false, err: 'rate_limited', retryAfter: lim.retryAfter },
+        { 'Retry-After': String(lim.retryAfter) }); }
     const b = await readBody(req);
 
     /* Aylıq limit SERVERDƏ. Əvvəl yalnız `check()` idi və xərc sorğudan
@@ -1891,6 +1892,7 @@ async function api(req, res, url) {
     const maxTok = (b && b.request && b.request.max_tokens) || undefined;
     const quota = aiusage.reserve(me.email, maxTok);
     if (!quota.ok) {
+      aiusage.addError((b && b.feature) || 'ai_complete', 'quota_exceeded');
       return json(res, 402, { ok: false, err: 'ai_quota_exceeded',
         spentUsd: quota.spentUsd, limitUsd: quota.limitUsd, period: quota.period });
     }
@@ -1909,6 +1911,7 @@ async function api(req, res, url) {
     }
     /* Provayderin xəta mətni diaqnostika üçün lazımdır, lakin açar/limit
        detallarını adi istifadəçiyə göstərmirik — yalnız admin görür. */
+    if (!r.ok) aiusage.addError((b && b.feature) || 'ai_complete', r.err || ('upstream_' + (r.upstreamStatus || 'err')));
     if (!r.ok && (!me || me.role !== 'admin')) { delete r.upstreamStatus; delete r.upstreamMessage; }
     return json(res, r.ok ? 200 : 502, r);
   }
@@ -2060,6 +2063,10 @@ async function api(req, res, url) {
       out.provider = ai.provider() || null;
       out.model = config.AI_MODEL || null;
       out.monthlyUsd = config.AI_MONTHLY_USD != null ? config.AI_MONTHLY_USD : null;
+      /* Rate limit (sorğu/pəncərə) — AÇAR deyil, yalnız siyasət. */
+      out.rateLimit = { max: config.RL_AI_MAX, windowMs: config.RL_AI_WINDOW_MS };
+      /* Xəta monitorinqi (real — fabrikasiya yox) */
+      try { const s = aiusage.summary(); out.errorsTotal = s.errorsTotal; out.errorsThisPeriod = s.errorsThisPeriod; } catch (e) {}
     }
     return json(res, 200, out);
   }

@@ -109,6 +109,36 @@ u.grant(EM, 0.02);   /* kiçik kredit: 5-ci blok limiti tükədə bilsin */
     .filter((l) => l.trim().indexOf('*') !== 0 && l.trim().indexOf('//') !== 0).join(String.fromCharCode(10));
   ok('MODEL client-dən qəbul edilmir', codeLines.indexOf('o.model') < 0, 'o.model hələ var');
   ok('SYSTEM prompt client-dən qəbul edilmir', codeLines.indexOf('o.system') < 0, 'o.system hələ var');
+
+  /* --- PART 17: xəta monitorinqi + açar təhlükəsizliyi --- */
+  ok('server AI xətalarını qeyd edir (addError)', srv.indexOf('aiusage.addError(') >= 0);
+  ok('status provayder/model verir, AÇAR VERMİR',
+    /out\.provider = ai\.provider/.test(srv) && /out\.model = config\.AI_MODEL/.test(srv)
+    && srv.indexOf('out.apiKey') < 0 && srv.indexOf('out.key') < 0);
+  ok('status rate limit siyasətini verir (açar deyil)', /out\.rateLimit = \{ max: config\.RL_AI_MAX/.test(srv));
+  /* ai.js açarı yalnız serverdə (config/env) saxlanılır və ixrac olunmur */
+  ok('ai.js açarı server config-dən götürür', aijs.indexOf('config.ANTHROPIC_API_KEY') >= 0 && aijs.indexOf('config.AI_API_KEY') >= 0);
+  ok('apiKey() daxilidir — module.exports-da yoxdur', /module\.exports = \{[^}]*\}/.test(aijs) && aijs.slice(aijs.indexOf('module.exports')).indexOf('apiKey') < 0);
+}
+
+/* --- PART 17: xəta hesabatı (real, aqreqat) --- */
+{
+  const store = require('./store');
+  const u = require('./aiusage');
+  store.runInContext(() => {
+    store.writeJSON(u.KEY, {}, null, false);
+    const s0 = u.summary();
+    ok('başlanğıcda xəta sayı 0', s0.errorsTotal === 0 && s0.errorsThisPeriod === 0, s0.errorsTotal);
+    u.addError('ai_complete', 'rate_limited');
+    u.addError('ai_analysis', 'quota_exceeded');
+    const s1 = u.summary();
+    ok('addError ümumi xəta sayını artırır', s1.errorsTotal === 2, s1.errorsTotal);
+    ok('bu dövr xətası sayılır', s1.errorsThisPeriod === 2, s1.errorsThisPeriod);
+    ok('son xətalar jurnalı saxlanılır (code+feature)',
+      Array.isArray(s1.recentErrors) && s1.recentErrors.length === 2 && s1.recentErrors[0].code === 'quota_exceeded', s1.recentErrors);
+    /* __meta xidməti açarı istifadəçi sətirlərinə QARIŞMIR */
+    ok('xəta meta açarı istifadəçi siyahısına düşmür', (s1.users || []).every(r => String(r.email).indexOf('__') !== 0));
+  });
 }
 
 console.log('  ' + '─'.repeat(52));

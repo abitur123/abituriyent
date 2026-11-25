@@ -198,6 +198,25 @@ function grant(email, usd) {
 }
 
 /* Admin: ümumi mənzərə */
+/* AI sorğu XƏTALARININ qeydi (real — fabrikasiya yox). Qlobal `__meta` açarında
+   saxlanılır: ümumi say + son 20 xəta {at, feature, code}. Admin monitorinqi
+   üçün. email açarları ilə qarışmır (email `__` ilə başlaya bilməz). */
+function addError(feature, code) {
+  try {
+    const map = all();
+    const m = (map.__meta && typeof map.__meta === 'object') ? map.__meta : { errors: 0, recent: [], periodErrors: {} };
+    m.errors = (Number(m.errors) || 0) + 1;
+    const cur = period();
+    m.periodErrors = m.periodErrors || {};
+    m.periodErrors[cur] = (Number(m.periodErrors[cur]) || 0) + 1;
+    m.recent = Array.isArray(m.recent) ? m.recent : [];
+    m.recent.unshift({ at: new Date().toISOString(), feature: normFeature(feature), code: String(code || 'error').slice(0, 48) });
+    if (m.recent.length > 20) m.recent = m.recent.slice(0, 20);
+    map.__meta = m;
+    store.writeJSON(KEY, map, null, false);
+  } catch (e) { /* monitorinq əsas axını bloklamır */ }
+}
+
 function summary() {
   const map = all();
   const cur = period();
@@ -206,6 +225,7 @@ function summary() {
   const byFeature = {};
 
   Object.keys(map).forEach((email) => {
+    if (email.indexOf('__') === 0) return;        /* __meta kimi xidməti açarlar */
     const r = map[email] || {};
     if (r.period !== cur) return;                 /* keçmiş aylar sadalanmır */
     const spent = Number(r.spentUsd) || 0;
@@ -228,14 +248,18 @@ function summary() {
   });
 
   rows.sort((a, b) => b.spentUsd - a.spentUsd);
+  const meta = (map.__meta && typeof map.__meta === 'object') ? map.__meta : {};
   return {
     period: cur,
     monthlyLimitUsd: config.AI_MONTHLY_USD,
     priceIn: config.AI_PRICE_IN, priceOut: config.AI_PRICE_OUT,
     totalUsd: Number(totalUsd.toFixed(4)), totalRequests: totalReq,
+    errorsTotal: Number(meta.errors) || 0,
+    errorsThisPeriod: Number((meta.periodErrors || {})[cur]) || 0,
+    recentErrors: Array.isArray(meta.recent) ? meta.recent.slice(0, 20) : [],
     byFeature: byFeature, users: rows
   };
 }
 
 module.exports = {
-  reserve, settle: settle, KEY, FEATURES, normFeature, period, check, add, grant, summary, costOf, tokensOf };
+  reserve, settle: settle, KEY, FEATURES, normFeature, period, check, add, grant, summary, costOf, tokensOf, addError };

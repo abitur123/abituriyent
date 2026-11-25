@@ -4913,7 +4913,9 @@
               <div style="flex:1; min-width:0;">
                 <div style="font-size:13.5px; font-weight:800; color:var(--ink);">{{ aiStatus.label }}</div>
                 <div style="font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.4;">{{ aiStatus.sub }}</div>
+                <div style="font-size:10.5px; color:var(--muted); margin-top:4px; display:inline-flex; align-items:center; gap:5px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"></use></svg>{{ aiStatus.keyNote }}</div>
               </div>
+              <sc-if value="{{ aiStatus.hasErrors }}" hint-placeholder-val="{{ false }}"><span style="flex-shrink:0; font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; color:#dc2626; background:rgba(239,68,68,.12);">{{ aiStatus.errorsLabel }}</span></sc-if>
             </div>
             <sc-if value="{{ admAiHasMsg }}" hint-placeholder-val="{{ false }}">
               <div style="{{ admAiMsgStyle }}">{{ admAiMsg }}</div>
@@ -8530,10 +8532,16 @@ class Component extends DCLogic {
     const _st0 = this.state.admAiStatus || {};
     const _cfg0 = !!_st0.configured;
     const _provName = (p) => p==='openai' ? 'OpenAI (ChatGPT)' : p==='anthropic' ? 'Anthropic (Claude)' : (p || 'provayder');
+    const _rl = _st0.rateLimit || null;
+    const _rlLabel = _rl ? ('Sürət həddi: ' + _rl.max + ' sorğu / ' + Math.round((_rl.windowMs||60000)/1000) + 's') : '';
+    const _errP = Number(_st0.errorsThisPeriod)||0;
     const aiStatus = {
       configured: _cfg0, dot: _cfg0 ? '#10b981' : '#ef4444',
       label: _cfg0 ? ('AI qoşulub · ' + _provName(_st0.provider) + (_st0.model ? (' · ' + _st0.model) : '')) : 'AI qoşulmayıb — açar yoxdur',
-      sub: _cfg0 ? ('Bütün AI funksiyaları işləkdir' + (_st0.monthlyUsd!=null ? (' · aylıq limit $' + _st0.monthlyUsd) : '')) : 'Vercel env: AI_PROVIDER=openai, AI_API_KEY, AI_BASE_URL, AI_MODEL → Redeploy',
+      sub: _cfg0 ? ('Bütün AI funksiyaları işləkdir' + (_st0.monthlyUsd!=null ? (' · aylıq limit $' + _st0.monthlyUsd) : '') + (_rlLabel?(' · '+_rlLabel):'')) : 'Vercel env: AI_PROVIDER=openai, AI_API_KEY, AI_BASE_URL, AI_MODEL → Redeploy',
+      rateLabel: _rlLabel, hasRate: !!_rlLabel,
+      errorsLabel: _errP + ' xəta (bu ay)', hasErrors: _errP > 0,
+      keyNote: 'API açarı yalnız serverdə saxlanılır — admin panelə heç vaxt göndərilmir.',
       style: 'display:flex; align-items:center; gap:12px; padding:13px 16px; border-radius:14px; margin-bottom:16px; border:1px solid ' + (_cfg0?'rgba(16,185,129,.4)':'rgba(239,68,68,.4)') + '; background:' + (_cfg0?'rgba(16,185,129,.08)':'rgba(239,68,68,.07)') + ';'
     };
     if (at !== 'aiusage') return { showAdmAiUse:false, admAiRows:[], admAiKpis:[], admAiFeatures:[],
@@ -8570,7 +8578,8 @@ class Component extends DCLogic {
         { label:'Bu ay xərc', value: usd(d ? d.totalUsd : 0), grad:'linear-gradient(90deg,#a855f7,#8b5cf6)' },
         { label:'Sorğu', value: String(d ? d.totalRequests : 0), grad:'linear-gradient(90deg,#06b6d4,#3b82f6)' },
         { label:'İstifadəçi', value: String(rows.length), grad:'linear-gradient(90deg,#22c55e,#10b981)' },
-        { label:'Aylıq limit', value: usd(d ? d.monthlyLimitUsd : 5), grad:'linear-gradient(90deg,#f59e0b,#ea580c)' }
+        { label:'Aylıq limit', value: usd(d ? d.monthlyLimitUsd : 5), grad:'linear-gradient(90deg,#f59e0b,#ea580c)' },
+        { label:'Xəta (bu ay)', value: String((d && d.errorsThisPeriod!=null) ? d.errorsThisPeriod : (Number(_st0.errorsThisPeriod)||0)), grad:'linear-gradient(90deg,#ef4444,#dc2626)' }
       ],
       admAiHasMsg: !!msg, admAiMsg: msg, aiStatus,
       admAiMsgStyle:'margin-top:14px; padding:11px 14px; border-radius:10px; font-size:12.5px; font-weight:700; ' +

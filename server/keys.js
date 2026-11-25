@@ -26,7 +26,9 @@ const PER_USER = new Set([
   'abtr_user_admin',     /* adminin öz profili */
   'abtr_admNotifRead',   /* oxunmuş bildiriş nişanları */
   'abtr_payRemind',      /* müəllimin ödəniş xatırlatmaları */
-  'abtr_tjoin'           /* müəllimin qoşulma qərarları */
+  'abtr_tjoin',          /* müəllimin qoşulma qərarları */
+  'abtr_scoreCalc'       /* admin bal kalkulyatorunun iş sahəsi — yalnız fərdi,
+                            bala/formula təsir ETMİR */
 ]);
 
 /* Prefiksə görə per-user (dashboard fərdiləşdirmə) */
@@ -123,7 +125,7 @@ const KNOWN = new Set([
   'abtr_payRemind', 'abtr_tjoin', 'abtr_admins', 'abtr_tpls', 'abtr_myTeacher',
   'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
   'abtr_topics', 'abtr_regrade', 'abtr_qversions', 'abtr_subjects', 'abtr_userOv', 'abtr_dupDecisions',
-  'abtr_dimGroupCfg', 'abtr_payOrders'
+  'abtr_dimGroupCfg', 'abtr_payOrders', 'abtr_scoreCalc'
 ]);
 
 function isPerUser(key) {

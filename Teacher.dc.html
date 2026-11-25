@@ -9612,7 +9612,10 @@ class Component extends DCLogic {
       qkTargetLabel:this.state.qkTarget || 'Sual mətni', qkFocus:this.qkFocus, qkTrackSel:this.qkTrackSel, qkKeyDown:this.qkKeyDown, qkNoBlur:this.qkNoBlur };
   }
 
-  openCreateQ = () => this.setState(s => ({ createQOpen:true, editQIdx:null, aqMode:'manual', qDraft:{ subj:(s.qAdminSubj||'math'), topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', answerType:'closed', subtype:'', imageName:'', videoName:'', explain:'', group:'all', points:1 } }));
+  openCreateQ = () => this.setState(s => ({ createQOpen:true, editQIdx:null, aqMode:'manual',
+    /* Hər açılışda TƏZƏ söhbət — köhnə chat başqa yerə sızmasın/qalmasın. */
+    aqChat:[], aqChatInput:'', aqChatImg:'', aqChatImgName:'', aqChatBusy:false,
+    qDraft:{ subj:(s.qAdminSubj||'math'), topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', answerType:'closed', subtype:'', imageName:'', videoName:'', explain:'', group:'all', points:1 } }));
   openEditQ = (i) => this.setState(s => { const q = s.adminQList[i]; const o=(q.opts && q.opts.length? q.opts.slice():['','','','','']); while(o.length<5)o.push(''); return { qFromPkg:false, createQOpen:true, editQIdx:i, qDraft:{ subj:q.subj||'math', topic:q.topic||'', diff:q.diff||'medium', qAz:q.qAz||'', opts:o, correct:((q.correct===0||q.correct)?q.correct:null), type:q.mediaType||(q.type==='image'||q.type==='video'?q.type:'theory'), answerType:(['closed','coded','written'].indexOf(q.type)>=0?q.type:'closed'), subtype:q.subtype||'', imageName:q.imageName||'', image:q.image||'', svg:q.svg||q.svgCode||'', videoName:q.videoName||'', explain:q.explain||'', group:q.group||'all', points:q.points||1 } }; });
   closeCreateQ = () => this.setState({ createQOpen:false, editQIdx:null, qFromPkg:false });
   openQSubj = (id) => this.setState({ qAdminSubj:id }, () => window.scrollTo({top:0}));
@@ -13620,7 +13623,8 @@ _aiPlain = (s) => String(s||'')
     const chat = s.aqChat.slice(); const m = chat[mi]; if (!m || !m.qs) return {};
     const q = m.qs[qi]; if (!q || q.added) return {};
     const qs = m.qs.slice(); qs[qi] = { ...q, added:true }; chat[mi] = { ...m, qs };
-    const rec = { subj:q.subj, qAz:q.q, qRu:q.q, topic:q.topic, type:'closed', opts:q.opts,
+    const _qt = (q.type==='written'||q.type==='coded') ? q.type : 'closed';
+    const rec = { subj:q.subj, qAz:q.q, qRu:q.q, topic:q.topic, type:_qt, ans:q.ans||'', opts:q.opts,
       correct:q.correct, explain:q.explain||'', author:'AI (chat)', status:'approved',
       group:q.group||'all', diff:q.diff||'medium', points:1, image:q.image||'', svg:q.svg||'',
       id:'Q'+String(Date.now()).slice(-6)+String(qi), created:new Date().toISOString().slice(0,10) };
@@ -13628,6 +13632,23 @@ _aiPlain = (s) => String(s||'')
   });
   addAllAqChatQ = (mi) => { const m = (this.state.aqChat||[])[mi]; if (!m || !m.qs) return;
     m.qs.forEach((q,i) => { if (!q.added) this.addAqChatQ(mi, i); }); };
+  /* İstifadəçi əmrindən SAYI və TİPİ çıxar (say deyilməyibsə 1). */
+  _parseAqCmd = (txt) => {
+    const t = String(txt||'').toLowerCase();
+    const words = { 'bir':1,'iki':2,'üç':3,'uc':3,'dörd':4,'dord':4,'beş':5,'bes':5,'altı':6,'alti':6,'yeddi':7,'səkkiz':8,'sekkiz':8,'doqquz':9,'on':10 };
+    let n = null;
+    const dm = t.match(/(\d{1,2})\s*(ədəd|eded|dənə|dene|sual|вопрос|question)?/);
+    if (dm) n = parseInt(dm[1]);
+    if (n == null) { for (const w in words) { if (new RegExp('(^|\\s)'+w+'(\\s|$)').test(t)) { n = words[w]; break; } } }
+    if (n == null) n = 1;
+    n = Math.max(1, Math.min(20, n));
+    let type = 'closed';
+    /* `\b` Azərbaycan hərfləri (ı, ə) ilə etibarsızdır — alt-sətir uyğunluğu. */
+    if (/aç[iı]q|yaz[iı]l|открыт|письмен/.test(t)) type = 'written';
+    else if (/(^|\s)kod|кодир/.test(t)) type = 'coded';
+    else if (/qapal[iı]|variant|тест|закрыт/.test(t)) type = 'closed';
+    return { n, type };
+  };
   sendAqChat = () => {
     if (!this._aiGateT('ai_question_generator')) return;
     const s = this.state;
@@ -13638,37 +13659,52 @@ _aiPlain = (s) => String(s||'')
     const subj = s.qDraft.subj;
     const sj = this.EXAM_SUBJECTS.find(x=>x.id===subj);
     const subjName = sj ? sj.az : 'Fənn';
+    const _cmd = this._parseAqCmd(txt);
     const userMsg = { role:'user', text: txt || 'Bu şəkildən sual yarat', img, time:stamp };
     const chat = [...(s.aqChat||[]), userMsg];
     this.setState({ aqChat:chat, aqChatInput:'', aqChatImg:'', aqChatImgName:'', aqChatBusy:true });
 
-    const mkQ = (q) => { let opts=(q.options||[]).map(String).filter(x=>String(x).trim());
-      while(opts.length<5) opts.push('—'); opts=opts.slice(0,5);
-      let ci=Number(q.correctIndex); if(!(ci>=0&&ci<opts.length)) ci=0;
-      { const _sh = this._shuffleQ(opts, ci); opts = _sh.opts; ci = _sh.correct; }
+    const mkQ = (q) => {
+      const qtype = (q.type==='written'||q.type==='open') ? 'written' : (q.type==='coded') ? 'coded' : 'closed';
       const _hint = [q.subject, q.q, q.topic, txt].filter(Boolean).join(' ');
       const _sid = this._detectSubj(_hint, subj, q.subject);
-      /* AI çıxışı ETİBARSIZDIR: əvvəl yeganə yoxlama «<svg ilə başlayır» idi və
-         xam model mətni bankda q.svg kimi saxlanılırdı. Render vaxtı təmizləmə
-         var, amma məlumat MƏNBƏDƏ də təmiz olmalıdır. */
       const _svgRaw = (typeof q.svgCode==='string' && q.svgCode.trim().indexOf('<svg')===0) ? q.svgCode.trim() : '';
       const _svg = (_svgRaw && window.AbtrSafeSVG) ? window.AbtrSafeSVG.sanitize(_svgRaw) : '';
-      return { q:String(q.q||txt||subjName), opts, correct:ci, explain:String(q.explain||''),
+      const base = { q:String(q.q||txt||subjName), explain:String(q.explain||''), type:qtype,
         topic:String(q.topic||txt||subjName).slice(0,60), subj:_sid, diff:String(q.difficulty||s.aqAiDiff||'medium'),
-        group:s.aqAiGroup||'all', image:img, svg:_svg, added:false }; };
+        group:s.aqAiGroup||'all', image:img, svg:_svg, added:false };
+      if (qtype === 'closed') {
+        let opts=(q.options||[]).map(String).filter(x=>String(x).trim());
+        while(opts.length<5) opts.push('—'); opts=opts.slice(0,5);
+        let ci=Number(q.correctIndex); if(!(ci>=0&&ci<opts.length)) ci=0;
+        { const _sh = this._shuffleQ(opts, ci); opts = _sh.opts; ci = _sh.correct; }
+        base.opts = opts; base.correct = ci; base.ans = '';
+      } else { base.opts = ['','','','','']; base.correct = 0; base.ans = String(q.answer || q.ans || '').slice(0, 300); }
+      return base; };
     const push = (reply, qs) => this.setState(st => ({
       aqChat:[...st.aqChat, { role:'ai', text:reply, qs:qs||null, time:this._aqStamp() }], aqChatBusy:false }));
-    const fallback = () => { const n=3, out=[];
-      for (let i=0;i<n;i++) out.push(mkQ({ q:(txt||'Şəkildəki məsələ')+' — sual '+(i+1),
-        options:['A variantı','B variantı','C variantı','D variantı','E variantı'], correctIndex:i%5,
+    const fallback = () => { const n=_cmd.n, out=[];
+      for (let i=0;i<n;i++) out.push(mkQ({ q:(txt||'Şəkildəki məsələ')+(n>1?(' — sual '+(i+1)):''), type:_cmd.type,
+        options:['A variantı','B variantı','C variantı','D variantı','E variantı'], correctIndex:i%5, answer:'nümunə cavab',
         explain:'Nümunə izah — API qoşulduqda real izah gələcək.' }));
       push('Sorğunuza uyğun '+n+' sual hazırladım. Aşağıdan yoxlayıb banka əlavə edə bilərsiniz.', out); };
 
     const aiFail = () => push('AI ilə əlaqə alınmadı — bir neçə saniyədən sonra yenidən cəhd edin.', null);
     if (!(window.claude && typeof window.claude.complete === 'function')) { setTimeout(aiFail, 300); return; }
-    const imgNote = img ? 'İstifadəçi bir şəkil yükləyib (qrafik, düstur və ya məsələ ola bilər); sualı həmin şəklə əsaslanan kimi tərtib et və şəklin suala qoşulacağını nəzərə al. ' : '';
+    const imgNote = img ? 'İstifadəçi bir şəkil yükləyib; sualı həmin şəklə əsaslanan kimi tərtib et. ' : '';
     const hist = chat.slice(-6).map(m => (m.role==='user'?'İstifadəçi: ':'Assistent: ')+String(m.text||'')).join('\n');
-    const prompt = 'Sən Azərbaycanda universitetə hazırlıq platforması üçün imtahan sualları hazırlayan mütəxəssis assistentsən. Müəllimin panelində seçilmiş fənn: "'+subjName+'", LAKIN sualın həqiqi fənnini istəyin məzmunundan özün müəyyən et (məsələn loqarifma → Riyaziyyat). Hər sual obyektinə "subject" sahəsi əlavə et və orada fənnin adını Azərbaycan dilində yaz. '+imgNote+'Söhbət tarixçəsi:\n'+hist+'\n\nİstifadəçinin son sorğusuna uyğun test sualları hazırla (say göstərilməyibsə 3 sual). Hər sual A–E 5 variantlı olsun. YALNIZ etibarlı JSON qaytar, markdown olmadan:\n{"reply":"istifadəçiyə 1-2 cümlə cavab","questions":[{"q":"sual mətni","topic":"mövzu","difficulty":"easy|medium|hard","svgCode":null,"options":["A","B","C","D","E"],"correctIndex":0,"explain":"qısa izah"}]}\nQrafik, koordinat sistemi, həndəsi fiqur, sxem və ya diaqram TƏLƏB EDƏN hər sual üçün "svgCode" sahəsinə tam SVG kodu yaz: "<svg viewBox=\'0 0 400 300\' xmlns=\'http://www.w3.org/2000/svg\'>" ilə başlasın, bəyaz fon (<rect width=\'400\' height=\'300\' fill=\'white\'/>), dəqiq oxlar, bölgülər, nöqtə işarələri və yazılar olsun — istifadəçi "şəkilli sual" istəyibsə svgCode MÜTLƏQ doldurulmalıdır. Şəkil tələb etməyən suallarda svgCode null olsun.\nSual tələb olunmursa (sadəcə sual verilirsə) "questions" boş massiv olsun və "reply" içində cavab ver. Variantlar mənalı və konkret olsun.';
+    const typeWord = _cmd.type==='written' ? 'AÇIQ (yazılı — variant YOX, düzgün cavab mətn)'
+      : _cmd.type==='coded' ? 'KOD (qısa/rəqəm cavab — variant YOX)' : 'QAPALI (A–E 5 variantlı test)';
+    const prompt = 'Sən Azərbaycanda universitetə hazırlıq platforması üçün imtahan sualları hazırlayan mütəxəssissən. Müəllimin seçdiyi fənn: "'+subjName+'" — sualın həqiqi fənnini məzmundan müəyyən et və hər suala "subject" (Az dilində fənn adı) yaz.\n'+imgNote
+      + 'Söhbət tarixçəsi:\n'+hist+'\n\n'
+      + 'ƏMRƏ DƏQİQ ƏMƏL ET:\n'
+      + '• DƏQİQ '+_cmd.n+' sual hazırla — nə az, nə çox.\n'
+      + '• Sualların TİPİ: '+typeWord+'. Hamısı EYNİ tipdə olsun.\n'
+      + '• Yalnız son sorğuya cavab ver; əvvəlki mesajlardakı sayı/tipi təkrarlama.\n\n'
+      + 'YALNIZ etibarlı JSON qaytar, markdown olmadan:\n'
+      + '{"reply":"1-2 cümlə cavab","questions":[{"q":"sual mətni","subject":"fənn adı","topic":"konkret alt-mövzu","difficulty":"easy|medium|hard","type":"'+_cmd.type+'","svgCode":null,"options":["A","B","C","D","E"],"correctIndex":0,"answer":"","explain":"qısa izah"}]}\n'
+      + 'TİP: closed → options (5) + correctIndex (0-4), answer boş. written/coded → options boş, answer-ə düzgün cavab yaz.\n'
+      + 'Qrafik tələb edən sualda svgCode-a tam SVG (<svg viewBox=\'0 0 400 300\' xmlns=\'http://www.w3.org/2000/svg\'>, ağ fon), əks halda null. Sual tələb olunmursa "questions" boş. Variantlar konkret olsun.';
     Promise.resolve(window.claude.complete({ max_tokens: 4000, messages:[{ role:'user', content:prompt }] }, { feature:'QUESTION_GENERATION' }))
       .then(res => { let p=null;
         try { const a=String(res).indexOf('{'), b=String(res).lastIndexOf('}'); p=JSON.parse(String(res).slice(a,b+1)); } catch(e){ p=null; }

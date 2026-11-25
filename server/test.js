@@ -332,6 +332,21 @@ async function main() {
       await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
     }
 
+    /* === DİM qrup fənn redaktəsi — admin re-auth (PART 8) === */
+    {
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'admin@abituriyent.az', password: 'Abituriyent2026' });
+      const bad = await call('POST', '/api/admin/reauth', { password: 'yanlis-parol' });
+      ok('reauth yanlış parolu rədd edir (401)', bad.status === 401 && bad.body && bad.body.err === 'bad_password', bad.body);
+      const good = await call('POST', '/api/admin/reauth', { password: 'Abituriyent2026' });
+      ok('reauth düzgün admin parolunu təsdiq edir', good.status === 200 && good.body && good.body.ok === true, good.body);
+      /* müəllim admin deyil — reauth-a girişi yoxdur */
+      cookie = '';
+      await call('POST', '/api/auth/login', { email: 'muellim@abituriyent.az', password: 'Abituriyent2026' });
+      const forb = await call('POST', '/api/admin/reauth', { password: 'Abituriyent2026' });
+      ok('reauth admin olmayana 403 verir', forb.status === 403 && forb.body && forb.body.err === 'forbidden', forb.body);
+    }
+
     /* QLOBAL müəllim xəritəsinin məhvi (AUDIT) — bir müəllim
        abtr_teacher: "123" göndərib bütün müəllimlərin sual bankını,
        paketlərini, tapşırıqlarını silə bilirdi: obyekt olmayan dəyər

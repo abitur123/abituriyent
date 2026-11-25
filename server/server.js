@@ -1552,6 +1552,26 @@ async function api(req, res, url) {
     if (!qid) return json(res, 400, { ok: false, err: 'qid_required' });
     return json(res, 200, { ok: true, qid: qid, versions: qversions.history(qid) });
   }
+
+  /* PART 8 — DİM qrup FƏNN konfiqurasiyasını açmaq üçün admin re-auth.
+     Təhlükəli redaktə (qrupun fənn dəstəyi) yalnız admin cari PAROLUNU təsdiq
+     edəndən sonra açılır. Çəkilər (mainW) HƏR HALDA kilidlidir — bu endpoint
+     heç nəyi yazmır, yalnız kimliyi təsdiqləyir. Giriş kimi rate-limit olunur. */
+  if (p === '/api/admin/reauth' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const byIp = rl.loginIp(req);
+    if (!byIp.ok) return json(res, 429, { ok: false, err: 'too_many_attempts', retryAfter: byIp.retryAfter });
+    const byEmail = rl.loginEmail(me.email);
+    if (!byEmail.ok) return json(res, 429, { ok: false, err: 'too_many_attempts', retryAfter: byEmail.retryAfter });
+    const b = await readBody(req);
+    const password = String((b && b.password) || '');
+    const acc = me.account;
+    if (!acc || !acc.salt || !acc.hash || !auth.verifyPassword(password, acc.salt, acc.hash)) {
+      return json(res, 401, { ok: false, err: 'bad_password' });
+    }
+    rl.loginOk(req, me.email);
+    return json(res, 200, { ok: true });
+  }
   if (p === '/api/admin/regrade/scan' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });

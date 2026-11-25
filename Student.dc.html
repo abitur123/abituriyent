@@ -8430,7 +8430,11 @@ class Component extends DCLogic {
     (cfg.order||[]).forEach(id => { if (byId[id] && ordered.indexOf(byId[id])<0) ordered.push(byId[id]); });
     this.EXAM_GROUPS.forEach(g => { if (ordered.indexOf(g)<0) ordered.push(g); });
     return ordered.map(g => { const ov=(cfg.groups||{})[g.id]||{};
-      return { ...g, _enabled: ov.enabled!==false,
+      /* Fənn dəstəyi override — yalnız bütün çəkili blok fənləri saxlanılırsa
+         keçərli (çəki/düstur kilidli). Əks halda kanonik fənlər. */
+      const subsOv = Array.isArray(ov.subs) ? ov.subs : null;
+      const subs = (subsOv && (g.main||[]).every(m => subsOv.indexOf(m) >= 0)) ? subsOv.slice() : g.subs;
+      return { ...g, subs, _enabled: ov.enabled!==false,
         _az:(ov.labelAz||'').trim()||g.az, _ru:(ov.labelRu||'').trim()||g.ru, _desc:(ov.desc||'').trim() }; })
       .filter(g => g._enabled);
   };

@@ -6029,6 +6029,32 @@
               <span style="font-size:12px; color:#0369a1; font-weight:700;">Bu qruplar müəllimin tək-fənn sınaqları ilə eyni deyil — bal 700-lük DİM formuluna görə serverdə hesablanır.</span>
             </div>
 
+            <!-- Fənn redaktəsi kilidi (admin re-auth) -->
+            <sc-if value="{{ dimEditLocked }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); margin-bottom:18px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"></use></svg>
+                <span style="flex:1; min-width:180px; font-size:12.5px; color:var(--muted); font-weight:600;">Fənn dəstəyini dəyişmək üçün admin parolu ilə redaktəni açın. Çəkilər hər halda kilidli qalır.</span>
+                <sc-if value="{{ dimPwOpen }}" hint-placeholder-val="{{ false }}">
+                  <input data-dim-pw type="password" placeholder="Admin parolu" style="padding:8px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-size:13px; outline:none; width:160px;">
+                  <button onClick="{{ submitDimReauth }}" style="padding:8px 15px; border-radius:10px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Təsdiq et</button>
+                  <button onClick="{{ cancelDimUnlock }}" style="padding:8px 13px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Ləğv</button>
+                </sc-if>
+                <sc-if value="{{ dimPwClosed }}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{ askDimUnlock }}" style="padding:8px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Redaktəni aç</button>
+                </sc-if>
+              </div>
+              <sc-if value="{{ dimPwHasErr }}" hint-placeholder-val="{{ false }}">
+                <div style="margin:-8px 0 16px; font-size:12px; color:#dc2626; font-weight:700;">{{ dimPwErr }}</div>
+              </sc-if>
+            </sc-if>
+            <sc-if value="{{ dimEditUnlocked }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:11px; background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.3); margin-bottom:18px;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span style="flex:1; font-size:12.5px; color:#047857; font-weight:700;">Fənn redaktəsi açıqdır — qrup kartlarında fənlər seçilir. Çəkili blok fənləri kilidlidir.</span>
+                <button onClick="{{ lockDimEdit }}" style="padding:8px 15px; border-radius:10px; border:1px solid rgba(16,185,129,.4); background:var(--surface); color:#047857; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Redaktəni bağla</button>
+              </div>
+            </sc-if>
+
             <sc-if value="{{ dimGroupHasIssues }}" hint-placeholder-val="{{ false }}">
               <div style="margin-bottom:18px;">
                 <h4 style="font-size:13.5px; font-weight:800; margin:0 0 9px; color:#b91c1c;">Diqqət tələb edən konfiqurasiya</h4>
@@ -6077,6 +6103,36 @@
                   <span style="font-size:11.5px; font-weight:800; padding:3px 10px; border-radius:9999px; color:#0369a1; background:rgba(2,132,199,.1);">Cəmi {{ g.totalMax }} bal</span>
                 </div>
 
+                <div style="border-top:1px solid var(--border-soft); padding-top:13px; margin-bottom:13px;">
+                  <div style="display:flex; align-items:center; gap:8px; margin-bottom:9px;">
+                    <span style="font-size:11px; font-weight:800; color:var(--muted);">Fənn dəstəyi</span>
+                    <sc-if value="{{ g.subsEdited }}" hint-placeholder-val="{{ false }}"><span style="font-size:10px; font-weight:800; padding:2px 9px; border-radius:9999px; color:#92400e; background:rgba(245,158,11,.16);">Dəyişdirilib</span></sc-if>
+                    <span style="flex:1;"></span>
+                  </div>
+                  <!-- Kilidli: yalnız oxunan çiplər -->
+                  <sc-if value="{{ g.editLocked }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex; flex-wrap:wrap; gap:7px;">
+                      <sc-for list="{{ g.subjChips }}" as="c" hint-placeholder-count="5">
+                        <span style="{{ c.roStyle }}">
+                          <sc-if value="{{ c.isLocked }}" hint-placeholder-val="{{ false }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-lock"></use></svg></sc-if>
+                          {{ c.name }}
+                        </span>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <!-- Açıq: native checkbox-lar + saxla (ilkin vəziyyət data-init
+                       ilə render-dən sonra JS tərəfindən qurulur; DC checked/disabled
+                       buraxmır). Kilidli fənlər data-lock=1 → disabled+checked. -->
+                  <sc-if value="{{ g.editUnlocked }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex; flex-wrap:wrap; gap:9px 14px;">
+                      <sc-for list="{{ g.subjChips }}" as="c" hint-placeholder-count="5">
+                        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--ink); cursor:pointer;"><input type="checkbox" data-subj="{{ c.id }}" data-init="{{ c.initAttr }}" data-lock="{{ c.lockAttr }}" style="accent-color:#059669;">{{ c.name }}</label>
+                      </sc-for>
+                    </div>
+                    <div style="font-size:10.5px; color:var(--muted); margin-top:9px;">Fən seçimi dərhal yadda saxlanılır. Kilidli (çəkili) blok fənləri silinə bilməz — çəkilər qorunur.</div>
+                  </sc-if>
+                </div>
+
                 <div style="border-top:1px solid var(--border-soft); padding-top:13px;">
                   <div style="font-size:11px; font-weight:800; color:var(--muted); margin-bottom:8px;">Göstərilən ad / təsvir (boş buraxsanız rəsmi ada qayıdır)</div>
                   <div style="display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:9px;">
@@ -6086,6 +6142,7 @@
                   <input data-dim-desc placeholder="{{ g.desc }}" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-size:13px; outline:none; margin-bottom:11px;">
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <button onClick="{{ g.saveLabel }}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 15px; border-radius:10px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Etiketi saxla</button>
+                    <button onClick="{{ g.resetSubs }}" style="{{ g.resetStyle }}">Rəsmiyə sıfırla</button>
                     <sc-if value="{{ g.saved }}" hint-placeholder-val="{{ false }}"><span style="font-size:11.5px; font-weight:800; color:#059669;">✓ Saxlanıldı</span></sc-if>
                     <span style="flex:1;"></span>
                     <button onClick="{{ g.moveUp }}" title="Yuxarı" style="padding:8px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">↑</button>
@@ -8970,7 +9027,12 @@ class Component extends DCLogic {
     return ordered.map(g => {
       const ov = (cfg.groups||{})[g.id] || {};
       const enabled = ov.enabled === false ? false : true;
-      return { ...g, enabled,
+      /* Fənn dəstəyi override — yalnız bütün çəkili blok fənləri saxlanılırsa
+         keçərlidir (çəki kilidli, fən silinə bilməz). Əks halda kanonik. */
+      const subsOv = Array.isArray(ov.subs) ? ov.subs : null;
+      const validSubs = subsOv && (g.main||[]).every(m => subsOv.indexOf(m) >= 0);
+      const subs = validSubs ? subsOv.slice() : g.subs;
+      return { ...g, subs, _subsEdited: validSubs, enabled,
         _labelAz: (ov.labelAz||'').trim() || g.az,
         _labelRu: (ov.labelRu||'').trim() || g.ru,
         _desc: (ov.desc||'').trim() };
@@ -9008,11 +9070,65 @@ class Component extends DCLogic {
     this._saveDimCfg(cfg);
     this.setState({ dimCfgTick:(this.state.dimCfgTick||0)+1, dimSavedId:id }, () => setTimeout(()=>{ try{ this.setState({ dimSavedId:null }); }catch(e){} }, 2200));
   };
+  /* === Fənn konfiqurasiyası redaktəsi (admin re-auth ilə) ===
+     ÇƏKİLƏR (mainW) HEÇ VAXT dəyişmir — yalnız qrupun FƏNN DƏSTƏYİ.
+     Açılış admin cari parolunu təsdiq etməklə olur (server /api/admin/reauth). */
+  askDimUnlock = () => this.setState({ dimPwOpen:true, dimPwErr:'' });
+  cancelDimUnlock = () => this.setState({ dimPwOpen:false, dimPwErr:'' });
+  lockDimEdit = () => this.setState({ dimEditUnlocked:false, dimPwOpen:false });
+  submitDimReauth = () => {
+    const el = (typeof document!=='undefined') ? document.querySelector('[data-dim-pw]') : null;
+    const pw = el ? String(el.value||'') : '';
+    if (!pw) { this.setState({ dimPwErr:'Parol daxil edin' }); return; }
+    this.setState({ dimPwBusy:true, dimPwErr:'' });
+    const done = (ok, err) => this.setState({ dimPwBusy:false,
+      dimEditUnlocked:ok, dimPwOpen:ok?false:true,
+      dimPwErr: ok ? '' : (err==='too_many_attempts' ? 'Çox cəhd — bir az sonra yenidən.' : 'Parol yanlışdır') },
+      () => { if (el) { try { el.value=''; } catch(e){} } });
+    try {
+      fetch('/api/admin/reauth', { method:'POST', headers:{'Content-Type':'application/json'},
+        credentials:'same-origin', body: JSON.stringify({ password: pw }) })
+        .then(r => r.json().then(j => ({ s:r.status, j })).catch(()=>({ s:r.status, j:{} })))
+        .then(({ s, j }) => done(s===200 && j && j.ok===true, j && j.err))
+        .catch(() => done(false, 'network'));
+    } catch(e) { done(false, 'network'); }
+  };
+  /* Qrupun fənn dəstəyini saxla — DOM-dakı seçili checkbox-lardan oxuyur
+     (nested sc-for onClick bağlanmadığı üçün native checkbox + save pattern).
+     Çəkili blok fənləri (g.main) həmişə saxlanılır. Yalnız redaktə açıq olanda. */
+  saveDimSubs = (gid) => {
+    if (!this.state.dimEditUnlocked) return;
+    const g = this.EXAM_GROUPS.find(x => x.id === gid); if (!g) return;
+    const root = (typeof document!=='undefined') ? document.querySelector('[data-dimrow="'+gid+'"]') : null;
+    if (!root) return;
+    const boxes = [...root.querySelectorAll('input[type="checkbox"][data-subj]')];
+    let subs = boxes.filter(b => b.checked).map(b => b.getAttribute('data-subj'));
+    (g.main||[]).forEach(m => { if (subs.indexOf(m) < 0) subs.push(m); }); /* çəkili fənlər qalsın */
+    /* kanonik ardıcıllığı qorumaq üçün EXAM_SUBJECTS sırası ilə yenidən düz */
+    const order = this.EXAM_SUBJECTS.map(s=>s.id);
+    subs = order.filter(id => subs.indexOf(id) >= 0);
+    const cfg = this._dimCfg(); cfg.groups = cfg.groups||{};
+    const canonical = g.subs.slice().sort().join(',');
+    const next = subs.slice().sort().join(',');
+    if (next === canonical) { if (cfg.groups[gid]) delete cfg.groups[gid].subs; } /* kanonikə qayıdıb */
+    else { cfg.groups[gid] = { ...(cfg.groups[gid]||{}), subs: subs }; }
+    this._saveDimCfg(cfg);
+    this.setState({ dimCfgTick:(this.state.dimCfgTick||0)+1, dimSavedId:gid }, () => setTimeout(()=>{ try{ this.setState({ dimSavedId:null }); }catch(e){} }, 2000));
+  };
+  resetDimSubs = (gid) => {
+    const cfg = this._dimCfg();
+    if (cfg.groups && cfg.groups[gid]) { delete cfg.groups[gid].subs; this._saveDimCfg(cfg); }
+    this.setState({ dimCfgTick:(this.state.dimCfgTick||0)+1 });
+  };
   /* DİM qrup idarəetmə ekranının render datası. Yalnız tab aktiv olanda
      hesablanır. Kanonik struktur KİLİDLİ göstərilir; paket təyinatı və
      yanlış konfiqurasiya (orfan/uyğunsuz) real admPkgs-dən yoxlanır. */
   _dimGroupsVals = (at) => {
     if (at !== 'dimgroups') return {};
+    /* Plain-JS checkbox change listener üçün körpü — nested sc-for onClick
+       bağlanmadığından (və periodik re-render DOM-u sıfırladığından) hər
+       dəyişiklik DƏRHAL cfg-ə yazılır, re-render cfg-dən oxuyur (yarış yox). */
+    if (typeof window !== 'undefined') window.__abtrDimSave = (gid) => this.saveDimSubs(gid);
     const az = this.state.lang === 'az';
     const sMap = {}; this.EXAM_SUBJECTS.forEach(s => { sMap[s.id] = az ? s.az : s.ru; });
     const subjName = (id) => sMap[id] || id;
@@ -9051,9 +9167,28 @@ class Component extends DCLogic {
       const gpPkgs = pkgs.filter(p => p.group === g.id);
       const pubCount = gpPkgs.filter(p => p.published === true).length;
       const enabled = g.enabled;
+      const unlocked = this.state.dimEditUnlocked === true;
+      const subjChips = this.EXAM_SUBJECTS.map(s => {
+        const on = g.subs.indexOf(s.id) >= 0;
+        const locked = (g.main||[]).indexOf(s.id) >= 0; /* çəkili blok fənni — silinə bilməz */
+        return { id: s.id, name: az ? s.az : s.ru,
+          isLocked: locked, isOn: on && !locked, isOff: !on && !locked,
+          initAttr: on ? '1' : '0', lockAttr: locked ? '1' : '0',
+          roStyle: 'display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; padding:5px 11px; border-radius:9999px; '
+            + (locked
+                ? 'color:#0369a1; background:rgba(2,132,199,.12); border:1px solid rgba(2,132,199,.25);'
+                : on
+                  ? 'color:#047857; background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.3);'
+                  : 'color:var(--muted); background:var(--surface-2); border:1px dashed var(--border); opacity:.55;') };
+      });
       return {
         id: g.id, code: g.az, codeRu: g.ru, grad: g.grad,
         labelAz: g._labelAz, labelRu: g._labelRu, desc: g._desc,
+        subjChips, subsEdited: g._subsEdited === true, editUnlocked: unlocked, editLocked: !unlocked,
+        saveSubs: () => this.saveDimSubs(g.id),
+        resetSubs: () => this.resetDimSubs(g.id),
+        saveSubsStyle: 'padding:8px 15px; border-radius:10px; border:0; background:linear-gradient(90deg,#059669,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;' + (unlocked ? '' : ' display:none;'),
+        resetStyle: 'padding:8px 13px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;' + (g._subsEdited === true ? '' : ' display:none;'),
         enabled, notFirst: idx > 0, notLast: idx < groups.length - 1,
         statusLabel: enabled ? (az?'Aktiv':'Активна') : (az?'Gizli':'Скрыта'),
         statusStyle: 'font-size:11px; font-weight:800; padding:3px 11px; border-radius:9999px; ' + (enabled ? 'color:#059669; background:rgba(16,185,129,.14);' : 'color:#92400e; background:rgba(245,158,11,.16);'),
@@ -9081,7 +9216,16 @@ class Component extends DCLogic {
       dimGroupOk: issues.length === 0,
       dimGroupOkLabel: az ? 'Bütün paketlər düzgün qruplara bağlıdır.' : 'Все пакеты привязаны к корректным группам.',
       dimGroupCount: dimGroups.length,
-      dimEnabledCount: dimGroups.filter(g => g.enabled).length
+      dimEnabledCount: dimGroups.filter(g => g.enabled).length,
+      dimEditUnlocked: this.state.dimEditUnlocked === true,
+      dimEditLocked: this.state.dimEditUnlocked !== true,
+      dimPwOpen: this.state.dimPwOpen === true,
+      dimPwClosed: this.state.dimPwOpen !== true,
+      dimPwBusy: this.state.dimPwBusy === true,
+      dimPwErr: this.state.dimPwErr || '',
+      dimPwHasErr: !!this.state.dimPwErr,
+      askDimUnlock: this.askDimUnlock, cancelDimUnlock: this.cancelDimUnlock,
+      submitDimReauth: this.submitDimReauth, lockDimEdit: this.lockDimEdit
     };
   };
 
@@ -15610,6 +15754,56 @@ class Component extends DCLogic {
     };
   }
 }
+</script>
+<script>
+/* DİM qrup fənn checkbox-larının İLKİN vəziyyəti (DC `checked`/`disabled`
+   atributlarını buraxır, ona görə render-dən sonra data-init/data-lock-dan
+   qururuq). Hər düyün yalnız BİR DƏFƏ ilkinləşir (data-dc-init) ki, istifadəçi
+   seçimi silinməsin; DC yenidən render edəndə yeni düyün yaranır və təzə
+   data-init ilə yenidən qurulur. */
+(function(){
+  /* checked/disabled HƏR render-də data-init/data-lock-dan sinxron qurulur
+     (DC bu atributları node-a yazır, amma `checked` property-sini qurmur və
+     node-ları təkrar istifadə edir). Auto-save hər dəyişikliyi dərhal cfg-ə
+     yazdığına görə data-init həmişə ən son vəziyyətdir — təkrar sinxron
+     təhlükəsizdir (istifadəçi seçimini pozmur). */
+  function syncBox(b){
+    var lock = b.getAttribute('data-lock') === '1';
+    var want = lock ? true : (b.getAttribute('data-init') === '1');
+    if (b.checked !== want) b.checked = want;
+    if (b.disabled !== lock) b.disabled = lock;
+  }
+  function scan(root){
+    if (!root || !root.querySelectorAll) return;
+    var list = root.querySelectorAll('input[type="checkbox"][data-subj]');
+    for (var i=0;i<list.length;i++) syncBox(list[i]);
+  }
+  /* Checkbox dəyişikliyini dərhal cfg-ə yaz (DC körpüsü ilə). */
+  function onChange(e){
+    var b = e.target;
+    if (!b || !b.matches || !b.matches('input[type="checkbox"][data-subj]')) return;
+    var row = b.closest ? b.closest('[data-dimrow]') : null;
+    var gid = row ? row.getAttribute('data-dimrow') : null;
+    if (gid && typeof window.__abtrDimSave === 'function') window.__abtrDimSave(gid);
+  }
+  function start(){
+    scan(document);
+    document.addEventListener('change', onChange, true);
+    try {
+      var mo = new MutationObserver(function(muts){
+        for (var i=0;i<muts.length;i++){ var m=muts[i];
+          if (m.type === 'attributes') { var t=m.target;
+            if (t.matches && t.matches('input[type="checkbox"][data-subj]')) syncBox(t); continue; }
+          var a=m.addedNodes; if(!a) continue;
+          for (var j=0;j<a.length;j++){ var n=a[j]; if(n.nodeType!==1) continue;
+            if (n.matches && n.matches('input[type="checkbox"][data-subj]')) syncBox(n);
+            scan(n); } }
+      });
+      mo.observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:['data-init','data-lock'] });
+    } catch(e){}
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
 </script>
 </body>
 </html>

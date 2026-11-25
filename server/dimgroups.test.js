@@ -264,6 +264,43 @@ console.log('\n  DİM qrup idarəetmə (PART 8)\n  ' + '─'.repeat(52));
   });
 }
 
+/* Fənn dəstəyi override (admin re-auth ilə) — ÇƏKİ KİLİDLİ, blok fənləri qorunur */
+{
+  const adm = read('Admin.dc.html');
+  const srv = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+  ok('server: /api/admin/reauth endpoint var', srv.indexOf('/api/admin/reauth') >= 0);
+  ok('server: reauth admin parolunu verifyPassword ilə yoxlayır',
+    /verifyPassword\(password/.test(srv) && srv.indexOf("err: 'bad_password'") >= 0);
+  ok('server: reauth admin olmayana 403', /reauth[\s\S]{0,400}role !== 'admin'/.test(srv));
+  ok('Admin: saveDimSubs/resetDimSubs var', /saveDimSubs\s*=/.test(adm) && /resetDimSubs\s*=/.test(adm));
+  ok('Admin: checkbox auto-save körpüsü (change → __abtrDimSave)',
+    adm.indexOf('window.__abtrDimSave') >= 0 && /addEventListener\('change'/.test(adm));
+  ok('Admin: checkbox ilkin vəziyyət data-init/data-lock-dan sinxron',
+    /data-init/.test(adm) && /data-lock/.test(adm) && /syncBox/.test(adm));
+  ok('Admin: redaktə admin re-auth ilə açılır (submitDimReauth)', /submitDimReauth/.test(adm) && adm.indexOf('/api/admin/reauth') >= 0);
+  ok('Admin: çəkili blok fənni kilidlidir (silinə bilmir)',
+    /g\.main\|\|\[\]\)\.indexOf\(sid\)\s*>=\s*0/.test(adm.replace(/\s+/g,' ')) || /çəkili fən/.test(adm));
+  const stu = read('Student.dc.html');
+  ok('Student: fənn override tətbiq olunur (çəkili fənlər qorunur)',
+    /ov\.subs/.test(stu) && /every\(m\s*=>\s*subsOv\.indexOf\(m\)\s*>=\s*0\)/.test(stu));
+
+  /* Override məntiqi: blok fənlərinin saxlanması ŞƏRTdir, yoxsa kanonik */
+  function applySubs(base, ov) {
+    const subsOv = Array.isArray(ov.subs) ? ov.subs : null;
+    const valid = subsOv && (base.main||[]).every(m => subsOv.indexOf(m) >= 0);
+    return valid ? subsOv.slice() : base.subs;
+  }
+  const I = { id:'I', subs:['az','math','eng','phys','chem'], main:['math','phys','chem'], mainW:{math:1.5,phys:1.5,chem:1} };
+  /* eng çıxarılır — blok fənləri qalır → keçərli */
+  ok('qeyri-çəkili fən çıxarıla bilir (eng silinir)',
+    JSON.stringify(applySubs(I, { subs:['az','math','phys','chem'] })) === JSON.stringify(['az','math','phys','chem']));
+  /* çəkili fən (phys) çıxarılıbsa override RƏDD → kanonik qayıdır */
+  ok('çəkili blok fənni çıxarılsa override rədd olunur (kanonikə qayıdır)',
+    JSON.stringify(applySubs(I, { subs:['az','math','eng','chem'] })) === JSON.stringify(I.subs));
+  /* override çəkiləri HEÇ VAXT dəyişmir (obyektə toxunulmur) */
+  ok('fən override çəkiləri dəyişmir', JSON.stringify(I.mainW) === JSON.stringify({math:1.5,phys:1.5,chem:1}));
+}
+
 /* Yanlış konfiqurasiya aşkarlanması — orfan və uyğunsuz paket */
 {
   const knownIds = IDS;

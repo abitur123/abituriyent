@@ -6155,6 +6155,54 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showAllExams }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); margin-bottom:20px;">
+            <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Bütün imtahanlar</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 16px; line-height:1.5;">Admin paketləri, DİM vahid sınaqları və müəllim bankları — tək yerdə. Bu görünüş yalnız oxuyur; redaktə üçün «aç» ilə mənbə redaktoruna keçin. Cəmi {{ allExamTotal }} imtahan mənbəyi.</p>
+
+            <div data-m-2col style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; margin-bottom:18px;">
+              <sc-for list="{{ allExamSummary }}" as="s" hint-placeholder-count="3">
+                <div style="{{ s.style }}"><span style="{{ s.dot }}"></span><span style="{{ s.countStyle }}">{{ s.n }}</span><span style="font-size:12px; color:var(--muted);">{{ s.label }}</span></div>
+              </sc-for>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px;">
+              <sc-for list="{{ aeTypeFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px;">
+              <sc-for list="{{ aeStatusFilters }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+            </div>
+            <input value="{{ aeSearchVal }}" onInput="{{ setAeSearch }}" onChange="{{ setAeSearch }}" placeholder="Ad və ya qrup/fənn üzrə axtar…" style="width:100%; box-sizing:border-box; padding:10px 14px; border-radius:11px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-size:14px; outline:none; margin-bottom:16px;">
+
+            <sc-if value="{{ allExamEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:40px 20px; border-radius:14px; background:var(--surface-2); border:1px dashed var(--border);">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"></use></svg>
+                <div style="font-size:14px; font-weight:800; color:var(--ink);">Uyğun imtahan tapılmadı</div>
+                <div style="font-size:12.5px; color:var(--muted); text-align:center;">Filtri və ya axtarışı dəyişin.</div>
+              </div>
+            </sc-if>
+
+            <sc-for list="{{ allExamRows }}" as="r" hint-placeholder-count="4">
+              <div style="{{ r.cardStyle }}">
+                <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:8px;">
+                  <span style="{{ r.typeStyle }}">{{ r.typeLabel }}</span>
+                  <span style="{{ r.statusStyle }}">{{ r.statusLabel }}</span>
+                  <span style="flex:1;"></span>
+                  <sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.action }}" style="padding:7px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">{{ r.actionLabel }} →</button></sc-if>
+                </div>
+                <div style="font-size:15px; font-weight:800; color:var(--ink); margin-bottom:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.name }}</div>
+                <div style="font-size:12px; color:var(--muted); margin-bottom:9px;">{{ r.metaFull }}</div>
+                <div style="display:flex; flex-wrap:wrap; gap:7px;">
+                  <span style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.qLabel }}</span>
+                  <span style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.attemptsLabel }}</span>
+                  <span style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.schedLabel }}</span>
+                  <span style="font-size:11px; font-weight:700; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface-2);">{{ r.assignLabel }}</span>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showRegrade }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
@@ -9229,6 +9277,112 @@ class Component extends DCLogic {
     };
   };
 
+  /* === PART 9 — Vahid İmtahan İdarəetməsi ===
+     Mövcud mənbələri (admPkgs, vSinaqs, teacherAllMap, abtr_results) YALNIZ
+     OXUYUB birləşdirən görünüş. Yeni açar/dublikat YOX; əməliyyatlar mövcud
+     redaktorlara keçid verir. Admin/Müəllim sahibliyi qorunur. */
+  setAeType = (t) => this.setState({ aeType:t });
+  setAeStatus = (s) => this.setState({ aeStatus:s });
+  setAeSearch = (e) => this.setState({ aeSearch: (e && e.target) ? e.target.value : e });
+  _aeGoAdminPkg = (id) => this.setState({ screen:'admin', adminTab:'pkgs' }, () => { try{ this.openPkgEdit && this.openPkgEdit(id); }catch(e){} window.scrollTo({top:0}); });
+  _aeGoVs = (id) => this.setState({ screen:'admin', adminTab:'vsinaq' }, () => { try{ this.openVsEdit && this.openVsEdit(id); }catch(e){} window.scrollTo({top:0}); });
+  _aeGoTeacher = () => this.setState({ screen:'admin', adminTab:'tqbank' }, () => window.scrollTo({top:0}));
+  _allExamsVals = (at) => {
+    if (at !== 'allexams') return {};
+    const az = this.state.lang === 'az';
+    const isAdminUser = this.USER.role === 'admin';
+    const gName = (id) => { const g=this.EXAM_GROUPS.find(x=>x.id===id); return g?g.az:(id?('Qrup '+id):'—'); };
+    const sName = (id) => { const s=this.EXAM_SUBJECTS.find(x=>x.id===id); return s?(az?s.az:s.ru):id; };
+    let res = []; try { res = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){}
+    const attemptsOf = (id) => id ? res.filter(r => String(r.pkgId||'') === String(id)).length : 0;
+    const partLabel = (p) => p==='blok' ? 'Buraxılış' : (p==='main' ? 'Blok' : (p||'—'));
+    const chip = (c, bg) => 'font-size:11px; font-weight:800; padding:3px 11px; border-radius:9999px; color:'+c+'; background:'+bg+';';
+
+    const rows = [];
+    /* 1) Admin paketləri */
+    (this.state.admPkgs || []).forEach(p => {
+      const sch = this._pkgSchedStatus(p);
+      const st = p.status==='cancelled' ? 'archived' : p.status==='archived' ? 'archived' : (p.published ? 'published' : 'draft');
+      rows.push({ id:p.id, kind:'admin', typeLabel:'Admin paketi', typeStyle:chip('#6d28d9','rgba(124,58,237,.14)'),
+        name: p.name || ('Paket '+(p.no||p.id)), meta: gName(p.group)+' · '+partLabel(p.part),
+        statusKey: st,
+        statusLabel: p.status==='cancelled' ? 'Ləğv edilib' : p.status==='archived' ? 'Arxivdə' : (p.status==='draft' ? 'Suallar doldurulur' : (p.published ? 'Platformada' : 'Hazır — yerləşdirilməyib')),
+        statusStyle: chip(st==='published'?'#059669':st==='archived'?'#92400e':'#64748b', st==='published'?'rgba(16,185,129,.16)':st==='archived'?'rgba(245,158,11,.16)':'rgba(100,116,139,.14)'),
+        schedLabel: sch==='scheduled' ? ('Planlanıb · '+(p.schedFrom||'')) : sch==='ended' ? 'Vaxtı bitib' : sch==='active' ? 'Aktiv' : 'Yerləşdirilməyib',
+        qCount: p.questions||0, attempts: attemptsOf(p.id),
+        assignLabel: p.published ? 'Platformada (hamıya)' : 'Yerləşdirilməyib',
+        relLabel: '', created: p.created||'',
+        canAct: isAdminUser, actionLabel:'Paketi aç', action: () => this._aeGoAdminPkg(p.id) });
+    });
+    /* 2) DİM vahid sınaqları */
+    const _pk = (id) => (this.state.admPkgs||[]).find(x=>x.id===id);
+    (this.state.vSinaqs || []).forEach(v => {
+      const st = v.status==='archived' ? 'archived' : (v.status==='published' ? 'published' : 'draft');
+      const bp = _pk(v.buraxilisPkgId), kp = _pk(v.blokPkgId);
+      rows.push({ id:v.id, kind:'dim', typeLabel:'DİM vahid sınaq', typeStyle:chip('#0369a1','rgba(2,132,199,.14)'),
+        name: v.name || 'Vahid sınaq', meta: gName(v.group)+' · 700 bal',
+        statusKey: st,
+        statusLabel: st==='published' ? 'Platformada' : st==='archived' ? 'Arxivdə' : 'Qaralama',
+        statusStyle: chip(st==='published'?'#059669':st==='archived'?'#92400e':'#64748b', st==='published'?'rgba(16,185,129,.16)':st==='archived'?'rgba(245,158,11,.16)':'rgba(100,116,139,.14)'),
+        schedLabel: 'Daimi',
+        qCount: ((bp&&bp.questions)||0) + ((kp&&kp.questions)||0), attempts: attemptsOf(v.id),
+        assignLabel: st==='published' ? 'Platformada (hamıya)' : 'Yerləşdirilməyib',
+        relLabel: 'Buraxılış: '+(bp?(bp.name||bp.no||'—'):'—')+' · Blok: '+(kp?(kp.name||kp.no||'—'):'—'),
+        created: v.created||'',
+        canAct: isAdminUser, actionLabel:'Sınağı aç', action: () => this._aeGoVs(v.id) });
+    });
+    /* 3) Müəllim sual bankları (sahiblik müəllimdə — yalnız oxunan icmal) */
+    const tmap = this.state.teacherAllMap || {};
+    Object.keys(tmap).forEach(em => {
+      const t = tmap[em] || {}; const qn = (t.qCount!=null?t.qCount:(Array.isArray(t.tQBank)?t.tQBank.length:0));
+      const pn = t.pkgCount!=null?t.pkgCount:0;
+      if (!qn && !pn) return;
+      const subj = Array.isArray(t.tQBank) && t.tQBank.length ? sName(t.tQBank[0].subj) : '';
+      rows.push({ id:'t:'+em, kind:'teacher', typeLabel:'Müəllim bankı', typeStyle:chip('#0e7490','rgba(6,182,212,.14)'),
+        name: em, meta: (subj?subj+' · ':'')+qn+' sual'+(pn?(' · '+pn+' paket'):''),
+        statusKey:'published', statusLabel:'Müəllimdə', statusStyle:chip('#0e7490','rgba(6,182,212,.14)'),
+        schedLabel:'—', qCount: qn, attempts: 0,
+        assignLabel:'Müəllimin tələbələrinə', relLabel:'', created:'',
+        canAct: isAdminUser, actionLabel:'Müəllim bankı', action: () => this._aeGoTeacher() });
+    });
+
+    /* Filtrlər */
+    const fType = this.state.aeType || 'all';
+    const fStatus = this.state.aeStatus || 'all';
+    const q = String(this.state.aeSearch||'').trim().toLowerCase();
+    const filtered = rows.filter(r =>
+      (fType==='all' || r.kind===fType) &&
+      (fStatus==='all' || r.statusKey===fStatus) &&
+      (!q || (r.name||'').toLowerCase().indexOf(q) >= 0 || (r.meta||'').toLowerCase().indexOf(q) >= 0));
+
+    const mkFilter = (cur, val, label, set) => ({ label, pick:set,
+      style:'padding:5px 13px; border:0; border-radius:9999px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; '+(cur===val?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') });
+
+    return {
+      allExamRows: filtered.map(r => ({ ...r, metaFull: r.meta + (r.relLabel?(' · '+r.relLabel):''),
+        cardStyle:'border-radius:14px; padding:15px 18px; background:var(--surface); border:1px solid var(--border); margin-bottom:11px;',
+        attemptsLabel: r.attempts + ' cəhd', qLabel: r.qCount + ' sual' })),
+      allExamEmpty: filtered.length === 0,
+      allExamCount: filtered.length,
+      allExamTotal: rows.length,
+      allExamSummary: [
+        { label:'Admin paketi', n: rows.filter(r=>r.kind==='admin').length, c:'#6d28d9' },
+        { label:'DİM vahid sınaq', n: rows.filter(r=>r.kind==='dim').length, c:'#0369a1' },
+        { label:'Müəllim bankı', n: rows.filter(r=>r.kind==='teacher').length, c:'#0e7490' }
+      ].map(s => ({ ...s, style:'display:flex; align-items:center; gap:8px; padding:9px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);',
+        dot:'width:9px; height:9px; border-radius:9999px; background:'+s.c+';', countStyle:'font-size:16px; font-weight:800; color:var(--ink);' })),
+      aeTypeFilters: [ mkFilter(fType,'all','Hamısı',()=>this.setAeType('all')),
+        mkFilter(fType,'admin','Admin',()=>this.setAeType('admin')),
+        mkFilter(fType,'dim','DİM vahid',()=>this.setAeType('dim')),
+        mkFilter(fType,'teacher','Müəllim',()=>this.setAeType('teacher')) ],
+      aeStatusFilters: [ mkFilter(fStatus,'all','Bütün status',()=>this.setAeStatus('all')),
+        mkFilter(fStatus,'published','Platformada',()=>this.setAeStatus('published')),
+        mkFilter(fStatus,'draft','Qaralama',()=>this.setAeStatus('draft')),
+        mkFilter(fStatus,'archived','Arxiv',()=>this.setAeStatus('archived')) ],
+      aeSearchVal: this.state.aeSearch||'', setAeSearch:this.setAeSearch
+    };
+  };
+
   // ===== DIM bal sistemi (Elm və Təhsil Nazirliyi) =====
   // Birinci mərhələ (Buraxılış) — maksimal 300. Hər fən 100.
   SCORING_BLOK = {
@@ -11988,6 +12142,7 @@ class Component extends DCLogic {
       {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
       {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
       {id:'dimgroups', label:'DİM qrupları', icon:'#i-grad', color:'#06b6d4'},
+      {id:'allexams', label:'Bütün imtahanlar', icon:'#i-layers', color:'#14b8a6'},
       {id:'tqbank', label:'Müəllim sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'topics', label:'Fənn & Mövzular', icon:'#i-layers', color:'#8b5cf6'},
       {id:'dups', label:'Dublikat suallar', icon:'#i-filequestion', color:'#ef4444'},
@@ -14964,6 +15119,7 @@ class Component extends DCLogic {
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
       showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showDups: at==='dups', showRegrade: at==='regrade', showHealth: at==='health',
       showDimGroups: at==='dimgroups', ...this._dimGroupsVals(at),
+      showAllExams: at==='allexams', ...this._allExamsVals(at),
       showAdmDash: at==='dash', showAdmStudents: at==='students', showAdmTeachers: at==='teachers',
       showAdmExams: at==='exams', showAdmPkgs: at==='pkgs', showAdmSubjects: at==='subjects', showAdmGroups: at==='groups',
       showAdmSubs: at==='subs', ...this._admGrantVals(at), showAdmAudit: at==='auditlog', showAdmAttempts: at==='attempts', showAdmLead: at==='leaderboard',

@@ -93,6 +93,19 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   ok('activeSuperCount 2 super sayır', ap.activeSuperCount(overlay) === 2);
   ok('activeSuperCount deaktiv superu saymır', ap.activeSuperCount([{ role:'super', active:false }]) === 0);
   ok('PERM_CATALOG icazələri sayır (grant oluna bilənlər)', ap.PERM_CATALOG.length >= 10);
+
+  /* Round-trip: yeni admin əlavə formasının seçimi (diff) → server effektiv icazə */
+  const SEL = new Set(['users.read', 'reports.export']); /* super adminin əl ilə seçdiyi icazələr */
+  const _b = new Set(ap.ROLE_PERMS.support);             /* əlavə formasının şablon bazası */
+  const entry = { email:'yeni@x.az', role:'support', active:true,
+    permsAdd:[...SEL].filter(p=>!_b.has(p)), permsRemove:[..._b].filter(p=>!SEL.has(p)) };
+  const ME = { role:'admin', email:'yeni@x.az' };
+  withStore({ abtr_admins: [{ email:'boss@x.az', role:'super', active:true }, entry] }, () => {
+    ok('round-trip: seçilən icazələr serverdə TAM verilir', ap.hasPerm(ME,'users.read') && ap.hasPerm(ME,'reports.export'));
+    ok('round-trip: seçilməyən icazələr serverdə verilmir',
+      !ap.hasPerm(ME,'support.reply') && !ap.hasPerm(ME,'payments.read') && !ap.hasPerm(ME,'exams.manage'));
+    ok('round-trip: yeni admin idarəetmə aça bilmir', !ap.canManageAdmins(ME));
+  });
 }
 
 /* === keys/readscope: açar qeydiyyatı + gizlilik === */
@@ -127,6 +140,10 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   ok('panel: idarəetmə yalnız super-ə (admCanManage/_iAmSuper gate)', /admCanManage/.test(adm) && /_iAmSuper/.test(adm));
   ok('panel: qeyri-super üçün bildiriş + save guard', /admNotSuper/.test(adm) && /if \(!_iAmSuper\) return/.test(adm));
   ok('panel: icazə kataloqunda admins.manage TƏKLİF olunmur', adm.indexOf("id:'admins.manage'") < 0);
+  /* Yeni admin əlavə formasında fərdi icazə seçimi */
+  ok('panel: əlavə formasında icazə seçimi (admAddPermOpts)', /admAddPermOpts/.test(adm) && /_basePerms/.test(adm));
+  ok('panel: super şablonu = bütün icazələr (admAddIsSuper)', /admAddIsSuper/.test(adm));
+  ok('panel: addAdmin seçilmiş icazələri diff kimi saxlayır', /role:baseRole, active:true, permsAdd:diff\.permsAdd, permsRemove:diff\.permsRemove/.test(adm) && /_diffFromBase\(baseRole, new Set\(sel\)\)/.test(adm));
 }
 
 /* === Fərdi diff məntiqi (minimal permsAdd/permsRemove) === */

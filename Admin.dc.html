@@ -5125,6 +5125,16 @@
                 <span style="font-size:11px; font-weight:700; color:var(--muted);">Rol:</span>
                 <sc-for list="{{ admRoleCards }}" as="r" hint-placeholder-count="5"><button onClick="{{ r.pick }}" style="{{ r.pickStyle }}">{{ r.name }}</button></sc-for>
               </div>
+              <!-- FƏRDİ İCAZƏ SEÇİMİ: rol şablonundan başlanır, bir-bir açıb-bağla -->
+              <div style="margin-top:13px; padding-top:13px; border-top:1px solid var(--border-soft);">
+                <div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">İcazələr ({{ admAddPermCount }}) — hansını verəcəyini özün seç</div>
+                <sc-if value="{{ admAddIsSuper }}" hint-placeholder-val="{{ false }}">
+                  <p style="font-size:11.5px; color:var(--muted); margin:0; line-height:1.5;">Super admin = <b>bütün icazələr</b>. Məhdud icazə üçün başqa rol şablonu seç.</p>
+                </sc-if>
+                <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                  <sc-for list="{{ admAddPermOpts }}" as="p" hint-placeholder-count="14"><button onClick="{{ p.toggle }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
+                </div>
+              </div>
             </div>
             </sc-if>
             <div style="display:flex; flex-direction:column; gap:8px;">
@@ -16820,6 +16830,8 @@ class Component extends DCLogic {
         /* İstənilən effektiv dəstə görə minimal permsAdd/permsRemove hesabla. */
         const _diffFromBase = (roleId, effSet) => { const base = new Set(_roleBase(roleId)||[]);
           const permsAdd = [...effSet].filter(p=>!base.has(p)); const permsRemove = [...base].filter(p=>!effSet.has(p)); return { permsAdd, permsRemove }; };
+        /* Rolun baza icazələri siyahı kimi (super → bütün icazələr). */
+        const _basePerms = (roleId) => { const b=_roleBase(roleId); return b===null ? PERMS.map(p=>p.id) : [...b]; };
         const _permEditOpen = this.state.admPermEdit || null;
         const admAdminRows = list.map(a => { const r = roleOf(a.role);
           const _eff = _effPerms(a); const _isSuper = (_eff===null);
@@ -16861,21 +16873,35 @@ class Component extends DCLogic {
           cnt: list.filter(a=>a.role===r.id).length + ' admin',
           barStyle:'width:38px; height:5px; border-radius:9999px; background:'+r.color+'; margin-bottom:11px;',
           pickStyle:'padding:7px 13px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; border:1px solid '+(d.role===r.id?'transparent':'var(--border)')+'; '+(d.role===r.id?('background:'+r.color+'; color:#fff;'):'background:var(--surface-2); color:var(--muted);'),
-          pick:()=>this.setState({ admAdmDraft:{...d, role:r.id} }),
+          pick:()=>this.setState({ admAdmDraft:{...d, role:r.id, perms:_basePerms(r.id) } }),
           delRole:()=>{ if(!r.custom) return;
             const inUse = list.filter(a=>a.role===r.id).length;
             this.askConfirm({ title:'Xüsusi rolu silmək', danger:true,
               msg: inUse ? ('Bu rolda '+inUse+' admin var — onlar icazəsiz qalacaq (rolu dəyişməlisiniz).') : 'Rol siyahıdan silinəcək.',
               targetLabel:'Rol', target:r.name, okLabel:'Bəli, sil',
               onOk:()=>saveRoles(_customRoles.filter(x=>x.id!==r.id)) }); } }));
+        /* Əlavə formasında FƏRDİ icazə seçimi: seçilmiş rol şablonundan başlanır,
+           super admin istədiyini açıb-bağlayır. Super şablonu = bütün icazələr. */
+        const _addRole = d.role || 'support';
+        const _addIsSuper = (_addRole === 'super');
+        const _addSel = Array.isArray(d.perms) ? d.perms : _basePerms(_addRole);
+        const admAddPermOpts = _addIsSuper ? [] : PERMS.map(p => { const on = _addSel.indexOf(p.id)>=0;
+          return { label:p.label, id:p.id, on, off:!on,
+            style:'display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#8b5cf6,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);'),
+            toggle:()=>{ const next = on ? _addSel.filter(x=>x!==p.id) : [..._addSel, p.id];
+              this.setState({ admAdmDraft:{...d, perms:next} }); } }; });
         const addAdmin = () => { const nm=(d.name||'').trim(), em=(d.email||'').trim().toLowerCase();
           if(!nm || !em || em.indexOf('@')<0) return;
           if (list.some(a=>a.email===em)) return;
+          const baseRole = _addRole;
+          const sel = _addIsSuper ? [] : (Array.isArray(d.perms) ? d.perms : _basePerms(baseRole));
+          const diff = _addIsSuper ? { permsAdd:[], permsRemove:[] } : _diffFromBase(baseRole, new Set(sel));
+          const cntMsg = _addIsSuper ? 'tam (super) icazə ilə' : (sel.length + ' icazə ilə');
           this.askConfirm({ title:'Yeni admin əlavə etmək', danger:false,
-            msg:'Bu istifadəçiyə «'+roleOf(d.role||'support').name+'» rolu ilə admin panelə giriş veriləcək.',
+            msg:'Bu istifadəçiyə «'+roleOf(baseRole).name+'» rolu, '+cntMsg+' admin panelə giriş veriləcək.',
             targetLabel:'Admin', target:nm, meta:em, okLabel:'Əlavə et',
-            onOk:()=>{ save([...list, { id:'a'+Date.now(), name:nm, email:em, role:d.role||'support', active:true }]);
-              this.setState({ admAdmDraft:{ name:'', email:'', role:d.role||'support' } }); } }); };
+            onOk:()=>{ save([...list, { id:'a'+Date.now(), name:nm, email:em, role:baseRole, active:true, permsAdd:diff.permsAdd, permsRemove:diff.permsRemove }]);
+              this.setState({ admAdmDraft:{ name:'', email:'', role:baseRole } }); } }); };
         /* XÜSUSİ ROL YARATMA — super admin adını özü qoyur, icazələri seçir. */
         const rd = this.state.admRoleDraft || { name:'', perms:[] };
         const admPermOpts = PERMS.map(p => { const on = (rd.perms||[]).indexOf(p.id)>=0;
@@ -16895,7 +16921,7 @@ class Component extends DCLogic {
           admAdmName:d.name||'', admAdmEmail:d.email||'',
           setAdmName:(e)=>this.setState({ admAdmDraft:{...d, name:e.target.value} }),
           setAdmEmail:(e)=>this.setState({ admAdmDraft:{...d, email:e.target.value} }),
-          addAdmin,
+          addAdmin, admAddPermOpts, admAddIsSuper:_addIsSuper, admAddShowPerms:!_addIsSuper, admAddPermCount:(_addIsSuper?0:(Array.isArray(d.perms)?d.perms:_basePerms(_addRole)).length),
           admPermOpts, admNewRoleName:rd.name||'', admRoleDraftCount:(rd.perms||[]).length,
           setRoleName:(e)=>this.setState({ admRoleDraft:{...rd, name:e.target.value} }),
           createRole, admCanManage:_iAmSuper, admNotSuper:!_iAmSuper };

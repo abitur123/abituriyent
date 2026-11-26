@@ -40,6 +40,7 @@ const adminperms = require('./adminperms');
 const regrade = require('./regrade');
 const qversions = require('./qversions');
 const qanalytics = require('./qanalytics');
+const reconcile = require('./reconcile');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1611,6 +1612,54 @@ async function api(req, res, url) {
       return json(res, 500, { ok: false, err: 'analytics_failed' });
     }
   }
+  /* ===== PART 16 — Maliyyə uzlaşması (yalnız-oxuma aşkarlama) ===== */
+  /* Daxili qeydləri provayder qeydləri ilə tutuşdurur, uyğunsuzluqları qaytarır.
+     MALİYYƏ QEYDLƏRİNİ DƏYİŞMİR. Ödənişlərə baxış icazəsi tələb olunur. */
+  if (p === '/api/admin/reconcile' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'payments.read')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const live = url.searchParams.get('live') === '1';
+    try {
+      const data = await reconcile.compute({ ledger, payProviders: payments, store, billing }, { live });
+      return json(res, 200, { ok: true, reconcile: data });
+    } catch (e) { return json(res, 500, { ok: false, err: 'reconcile_failed' }); }
+  }
+  /* Uzlaşma baxış/təsdiq qərarı — AYRI saxlanılır (abtr_reconReview), maliyyə
+     qeydi DƏYİŞMİR, balans avtomatik dəyişmir. Təsdiqlənmiş düzəliş də yalnız
+     ayrıca qeyd kimi saxlanılır. */
+  if (p === '/api/admin/reconcile/review' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'payments.refund')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const ref = String((b && b.ref) || '').trim();
+    const decision = String((b && b.decision) || '').trim();
+    if (!ref || ['approved', 'dismissed', 'adjustment'].indexOf(decision) < 0) return json(res, 400, { ok: false, err: 'bad_request' });
+    let list = []; try { list = store.readJSON('abtr_reconReview', [], null, false) || []; } catch (e) { list = []; }
+    if (!Array.isArray(list)) list = [];
+    const entry = { ref, decision, note: String((b && b.note) || ''),
+      adjustAmount: (b && b.adjustAmount != null && !isNaN(Number(b.adjustAmount))) ? Number(b.adjustAmount) : null,
+      by: me.email, at: new Date().toISOString() };
+    list = list.filter((x) => x && x.ref !== ref); list.unshift(entry);
+    store.writeKey(null, 'abtr_reconReview', JSON.stringify(list.slice(0, 5000)), false);
+    try { billing.audit(me.email, ref, 'reconcile_review', null, { decision, adjustAmount: entry.adjustAmount }, { module: 'billing', targetType: 'reconcile', targetId: ref }); } catch (e) {}
+    return json(res, 200, { ok: true, review: entry });
+  }
+  /* Provayder statement idxalı (uzlaşma referansı) — abtr_providerTx. Maliyyə
+     qeydi DEYİL, yalnız tutuşdurma üçün referans datası. */
+  if (p === '/api/admin/reconcile/import-provider' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'payments.read')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const recs = (b && Array.isArray(b.records)) ? b.records : null;
+    if (!recs) return json(res, 400, { ok: false, err: 'records_required' });
+    const clean = recs.filter((r) => r && (r.orderId || r.reference || r.providerRef)).map((r) => ({
+      orderId: r.orderId || null, reference: r.reference || r.providerRef || null,
+      amount: (r.amount != null ? Number(r.amount) : null), status: String(r.status || ''), date: r.date || null }));
+    store.writeKey(null, 'abtr_providerTx', JSON.stringify(clean.slice(0, 10000)), false);
+    try { billing.audit(me.email, 'abtr_providerTx', 'provider_statement_import', null, { count: clean.length }, { module: 'billing', targetType: 'key', targetId: 'abtr_providerTx' }); } catch (e) {}
+    return json(res, 200, { ok: true, imported: clean.length });
+  }
+
   /* Sual versiya tarixçəsi (Modul 5): abtr_qversions SERVER_ONLY-dir, client
      birbaşa oxuya bilmir — admin audit üçün təhlükəsiz endpoint. */
   if (p === '/api/admin/qversions' && method === 'GET') {

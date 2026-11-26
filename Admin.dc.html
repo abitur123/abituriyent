@@ -7386,6 +7386,52 @@
 
         </sc-if>
 
+        <sc-if value="{{ showAdminReconcile }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:1200px; margin:0 auto;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+              <div>
+                <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Maliyyə uzlaşması</h2>
+                <p style="font-size:12.5px; color:var(--muted); margin:0; max-width:640px; line-height:1.5;">Daxili qeydlər provayder qeydləri ilə tutuşdurulur. <b>Maliyyə qeydləri dəyişmir</b> — yalnız uyğunsuzluq aşkarı + baxış qərarı. Balanslar avtomatik dəyişmir.</p>
+              </div>
+              <button onClick="{{ refreshReconcile }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-history"></use></svg>Yenilə</button>
+            </div>
+            <sc-if value="{{ recLoading }}" hint-placeholder-val="{{ false }}"><div style="padding:40px; text-align:center; color:var(--muted); font-size:13px;">Uzlaşdırılır…</div></sc-if>
+            <sc-if value="{{ recErr }}" hint-placeholder-val="{{ false }}"><div style="padding:22px; border-radius:14px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.3); color:#ef4444; font-size:13px;">Uzlaşma yüklənmədi. Server işləyirmi?</div></sc-if>
+            <sc-if value="{{ recReady }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px;">
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11.5px; color:var(--muted);">Brutto satış</div><div style="font-size:20px; font-weight:900; color:var(--ink); margin-top:4px;">{{ recSummary.gross }}</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11.5px; color:var(--muted);">Geri ödəniş</div><div style="font-size:20px; font-weight:900; color:#ef4444; margin-top:4px;">{{ recSummary.refunds }}</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11.5px; color:var(--muted);">NET gəlir</div><div style="font-size:20px; font-weight:900; color:#059669; margin-top:4px;">{{ recSummary.net }}</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11.5px; color:var(--muted);">Öhdəliklər</div><div style="font-size:20px; font-weight:900; color:#f59e0b; margin-top:4px;">{{ recSummary.liabilities }}</div><div style="font-size:10.5px; color:var(--muted); margin-top:3px;">komissiya {{ recSummary.commPay }} · payout {{ recSummary.payouts }}</div></div>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; font-size:12px; color:var(--muted);">
+                <span style="padding:5px 11px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft);">Provayder: <b style="color:var(--ink);">{{ recMeta.provider }}</b></span>
+                <span style="padding:5px 11px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft);">Uyğun: <b style="color:#059669;">{{ recMatched }}</b></span>
+                <span style="padding:5px 11px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft);">Problem: <b style="color:#ef4444;">{{ recIssueCount }}</b></span>
+                <span style="padding:5px 11px; border-radius:9999px; background:var(--surface-2); border:1px solid var(--border-soft);">Provayder qeydi: {{ recMeta.provRecs }} (idxal {{ recMeta.imported }})</span>
+              </div>
+              <sc-if value="{{ recEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:26px; border-radius:14px; background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.3); color:#059669; font-size:13px; font-weight:700;">✓ Uyğunsuzluq tapılmadı — bütün qeydlər tutuşur.</div>
+              </sc-if>
+              <div style="display:flex; flex-direction:column; gap:9px;">
+                <sc-for list="{{ recRows }}" as="r" hint-placeholder-count="10">
+                  <div style="{{ r.rowStyle }}">
+                    <span style="{{ r.kindStyle }}">{{ r.kindLabel }}</span>
+                    <div style="flex:1; min-width:200px;">
+                      <div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ r.detail }}</div>
+                      <div style="font-size:11px; color:var(--muted); margin-top:2px;">#{{ r.orderId }} · {{ r.user }} · {{ r.amount }}</div>
+                    </div>
+                    <sc-if value="{{ r.reviewed }}" hint-placeholder-val="{{ false }}"><span style="{{ r.reviewStyle }}">{{ r.reviewLabel }}</span></sc-if>
+                    <button onClick="{{ r.approve }}" style="padding:6px 12px; border-radius:9px; border:1px solid rgba(16,185,129,.4); background:rgba(16,185,129,.1); color:#059669; cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">Təsdiqlə</button>
+                    <button onClick="{{ r.dismiss }}" style="padding:6px 12px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">Rədd et</button>
+                  </div>
+                </sc-for>
+              </div>
+              <p style="font-size:11px; color:var(--muted); margin:16px 0 0; line-height:1.6;">Təsdiq/rədd qərarları ayrıca saxlanılır (abtr_reconReview) — ödəniş, komissiya və payout qeydləri DƏYİŞMİR. Təsdiqlənmiş düzəliş belə avtomatik balans dəyişmir.</p>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminQAnalytics }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:1200px; margin:0 auto;">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
@@ -8615,6 +8661,19 @@ class Component extends DCLogic {
         else this.setState({ qanLoading:false, qanErr:true }); })
       .catch(()=>this.setState({ qanLoading:false, qanErr:true })); }
     catch(e){ this.setState({ qanLoading:false, qanErr:true }); } };
+  /* PART 16 — Maliyyə uzlaşması: /api/admin/reconcile (yalnız-oxuma; maliyyə
+     qeydini dəyişmir). Baxış qərarı ayrıca /reconcile/review-ə gedir. */
+  _loadReconcile = () => { this.setState({ recLoading:true, recErr:false });
+    try { fetch('/api/admin/reconcile', { credentials:'same-origin' })
+      .then(r=>r.json()).then(j=>{ if (j && j.ok) this.setState({ recData:j.reconcile, recLoading:false });
+        else this.setState({ recLoading:false, recErr:true }); })
+      .catch(()=>this.setState({ recLoading:false, recErr:true })); }
+    catch(e){ this.setState({ recLoading:false, recErr:true }); } };
+  _reconReview = (ref, decision) => {
+    try { fetch('/api/admin/reconcile/review', { method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ref, decision }) })
+      .then(r=>r.json()).then(j=>{ if (j && j.ok) { try{if(window.AbtrToast)window.AbtrToast(decision==='approved'?'Təsdiqləndi ✓':'Rədd edildi',true);}catch(e){} this._loadReconcile(); } }); }
+    catch(e){} };
   /* Sual versiya tarixçəsi viewer (Modul 5) — /api/admin/qversions endpoint-dən */
   openQVersions = (qid) => { this.setState({ qVerOpen:qid, qVerData:null, qVerLoading:true });
     try { fetch('/api/admin/qversions?qid='+encodeURIComponent(qid), { credentials:'same-origin' })
@@ -8789,6 +8848,10 @@ class Component extends DCLogic {
     const _onQan = (this.state.screen==='admin' && this.state.adminTab==='qanalytics');
     if (_onQan && !this._qanLoaded) { this._qanLoaded = true; this._loadQAnalytics(); }
     else if (!_onQan && this._qanLoaded) { this._qanLoaded = false; }
+    /* Maliyyə uzlaşması tabı açılanda bir dəfə yüklə */
+    const _onRec = (this.state.screen==='admin' && this.state.adminTab==='reconcile');
+    if (_onRec && !this._recLoaded) { this._recLoaded = true; this._loadReconcile(); }
+    else if (!_onRec && this._recLoaded) { this._recLoaded = false; }
   }
   /* ---------------- Abunəliyi əl ilə vermə (admin) ----------------
      Ödəniş provayderi qoşulmayıb: tələbə «al» deyəndə server /pay/start-ı
@@ -13265,6 +13328,7 @@ class Component extends DCLogic {
       {id:'subs', label:'Abunəliklər', icon:'#i-award', color:'#facc15'},
       {id:'sales', label:'Satışlar & ödənişlər', icon:'#i-dollar', color:'#10b981'},
       {id:'commission', label:'Müəllim komissiyası', icon:'#i-dollar', color:'#f59e0b'},
+      {id:'reconcile', label:'Maliyyə uzlaşması', icon:'#i-dollar', color:'#10b981'},
       {id:'analytics', label:'Hesabatlar', icon:'#i-bar', color:'#6366f1'},
       {id:'support', label:'Dəstək növbəsi', icon:'#i-send', color:'#ef4444'},
       {id:'team', label:'Komanda', icon:'#i-users', color:'#0ea5e9'},
@@ -17302,6 +17366,40 @@ class Component extends DCLogic {
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminQAnalytics: at==='qanalytics',
+      showAdminReconcile: at==='reconcile',
+      ...(() => {
+        if (at!=='reconcile') return { recRows:[], recEmpty:true };
+        const D = this.state.recData || null;
+        const loading = !!this.state.recLoading, err = !!this.state.recErr;
+        if (!D) return { recLoading:loading, recErr:err, recReady:false, recRows:[],
+          refreshReconcile:()=>{ this._recLoaded=true; this._loadReconcile(); } };
+        const fmt = (n) => (Math.round((Number(n)||0)*100)/100).toLocaleString('az-AZ')+' ₼';
+        const S = D.summary || {};
+        /* Bütün uyğunsuzluqları TƏK siyahıya düz — tək sc-for (binding təhlükəsiz) */
+        const kindLbl = { unmatchedInternal:'Uyğunsuz (daxili)', unmatchedProvider:'Uyğunsuz (provayder)', duplicates:'Dublikat', amountDiscrepancies:'Məbləğ fərqi', statusDiscrepancies:'Status fərqi' };
+        const kindClr = { unmatchedInternal:'#f59e0b', unmatchedProvider:'#f97316', duplicates:'#8b5cf6', amountDiscrepancies:'#ef4444', statusDiscrepancies:'#ef4444' };
+        let rows = [];
+        ['statusDiscrepancies','amountDiscrepancies','duplicates','unmatchedInternal','unmatchedProvider'].forEach(kind => {
+          (D[kind]||[]).forEach(it => {
+            const reviewed = !!it.review;
+            rows.push({ ref:it.ref, kind, kindLabel:kindLbl[kind],
+              kindStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:'+kindClr[kind]+'; background:'+kindClr[kind]+'1f;',
+              orderId:(it.orderId||it.key||'—'), user:(it.user||''), detail:it.detail||'',
+              amount:(it.amount!=null?fmt(it.amount):(it.internalAmount!=null?fmt(it.internalAmount):'')),
+              reviewed, reviewLabel: reviewed ? (it.review.decision==='approved'?'Təsdiqlənib':it.review.decision==='dismissed'?'Rədd edilib':'Düzəliş') : '',
+              reviewStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; '+(reviewed?(it.review.decision==='approved'?'color:#059669; background:rgba(16,185,129,.13);':'color:#94a3b8; background:var(--surface-2);'):''),
+              approve:()=>this._reconReview(it.ref,'approved'), dismiss:()=>this._reconReview(it.ref,'dismissed'),
+              rowStyle:'display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); '+(reviewed?'opacity:.7;':'') });
+          });
+        });
+        return {
+          recReady:true, recLoading:loading, recErr:err, recEmpty:(D.counts.issues===0),
+          recSummary:{ gross:fmt(S.grossSales), refunds:fmt(S.refunds), net:fmt(S.netRevenue), liabilities:fmt(S.liabilities), commPay:fmt(S.commissionPayable), payouts:fmt(S.pendingPayouts) },
+          recMeta:{ provider:(D.meta&&D.meta.providerName)||'none', configured:!!(D.meta&&D.meta.providerConfigured), provRecs:(D.meta&&D.meta.providerRecords)||0, imported:(D.meta&&D.meta.importedStatement)||0 },
+          recCounts:D.counts, recRows:rows, recIssueCount:D.counts.issues, recMatched:D.counts.matched,
+          refreshReconcile:()=>{ this._recLoaded=true; this._loadReconcile(); }
+        };
+      })(),
       ...(() => {
         if (at!=='qanalytics') return { qanRows:[], qanSubjects:[], qanEmpty:true };
         const D = this.state.qanData || null;

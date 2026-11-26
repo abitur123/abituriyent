@@ -95,6 +95,8 @@ const SERVER_ONLY = new Set([
   'abtr_payTx',
   'abtr_commTx',
   'abtr_payouts',
+  'abtr_providerTx',   /* PART 16: idxal olunmuş provayder statement (uzlaşma referansı) */
+  'abtr_reconReview',  /* PART 16: uzlaşma baxış/təsdiq qərarları — maliyyə qeydindən AYRI */
   'abtr_subs',
   'abtr_subAudit',
   'abtr_results',
@@ -135,6 +137,7 @@ const KNOWN = new Set([
   'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
   'abtr_topics', 'abtr_regrade', 'abtr_qversions', 'abtr_subjects', 'abtr_userOv', 'abtr_dupDecisions',
   'abtr_dimGroupCfg', 'abtr_payOrders', 'abtr_scoreCalc', 'abtr_annSeen', 'abtr_supportNotes', 'abtr_supportAssign',
+  'abtr_providerTx', 'abtr_reconReview',
   'abtr_adminRoles'
 ]);
 

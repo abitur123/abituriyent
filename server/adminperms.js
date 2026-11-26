@@ -1,17 +1,24 @@
 'use strict';
 /* =========================================================================
-   Admin RBAC — server tərəfi icazə yoxlaması (Modul 15)
+   Admin RBAC — server tərəfi icazə yoxlaması (Modul 15 + PART 22)
    -------------------------------------------------------------------------
    Rol overlay-i `abtr_admins` KV açarındadır (panel yazır): e-poçta görə
-   [{email, role, active, locked}]. ROLES panel ilə eynidir.
+   [{email, role, active, locked, permsAdd?, permsRemove?}]. ROLES panel ilə
+   eynidir; əlavə olaraq super adminin yaratdığı XÜSUSİ rollar
+   `abtr_adminRoles`-dadır: [{id, name, perms:[...]}].
 
    GERİ-UYUMLULUQ / təhlükəsizlik:
      • `me.role !== 'admin'`              → heç nə (adi istifadəçi).
      • admin overlay-də YOXDUR            → super (tam) — mövcud tək-admin pozulmur.
-     • overlay-də super                   → tam.
-     • overlay-də alt-rol (finance/exam…) → yalnız həmin rolun icazələri.
+     • overlay-də super                   → tam ('*').
+     • overlay-də daxili alt-rol          → yalnız həmin rolun icazələri.
+     • overlay-də XÜSUSİ rol (abtr_adminRoles) → həmin rolun SEÇİLMİŞ icazələri.
+     • overlay-də NAMƏLUM rol id          → BOŞ (icazə yox). ƏVVƏL '*' idi —
+       bu, mövcud olmayan/silinmiş rola düşən admini bilmədən TAM icazəli
+       edirdi (privilege escalation). İndi naməlum rol = icazəsizdir.
+     • fərdi override: entry.permsAdd əlavə, entry.permsRemove çıxır
+       (super '*' override-dən təsirlənmir — tam qalır).
      • overlay-də active:false (super yox)→ icazə yoxdur (bloklu).
-   Yəni enforcement YALNIZ açıq təyin edilmiş alt-admin üçün işləyir.
    ========================================================================= */
 
 const store = require('./store');
@@ -24,7 +31,26 @@ const ROLE_PERMS = {
   support: ['users.read', 'support.reply', 'payments.read']
 };
 
+/* Bütün tanınan icazələr — panel icazə matrisi və yoxlama bundan qurulur.
+   Qeyd: `admins.manage` YALNIZ super (və super-un açıq verdiyi xüsusi rol)
+   üçün nəzərdə tutulub — admin/rol idarəetməsini qoruyur. */
+const PERM_CATALOG = [
+  'users.read', 'users.manage',
+  'payments.read', 'payments.refund', 'plans.update', 'payouts.approve',
+  'exams.manage', 'questions.approve', 'results.read',
+  'materials.manage', 'blog.manage',
+  'support.reply',
+  'reports.export',
+  'settings.configure',
+  'admins.manage'
+];
+
 function low(x) { return String(x || '').trim().toLowerCase(); }
+
+function customRoles() {
+  try { const v = store.readJSON('abtr_adminRoles', [], null, false); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
 
 /* Qaytarır: '*' (tam) | Set(perms) | boş Set (icazə yox) */
 function adminPerms(me) {
@@ -35,9 +61,25 @@ function adminPerms(me) {
   const entry = Array.isArray(overlay) ? overlay.find((a) => a && low(a.email) === em) : null;
   const roleId = entry && entry.role ? entry.role : 'super'; /* siyahıda yoxdursa super */
   if (entry && entry.active === false && roleId !== 'super') return new Set();
-  const p = ROLE_PERMS[roleId];
-  if (p === '*' || !p) return '*'; /* super, və ya naməlum rol → təhlükəsiz tam */
-  return new Set(p);
+
+  if (roleId === 'super') return '*';
+
+  /* Baza icazələri: daxili rol → xüsusi rol → (naməlum) BOŞ */
+  let base;
+  if (ROLE_PERMS[roleId]) base = ROLE_PERMS[roleId];
+  else {
+    const cr = customRoles().find((r) => r && r.id === roleId);
+    base = (cr && Array.isArray(cr.perms)) ? cr.perms : []; /* naməlum rol = icazəsiz */
+  }
+  if (base === '*') return '*';
+  const set = new Set(base);
+
+  /* Fərdi override (super adminin açıq təyini) */
+  if (entry) {
+    if (Array.isArray(entry.permsAdd)) entry.permsAdd.forEach((pp) => set.add(pp));
+    if (Array.isArray(entry.permsRemove)) entry.permsRemove.forEach((pp) => set.delete(pp));
+  }
+  return set;
 }
 
 function hasPerm(me, perm) {
@@ -45,4 +87,13 @@ function hasPerm(me, perm) {
   return r === '*' || (r && typeof r.has === 'function' && r.has(perm));
 }
 
-module.exports = { ROLE_PERMS, adminPerms, hasPerm };
+/* Admin/rol idarəetməsi icazəsi — abtr_admins / abtr_adminRoles yazısını qoruyur. */
+function canManageAdmins(me) { return hasPerm(me, 'admins.manage'); }
+
+/* Aktiv super adminlərin sayı (son-super qoruması üçün). */
+function activeSuperCount(list) {
+  if (!Array.isArray(list)) return 0;
+  return list.filter((a) => a && a.role === 'super' && a.active !== false).length;
+}
+
+module.exports = { ROLE_PERMS, PERM_CATALOG, adminPerms, hasPerm, canManageAdmins, activeSuperCount, customRoles };

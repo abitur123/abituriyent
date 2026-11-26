@@ -1,0 +1,110 @@
+'use strict';
+/* =========================================================================
+   PART 22 — Admin istifadəçiləri & rol idarəetməsi
+   -------------------------------------------------------------------------
+   Ən kritik: (1) privilege escalation — naməlum/silinmiş rol TAM icazə
+   vermir; (2) xüsusi rol icazələri resolver; (3) fərdi override; (4) son
+   super admin qoruması; (5) abtr_admins/abtr_adminRoles yazısı yalnız
+   admins.manage ilə.
+   ========================================================================= */
+const fs = require('fs');
+const path = require('path');
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); }
+}
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
+
+/* === adminperms: məntiq (store-u saxtalaşdıraraq) === */
+{
+  const store = require('./store');
+  const ap = require('./adminperms');
+  const origReadJSON = store.readJSON;
+  function withStore(map, fn) {
+    store.readJSON = (k, def) => (k in map ? map[k] : def);
+    try { return fn(); } finally { store.readJSON = origReadJSON; }
+  }
+  const SUPER = { role:'admin', email:'boss@x.az' };
+  const SUP2 = { role:'admin', email:'boss2@x.az' };
+  const SUPP = { role:'admin', email:'help@x.az' };
+  const CUST = { role:'admin', email:'mkt@x.az' };
+
+  /* Siyahıda yoxdursa → super (geri-uyumluluq) */
+  withStore({ abtr_admins: [] }, () => {
+    ok('overlay-də olmayan admin → tam icazə (geri-uyumluluq)', ap.adminPerms(SUPER) === '*');
+  });
+
+  const overlay = [
+    { email:'boss@x.az', role:'super', active:true },
+    { email:'boss2@x.az', role:'super', active:true },
+    { email:'help@x.az', role:'support', active:true },
+    { email:'mkt@x.az', role:'cr_1', active:true },
+    { email:'ghost@x.az', role:'cr_DELETED', active:true } /* silinmiş rola bağlı */
+  ];
+  const roles = [{ id:'cr_1', name:'Marketinq', perms:['users.read','reports.export'] }];
+
+  withStore({ abtr_admins: overlay, abtr_adminRoles: roles }, () => {
+    ok('super → tam', ap.adminPerms(SUPER) === '*');
+    ok('support → yalnız öz icazələri (exams.manage YOX)',
+      ap.hasPerm(SUPP, 'users.read') && !ap.hasPerm(SUPP, 'exams.manage'));
+    ok('xüsusi rol (cr_1) → seçilmiş icazələr',
+      ap.hasPerm(CUST, 'users.read') && ap.hasPerm(CUST, 'reports.export') && !ap.hasPerm(CUST, 'payments.refund'));
+    /* ESKALASIYA DÜZƏLİŞİ: naməlum/silinmiş rol id → BOŞ, '*' DEYİL */
+    const ghost = { role:'admin', email:'ghost@x.az' };
+    ok('silinmiş/naməlum rola bağlı admin → TAM icazə YOX (escalation fix)', ap.adminPerms(ghost) !== '*');
+    ok('silinmiş rola bağlı admin → heç bir icazə', !ap.hasPerm(ghost, 'users.read') && !ap.hasPerm(ghost, 'admins.manage'));
+    ok('yalnız super admins.manage-ə malikdir', ap.canManageAdmins(SUPER) && !ap.canManageAdmins(SUPP) && !ap.canManageAdmins(CUST));
+  });
+
+  /* Fərdi override: permsAdd / permsRemove */
+  withStore({ abtr_admins: [{ email:'help@x.az', role:'support', active:true, permsAdd:['reports.export'], permsRemove:['payments.read'] }] }, () => {
+    ok('override permsAdd işləyir', ap.hasPerm(SUPP, 'reports.export'));
+    ok('override permsRemove işləyir', !ap.hasPerm(SUPP, 'payments.read') && ap.hasPerm(SUPP, 'users.read'));
+  });
+
+  /* active:false (super olmayan) → icazəsiz */
+  withStore({ abtr_admins: [{ email:'help@x.az', role:'support', active:false }] }, () => {
+    ok('deaktiv alt-admin → icazə yoxdur', ap.adminPerms(SUPP).size === 0 && ap.adminPerms(SUPP) !== '*');
+  });
+
+  /* Son super qoruması */
+  ok('activeSuperCount 2 super sayır', ap.activeSuperCount(overlay) === 2);
+  ok('activeSuperCount deaktiv superu saymır', ap.activeSuperCount([{ role:'super', active:false }]) === 0);
+  ok('PERM_CATALOG admins.manage daxil edir', ap.PERM_CATALOG.indexOf('admins.manage') >= 0);
+}
+
+/* === keys/readscope: açar qeydiyyatı + gizlilik === */
+{
+  const keys = require('./keys');
+  const rs = require('./readscope');
+  ok('abtr_adminRoles tanınır + yalnız admin yazır',
+    keys.isKnown('abtr_adminRoles') && keys.canWrite('abtr_adminRoles','admin') && !keys.canWrite('abtr_adminRoles','teacher'));
+  const SNAP = { abtr_adminRoles: JSON.stringify([{ id:'cr_1', name:'Marketinq', perms:['users.read'] }]) };
+  ok('tələbə xüsusi rolları GÖRMÜR', rs.scopeSnapshot(SNAP, { role:'student', email:'s@x.az' }).abtr_adminRoles === undefined);
+  ok('admin xüsusi rolları görür', rs.scopeSnapshot(SNAP, { role:'admin', email:'a@x.az' }).abtr_adminRoles !== undefined);
+}
+
+/* === server guard mənbəsi (statik) === */
+{
+  const srv = read('server/server.js');
+  ok('server: abtr_admins/abtr_adminRoles guard-ı var', /k === 'abtr_admins' \|\| k === 'abtr_adminRoles'/.test(srv));
+  ok('server: admins.manage tələb olunur', /canManageAdmins\(me\)/.test(srv) && /forbidden_perm/.test(srv));
+  ok('server: son super qoruması (last_super)', /activeSuperCount\(inc\) < 1/.test(srv) && /last_super/.test(srv));
+}
+
+/* === panel UI mənbəsi === */
+{
+  const adm = read('Admin.dc.html');
+  ok('panel: xüsusi rol yaratma (createRole + abtr_adminRoles)', /createRole/.test(adm) && /abtr_adminRoles/.test(adm));
+  ok('panel: icazə seçimi (admPermOpts) + ad (setRoleName)', /admPermOpts/.test(adm) && /setRoleName/.test(adm));
+  ok('panel: xüsusi rollar daxili rollarla birləşir', /_BUILTIN_ROLES/.test(adm) && /_customCards/.test(adm));
+  ok('panel: xüsusi rol silinə bilir (delRole)', /delRole/.test(adm));
+}
+
+console.log('  ' + '─'.repeat(52));
+console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
+process.exit(fail ? 1 : 0);

@@ -5077,12 +5077,30 @@
                 <div style="{{ r.barStyle }}"></div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;">
                   <div style="font-size:14px; font-weight:900; color:var(--ink);">{{ r.name }}</div>
-                  <span style="font-size:10.5px; font-weight:800; color:var(--muted); white-space:nowrap;">{{ r.cnt }}</span>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:10.5px; font-weight:800; color:var(--muted); white-space:nowrap;">{{ r.cnt }}</span>
+                    <sc-if value="{{ r.isCustom }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ r.delRole }}" title="Xüsusi rolu sil" style="width:22px; height:22px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:#ef4444; cursor:pointer; font-size:13px; line-height:1; font-weight:900;">×</button>
+                    </sc-if>
+                  </div>
                 </div>
                 <div style="font-size:11.5px; line-height:1.5; color:var(--muted); margin-bottom:8px; text-wrap:pretty;">{{ r.desc }}</div>
                 <div style="font-size:10px; font-weight:700; color:var(--muted); opacity:.8; font-family:monospace;">{{ r.perms }}</div>
               </div>
             </sc-for>
+          </div>
+          <!-- XÜSUSİ ROL YARATMA — super admin adını özü qoyur, icazələri seçir (PART 22) -->
+          <div style="border-radius:18px; padding:22px 24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+            <h3 style="font-size:16px; font-weight:800; margin:0 0 3px;">Xüsusi rol yarat</h3>
+            <p style="font-size:12px; color:var(--muted); margin:0 0 14px;">Rolun adını özünüz qoyun və icazələri seçin. Yaradılan rolu adminlərə təyin edə bilərsiniz.</p>
+            <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:flex-end; margin-bottom:13px;">
+              <div style="flex:1 1 220px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Rol adı</label><input value="{{ admNewRoleName }}" onInput="{{ setRoleName }}" onChange="{{ setRoleName }}" placeholder="məs. Marketinq meneceri" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+              <button onClick="{{ createRole }}" style="display:inline-flex; align-items:center; gap:7px; padding:11px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#8b5cf6,#6366f1); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Rol yarat ({{ admRoleDraftCount }})</button>
+            </div>
+            <div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">İcazələr</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <sc-for list="{{ admPermOpts }}" as="p" hint-placeholder-count="15"><button onClick="{{ p.toggle }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
+            </div>
           </div>
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Admin istifadəçiləri</h3>
@@ -16643,12 +16661,32 @@ class Component extends DCLogic {
       })(),
       ...(() => {
         if (at!=='admins') return { admAdminRows:[], admRoleCards:[], admAdmDraft:{name:'',email:''}, admAdmEmpty:true };
-        const ROLES = [
+        const _BUILTIN_ROLES = [
           { id:'super', name:'Super Admin', color:'#ef4444', desc:'Bütün sistem — istifadəçilər, maliyyə, təhlükəsizlik, tənzimləmələr', perms:['Hər şey'] },
           { id:'finance', name:'Maliyyə', color:'#22c55e', desc:'Ödənişlər, geri ödənişlər, abunə planları, promo kodlar, payout təsdiqi', perms:['payments.read','payments.refund','plans.update','payouts.approve'] },
           { id:'exam', name:'İmtahan meneceri', color:'#3b82f6', desc:'İmtahanlar, paketlər, sual bankı, nəticələr, bal sistemi', perms:['exams.manage','questions.approve','results.read'] },
           { id:'content', name:'Kontent meneceri', color:'#a855f7', desc:'Materiallar, bloq, elanlar, sual moderasiyası', perms:['materials.manage','blog.manage','questions.approve'] },
           { id:'support', name:'Dəstək', color:'#f59e0b', desc:'Tələbə/müəllim baxışı, dəstək növbəsi, əsas ödəniş görünüşü', perms:['users.read','support.reply','payments.read'] } ];
+        /* İcazə kataloqu — super adminin xüsusi rol üçün seçdiyi icazələr.
+           server/adminperms.js PERM_CATALOG ilə eyni (tək mənbə məntiqi). */
+        const PERMS = [
+          { id:'users.read', label:'İstifadəçilərə bax' }, { id:'users.manage', label:'İstifadəçi idarəsi' },
+          { id:'payments.read', label:'Ödənişlərə bax' }, { id:'payments.refund', label:'Geri ödəniş' },
+          { id:'plans.update', label:'Abunə planları' }, { id:'payouts.approve', label:'Payout təsdiqi' },
+          { id:'exams.manage', label:'İmtahan idarəsi' }, { id:'questions.approve', label:'Sual təsdiqi' },
+          { id:'results.read', label:'Nəticələrə bax' }, { id:'materials.manage', label:'Material idarəsi' },
+          { id:'blog.manage', label:'Bloq idarəsi' }, { id:'support.reply', label:'Dəstək cavabı' },
+          { id:'reports.export', label:'Hesabat ixracı' }, { id:'settings.configure', label:'Tənzimləmələr' },
+          { id:'admins.manage', label:'Admin/rol idarəsi' } ];
+        const _permLabel = (pid) => { const p = PERMS.find(x=>x.id===pid); return p ? p.label : pid; };
+        /* Super adminin yaratdığı XÜSUSİ rollar (abtr_adminRoles) — daxili rollarla
+           birləşir. Xüsusi rol icazəsi NAMƏLUM id-ə düşmür: server onu boş sayır. */
+        const _customRoles = (() => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_adminRoles')||'[]'); return Array.isArray(v)?v:[]; } catch(e){ return []; } })();
+        const _customCards = _customRoles.map(r => ({ id:r.id, name:r.name||'Xüsusi rol', color:'#64748b', custom:true,
+          desc:'Xüsusi rol — seçilmiş icazələr', perms:(Array.isArray(r.perms)?r.perms:[]) }));
+        const ROLES = [..._BUILTIN_ROLES, ..._customCards];
+        const saveRoles = (l) => { try { (window.AbtrDB||localStorage).setItem('abtr_adminRoles', JSON.stringify(l)); } catch(e){}
+          try { window.AbtrAudit && window.AbtrAudit.log('admin','admin_roles_update','security','', null, {count:l.length}); } catch(e){} this.forceUpdate(); };
         /* Siyahı REAL admin hesablarından qurulur. ƏVVƏL sabit «Rəşad
            Quliyev / admin@abituriyent.az» göstərilirdi və canlı platformada
            əsl admin (məs. cari giriş edən) siyahıda görünmürdü. Saxlanan
@@ -16691,11 +16729,19 @@ class Component extends DCLogic {
               this.askConfirm({ title:'Admini silmək', msg:'Admin hesabı siyahıdan silinəcək.', targetLabel:'Admin', target:a.name, meta:a.email,
                 note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil', onOk:()=>save(list.filter(x=>x.id!==a.id)) }); } }; });
         const d = this.state.admAdmDraft || { name:'', email:'', role:'support' };
-        const admRoleCards = ROLES.map(r => ({ name:r.name, desc:r.desc, perms:r.perms.join(' · '),
+        const admRoleCards = ROLES.map(r => ({ name:r.name, desc:r.desc,
+          perms:(r.custom ? (r.perms.length?r.perms.map(_permLabel).join(' · '):'icazə seçilməyib') : r.perms.join(' · ')),
+          isCustom:!!r.custom, notCustom:!r.custom,
           cnt: list.filter(a=>a.role===r.id).length + ' admin',
           barStyle:'width:38px; height:5px; border-radius:9999px; background:'+r.color+'; margin-bottom:11px;',
           pickStyle:'padding:7px 13px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; border:1px solid '+(d.role===r.id?'transparent':'var(--border)')+'; '+(d.role===r.id?('background:'+r.color+'; color:#fff;'):'background:var(--surface-2); color:var(--muted);'),
-          pick:()=>this.setState({ admAdmDraft:{...d, role:r.id} }) }));
+          pick:()=>this.setState({ admAdmDraft:{...d, role:r.id} }),
+          delRole:()=>{ if(!r.custom) return;
+            const inUse = list.filter(a=>a.role===r.id).length;
+            this.askConfirm({ title:'Xüsusi rolu silmək', danger:true,
+              msg: inUse ? ('Bu rolda '+inUse+' admin var — onlar icazəsiz qalacaq (rolu dəyişməlisiniz).') : 'Rol siyahıdan silinəcək.',
+              targetLabel:'Rol', target:r.name, okLabel:'Bəli, sil',
+              onOk:()=>saveRoles(_customRoles.filter(x=>x.id!==r.id)) }); } }));
         const addAdmin = () => { const nm=(d.name||'').trim(), em=(d.email||'').trim().toLowerCase();
           if(!nm || !em || em.indexOf('@')<0) return;
           if (list.some(a=>a.email===em)) return;
@@ -16704,11 +16750,29 @@ class Component extends DCLogic {
             targetLabel:'Admin', target:nm, meta:em, okLabel:'Əlavə et',
             onOk:()=>{ save([...list, { id:'a'+Date.now(), name:nm, email:em, role:d.role||'support', active:true }]);
               this.setState({ admAdmDraft:{ name:'', email:'', role:d.role||'support' } }); } }); };
+        /* XÜSUSİ ROL YARATMA — super admin adını özü qoyur, icazələri seçir. */
+        const rd = this.state.admRoleDraft || { name:'', perms:[] };
+        const admPermOpts = PERMS.map(p => { const on = (rd.perms||[]).indexOf(p.id)>=0;
+          return { label:p.label, id:p.id, on, off:!on,
+            style:'display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#8b5cf6,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);'),
+            toggle:()=>{ const cur = rd.perms||[]; const next = on ? cur.filter(x=>x!==p.id) : [...cur, p.id];
+              this.setState({ admRoleDraft:{...rd, perms:next} }); } }; });
+        const createRole = () => { const nm=(rd.name||'').trim();
+          if(!nm || !(rd.perms||[]).length) return;
+          const rid = 'cr_'+Date.now().toString(36);
+          this.askConfirm({ title:'Xüsusi rol yaratmaq', danger:false,
+            msg:'«'+nm+'» rolu '+(rd.perms.length)+' icazə ilə yaradılacaq. Super admin bu rolu adminlərə təyin edə bilər.',
+            targetLabel:'Rol', target:nm, okLabel:'Yarat',
+            onOk:()=>{ saveRoles([..._customRoles, { id:rid, name:nm, perms:[...rd.perms] }]);
+              this.setState({ admRoleDraft:{ name:'', perms:[] } }); } }); };
         return { admAdminRows, admRoleCards, admAdmEmpty:list.length===0,
           admAdmName:d.name||'', admAdmEmail:d.email||'',
           setAdmName:(e)=>this.setState({ admAdmDraft:{...d, name:e.target.value} }),
           setAdmEmail:(e)=>this.setState({ admAdmDraft:{...d, email:e.target.value} }),
-          addAdmin };
+          addAdmin,
+          admPermOpts, admNewRoleName:rd.name||'', admRoleDraftCount:(rd.perms||[]).length,
+          setRoleName:(e)=>this.setState({ admRoleDraft:{...rd, name:e.target.value} }),
+          createRole };
       })(),
       ...(() => {
         const read = (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admNotifRead')||'{}'); } catch(e){ return {}; } })();

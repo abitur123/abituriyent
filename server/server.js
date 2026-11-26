@@ -960,6 +960,22 @@ async function api(req, res, url) {
         rejected.push({ key: k, why: 'bad_shape' });
         continue;
       }
+      /* Admin/rol idarəetməsi (PART 22) — privilege escalation + son-super qoruması.
+         ƏVVƏL abtr_admins ADMIN_WRITE olduğu üçün İSTƏNİLƏN admin (support belə)
+         onu yazıb özünü super edə bilirdi. İndi yalnız `admins.manage` icazəsi
+         olan (effektiv: super) yaza bilir, və siyahı ən azı 1 aktiv super
+         saxlamalıdır. abtr_adminRoles (xüsusi rollar) eyni icazə ilə qorunur. */
+      if (k === 'abtr_admins' || k === 'abtr_adminRoles') {
+        if (!adminperms.canManageAdmins(me)) { rejected.push({ key: k, why: 'forbidden_perm' }); continue; }
+        if (k === 'abtr_admins') {
+          let inc = null; try { inc = JSON.parse(patch[k]); } catch (e) { inc = null; }
+          if (!Array.isArray(inc)) { rejected.push({ key: k, why: 'bad_shape' }); continue; }
+          if (adminperms.activeSuperCount(inc) < 1) { rejected.push({ key: k, why: 'last_super' }); continue; }
+        }
+        store.writeKey(null, k, patch[k], false);
+        applied.push(k);
+        continue;
+      }
       /* Sual versiyalaşdırma (Stage 4b) — rəsmi bank dəyişəndə köhnə versiyanı
          sabitlə. TAM İZOLƏ: xəta olsa belə sual yazısı pozulmur. */
       if (k === 'abtr_qbank') {

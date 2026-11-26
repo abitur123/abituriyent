@@ -67,6 +67,15 @@ function adminPerms(me) {
 
   if (roleId === 'super') return '*';
 
+  /* ANTI-LOCKOUT: overlay-də başqa AKTİV super yoxdursa, cari admin super
+     sayılır. Bu, owner-in öz hesabını super-dən aşağı salıb super-only
+     idarəetmədən permanent kilitlənməsinin qarşısını alır. Panel (Admin.dc.html)
+     eyni invariantı tətbiq edir. */
+  const otherActiveSuper = (Array.isArray(overlay) ? overlay : []).some(
+    (a) => a && low(a.email) !== em && a.role === 'super' && a.active !== false
+  );
+  if (!otherActiveSuper) return '*';
+
   /* Baza icazələri: daxili rol → xüsusi rol → (naməlum) BOŞ */
   let base;
   if (ROLE_PERMS[roleId]) base = ROLE_PERMS[roleId];

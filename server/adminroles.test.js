@@ -62,12 +62,24 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   /* admins.manage artıq GRANT OLUNAN icazə DEYİL: kataloqda yoxdur, və
      override ilə verilsə belə idarəetmə açmır (yalnız super). */
   ok('PERM_CATALOG admins.manage-i TƏKLİF ETMİR', ap.PERM_CATALOG.indexOf('admins.manage') < 0);
-  withStore({ abtr_admins: [{ email:'help@x.az', role:'support', active:true, permsAdd:['admins.manage'] }] }, () => {
+  withStore({ abtr_admins: [{ email:'boss@x.az', role:'super', active:true }, { email:'help@x.az', role:'support', active:true, permsAdd:['admins.manage'] }] }, () => {
     ok('override ilə admins.manage verilsə belə idarəetmə AÇILMIR', !ap.canManageAdmins(SUPP));
   });
 
+  /* ANTI-LOCKOUT: overlay-də HEÇ BİR aktiv super yoxdursa (owner özünü aşağı
+     salıb), cari admin super sayılır — permanent self-lockout qarşısı. */
+  withStore({ abtr_admins: [{ email:'help@x.az', role:'support', active:true }] }, () => {
+    ok('başqa aktiv super YOXDURSA → cari admin super (anti-lockout)', ap.adminPerms(SUPP) === '*' && ap.canManageAdmins(SUPP));
+  });
+  withStore({ abtr_admins: [{ email:'boss@x.az', role:'super', active:true }, { email:'help@x.az', role:'support', active:true }] }, () => {
+    ok('başqa aktiv super VARSA → alt-admin super DEYİL (anti-lockout tətbiq olunmur)', ap.adminPerms(SUPP) !== '*' && !ap.canManageAdmins(SUPP));
+  });
+  withStore({ abtr_admins: [{ email:'boss@x.az', role:'super', active:false }, { email:'help@x.az', role:'support', active:true }] }, () => {
+    ok('yalnız DEAKTİV super varsa → cari admin super (anti-lockout)', ap.adminPerms(SUPP) === '*');
+  });
+
   /* Fərdi override: permsAdd / permsRemove */
-  withStore({ abtr_admins: [{ email:'help@x.az', role:'support', active:true, permsAdd:['reports.export'], permsRemove:['payments.read'] }] }, () => {
+  withStore({ abtr_admins: [{ email:'boss@x.az', role:'super', active:true }, { email:'help@x.az', role:'support', active:true, permsAdd:['reports.export'], permsRemove:['payments.read'] }] }, () => {
     ok('override permsAdd işləyir', ap.hasPerm(SUPP, 'reports.export'));
     ok('override permsRemove işləyir', !ap.hasPerm(SUPP, 'payments.read') && ap.hasPerm(SUPP, 'users.read'));
   });

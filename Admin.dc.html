@@ -16792,7 +16792,15 @@ class Component extends DCLogic {
           if (em && !list.some(x => x.email===em)) list.push({ id:a.id||('a:'+em), name:a.name||em, email:em, role:a.role||'support', active:a.active!==false, locked:!!a.locked, ..._ovPerms(a) }); });
         /* Server hələ istifadəçiləri verməyibsə — cari admin heç olmasa görünsün */
         if (!list.length) list = _meEmail ? [{ id:'u:'+_meEmail, name:((this.USER||{}).firstName||_meEmail), email:_meEmail, role:'super', active:true, locked:true }] : [];
-        if (list.length && !list.some(a => a.role==='super')) list[0].role = 'super';
+        /* Super invariantı + ANTI-LOCKOUT (owner özünü-bağlamanın qarşısı):
+           başqa AKTİV super yoxdursa, cari giriş edən admin super sayılır — owner
+           öz hesabını super-dən aşağı salıb super-only idarəetmədən çıxa bilməz.
+           Server (adminperms.js) də eyni invariantı tətbiq edir. */
+        const _otherActiveSuper = list.some(a => a.email!==_meEmail && a.role==='super' && a.active!==false);
+        if (_meEmail && !_otherActiveSuper) {
+          if (list.some(a => a.email===_meEmail)) list = list.map(a => a.email===_meEmail ? {...a, role:'super', active:true} : a);
+          else if (list.length) list[0].role = 'super';
+        } else if (list.length && !list.some(a => a.role==='super')) { list[0].role = 'super'; }
         /* Cari istifadəçi super admindirmi? İdarəetmə (rol dəyişmə, admin əlavə,
            icazə redaktəsi, rol yaratma) YALNIZ super admində açıqdır. Server də
            bunu yoxlayır (canManageAdmins = super) — bu, interfeys qoruma qatıdır.

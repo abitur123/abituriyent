@@ -22,6 +22,7 @@ const ADMIN_ONLY = new Set([
   'abtr_payouts',     /* payout sorğuları */
   'abtr_providerTx',  /* PART 16: provayder statement (yalnız admin) */
   'abtr_reconReview', /* PART 16: uzlaşma baxış qərarları (yalnız admin) */
+  'abtr_importLog',   /* PART 25: idxal tarixçəsi (yalnız admin) */
   'abtr_subAudit',    /* audit jurnalı */
   'abtr_regs',        /* qeydiyyat yazıları */
   'abtr_payOrders',   /* ödəniş sifarişləri */

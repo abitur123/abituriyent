@@ -7386,6 +7386,59 @@
 
         </sc-if>
 
+        <sc-if value="{{ showAdminImpExp }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:1000px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">İdxal / İxrac</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 20px; max-width:640px; line-height:1.5;">İxrac CSV-ləri <b>formula injection-dan qorunur</b> və parol hash-ı kimi həssas data heç vaxt daxil edilmir. İdxal əvvəl <b>preview</b> göstərir — dublikat/səhv aşkarlanır, heç nə səssizcə üzərinə yazılmır.</p>
+
+            <!-- İXRAC -->
+            <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+              <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:13px;">İxrac (CSV)</div>
+              <div style="display:flex; gap:9px; flex-wrap:wrap;">
+                <sc-for list="{{ impExports }}" as="x" hint-placeholder-count="6"><button onClick="{{ x.go }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">↓ {{ x.label }}</button></sc-for>
+              </div>
+            </div>
+
+            <!-- İDXAL -->
+            <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+              <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:13px;">İdxal (CSV yapışdır)</div>
+              <div style="display:flex; gap:9px; flex-wrap:wrap; margin-bottom:12px;">
+                <sc-for list="{{ impEntityOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+              </div>
+              <textarea value="{{ impCsv }}" onInput="{{ setImpCsv }}" onChange="{{ setImpCsv }}" placeholder="başlıq sətri + sətirlər, məs:&#10;subject,question,optionA,optionB,correct,topic&#10;Riyaziyyat,2+2=?,3,4,B,Cəbr" style="width:100%; box-sizing:border-box; min-height:120px; padding:12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:monospace; font-size:12px; outline:none; resize:vertical;"></textarea>
+              <div style="display:flex; gap:9px; flex-wrap:wrap; margin-top:12px;">
+                <button onClick="{{ doImportPreview }}" style="padding:10px 18px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Preview (yoxla)</button>
+                <sc-if value="{{ impCanCommit }}" hint-placeholder-val="{{ false }}">
+                  <sc-if value="{{ impHasPreview }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ doImportCommit }}" style="padding:10px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#0ea5e9,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">İdxalı təsdiqlə</button>
+                  </sc-if>
+                </sc-if>
+              </div>
+
+              <sc-if value="{{ impHasPreview }}" hint-placeholder-val="{{ false }}">
+                <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border-soft);">
+                  <div style="display:flex; gap:9px; flex-wrap:wrap; margin-bottom:12px; font-size:12px;">
+                    <span style="padding:5px 11px; border-radius:9999px; background:rgba(16,185,129,.13); color:#059669; font-weight:800;">{{ impSummaryOk }} OK</span>
+                    <span style="padding:5px 11px; border-radius:9999px; background:rgba(245,158,11,.13); color:#f59e0b; font-weight:800;">{{ impSummaryDup }} dublikat (atılır)</span>
+                    <span style="padding:5px 11px; border-radius:9999px; background:rgba(239,68,68,.12); color:#ef4444; font-weight:800;">{{ impSummaryErr }} səhv</span>
+                    <span style="padding:5px 11px; border-radius:9999px; background:var(--surface-2); color:var(--muted); font-weight:800;">{{ impTotal }} cəmi sətir</span>
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:6px; max-height:360px; overflow:auto;">
+                    <sc-for list="{{ impRows }}" as="r" hint-placeholder-count="12">
+                      <div style="display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                        <span style="font-size:11px; color:var(--muted); width:34px; flex-shrink:0;">#{{ r.n }}</span>
+                        <span style="{{ r.style }}">{{ r.label }}</span>
+                        <span style="flex:1; font-size:11.5px; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.detail }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <p style="font-size:11px; color:var(--muted); margin:12px 0 0; line-height:1.5;">Yalnız «OK» sətirlər idxal olunur — dublikat və səhv sətirlər ATILIR (mövcud data üzərinə yazılmır). Təkrar idxal idempotentdir.</p>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminSysSet }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:980px; margin:0 auto;">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
@@ -12275,10 +12328,25 @@ class Component extends DCLogic {
   audPageNext = () => this.setState(s => ({ audPage: (s.audPage||0)+1 }));
   openAudDetail = (id) => this.setState({ audDetailId:id });
   closeAudDetail = () => this.setState({ audDetailId:null });
+  /* PART 25 — CSV formula injection qarşısı (müştəri ixracları da keçməlidir) */
+  _csvSafe = (v) => { let s=String(v==null?'':v); if(/^[\s]*[=+\-@\t\r]/.test(s)) s="'"+s; return s; };
+  /* PART 25 — server ixracı (injection-safe CSV endpoint) */
+  _exportCSV = (type) => { try { const a=document.createElement('a'); a.href='/api/admin/export?type='+encodeURIComponent(type); a.download=type+'.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch(e){} };
+  _importPreview = () => { const entity=this.state.impEntity||'questions'; const csv=this.state.impCsv||'';
+    if(!csv.trim()){ try{if(window.AbtrToast)window.AbtrToast('CSV mətni boşdur',false);}catch(e){} return; }
+    this.setState({ impLoading:true });
+    try { fetch('/api/admin/import/preview',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({entity,csv})})
+      .then(r=>r.json()).then(j=>{ this.setState({ impPreview:(j&&j.ok)?j:null, impLoading:false }); if(!j||!j.ok){ try{if(window.AbtrToast)window.AbtrToast('Preview alınmadı: '+((j&&j.err)||''),false);}catch(e){} } }); }
+    catch(e){ this.setState({impLoading:false}); } };
+  _importCommit = () => { const entity=this.state.impEntity||'questions'; const csv=this.state.impCsv||'';
+    try { fetch('/api/admin/import/commit',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({entity,csv})})
+      .then(r=>r.json()).then(j=>{ if(j&&j.ok){ try{if(window.AbtrToast)window.AbtrToast((j.idempotent?'Artıq tətbiq olunub (idempotent)':(j.applied||0)+' sətir idxal olundu ✓'),true);}catch(e){} this.setState({ impPreview:null, impCsv:'' }); }
+        else { try{if(window.AbtrToast)window.AbtrToast((j&&j.reason)||(j&&j.err)||'İdxal alınmadı',false);}catch(e){} } }); }
+    catch(e){} };
   genReport = (key, fmt) => {
     const { title, head, rows } = this._reportData(key);
     if (fmt==='excel') {
-      const esc = (v)=>'"'+String(v).replace(/"/g,'""')+'"';
+      const esc = (v)=>'"'+this._csvSafe(v).replace(/"/g,'""')+'"';
       const csv = [head.map(esc).join(','), ...rows.map(r=>r.map(esc).join(','))].join('\r\n');
       const blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
       const url = URL.createObjectURL(blob);
@@ -13433,6 +13501,7 @@ class Component extends DCLogic {
       {id:'qreports', label:'Sual reportları', icon:'#i-filequestion', color:'#ef4444'},
       {id:'qanalytics', label:'Sual analitikası', icon:'#i-bar', color:'#06b6d4'},
       {id:'sysset', label:'Sistem tənzimləmələri', icon:'#i-lock', color:'#64748b'},
+      {id:'impexp', label:'İdxal / İxrac', icon:'#i-layers', color:'#0ea5e9'},
       {id:'templates', label:'Email/SMS şablonları', icon:'#i-mail', color:'#14b8a6'},
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
@@ -17433,10 +17502,10 @@ class Component extends DCLogic {
       admFreeCamp,
       admStuSearch: this.state.admStuSearch||'', setAdmStuSearch:(e)=>this.setState({admStuSearch:e.target.value}),
       admExportStu: () => { const rows=[['Ad','E-poçt','Qrup','Orta bal','Status']].concat(admStudents.map(s=>[s.name,s.email,s.group,s.score,s.status]));
-        const csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(';')).join('\n');
+        const csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+this._csvSafe(x).replace(/"/g,'""')+'"').join(';')).join('\n');
         const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='telebeler.csv'; a.click(); },
       admExportTch: () => { const rows=[['Ad','E-poçt','Fənn','Tələbə sayı','Abunəlik']].concat(admTeachers.map(t=>[t.name,t.email||'',t.subject||'',t.students!=null?t.students:'',t.sub||'']));
-        const csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(';')).join('\n');
+        const csv='\uFEFF'+rows.map(r=>r.map(x=>'"'+this._csvSafe(x).replace(/"/g,'""')+'"').join(';')).join('\n');
         const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='muellimler.csv'; a.click(); },
       admStuCount: admStudents.length, admTchCount: admTeachers.length, admStuStats, admTchStats, admStuFilterChips,
       admStudentsShown, admStuGroupChips, admStuSortOpts, admStuShownCount, admStuEmpty, admStuResetFilters, admStuAvgScore,
@@ -17461,6 +17530,35 @@ class Component extends DCLogic {
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminQAnalytics: at==='qanalytics',
+      showAdminImpExp: at==='impexp',
+      ...(() => {
+        if (at!=='impexp') return { impExports:[] };
+        const types = [
+          { id:'questions', label:'Suallar' }, { id:'packages', label:'Paketlər' },
+          { id:'users', label:'İstifadəçilər' }, { id:'results', label:'Nəticələr' },
+          { id:'financial', label:'Maliyyə' }, { id:'audit', label:'Audit jurnalı' } ];
+        const impExports = types.map(t => ({ label:t.label, go:()=>this._exportCSV(t.id) }));
+        const ent = this.state.impEntity || 'questions';
+        const entOpts = [{id:'questions',label:'Suallar'},{id:'students',label:'Tələbələr'},{id:'teachers',label:'Müəllimlər'}].map(o=>({ label:o.label, on:(ent===o.id),
+          pick:()=>this.setState({ impEntity:o.id, impPreview:null }),
+          style:'padding:7px 13px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; border:1px solid '+(ent===o.id?'transparent':'var(--border)')+'; '+(ent===o.id?'background:linear-gradient(90deg,#0ea5e9,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') }));
+        const P = this.state.impPreview || null;
+        let impRows = [], impSummary = null, impCanCommit = false, impTruncated = false;
+        if (P) {
+          impSummary = P.summary; impCanCommit = !!P.canCommit; impTruncated = !!P.truncated;
+          impRows = (P.rows||[]).slice(0,60).map(r => ({ n:r.n, status:r.status,
+            label: r.status==='ok'?'OK':r.status==='duplicate'?('Dublikat'+(r.scope==='file'?' (fayl)':' (mövcud)')):'Səhv',
+            style:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; '+(r.status==='ok'?'color:#059669; background:rgba(16,185,129,.13);':r.status==='duplicate'?'color:#f59e0b; background:rgba(245,158,11,.13);':'color:#ef4444; background:rgba(239,68,68,.12);'),
+            detail: r.status==='error' ? (r.errors||[]).map(e=>e.field+': '+e.msg).join('; ') : (r.data ? (r.data.qAz||r.data.name||r.data.email||'') : '') }));
+        }
+        return {
+          impExports, impEntityOpts:entOpts, impEntity:ent,
+          impCsv:this.state.impCsv||'', setImpCsv:(e)=>this.setState({ impCsv:e.target.value }),
+          doImportPreview:this._importPreview, doImportCommit:this._importCommit,
+          impHasPreview:!!P, impRows, impSummaryOk:(impSummary?impSummary.ok:0), impSummaryErr:(impSummary?impSummary.errors:0), impSummaryDup:(impSummary?impSummary.duplicates:0),
+          impTotal:(P?P.total:0), impCanCommit, impTruncated, impLoading:!!this.state.impLoading
+        };
+      })(),
       showAdminSysSet: at==='sysset',
       ...(() => {
         if (at!=='sysset') return { sysRows:[] };

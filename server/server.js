@@ -42,6 +42,8 @@ const qversions = require('./qversions');
 const qanalytics = require('./qanalytics');
 const reconcile = require('./reconcile');
 const settingsMod = require('./settings');
+const csvsafe = require('./csvsafe');
+const importer = require('./importer');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1613,6 +1615,89 @@ async function api(req, res, url) {
       return json(res, 500, { ok: false, err: 'analytics_failed' });
     }
   }
+  /* ===== PART 25 — Toplu idxal / ixrac ===== */
+  /* İXRAC — formula-injection-safe CSV. «Hesabat ixracı» icazəsi.
+     Həssas data qorunur (parol hash-ı HEÇ VAXT ixrac olunmur). */
+  if (p === '/api/admin/export' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'reports.export')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const type = String(url.searchParams.get('type') || '').trim();
+    const rj = (k) => { try { return store.readJSON(k, [], null, false) || []; } catch (e) { return []; } };
+    let head = [], rows = [], fname = type;
+    const LBL = ['A', 'B', 'C', 'D', 'E'];
+    if (type === 'questions') {
+      head = ['Fənn', 'Sual', 'A', 'B', 'C', 'D', 'E', 'Düzgün', 'Mövzu', 'Çətinlik'];
+      const qb = rj('abtr_qbank'); const arr = Array.isArray(qb) ? qb : (qb.questions || []);
+      rows = arr.map((q) => { const o = q.opts || []; return [q.subj || '', q.qAz || q.q || '', o[0] || '', o[1] || '', o[2] || '', o[3] || '', o[4] || '', (q.correct != null ? LBL[q.correct] : ''), q.topic || '', q.diff || '']; });
+    } else if (type === 'packages') {
+      head = ['Ad', 'No', 'Fənn', 'Sual sayı', 'Qiymət', 'Saat'];
+      const adm = store.readJSON('abtr_admin', {}, null, false) || {};
+      rows = (adm.admPkgs || []).map((p2) => [p2.title || p2.name || '', p2.no || '', p2.subject || '', (p2.questions ? p2.questions.length : (p2.qCount || '')), p2.price != null ? p2.price : '', p2.hours || '']);
+    } else if (type === 'users') {
+      head = ['Ad', 'E-poçt', 'Rol', 'Qrup/Fənn', 'Qeydiyyat'];
+      rows = Object.values(store.accounts()).map((a) => [a.name || '', a.email || '', a.role || '', a.group || a.subject || '', a.createdAt || '']); /* parol hash-ı YOX */
+    } else if (type === 'results') {
+      head = ['İstifadəçi', 'Tarix', 'DİM', 'DİM maks', 'Düz', 'Səhv', 'Cəmi'];
+      rows = rj('abtr_results').map((r) => [r.user || '', r.date || '', r.dim != null ? r.dim : '', r.dimMax != null ? r.dimMax : '', r.correct != null ? r.correct : '', r.wrong != null ? r.wrong : '', r.total != null ? r.total : '']);
+    } else if (type === 'financial') {
+      head = ['Tarix', 'İstifadəçi', 'Tip', 'Açıqlama', 'Məbləğ', 'Status'];
+      rows = rj('abtr_payTx').map((t) => [t.date || '', t.user || '', t.type || '', t.label || '', t.amount != null ? t.amount : '', t.status || '']);
+    } else if (type === 'audit') {
+      head = ['Vaxt', 'Aktor', 'Əməl', 'Modul', 'Status', 'Hədəf'];
+      rows = rj('abtr_subAudit').map((a) => [a.at || '', a.actorEmail || a.admin || '', a.action || '', a.module || '', a.status || '', a.targetId || a.target || '']);
+    } else {
+      return json(res, 400, { ok: false, err: 'unknown_type' });
+    }
+    const csv = csvsafe.toCSV(head, rows, {});
+    try { billing.audit(me.email, 'export:' + type, 'data_export', null, { rows: rows.length }, { module: 'exports', targetType: 'export', targetId: type }); } catch (e) {}
+    return send(res, 200, csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + fname + '.csv"' });
+  }
+  /* İDXAL — PREVIEW (validasiya, HEÇ NƏ YAZMIR). «İdxal» icazəsi. */
+  if (p === '/api/admin/import/preview' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'imports.run')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const entity = String((b && b.entity) || '').trim();
+    if (!importer.SCHEMAS[entity]) return json(res, 400, { ok: false, err: 'unknown_entity' });
+    const parsed = csvsafe.parseCSV(String((b && b.csv) || ''));
+    const existing = importExistingKeys(entity);
+    const prev = importer.validate(entity, parsed.rows, existing);
+    /* Böyük preview-i kəs (ilk 200 sətir göstərilir, xülasə tamdır) */
+    const shown = prev.rows.slice(0, 200);
+    return json(res, 200, { ok: true, entity, canCommit: prev.canCommit, total: prev.total, summary: prev.summary, idemKey: prev.idemKey, rows: shown, truncated: prev.rows.length > shown.length });
+  }
+  /* İDXAL — COMMIT (yalnız commit-edilə bilən entity: questions). Dedup,
+     ÜZƏRİNƏ YAZMADAN, idempotent, tarixçə + audit. */
+  if (p === '/api/admin/import/commit' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'imports.run')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const entity = String((b && b.entity) || '').trim();
+    const sc = importer.SCHEMAS[entity];
+    if (!sc) return json(res, 400, { ok: false, err: 'unknown_entity' });
+    if (!sc.commit) return json(res, 403, { ok: false, err: 'commit_disabled', reason: 'Bu növ üçün toplu commit təhlükəsizlik səbəbi ilə söndürülüb (yalnız preview).' });
+    const parsed = csvsafe.parseCSV(String((b && b.csv) || ''));
+    const existing = importExistingKeys(entity);
+    const prev = importer.validate(entity, parsed.rows, existing);
+    /* İdempotentlik: eyni idemKey əvvəl tətbiq olunubsa təkrar yazma */
+    let log = store.readJSON('abtr_importLog', [], null, false) || []; if (!Array.isArray(log)) log = [];
+    if (log.some((x) => x && x.idemKey === prev.idemKey && x.status === 'applied')) {
+      return json(res, 200, { ok: true, idempotent: true, applied: 0, summary: prev.summary, idemKey: prev.idemKey });
+    }
+    const toApply = importer.toApply(prev);
+    let applied = 0;
+    if (entity === 'questions' && toApply.length) {
+      const qb = store.readJSON('abtr_qbank', [], null, false); const arr = Array.isArray(qb) ? qb : [];
+      toApply.forEach((d) => { arr.push(Object.assign({ id: 'IMP-' + impId('q').slice(2) }, d)); applied++; });
+      store.writeJSON('abtr_qbank', arr, null, false);
+    }
+    const entry = { id: impId('imp'), idemKey: prev.idemKey, entity, by: me.email, at: new Date().toISOString(),
+      total: prev.total, applied, skippedDup: prev.summary.duplicates, errors: prev.summary.errors, status: 'applied' };
+    log.unshift(entry); store.writeJSON('abtr_importLog', log.slice(0, 500), null, false);
+    try { billing.audit(me.email, 'import:' + entity, 'data_import', null, { applied, dup: prev.summary.duplicates, err: prev.summary.errors }, { module: 'imports', targetType: 'import', targetId: entity }); } catch (e) {}
+    return json(res, 200, { ok: true, applied, summary: prev.summary, idemKey: prev.idemKey });
+  }
+
   /* ===== PART 24 — Sistem tənzimləmələri & təhlükəsizlik ===== */
   /* Redaktə oluna bilən platforma tənzimləmələri (abtr_admin.admSet).
      GET: təhlükəsiz görünüş (SECRET YOX). Admin görə bilər. */
@@ -2447,6 +2532,21 @@ async function settle() {
 
    DİQQƏT: dəyər YOXDURSA və ya `false` deyilsə, davranış ƏVVƏLKİ KİMİ
    qalır — yalnız açıq-aşkar seçim nəyisə dəyişir. */
+/* PART 25 — idxal köməkçiləri */
+function impId(pfx) { return (pfx || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function importExistingKeys(entity) {
+  const out = new Set();
+  try {
+    if (entity === 'questions') {
+      const qb = store.readJSON('abtr_qbank', [], null, false); const arr = Array.isArray(qb) ? qb : (qb && qb.questions || []);
+      arr.forEach((q) => { if (q) { const t = String(q.qAz || q.q || '').toLowerCase().trim().replace(/\s+/g, ' '); out.add('q|' + String(q.subj || '').toLowerCase().trim() + '|' + t); } });
+    } else if (entity === 'students' || entity === 'teachers') {
+      Object.values(store.accounts()).forEach((a) => { if (a && a.email) out.add('u|' + String(a.email).toLowerCase()); });
+    }
+  } catch (e) {}
+  return out;
+}
+
 function platformSet() {
   try {
     const adm = store.readJSON('abtr_admin', {}, null, false) || {};

@@ -1083,7 +1083,7 @@ async function api(req, res, url) {
      QORUNUR. Admin + ayrıca confirm tələb olunur; balansa toxunmur. */
   if (p === '/api/admin/sub/cancel' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
-    if (!adminperms.hasPerm(me, 'plans.update')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    if (!adminperms.hasPerm(me, 'subscriptions.manage') && !adminperms.hasPerm(me, 'plans.update')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const email = String((b && b.email) || '').trim().toLowerCase();
     if (!email) return json(res, 400, { ok: false, err: 'bad_request' });
@@ -1300,6 +1300,7 @@ async function api(req, res, url) {
   /* Admin: istifadəçini əl ilə təsdiqlə (dəstək halları / email çatmayanda) */
   if (p === '/api/admin/verify-user' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'users.verify')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const acc = store.accountByEmail(auth.normalizeEmail(b.email));
     if (!acc) return json(res, 404, { ok: false, err: 'not_found' });
@@ -1373,6 +1374,7 @@ async function api(req, res, url) {
      yeganə düzgün yolu budur. */
   if (p === '/api/admin/set-sub' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'subscriptions.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     const b = await readBody(req);
     const email = auth.normalizeEmail(b.email);
     if (!store.accountByEmail(email)) return json(res, 404, { ok: false, err: 'not_found' });

@@ -92,7 +92,19 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   /* Son super qoruması */
   ok('activeSuperCount 2 super sayır', ap.activeSuperCount(overlay) === 2);
   ok('activeSuperCount deaktiv superu saymır', ap.activeSuperCount([{ role:'super', active:false }]) === 0);
-  ok('PERM_CATALOG icazələri sayır (grant oluna bilənlər)', ap.PERM_CATALOG.length >= 10);
+  ok('PERM_CATALOG genişləndirilib (≥26 icazə)', ap.PERM_CATALOG.length >= 26);
+  ok('yeni icazələr kataloqda var', ['subscriptions.manage','commissions.manage','expenses.manage','finance.read','questions.create','regrade.approve','topics.manage','teachers.manage','notifications.send','platform.flags','audit.view','backup.manage','imports.run','ai.configure','users.suspend','users.verify'].every(p=>ap.PERM_CATALOG.indexOf(p)>=0));
+  ok('admins.manage HƏLƏ də kataloqda YOX (super-only qorunur)', ap.PERM_CATALOG.indexOf('admins.manage') < 0);
+  withStore({ abtr_admins: [{ email:'boss@x.az', role:'super', active:true }, { email:'fin@x.az', role:'finance', active:true }] }, () => {
+    const FIN = { role:'admin', email:'fin@x.az' };
+    ok('finance rolu yeni icazələri alır (subscriptions/commissions/finance.read)',
+      ap.hasPerm(FIN,'subscriptions.manage') && ap.hasPerm(FIN,'commissions.manage') && ap.hasPerm(FIN,'finance.read') && !ap.hasPerm(FIN,'exams.manage'));
+  });
+  withStore({ abtr_admins: [{ email:'boss@x.az', role:'super', active:true }, { email:'ex@x.az', role:'exam', active:true }] }, () => {
+    const EX = { role:'admin', email:'ex@x.az' };
+    ok('exam rolu yeni icazələri alır (regrade/topics/questions.create)',
+      ap.hasPerm(EX,'regrade.approve') && ap.hasPerm(EX,'topics.manage') && ap.hasPerm(EX,'questions.create') && !ap.hasPerm(EX,'payments.refund'));
+  });
 
   /* Round-trip: yeni admin əlavə formasının seçimi (diff) → server effektiv icazə */
   const SEL = new Set(['users.read', 'reports.export']); /* super adminin əl ilə seçdiyi icazələr */
@@ -125,6 +137,20 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   ok('server: abtr_admins/abtr_adminRoles guard-ı var', /k === 'abtr_admins' \|\| k === 'abtr_adminRoles'/.test(srv));
   ok('server: admins.manage tələb olunur', /canManageAdmins\(me\)/.test(srv) && /forbidden_perm/.test(srv));
   ok('server: son super qoruması (last_super)', /activeSuperCount\(inc\) < 1/.test(srv) && /last_super/.test(srv));
+  /* Yeni icazələrin REAL enforcement-i */
+  ok('server: set-sub → subscriptions.manage', /subscriptions\.manage/.test(srv));
+  ok('server: verify-user → users.verify', /hasPerm\(me, 'users\.verify'\)/.test(srv));
+}
+
+/* === Client PERMS ↔ server PERM_CATALOG eyniliyi (drift qarşısı) === */
+{
+  const ap = require('./adminperms');
+  const adm = read('Admin.dc.html');
+  const block = (adm.match(/const PERMS = \[([\s\S]*?)\];/) || [])[1] || '';
+  const clientIds = (block.match(/id:'([^']+)'/g) || []).map(s => s.slice(4, -1));
+  const cat = ap.PERM_CATALOG.slice().sort().join(',');
+  const cli = clientIds.slice().sort().join(',');
+  ok('client PERMS === server PERM_CATALOG (sinxron)', cat === cli, { server:cat, client:cli });
 }
 
 /* === panel UI mənbəsi === */

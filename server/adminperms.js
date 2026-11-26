@@ -25,23 +25,31 @@ const store = require('./store');
 
 const ROLE_PERMS = {
   super:   '*',
-  finance: ['payments.read', 'payments.refund', 'plans.update', 'payouts.approve'],
-  exam:    ['exams.manage', 'questions.approve', 'results.read'],
-  content: ['materials.manage', 'blog.manage', 'questions.approve'],
-  support: ['users.read', 'support.reply', 'payments.read']
+  finance: ['payments.read', 'payments.refund', 'subscriptions.manage', 'plans.update', 'payouts.approve', 'commissions.manage', 'expenses.manage', 'finance.read'],
+  exam:    ['exams.manage', 'questions.approve', 'questions.create', 'results.read', 'regrade.approve', 'topics.manage'],
+  content: ['materials.manage', 'blog.manage', 'questions.approve', 'questions.create'],
+  support: ['users.read', 'support.reply', 'payments.read', 'notifications.send']
 };
 
 /* Bütün tanınan icazələr — panel icazə matrisi və yoxlama bundan qurulur.
    Qeyd: `admins.manage` YALNIZ super (və super-un açıq verdiyi xüsusi rol)
    üçün nəzərdə tutulub — admin/rol idarəetməsini qoruyur. */
 const PERM_CATALOG = [
-  'users.read', 'users.manage',
-  'payments.read', 'payments.refund', 'plans.update', 'payouts.approve',
-  'exams.manage', 'questions.approve', 'results.read',
-  'materials.manage', 'blog.manage',
-  'support.reply',
-  'reports.export',
-  'settings.configure'
+  /* İstifadəçilər */
+  'users.read', 'users.manage', 'users.suspend', 'users.verify',
+  /* Maliyyə */
+  'payments.read', 'payments.refund', 'subscriptions.manage', 'plans.update',
+  'payouts.approve', 'commissions.manage', 'expenses.manage', 'finance.read',
+  /* İmtahan & suallar */
+  'exams.manage', 'questions.approve', 'questions.create', 'results.read',
+  'regrade.approve', 'topics.manage',
+  /* Kontent & müəllimlər */
+  'materials.manage', 'blog.manage', 'teachers.manage',
+  /* Dəstək & bildiriş */
+  'support.reply', 'notifications.send',
+  /* Sistem */
+  'reports.export', 'settings.configure', 'platform.flags',
+  'audit.view', 'backup.manage', 'imports.run', 'ai.configure'
   /* QEYD: admin/rol idarəetməsi GRANT OLUNAN icazə DEYİL — yalnız super
      admində var (canManageAdmins = adminPerms==='*'). Ona görə kataloqda
      yoxdur: super heç bir rola/adminə onu verə bilməz (user tələbi:

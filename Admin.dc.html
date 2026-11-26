@@ -16758,20 +16758,35 @@ class Component extends DCLogic {
         if (at!=='admins') return { admAdminRows:[], admRoleCards:[], admAdmDraft:{name:'',email:''}, admAdmEmpty:true };
         const _BUILTIN_ROLES = [
           { id:'super', name:'Super Admin', color:'#ef4444', desc:'Bütün sistem — istifadəçilər, maliyyə, təhlükəsizlik, tənzimləmələr', perms:['Hər şey'] },
-          { id:'finance', name:'Maliyyə', color:'#22c55e', desc:'Ödənişlər, geri ödənişlər, abunə planları, promo kodlar, payout təsdiqi', perms:['payments.read','payments.refund','plans.update','payouts.approve'] },
-          { id:'exam', name:'İmtahan meneceri', color:'#3b82f6', desc:'İmtahanlar, paketlər, sual bankı, nəticələr, bal sistemi', perms:['exams.manage','questions.approve','results.read'] },
-          { id:'content', name:'Kontent meneceri', color:'#a855f7', desc:'Materiallar, bloq, elanlar, sual moderasiyası', perms:['materials.manage','blog.manage','questions.approve'] },
-          { id:'support', name:'Dəstək', color:'#f59e0b', desc:'Tələbə/müəllim baxışı, dəstək növbəsi, əsas ödəniş görünüşü', perms:['users.read','support.reply','payments.read'] } ];
+          { id:'finance', name:'Maliyyə', color:'#22c55e', desc:'Ödənişlər, geri ödənişlər, abunələr, planlar, payout, komissiya, xərclər, maliyyə hesabatları', perms:['payments.read','payments.refund','subscriptions.manage','plans.update','payouts.approve','commissions.manage','expenses.manage','finance.read'] },
+          { id:'exam', name:'İmtahan meneceri', color:'#3b82f6', desc:'İmtahanlar, paketlər, sual bankı, nəticələr, yenidən qiymətləndirmə, fənn/mövzular', perms:['exams.manage','questions.approve','questions.create','results.read','regrade.approve','topics.manage'] },
+          { id:'content', name:'Kontent meneceri', color:'#a855f7', desc:'Materiallar, bloq, elanlar, sual yaratma və moderasiya', perms:['materials.manage','blog.manage','questions.approve','questions.create'] },
+          { id:'support', name:'Dəstək', color:'#f59e0b', desc:'Tələbə/müəllim baxışı, dəstək növbəsi, bildiriş, əsas ödəniş görünüşü', perms:['users.read','support.reply','payments.read','notifications.send'] } ];
         /* İcazə kataloqu — super adminin xüsusi rol üçün seçdiyi icazələr.
            server/adminperms.js PERM_CATALOG ilə eyni (tək mənbə məntiqi). */
         const PERMS = [
+          /* İstifadəçilər */
           { id:'users.read', label:'İstifadəçilərə bax' }, { id:'users.manage', label:'İstifadəçi idarəsi' },
+          { id:'users.suspend', label:'Blokla / aktivləşdir' }, { id:'users.verify', label:'Hesab təsdiqi' },
+          /* Maliyyə */
           { id:'payments.read', label:'Ödənişlərə bax' }, { id:'payments.refund', label:'Geri ödəniş' },
-          { id:'plans.update', label:'Abunə planları' }, { id:'payouts.approve', label:'Payout təsdiqi' },
+          { id:'subscriptions.manage', label:'Abunə idarəsi' }, { id:'plans.update', label:'Abunə planları' },
+          { id:'payouts.approve', label:'Payout təsdiqi' }, { id:'commissions.manage', label:'Komissiya idarəsi' },
+          { id:'expenses.manage', label:'Xərc / əməliyyat' }, { id:'finance.read', label:'Maliyyə hesabatları' },
+          /* İmtahan & suallar */
           { id:'exams.manage', label:'İmtahan idarəsi' }, { id:'questions.approve', label:'Sual təsdiqi' },
-          { id:'results.read', label:'Nəticələrə bax' }, { id:'materials.manage', label:'Material idarəsi' },
-          { id:'blog.manage', label:'Bloq idarəsi' }, { id:'support.reply', label:'Dəstək cavabı' },
-          { id:'reports.export', label:'Hesabat ixracı' }, { id:'settings.configure', label:'Tənzimləmələr' } ];
+          { id:'questions.create', label:'Sual yaratma' }, { id:'results.read', label:'Nəticələrə bax' },
+          { id:'regrade.approve', label:'Yenidən qiymətləndirmə' }, { id:'topics.manage', label:'Fənn / Mövzu idarəsi' },
+          /* Kontent & müəllimlər */
+          { id:'materials.manage', label:'Material idarəsi' }, { id:'blog.manage', label:'Bloq idarəsi' },
+          { id:'teachers.manage', label:'Müəllim idarəsi' },
+          /* Dəstək & bildiriş */
+          { id:'support.reply', label:'Dəstək cavabı' }, { id:'notifications.send', label:'Bildiriş göndər' },
+          /* Sistem */
+          { id:'reports.export', label:'Hesabat ixracı' }, { id:'settings.configure', label:'Tənzimləmələr' },
+          { id:'platform.flags', label:'Platforma açarları' }, { id:'audit.view', label:'Audit jurnalı' },
+          { id:'backup.manage', label:'Ehtiyat nüsxə / bərpa' }, { id:'imports.run', label:'İdxal (sual bankı)' },
+          { id:'ai.configure', label:'AI parametrləri' } ];
         /* QEYD: «Admin/rol idarəsi» qəsdən kataloqda YOXDUR — bu səlahiyyət
            yalnız super admində var və heç bir rola/adminə verilə bilməz. */
         const _permLabel = (pid) => { const p = PERMS.find(x=>x.id===pid); return p ? p.label : pid; };

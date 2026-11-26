@@ -44,6 +44,7 @@ const reconcile = require('./reconcile');
 const settingsMod = require('./settings');
 const csvsafe = require('./csvsafe');
 const importer = require('./importer');
+const backup = require('./backup');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1615,6 +1616,75 @@ async function api(req, res, url) {
       return json(res, 500, { ok: false, err: 'analytics_failed' });
     }
   }
+  /* ===== PART 26 — Ehtiyat nüsxə & bərpa ===== */
+  /* STATUS — DÜRÜST: panel tam Postgres backup yarada bilmir; Supabase
+     avtomatik backup/PITR plandan asılıdır. Saxta qeyd yoxdur. */
+  if (p === '/api/admin/backup/status' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'backup.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const g = (function () { try { return store.get().global || {}; } catch (e) { return {}; } })();
+    let keyCount = 0, bytes = 0;
+    Object.keys(g).forEach((k) => { if (k.indexOf('abtr_') === 0) { keyCount++; bytes += Buffer.byteLength(String(g[k] || ''), 'utf8'); } });
+    let log = []; try { log = store.readJSON('abtr_backupLog', [], null, false) || []; } catch (e) {}
+    if (!Array.isArray(log)) log = [];
+    const lastBackup = log.find((x) => x && x.kind === 'backup') || null;   /* REAL — yoxdursa null */
+    const lastRestore = log.find((x) => x && x.kind === 'restore') || null;
+    return json(res, 200, { ok: true,
+      provider: backup.providerInfo(store.isRemote()),
+      kv: { keyCount, bytes },
+      lastBackup: lastBackup ? { at: lastBackup.at, by: lastBackup.by, keyCount: lastBackup.keyCount } : null,
+      lastRestore: lastRestore ? { at: lastRestore.at, by: lastRestore.by, replaced: lastRestore.replaced } : null,
+      history: log.slice(0, 20)
+    });
+  }
+  /* DOWNLOAD — real KV snapshot faylı. REAL hadisə loglanır. */
+  if (p === '/api/admin/backup/download' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'backup.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const g = (function () { try { return store.get().global || {}; } catch (e) { return {}; } })();
+    const snap = backup.build(g, store.isRemote() ? 'supabase' : 'file');
+    let log = store.readJSON('abtr_backupLog', [], null, false) || []; if (!Array.isArray(log)) log = [];
+    log.unshift({ id: impId('bk'), kind: 'backup', by: me.email, at: snap.at, keyCount: snap.keyCount, bytes: snap.bytes });
+    store.writeJSON('abtr_backupLog', log.slice(0, 500), null, false);
+    try { billing.audit(me.email, 'backup', 'backup_download', null, { keyCount: snap.keyCount, bytes: snap.bytes }, { module: 'backup', targetType: 'backup', targetId: 'kv-snapshot' }); } catch (e) {}
+    const fname = 'abtr-backup-' + snap.at.slice(0, 10) + '.json';
+    return send(res, 200, JSON.stringify(snap), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + fname + '"' });
+  }
+  /* VERIFY — bərpadan əvvəl snapshot-u yoxla + PLAN (dry-run, yazmır). */
+  if (p === '/api/admin/backup/verify' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'backup.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const snap = b && b.snapshot;
+    const v = backup.verify(snap);
+    if (!v.valid) return json(res, 200, { ok: true, valid: false, errors: v.errors });
+    const g = (function () { try { return store.get().global || {}; } catch (e) { return {}; } })();
+    return json(res, 200, { ok: true, valid: true, keyCount: v.keyCount, plan: backup.restorePlan(g, snap) });
+  }
+  /* RESTORE — DAĞIDICI. Açıq təsdiq (confirm + ifadə) olmadan İCRA OLUNMUR. */
+  if (p === '/api/admin/backup/restore' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'backup.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const snap = b && b.snapshot;
+    const v = backup.verify(snap);
+    if (!v.valid) return json(res, 400, { ok: false, err: 'invalid_snapshot', errors: v.errors });
+    /* Açıq təsdiq tələbi — təsadüfi/səssiz dağıdıcı bərpanın qarşısı */
+    if (b.confirm !== true || String(b.confirmPhrase || '').trim().toUpperCase() !== 'BƏRPA ET') {
+      return json(res, 409, { ok: false, err: 'confirm_required', need: 'confirm=true + confirmPhrase="BƏRPA ET"' });
+    }
+    const g = (function () { try { return store.get().global || {}; } catch (e) { return {}; } })();
+    const plan = backup.restorePlan(g, snap);
+    let applied = 0;
+    Object.keys(snap.keys).forEach((k) => { try { store.writeKey(null, k, snap.keys[k], false); applied++; } catch (e) {} });
+    let log = store.readJSON('abtr_backupLog', [], null, false) || []; if (!Array.isArray(log)) log = [];
+    log.unshift({ id: impId('rs'), kind: 'restore', by: me.email, at: new Date().toISOString(),
+      applied, replaced: plan.replaceCount, added: plan.addCount, snapshotAt: snap.at });
+    store.writeJSON('abtr_backupLog', log.slice(0, 500), null, false);
+    try { billing.audit(me.email, 'backup', 'backup_restore', { keys: plan.total }, { applied, replaced: plan.replaceCount, added: plan.addCount }, { module: 'backup', targetType: 'restore', targetId: 'kv-snapshot' }); } catch (e) {}
+    return json(res, 200, { ok: true, applied, replaced: plan.replaceCount, added: plan.addCount });
+  }
+
   /* ===== PART 25 — Toplu idxal / ixrac ===== */
   /* İXRAC — formula-injection-safe CSV. «Hesabat ixracı» icazəsi.
      Həssas data qorunur (parol hash-ı HEÇ VAXT ixrac olunmur). */

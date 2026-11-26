@@ -7386,6 +7386,82 @@
 
         </sc-if>
 
+        <sc-if value="{{ showAdminBackup }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:1000px; margin:0 auto;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+              <div>
+                <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Ehtiyat nüsxə & bərpa</h2>
+                <p style="font-size:12.5px; color:var(--muted); margin:0; max-width:660px; line-height:1.5;">Bu snapshot tətbiqin KV datasını (abtr_* açarlar) əhatə edir — parol hash-ları daxil deyil. Bərpa <b>dağıdıcıdır</b> və açıq təsdiq tələb edir.</p>
+              </div>
+              <button onClick="{{ refreshBackup }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Yenilə</button>
+            </div>
+            <sc-if value="{{ bkLoading }}" hint-placeholder-val="{{ false }}"><div style="padding:40px; text-align:center; color:var(--muted); font-size:13px;">Yüklənir…</div></sc-if>
+            <sc-if value="{{ bkErr }}" hint-placeholder-val="{{ false }}"><div style="padding:22px; border-radius:14px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.3); color:#ef4444; font-size:13px;">Status yüklənmədi.</div></sc-if>
+            <sc-if value="{{ bkReady }}" hint-placeholder-val="{{ true }}">
+              <!-- DÜRÜST provayder statusu -->
+              <div style="padding:18px; border-radius:16px; background:var(--surface-2); border:1px dashed var(--border); margin-bottom:16px;">
+                <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">Provayder: {{ bkMode }}</div>
+                <p style="font-size:12px; color:var(--ink); margin:0; line-height:1.6;">{{ bkNote }}</p>
+                <div style="display:flex; gap:9px; flex-wrap:wrap; margin-top:12px; font-size:11.5px;">
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">KV açar: <b style="color:var(--ink);">{{ bkKeyCount }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Ölçü: <b style="color:var(--ink);">{{ bkBytes }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Avtomatik backup: <b style="color:var(--ink);">{{ bkAuto }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">PITR: <b style="color:var(--ink);">{{ bkPitr }}</b></span>
+                </div>
+              </div>
+              <!-- Endirmə -->
+              <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+                <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:11px;">KV snapshot endir</div>
+                <button onClick="{{ doBackupDownload }}" style="display:inline-flex; align-items:center; gap:8px; padding:12px 22px; border-radius:12px; border:0; background:linear-gradient(90deg,#22c55e,#059669); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">↓ Backup endir (.json)</button>
+                <div style="display:flex; gap:9px; flex-wrap:wrap; margin-top:13px; font-size:11.5px; color:var(--muted);">
+                  <span>Son backup: <b style="color:var(--ink);">{{ bkLastBackup }}</b></span>
+                </div>
+              </div>
+              <!-- Bərpa (dağıdıcı) -->
+              <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid rgba(239,68,68,.3);">
+                <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#ef4444; margin-bottom:6px;">⚠ Bərpa (dağıdıcı)</div>
+                <p style="font-size:11.5px; color:var(--muted); margin:0 0 12px; line-height:1.5;">Əvvəl endirilmiş snapshot faylını seçin — yoxlanılacaq və plan göstəriləcək. Mövcud açarlar üzərinə yazıla bilər. Son bərpa: <b style="color:var(--ink);">{{ bkLastRestore }}</b></p>
+                <input type="file" accept="application/json,.json" onChange="{{ pickBackupFile }}" style="font-family:inherit; font-size:12px; color:var(--ink);">
+                <sc-if value="{{ bkHasSnap }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top:13px;">
+                    <sc-if value="{{ bkVerifyValid }}" hint-placeholder-val="{{ true }}">
+                      <div style="padding:12px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:11px; font-size:12px; color:var(--ink);">
+                        Snapshot etibarlı · <b>{{ bkPlanTotal }}</b> açar — <b style="color:#059669;">{{ bkPlanAdd }} yeni</b>, <b style="color:#f59e0b;">{{ bkPlanReplace }} üzərinə yazılacaq</b>
+                      </div>
+                      <label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Təsdiq üçün yazın: <b style="color:#ef4444;">BƏRPA ET</b></label>
+                      <input value="{{ bkPhrase }}" onInput="{{ setBkPhrase }}" onChange="{{ setBkPhrase }}" placeholder="BƏRPA ET" style="width:200px; max-width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
+                      <div style="margin-top:12px;">
+                        <sc-if value="{{ bkCanRestore }}" hint-placeholder-val="{{ false }}">
+                          <button onClick="{{ doBackupRestore }}" style="padding:11px 20px; border-radius:11px; border:0; background:#ef4444; color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Bərpa et (dağıdıcı)</button>
+                        </sc-if>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{ bkVerifyErrors }}" hint-placeholder-val="{{ false }}">
+                      <div style="padding:12px 14px; border-radius:11px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.3); color:#ef4444; font-size:12px;">Snapshot yararsız: {{ bkVerifyErrors }}</div>
+                    </sc-if>
+                  </div>
+                </sc-if>
+              </div>
+              <!-- Tarixçə (REAL hadisələr) -->
+              <sc-if value="{{ bkHasHistory }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-top:16px;">
+                  <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:11px;">Tarixçə (real hadisələr)</div>
+                  <div style="display:flex; flex-direction:column; gap:7px;">
+                    <sc-for list="{{ bkHistory }}" as="h" hint-placeholder-count="8">
+                      <div style="display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11.5px;">
+                        <span style="font-weight:800; color:{{ h.clr }}; width:70px; flex-shrink:0;">{{ h.kind }}</span>
+                        <span style="color:var(--muted); width:150px; flex-shrink:0;">{{ h.at }}</span>
+                        <span style="color:var(--ink); flex:1;">{{ h.detail }}</span>
+                        <span style="color:var(--muted);">{{ h.by }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminImpExp }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:1000px; margin:0 auto;">
             <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">İdxal / İxrac</h2>
@@ -8999,6 +9075,10 @@ class Component extends DCLogic {
     const _onSys = (this.state.screen==='admin' && this.state.adminTab==='sysset');
     if (_onSys && !this._settingsLoaded) { this._settingsLoaded = true; this._loadSettings(); }
     else if (!_onSys && this._settingsLoaded) { this._settingsLoaded = false; }
+    /* Ehtiyat nüsxə tabı açılanda status yüklə */
+    const _onBk = (this.state.screen==='admin' && this.state.adminTab==='backup');
+    if (_onBk && !this._bkLoaded) { this._bkLoaded = true; this._loadBackup(); }
+    else if (!_onBk && this._bkLoaded) { this._bkLoaded = false; }
   }
   /* ---------------- Abunəliyi əl ilə vermə (admin) ----------------
      Ödəniş provayderi qoşulmayıb: tələbə «al» deyəndə server /pay/start-ı
@@ -12330,6 +12410,30 @@ class Component extends DCLogic {
   closeAudDetail = () => this.setState({ audDetailId:null });
   /* PART 25 — CSV formula injection qarşısı (müştəri ixracları da keçməlidir) */
   _csvSafe = (v) => { let s=String(v==null?'':v); if(/^[\s]*[=+\-@\t\r]/.test(s)) s="'"+s; return s; };
+  /* PART 26 — Ehtiyat nüsxə & bərpa */
+  _loadBackup = () => { this.setState({ bkLoading:true, bkErr:false });
+    try { fetch('/api/admin/backup/status', { credentials:'same-origin' })
+      .then(r=>r.json()).then(j=>{ this.setState({ bkStatus:(j&&j.ok)?j:null, bkLoading:false, bkErr:!(j&&j.ok) }); }); }
+    catch(e){ this.setState({ bkLoading:false, bkErr:true }); } };
+  _backupDownload = () => { try { const a=document.createElement('a'); a.href='/api/admin/backup/download'; a.download='abtr-backup.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>this._loadBackup(),800); } catch(e){} };
+  _backupPickFile = (e) => { const f=e.target.files&&e.target.files[0]; if(!f) return;
+    const rd=new FileReader(); rd.onload=()=>{ try{ const snap=JSON.parse(rd.result);
+      this.setState({ bkSnap:snap, bkVerify:null, bkPhrase:'' }, ()=>this._backupVerify()); }
+      catch(err){ try{if(window.AbtrToast)window.AbtrToast('Fayl JSON deyil',false);}catch(x){} } };
+    rd.readAsText(f); };
+  _backupVerify = () => { const snap=this.state.bkSnap; if(!snap) return;
+    try { fetch('/api/admin/backup/verify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot:snap})})
+      .then(r=>r.json()).then(j=>{ this.setState({ bkVerify:(j&&j.ok)?j:{valid:false,errors:['yoxlanmadı']} }); }); }
+    catch(e){} };
+  _backupRestore = () => { const snap=this.state.bkSnap; const phrase=this.state.bkPhrase||'';
+    if(!snap) return;
+    this.askConfirm({ title:'Bərpa — DAĞIDICI', danger:true,
+      msg:'Snapshot bərpası mövcud KV açarları ÜZƏRİNƏ YAZACAQ. Bu geri qaytarıla bilməz. Davam etmək üçün təsdiq edin.',
+      targetLabel:'Əməliyyat', target:'KV bərpa', okLabel:'Bəli, bərpa et',
+      onOk:()=>{ try { fetch('/api/admin/backup/restore',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot:snap, confirm:true, confirmPhrase:phrase})})
+        .then(r=>r.json()).then(j=>{ if(j&&j.ok){ try{if(window.AbtrToast)window.AbtrToast('Bərpa tamam: '+(j.applied||0)+' açar ('+(j.replaced||0)+' üzərinə yazıldı) ✓',true);}catch(e){} this.setState({ bkSnap:null, bkVerify:null, bkPhrase:'' }); this._loadBackup(); }
+          else { try{if(window.AbtrToast)window.AbtrToast((j&&j.need)||(j&&j.err)||'Bərpa alınmadı',false);}catch(e){} } }); }
+      catch(e){} } }); };
   /* PART 25 — server ixracı (injection-safe CSV endpoint) */
   _exportCSV = (type) => { try { const a=document.createElement('a'); a.href='/api/admin/export?type='+encodeURIComponent(type); a.download=type+'.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch(e){} };
   _importPreview = () => { const entity=this.state.impEntity||'questions'; const csv=this.state.impCsv||'';
@@ -13502,6 +13606,7 @@ class Component extends DCLogic {
       {id:'qanalytics', label:'Sual analitikası', icon:'#i-bar', color:'#06b6d4'},
       {id:'sysset', label:'Sistem tənzimləmələri', icon:'#i-lock', color:'#64748b'},
       {id:'impexp', label:'İdxal / İxrac', icon:'#i-layers', color:'#0ea5e9'},
+      {id:'backup', label:'Ehtiyat nüsxə & bərpa', icon:'#i-history', color:'#22c55e'},
       {id:'templates', label:'Email/SMS şablonları', icon:'#i-mail', color:'#14b8a6'},
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
@@ -17530,6 +17635,35 @@ class Component extends DCLogic {
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminQAnalytics: at==='qanalytics',
+      showAdminBackup: at==='backup',
+      ...(() => {
+        if (at!=='backup') return {};
+        const D = this.state.bkStatus || null;
+        const loading = !!this.state.bkLoading, err = !!this.state.bkErr;
+        if (!D) return { bkLoading:loading, bkErr:err, bkReady:false,
+          doBackupDownload:this._backupDownload, pickBackupFile:this._backupPickFile,
+          refreshBackup:()=>{ this._bkLoaded=true; this._loadBackup(); } };
+        const P = D.provider||{}; const V = this.state.bkVerify||null;
+        const kb = (b)=> (b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.round((b||0)/1024)+' KB');
+        const hist = (D.history||[]).map(h => ({ kind:h.kind==='backup'?'Endirmə':'Bərpa', by:h.by||'', at:(h.at||'').slice(0,19).replace('T',' '),
+          detail: h.kind==='backup'?((h.keyCount||0)+' açar'):('üzərinə '+(h.replaced||0)+', yeni '+(h.added||0)),
+          clr: h.kind==='backup'?'#22c55e':'#f59e0b' }));
+        return {
+          bkReady:true, bkLoading:loading, bkErr:err,
+          bkMode:P.mode, bkPanelCanDb:P.panelCanBackupDb, bkNote:P.note, bkAuto:P.autoBackup, bkPitr:P.pitr,
+          bkKeyCount:(D.kv||{}).keyCount, bkBytes:kb((D.kv||{}).bytes),
+          bkLastBackup: D.lastBackup ? ((D.lastBackup.at||'').slice(0,19).replace('T',' ')+' · '+(D.lastBackup.keyCount||0)+' açar · '+(D.lastBackup.by||'')) : 'Yoxdur (hələ heç bir manual backup endirilməyib)',
+          bkLastRestore: D.lastRestore ? ((D.lastRestore.at||'').slice(0,19).replace('T',' ')+' · '+(D.lastRestore.by||'')) : 'Yoxdur',
+          bkHistory:hist, bkHasHistory:hist.length>0,
+          bkHasSnap:!!this.state.bkSnap,
+          bkVerifyValid:(V?!!V.valid:false), bkVerifyErrors:(V&&V.errors?V.errors.join('; '):''),
+          bkPlanAdd:(V&&V.plan?V.plan.addCount:0), bkPlanReplace:(V&&V.plan?V.plan.replaceCount:0), bkPlanTotal:(V&&V.plan?V.plan.total:0),
+          bkPhrase:this.state.bkPhrase||'', setBkPhrase:(e)=>this.setState({ bkPhrase:e.target.value }),
+          bkCanRestore:(V&&V.valid && String(this.state.bkPhrase||'').trim().toUpperCase()==='BƏRPA ET'),
+          doBackupDownload:this._backupDownload, pickBackupFile:this._backupPickFile, doBackupRestore:this._backupRestore,
+          refreshBackup:()=>{ this._bkLoaded=true; this._loadBackup(); }
+        };
+      })(),
       showAdminImpExp: at==='impexp',
       ...(() => {
         if (at!=='impexp') return { impExports:[] };

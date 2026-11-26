@@ -7386,6 +7386,52 @@
 
         </sc-if>
 
+        <sc-if value="{{ showAdminMonitoring }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:1100px; margin:0 auto;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+              <div>
+                <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Monitorinq & sistem sağlamlığı</h2>
+                <p style="font-size:12.5px; color:var(--muted); margin:0; max-width:640px; line-height:1.5;">Yalnız <b>real ölçülən</b> metrikalar — uydurma yoxdur. Ölçülə bilməyən provayder metrikaları «—» göstərilir.</p>
+              </div>
+              <button onClick="{{ refreshMonitor }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Yenilə</button>
+            </div>
+            <sc-if value="{{ monLoading }}" hint-placeholder-val="{{ false }}"><div style="padding:40px; text-align:center; color:var(--muted); font-size:13px;">Yüklənir…</div></sc-if>
+            <sc-if value="{{ monErr }}" hint-placeholder-val="{{ false }}"><div style="padding:22px; border-radius:14px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.3); color:#ef4444; font-size:13px;">Metrikalar yüklənmədi.</div></sc-if>
+            <sc-if value="{{ monReady }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+                <span style="{{ monLevelStyle }}">{{ monLevelLabel }}</span>
+                <span style="font-size:11.5px; color:var(--muted);">əhatə: {{ monScope }}</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:16px;">
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Sorğu ({{ monWin }}dəq)</div><div style="font-size:20px; font-weight:900; color:var(--ink); margin-top:4px;">{{ monReqTotal }}</div><div style="font-size:10.5px; color:var(--muted); margin-top:3px;">{{ monRpm }}/dəq · {{ monReqErr }} xəta</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Xəta nisbəti</div><div style="font-size:20px; font-weight:900; color:var(--ink); margin-top:4px;">{{ monErrRate }}</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Cavab vaxtı</div><div style="font-size:20px; font-weight:900; color:var(--ink); margin-top:4px;">{{ monAvgMs }}</div><div style="font-size:10.5px; color:var(--muted); margin-top:3px;">p95 {{ monP95 }}</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Yaddaş / uptime</div><div style="font-size:20px; font-weight:900; color:var(--ink); margin-top:4px;">{{ monMem }}</div><div style="font-size:10.5px; color:var(--muted); margin-top:3px;">{{ monUptime }}</div></div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:16px;">
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">AI provayder (real)</div><div style="font-size:11.5px; color:var(--ink); line-height:1.8;">Konfiq: <b>{{ monAiConf }}</b> · Sorğu: <b>{{ monAiReq }}</b><br>Xərc: <b>{{ monAiSpent }}</b> · Token: <b>{{ monAiTokens }}</b></div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">Storage & job</div><div style="font-size:11.5px; color:var(--ink); line-height:1.8;">KV: <b>{{ monKvKeys }}</b> açar · <b>{{ monKvSize }}</b><br>Upload: <b>{{ monUploads }}</b> · Gözləyən yazı: <b>{{ monJobs }}</b></div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">Verilənlər bazası</div><div style="font-size:11.5px; color:var(--ink); line-height:1.6;">Rejim: <b>{{ monDbMode }}</b> · <b>{{ monDbOk }}</b><br><span style="color:var(--muted); font-size:10.5px;">{{ monDbNote }}</span></div></div>
+              </div>
+              <sc-if value="{{ monHasIncidents }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:11px;">İnsidentlər (real həddən, dublikatsız)</div>
+                  <div style="display:flex; flex-direction:column; gap:7px;">
+                    <sc-for list="{{ monIncidents }}" as="a" hint-placeholder-count="8">
+                      <div style="display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft); font-size:11.5px;">
+                        <span style="{{ a.style }}">{{ a.level }}</span>
+                        <span style="flex:1; color:var(--ink);">{{ a.msg }}</span>
+                        <span style="color:var(--muted);">×{{ a.count }}</span>
+                        <span style="color:var(--muted);">{{ a.at }}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminLifecycle }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:900px; margin:0 auto;">
             <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Hesab lifecycle</h2>
@@ -9122,6 +9168,10 @@ class Component extends DCLogic {
     const _onBk = (this.state.screen==='admin' && this.state.adminTab==='backup');
     if (_onBk && !this._bkLoaded) { this._bkLoaded = true; this._loadBackup(); }
     else if (!_onBk && this._bkLoaded) { this._bkLoaded = false; }
+    /* Monitorinq tabı açılanda metrikaları yüklə */
+    const _onMon = (this.state.screen==='admin' && this.state.adminTab==='monitoring');
+    if (_onMon && !this._monLoaded) { this._monLoaded = true; this._loadMonitor(); }
+    else if (!_onMon && this._monLoaded) { this._monLoaded = false; }
   }
   /* ---------------- Abunəliyi əl ilə vermə (admin) ----------------
      Ödəniş provayderi qoşulmayıb: tələbə «al» deyəndə server /pay/start-ı
@@ -12453,6 +12503,11 @@ class Component extends DCLogic {
   closeAudDetail = () => this.setState({ audDetailId:null });
   /* PART 25 — CSV formula injection qarşısı (müştəri ixracları da keçməlidir) */
   _csvSafe = (v) => { let s=String(v==null?'':v); if(/^[\s]*[=+\-@\t\r]/.test(s)) s="'"+s; return s; };
+  /* PART 28 — Monitorinq & sistem sağlamlığı */
+  _loadMonitor = () => { this.setState({ monLoading:true, monErr:false });
+    try { fetch('/api/admin/health/metrics', { credentials:'same-origin' })
+      .then(r=>r.json()).then(j=>{ this.setState({ monData:(j&&j.ok)?j:null, monLoading:false, monErr:!(j&&j.ok) }); }); }
+    catch(e){ this.setState({ monLoading:false, monErr:true }); } };
   /* PART 27 — Hesab lifecycle (arxiv/bərpa/silmə) */
   _lcLookup = () => { const email=(this.state.lcEmail||'').trim(); if(!email) return; this.setState({ lcLoading:true });
     try { fetch('/api/admin/lifecycle/status?email='+encodeURIComponent(email),{credentials:'same-origin'})
@@ -13667,6 +13722,7 @@ class Component extends DCLogic {
       {id:'impexp', label:'İdxal / İxrac', icon:'#i-layers', color:'#0ea5e9'},
       {id:'backup', label:'Ehtiyat nüsxə & bərpa', icon:'#i-history', color:'#22c55e'},
       {id:'lifecycle', label:'Hesab lifecycle', icon:'#i-user', color:'#f59e0b'},
+      {id:'monitoring', label:'Monitorinq', icon:'#i-bar', color:'#22d3ee'},
       {id:'templates', label:'Email/SMS şablonları', icon:'#i-mail', color:'#14b8a6'},
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
@@ -17695,6 +17751,32 @@ class Component extends DCLogic {
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminQAnalytics: at==='qanalytics',
+      showAdminMonitoring: at==='monitoring',
+      ...(() => {
+        if (at!=='monitoring') return {};
+        const D = this.state.monData || null;
+        const loading = !!this.state.monLoading, err = !!this.state.monErr;
+        if (!D) return { monLoading:loading, monErr:err, monReady:false, refreshMonitor:this._loadMonitor };
+        const kb = (b)=> (b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.round((b||0)/1024)+' KB');
+        const lvlClr = D.level==='critical'?'#ef4444':D.level==='warning'?'#f59e0b':'#059669';
+        const R=D.requests||{}, Res=D.resources||{}, AI=D.ai||{}, KV=(D.storage&&D.storage.kv)||{}, UP=(D.storage&&D.storage.uploads)||{}, JB=D.jobs||{}, DB=D.db||{};
+        const incidents = (D.incidents||[]).map(a => ({ level:a.level, msg:a.msg, count:a.count||1,
+          at:(a.lastAt||'').slice(0,19).replace('T',' '),
+          clr:a.level==='critical'?'#ef4444':'#f59e0b',
+          style:'font-size:10px; font-weight:800; padding:2px 9px; border-radius:9999px; color:'+(a.level==='critical'?'#ef4444':'#f59e0b')+'; background:'+(a.level==='critical'?'rgba(239,68,68,.12)':'rgba(245,158,11,.13)')+';' }));
+        return {
+          monReady:true, monLoading:loading, monErr:err, refreshMonitor:this._loadMonitor,
+          monLevel:D.level, monLevelLabel:(D.level==='critical'?'KRİTİK':D.level==='warning'?'XƏBƏRDARLIQ':'SAĞLAM'),
+          monLevelStyle:'font-size:12px; font-weight:800; padding:5px 14px; border-radius:9999px; color:'+lvlClr+'; background:'+lvlClr+'1f;',
+          monScope:D.scope,
+          monReqTotal:R.total||0, monReqErr:R.serverErrors||0, monErrRate:Math.round((R.errorRate||0)*100)+'%', monAvgMs:(R.avgMs||0)+'ms', monP95:(R.p95Ms||0)+'ms', monRpm:R.rpm||0, monWin:R.windowMin||15,
+          monMem:(Res.memory?Res.memory.rssMB+' MB':'—'), monUptime:Math.round((Res.uptimeSec||0)/60)+' dəq',
+          monAiConf:(AI.configured?'Bəli':'Xeyr'), monAiReq:AI.requests||0, monAiSpent:(AI.spentUsd||0)+' $', monAiTokens:((AI.tokensIn||0)+(AI.tokensOut||0)),
+          monKvKeys:KV.keyCount||0, monKvSize:kb(KV.bytes), monUploads:(UP&&UP.count!=null?UP.count:'—'),
+          monJobs:JB.pendingWrites||0, monDbMode:DB.mode, monDbOk:(DB.ok?'OK':'XƏTA'), monDbNote:(DB.note||''),
+          monIncidents:incidents, monHasIncidents:incidents.length>0
+        };
+      })(),
       showAdminLifecycle: at==='lifecycle',
       ...(() => {
         if (at!=='lifecycle') return {};

@@ -25,6 +25,7 @@ const ADMIN_ONLY = new Set([
   'abtr_importLog',   /* PART 25: idxal tarixçəsi (yalnız admin) */
   'abtr_backupLog',   /* PART 26: backup/bərpa tarixçəsi (yalnız admin) */
   'abtr_lifecycleLog',/* PART 27: lifecycle hadisələri (yalnız admin) */
+  'abtr_healthAlerts',/* PART 28: sağlamlıq alertləri (yalnız admin) */
   'abtr_subAudit',    /* audit jurnalı */
   'abtr_regs',        /* qeydiyyat yazıları */
   'abtr_payOrders',   /* ödəniş sifarişləri */

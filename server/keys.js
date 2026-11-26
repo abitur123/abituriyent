@@ -100,6 +100,7 @@ const SERVER_ONLY = new Set([
   'abtr_importLog',    /* PART 25: toplu idxal tarixçəsi (job tracking, idempotentlik) */
   'abtr_backupLog',    /* PART 26: REAL backup/bərpa hadisələri (saxta qeyd yox) */
   'abtr_lifecycleLog', /* PART 27: arxiv/bərpa/silmə hadisələri (admin audit) */
+  'abtr_healthAlerts', /* PART 28: real metrikadan yaranan alert/incident tarixçəsi */
   'abtr_subs',
   'abtr_subAudit',
   'abtr_results',
@@ -140,7 +141,7 @@ const KNOWN = new Set([
   'abtr_vahidSinaq', 'abtr_duelProfiles', 'abtr_duelMatches', 'abtr_duelQueue', 'abtr_duelLive', 'abtr_duelRooms',
   'abtr_topics', 'abtr_regrade', 'abtr_qversions', 'abtr_subjects', 'abtr_userOv', 'abtr_dupDecisions',
   'abtr_dimGroupCfg', 'abtr_payOrders', 'abtr_scoreCalc', 'abtr_annSeen', 'abtr_supportNotes', 'abtr_supportAssign',
-  'abtr_providerTx', 'abtr_reconReview', 'abtr_importLog', 'abtr_backupLog', 'abtr_lifecycleLog',
+  'abtr_providerTx', 'abtr_reconReview', 'abtr_importLog', 'abtr_backupLog', 'abtr_lifecycleLog', 'abtr_healthAlerts',
   'abtr_adminRoles'
 ]);
 

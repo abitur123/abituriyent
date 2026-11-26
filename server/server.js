@@ -46,6 +46,7 @@ const csvsafe = require('./csvsafe');
 const importer = require('./importer');
 const backup = require('./backup');
 const lifecycle = require('./lifecycle');
+const monitor = require('./monitor');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1617,6 +1618,40 @@ async function api(req, res, url) {
       return json(res, 500, { ok: false, err: 'analytics_failed' });
     }
   }
+  /* ===== PART 28 — Texniki monitorinq & sistem sağlamlığı ===== */
+  /* REAL metrikalar (in-process sorğu/latency/xəta, Node resursları, AI
+     istifadəsi, storage, job, db). UYDURMA metrika yoxdur — ölçülə bilməyən
+     «unavailable». Alertlər real həddən yaranır, DUBLİKAT birləşir. */
+  if (p === '/api/admin/health/metrics' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const m = monitor.metrics();
+    const resPr = monitor.resources();
+    /* AI istifadəsi — REAL aqreqat (abtr_aiUsage) */
+    let ai = { configured: !!(config.ANTHROPIC_API_KEY || config.AI_API_KEY), spentUsd: 0, requests: 0, tokensIn: 0, tokensOut: 0 };
+    try { const au = aiusage.all ? aiusage.all() : {}; Object.values(au || {}).forEach((u) => { if (u && typeof u === 'object') { ai.spentUsd += Number(u.spentUsd || 0) + Number(u.extraUsd || 0); ai.requests += Number(u.requests || 0); ai.tokensIn += Number(u.tokensIn || 0); ai.tokensOut += Number(u.tokensOut || 0); } }); ai.spentUsd = Math.round(ai.spentUsd * 100) / 100; } catch (e) {}
+    /* Storage — REAL KV ölçüsü + uploads */
+    let kv = { keyCount: 0, bytes: 0 };
+    try { const g = store.get().global || {}; Object.keys(g).forEach((k) => { if (k.indexOf('abtr_') === 0) { kv.keyCount++; kv.bytes += Buffer.byteLength(String(g[k] || ''), 'utf8'); } }); } catch (e) {}
+    let up = null; try { up = uploads.stats(); } catch (e) {}
+    /* Background jobs — REAL: gözləyən yazılar */
+    let jobs = { pendingWrites: 0 };
+    try { jobs.pendingWrites = store.pendingChangeCount ? store.pendingChangeCount() : 0; } catch (e) {}
+    const db = { mode: store.isRemote() ? 'supabase' : 'file', ok: !req.__dbError, error: req.__dbError || null,
+      note: store.isRemote() ? 'Supabase daxili performans metrikaları bu endpointdən əlçatan deyil — dashboard-dan yoxlayın.' : null };
+    /* Alert qiymətləndir + dedup (REAL həddən) */
+    const fresh = monitor.evaluate(m, resPr, { dbError: req.__dbError || null });
+    let alerts = []; try { alerts = store.readJSON('abtr_healthAlerts', [], null, false) || []; } catch (e) {}
+    if (!Array.isArray(alerts)) alerts = [];
+    const ded = monitor.dedupeAlerts(alerts, fresh, 30 * 60 * 1000, Date.now());
+    if (ded.added || fresh.length) { try { store.writeJSON('abtr_healthAlerts', ded.list, null, false); } catch (e) {} }
+    const level = ded.list.slice(0, 20).some((a) => a.level === 'critical' && (Date.now() - new Date(a.lastAt).getTime()) < 30 * 60 * 1000) ? 'critical'
+      : fresh.some((a) => a.level) ? 'warning' : (req.__dbError ? 'critical' : 'ok');
+    return json(res, 200, { ok: true,
+      scope: store.isRemote() ? 'per-instance (serverless — soyuq başlanğıcda sıfırlanır)' : 'process',
+      level, requests: m, resources: resPr, ai, storage: { kv, uploads: up }, jobs, db,
+      activeAlerts: fresh, incidents: ded.list.slice(0, 30) });
+  }
+
   /* ===== PART 27 — Data lifecycle (arxiv/soft-delete/bərpa) ===== */
   if ((p === '/api/admin/lifecycle/status' || p === '/api/admin/lifecycle/archive' ||
        p === '/api/admin/lifecycle/restore' || p === '/api/admin/lifecycle/delete')) {
@@ -2866,6 +2901,12 @@ function route(req, res, url) {
    ödəniş provayderi) paralel sorğu snapshot-u əvəz edir və birinci
    sorğunun yazıları itirdi. İndi izolyasiya olunub. */
 function handler(req, res) {
+  /* PART 28 — REAL sorğu metrikası (latency + status). In-process sayğac. */
+  const _t0 = Date.now();
+  let _rec = false;
+  const _done = () => { if (_rec) return; _rec = true;
+    try { monitor.record({ ms: Date.now() - _t0, status: res.statusCode, api: String(req.url || '').indexOf('/api/') === 0 }); } catch (e) {} };
+  try { res.on('finish', _done); res.on('close', _done); } catch (e) {}
   return store.runInContext(() => handlerInner(req, res));
 }
 

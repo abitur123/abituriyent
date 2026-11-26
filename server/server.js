@@ -39,6 +39,7 @@ const payments = require('./payments');
 const adminperms = require('./adminperms');
 const regrade = require('./regrade');
 const qversions = require('./qversions');
+const qanalytics = require('./qanalytics');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1595,6 +1596,20 @@ async function api(req, res, url) {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     if (!adminperms.hasPerm(me, 'results.read')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
     return json(res, 200, { ok: true, requests: regrade.all() });
+  }
+  /* PART 20 — Sual analitikası & keyfiyyət qiymətləndirməsi. Tarixi cəhd
+     datasını YALNIZ OXUYUR (abtr_results → qa). Nəticələrə baxış icazəsi
+     tələb olunur. Statistik etibarsız metrikalar reliable:false ilə gəlir. */
+  if (p === '/api/admin/question-analytics' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'results.read')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const limit = Math.max(100, Math.min(20000, parseInt(url.searchParams.get('limit'), 10) || 5000));
+    try {
+      const data = await qanalytics.compute({ results, store, qversions }, { limit });
+      return json(res, 200, { ok: true, analytics: data });
+    } catch (e) {
+      return json(res, 500, { ok: false, err: 'analytics_failed' });
+    }
   }
   /* Sual versiya tarixçəsi (Modul 5): abtr_qversions SERVER_ONLY-dir, client
      birbaşa oxuya bilmir — admin audit üçün təhlükəsiz endpoint. */

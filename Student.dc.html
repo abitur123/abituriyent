@@ -9731,6 +9731,7 @@ class Component extends DCLogic {
         const _optTxt = (o) => (o==null ? '' : (typeof o==='string' ? o : (o.az||o.ru||o.text||'')));
         const _isClosed = (q.type==='closed' || !q.type);
         qaLog.push({ n:i+1, subj:sid, topic:(q.topic || q.section || ''), image:(q.image||''), svg:(q.svg||''),
+          qid:(q.id!=null ? String(q.id) : (q.qid!=null ? String(q.qid) : null)), diff:(q.diff || q.difficulty || null),
           q:String(q.qAz || q.q || '').trim(),
           your: answeredQ ? (_isClosed ? ((_lbl[a]||'')+') '+_optTxt((q.opts||[])[a])) : String(a)) : '',
           right: _isClosed ? ((_lbl[q.correct||0]||'')+') '+_optTxt((q.opts||[])[q.correct||0])) : String(q.ans||''),

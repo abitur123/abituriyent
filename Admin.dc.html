@@ -7386,6 +7386,85 @@
 
         </sc-if>
 
+        <sc-if value="{{ showAdminQAnalytics }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:1200px; margin:0 auto;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+              <div>
+                <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Sual analitikası & keyfiyyət</h2>
+                <p style="font-size:12.5px; color:var(--muted); margin:0; max-width:620px; line-height:1.5;">Gerçək cəhd datasından hesablanır (yalnız-oxuma — tarixi datanı dəyişmir). Az nümunəli metrikalar «təxmini» kimi işarələnir və qəti sayılmır.</p>
+              </div>
+              <button onClick="{{ refreshQAnalytics }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-history"></use></svg>Yenilə</button>
+            </div>
+
+            <sc-if value="{{ qanLoading }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:40px; text-align:center; color:var(--muted); font-size:13px;">Hesablanır…</div>
+            </sc-if>
+            <sc-if value="{{ qanErr }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:22px; border-radius:14px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.3); color:#ef4444; font-size:13px;">Analitika yüklənmədi. Server işləyirmi? «Yenilə» düyməsinə bax.</div>
+            </sc-if>
+
+            <sc-if value="{{ qanReady }}" hint-placeholder-val="{{ true }}">
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;">
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:24px; font-weight:900; color:var(--ink);">{{ qanMeta.questions }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:3px;">Təhlil edilən sual</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:24px; font-weight:900; color:var(--ink);">{{ qanMeta.attempts }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:3px;">Cəhd</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:24px; font-weight:900; color:var(--ink);">{{ qanMeta.answers }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:3px;">Cavab yazısı</div></div>
+                <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:24px; font-weight:900; color:var(--ink);">≥{{ qanMeta.minSample }}</div><div style="font-size:11.5px; color:var(--muted); margin-top:3px;">Etibarlı nümunə həddi</div></div>
+              </div>
+
+              <div style="padding:16px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+                <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:11px;">Fənn performansı</div>
+                <div style="display:flex; flex-direction:column; gap:9px;">
+                  <sc-for list="{{ qanSubjects }}" as="s" hint-placeholder-count="6">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                      <div style="width:90px; font-size:12.5px; font-weight:800; color:var(--ink); flex-shrink:0;">{{ s.subject }}</div>
+                      <div style="flex:1; background:var(--surface-2); border-radius:9999px; overflow:hidden;"><div style="{{ s.barStyle }}"></div></div>
+                      <div style="width:120px; text-align:right; font-size:11.5px; color:var(--muted); flex-shrink:0;">{{ s.cPct }} düz · {{ s.qCount }} sual</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+                <sc-for list="{{ qanSubjOpts }}" as="o" hint-placeholder-count="6"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+                <button onClick="{{ toggleQanFlag }}" style="padding:6px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; border:1px solid var(--border); background:var(--surface-2); color:var(--muted);">Yalnız problemli suallar</button>
+                <input value="{{ qanSearch }}" onInput="{{ setQanSearch }}" onChange="{{ setQanSearch }}" placeholder="Sual / mövzu axtar…" style="flex:1; min-width:160px; padding:9px 13px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
+              </div>
+
+              <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">{{ qanRowCount }} sual göstərilir — istifadə sayına görə sıralanıb</div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <sc-for list="{{ qanRows }}" as="q" hint-placeholder-count="12">
+                  <div style="{{ q.rowStyle }}">
+                    <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                      <div style="flex:1; min-width:200px;">
+                        <div style="font-size:13px; font-weight:700; color:var(--ink); line-height:1.4;">{{ q.qtext }}</div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:3px;">{{ q.subj }} · {{ q.topic }} · {{ q.usage }} cəhd · {{ q.verLabel }}</div>
+                      </div>
+                      <span style="{{ q.relStyle }}">{{ q.relLabel }}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--muted);">
+                      <span style="color:#16a34a; font-weight:800;">{{ q.cPct }} düz</span>
+                      <span style="color:#ef4444; font-weight:800;">{{ q.wPct }} səhv</span>
+                      <span style="color:#94a3b8; font-weight:800;">{{ q.bPct }} boş</span>
+                      <span>Ölçülmüş: <span style="{{ q.measuredStyle }}">{{ q.measured }}</span></span>
+                      <span>Konfiqurasiya: <b style="color:var(--ink);">{{ q.configured }}</b></span>
+                      <span>⏱ {{ q.avgTime }}<sc-if value="{{ q.timeApprox }}" hint-placeholder-val="{{ false }}"> (təxmini)</sc-if></span>
+                    </div>
+                    <sc-if value="{{ q.hasFlags }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                        <sc-for list="{{ q.flags }}" as="f" hint-placeholder-count="3"><span style="{{ f.style }}">{{ f.msg }}</span></sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </div>
+              <sc-if value="{{ qanEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:30px; text-align:center; color:var(--muted); font-size:13px;">Hələ təhlil üçün kifayət cəhd datası yoxdur.</div>
+              </sc-if>
+              <p style="font-size:11px; color:var(--muted); margin:16px 0 0; line-height:1.6;">⏱ «təxmini» vaxt = ümumi imtahan vaxtı ÷ sual sayı (gerçək per-sual vaxt PART 20-dən sonrakı cəhdlərdə toplanır). Ölçülmüş çətinlik = cavablayanlar arasında düz nisbəti (p-dəyər); konfiqurasiya çətinliyi = adminin sual bankında təyin etdiyi. Az nümunəli suallar qəti sayılmır.</p>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminSupport }}" hint-placeholder-val="{{ false }}">
           <div data-m-stack="" style="display:grid; grid-template-columns:minmax(190px,230px) minmax(0,1fr); gap:16px; align-items:start;">
             <div style="border-radius:20px; padding:16px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
@@ -8528,6 +8607,14 @@ class Component extends DCLogic {
   _loadHealth = () => { try { fetch('/api/health', { credentials:'same-origin' }).then(r=>r.json()).then(h=>{ if (h) this.setState({ healthData:h, healthAt:Date.now() }); }).catch(()=>{}); } catch(e){} };
   /* ===== Regrade — admin təsdiqli yenidən-hesablama (Stage 4, Modul 6/8) ===== */
   _loadRegrade = () => { const A=window.AbtrAdmin; if (A && A.regradeList) A.regradeList().then(r=>{ if (r && r.ok) this.setState({ regradeReqs:(r.requests||[]) }); }); };
+  /* PART 20 — Sual analitikası: server /api/admin/question-analytics (yalnız-oxuma,
+     tarixi cəhd datasını dəyişmir). Etibarsız metrikalar reliable:false ilə gəlir. */
+  _loadQAnalytics = () => { this.setState({ qanLoading:true, qanErr:false });
+    try { fetch('/api/admin/question-analytics', { credentials:'same-origin' })
+      .then(r=>r.json()).then(j=>{ if (j && j.ok) this.setState({ qanData:j.analytics, qanLoading:false });
+        else this.setState({ qanLoading:false, qanErr:true }); })
+      .catch(()=>this.setState({ qanLoading:false, qanErr:true })); }
+    catch(e){ this.setState({ qanLoading:false, qanErr:true }); } };
   /* Sual versiya tarixçəsi viewer (Modul 5) — /api/admin/qversions endpoint-dən */
   openQVersions = (qid) => { this.setState({ qVerOpen:qid, qVerData:null, qVerLoading:true });
     try { fetch('/api/admin/qversions?qid='+encodeURIComponent(qid), { credentials:'same-origin' })
@@ -8698,6 +8785,10 @@ class Component extends DCLogic {
   componentDidUpdate() { this.applyTheme(); this.drawWorld(); this.saveAdmin(); this._admVerSync(); this._admAiSync();
     if (this.state.screen === 'leaderboard') { if (!this._confettiOn) this.startConfetti(); }
     else if (this._confettiOn) this.stopConfetti();
+    /* Sual analitikası tabı açılanda bir dəfə yüklə (yenilə düyməsi ilə təzələnir) */
+    const _onQan = (this.state.screen==='admin' && this.state.adminTab==='qanalytics');
+    if (_onQan && !this._qanLoaded) { this._qanLoaded = true; this._loadQAnalytics(); }
+    else if (!_onQan && this._qanLoaded) { this._qanLoaded = false; }
   }
   /* ---------------- Abunəliyi əl ilə vermə (admin) ----------------
      Ödəniş provayderi qoşulmayıb: tələbə «al» deyəndə server /pay/start-ı
@@ -13182,6 +13273,7 @@ class Component extends DCLogic {
       {id:'notifs', label:'Bildirişlər', icon:'#i-bell', color:'#f59e0b'},
       {id:'admins', label:'Adminlər və rollar', icon:'#i-lock', color:'#8b5cf6'},
       {id:'qreports', label:'Sual reportları', icon:'#i-filequestion', color:'#ef4444'},
+      {id:'qanalytics', label:'Sual analitikası', icon:'#i-bar', color:'#06b6d4'},
       {id:'templates', label:'Email/SMS şablonları', icon:'#i-mail', color:'#14b8a6'},
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
@@ -17209,6 +17301,57 @@ class Component extends DCLogic {
       wipeTeacherPkgs: () => this._admWipePackages('teacher'),
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
+      showAdminQAnalytics: at==='qanalytics',
+      ...(() => {
+        if (at!=='qanalytics') return { qanRows:[], qanSubjects:[], qanEmpty:true };
+        const D = this.state.qanData || null;
+        const loading = !!this.state.qanLoading, err = !!this.state.qanErr;
+        if (!D) return { qanLoading:loading, qanErr:err, qanReady:false, qanRows:[], qanSubjects:[], qanEmpty:!loading,
+          refreshQAnalytics:()=>{ this._qanLoaded=true; this._loadQAnalytics(); } };
+        const flagColor = (t) => t==='lowSample' ? '#94a3b8' : t==='tooHard'||t==='mismatch' ? '#ef4444' : t==='tooEasy' ? '#f59e0b' : t==='highBlank' ? '#f97316' : t==='multiVersion' ? '#8b5cf6' : '#64748b';
+        const pct = (x) => (x==null?'—':Math.round(x*100)+'%');
+        const diffColor = (d) => d==='çox asan'?'#22c55e':d==='asan'?'#84cc16':d==='orta'?'#06b6d4':d==='çətin'?'#f59e0b':d==='çox çətin'?'#ef4444':'#64748b';
+        /* Filtr: yalnız bayraqlı / fənn / axtarış */
+        const fSubj = this.state.qanFSubj || 'all';
+        const fFlag = !!this.state.qanFlagOnly;
+        const fQ = String(this.state.qanSearch||'').trim().toLowerCase();
+        let rows = (D.questions||[]).filter(q => {
+          if (fSubj!=='all' && q.subject!==fSubj) return false;
+          if (fFlag && !(q.flags||[]).some(f=>f.t!=='lowSample')) return false;
+          if (fQ && (q.q||'').toLowerCase().indexOf(fQ)<0 && (q.topic||'').toLowerCase().indexOf(fQ)<0) return false;
+          return true;
+        }).map(q => ({
+          key:q.key, qtext:(q.q||'(mətnsiz)').slice(0,110), subj:q.subject, topic:q.topic,
+          n:q.n, usage:q.usage, answered:q.answered, blank:q.blank,
+          cPct:pct(q.correctRate), wPct:pct(q.incorrectRate), bPct:pct(q.blankRate),
+          cBar:'width:'+Math.round((q.correctRate||0)*100)+'%; height:6px; border-radius:9999px; background:linear-gradient(90deg,#22c55e,#16a34a);',
+          measured:q.measuredDifficulty||'—', measuredStyle:'font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:9999px; color:'+diffColor(q.measuredDifficulty)+'; background:'+diffColor(q.measuredDifficulty)+'1f;',
+          configured:q.configuredDifficulty||'—', hasConfig:!!q.configuredDifficulty,
+          avgTime:(q.avgTimeSec==null?'—':q.avgTimeSec+'s'), timeApprox:!!q.avgTimeApprox,
+          reliable:q.reliable, relLabel:q.reliable?'Etibarlı':'Az nümunə',
+          relStyle:'font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; '+(q.reliable?'color:#059669; background:rgba(16,185,129,.13);':'color:#94a3b8; background:var(--surface-2); border:1px solid var(--border-soft);'),
+          rowStyle:'display:flex; flex-direction:column; gap:9px; padding:14px 15px; border-radius:13px; background:var(--surface-2); border:1px solid '+(q.reliable?'var(--border-soft)':'var(--border-soft)')+'; '+(q.reliable?'':'opacity:.82;'),
+          flags:(q.flags||[]).map(f => ({ msg:f.msg, style:'font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:8px; color:'+flagColor(f.t)+'; background:'+flagColor(f.t)+'18; border:1px solid '+flagColor(f.t)+'33;' })),
+          hasFlags:(q.flags||[]).length>0,
+          verLabel:(q.versions!=null && q.versions>1)?(q.versions+' versiya'):''
+        }));
+        const subjOpts = [{id:'all',label:'Bütün fənlər'}].concat((D.subjects||[]).map(s=>({id:s.subject,label:s.subject})));
+        const qanSubjects = (D.subjects||[]).map(s => ({ subject:s.subject, qCount:s.questions, n:s.n,
+          cPct:pct(s.correctRate), reliable:s.reliable,
+          barStyle:'width:'+Math.round((s.correctRate||0)*100)+'%; height:7px; border-radius:9999px; background:linear-gradient(90deg,#06b6d4,#3b82f6);' }));
+        return {
+          qanReady:true, qanLoading:loading, qanErr:err, qanEmpty:(D.questions||[]).length===0,
+          qanMeta:{ attempts:D.meta.attempts, questions:D.meta.questions, answers:D.meta.totalAnswers, minSample:D.meta.minSample },
+          qanRows:rows, qanRowCount:rows.length, qanSubjects,
+          qanSubjOpts: subjOpts.map(o => ({ label:o.label, on:(fSubj===o.id),
+            pick:()=>this.setState({ qanFSubj:o.id }),
+            style:'padding:6px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; border:1px solid '+(fSubj===o.id?'transparent':'var(--border)')+'; '+(fSubj===o.id?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);') })),
+          qanFlagOnly:fFlag, qanSearch:this.state.qanSearch||'',
+          toggleQanFlag:()=>this.setState({ qanFlagOnly:!fFlag }),
+          setQanSearch:(e)=>this.setState({ qanSearch:e.target.value }),
+          refreshQAnalytics:()=>{ this._qanLoaded=true; this._loadQAnalytics(); }
+        };
+      })(),
       showAdminNews: at==='news'||at==='platset',
       adminNewsList: this.state.adminNews.map(n => ({ id:n.id, tag:n.tag, color:n.color, text: lang==='az'?n.textAz:(n.textRu||n.textAz), del:() => this.deleteNews(n.id) })),
       newsDraft: this.state.newsDraft,

@@ -41,6 +41,7 @@ const regrade = require('./regrade');
 const qversions = require('./qversions');
 const qanalytics = require('./qanalytics');
 const reconcile = require('./reconcile');
+const settingsMod = require('./settings');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1612,6 +1613,41 @@ async function api(req, res, url) {
       return json(res, 500, { ok: false, err: 'analytics_failed' });
     }
   }
+  /* ===== PART 24 — Sistem tənzimləmələri & təhlükəsizlik ===== */
+  /* Redaktə oluna bilən platforma tənzimləmələri (abtr_admin.admSet).
+     GET: təhlükəsiz görünüş (SECRET YOX). Admin görə bilər. */
+  if (p === '/api/admin/settings' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    const adm = store.readJSON('abtr_admin', {}, null, false) || {};
+    const secrets = {
+      aiKey: !!(config.ANTHROPIC_API_KEY || config.AI_API_KEY),
+      googleId: !!config.GOOGLE_CLIENT_ID,
+      supabase: store.isRemote(),
+      paymentProvider: payments.providerName()
+    };
+    return json(res, 200, { ok: true, settings: settingsMod.publicView(adm.admSet || {}, config, secrets) });
+  }
+  /* POST: validasiya + saxla + AUDIT (dəyişiklik tarixçəsi). Yalnız
+     «settings.configure» icazəsi. SECRET-lərə toxunmur. */
+  if (p === '/api/admin/settings' && method === 'POST') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'settings.configure')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const b = await readBody(req);
+    const adm = store.readJSON('abtr_admin', {}, null, false) || {};
+    const curSet = (adm.admSet && typeof adm.admSet === 'object') ? adm.admSet : {};
+    const { clean, errors, changed } = settingsMod.sanitize(b && b.settings ? b.settings : b, curSet);
+    if (errors.length) return json(res, 400, { ok: false, err: 'validation', errors: errors });
+    if (!changed.length) return json(res, 200, { ok: true, changed: 0, settings: settingsMod.publicView(curSet, config, {}) });
+    adm.admSet = Object.assign({}, curSet, clean);
+    store.writeJSON('abtr_admin', adm, null, false);
+    changed.forEach((ch) => {
+      try { billing.audit(me.email, 'settings', 'settings_update', { field: ch.field, value: ch.from }, { field: ch.field, value: ch.to },
+        { module: 'settings', targetType: 'setting', targetId: ch.field }); } catch (e) {}
+    });
+    const secrets = { aiKey: !!(config.ANTHROPIC_API_KEY || config.AI_API_KEY), googleId: !!config.GOOGLE_CLIENT_ID, supabase: store.isRemote(), paymentProvider: payments.providerName() };
+    return json(res, 200, { ok: true, changed: changed.length, settings: settingsMod.publicView(adm.admSet, config, secrets) });
+  }
+
   /* ===== PART 16 — Maliyyə uzlaşması (yalnız-oxuma aşkarlama) ===== */
   /* Daxili qeydləri provayder qeydləri ilə tutuşdurur, uyğunsuzluqları qaytarır.
      MALİYYƏ QEYDLƏRİNİ DƏYİŞMİR. Ödənişlərə baxış icazəsi tələb olunur. */

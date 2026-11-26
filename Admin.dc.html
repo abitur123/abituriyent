@@ -7386,6 +7386,77 @@
 
         </sc-if>
 
+        <sc-if value="{{ showAdminSysSet }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:980px; margin:0 auto;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+              <div>
+                <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Sistem tənzimləmələri & təhlükəsizlik</h2>
+                <p style="font-size:12.5px; color:var(--muted); margin:0; max-width:640px; line-height:1.5;">Dəyişikliklər validasiyadan keçir, audit jurnalına yazılır və «Tənzimləmələr» icazəsi tələb edir. <b>Secret açarlar heç vaxt göstərilmir</b>.</p>
+              </div>
+            </div>
+            <sc-if value="{{ sysLoading }}" hint-placeholder-val="{{ false }}"><div style="padding:40px; text-align:center; color:var(--muted); font-size:13px;">Yüklənir…</div></sc-if>
+            <sc-if value="{{ sysErr }}" hint-placeholder-val="{{ false }}"><div style="padding:22px; border-radius:14px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.3); color:#ef4444; font-size:13px;">Tənzimləmələr yüklənmədi.</div></sc-if>
+            <sc-if value="{{ sysReady }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; flex-direction:column; gap:16px;">
+                <!-- Branding -->
+                <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:13px;">Platforma & branding</div>
+                  <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <div style="flex:1 1 220px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Platforma adı</label><input value="{{ sysBrandName }}" onInput="{{ setSysBrandName }}" onChange="{{ setSysBrandName }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                    <div style="flex:1 1 220px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Şüar (tagline)</label><input value="{{ sysBrandTagline }}" onInput="{{ setSysBrandTagline }}" onChange="{{ setSysBrandTagline }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                  </div>
+                </div>
+                <!-- Toggles -->
+                <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:13px;">Qeydiyyat, fasilə & funksiyalar</div>
+                  <div style="display:flex; gap:9px; flex-wrap:wrap;">
+                    <button onClick="{{ sysRegOpen.toggle }}" style="{{ sysRegOpen.style }}">{{ sysRegOpen.label }}</button>
+                    <button onClick="{{ sysMaint.toggle }}" style="{{ sysMaint.style }}">{{ sysMaint.label }}</button>
+                    <button onClick="{{ sysNotif.toggle }}" style="{{ sysNotif.style }}">{{ sysNotif.label }}</button>
+                    <button onClick="{{ sysDuel.toggle }}" style="{{ sysDuel.style }}">{{ sysDuel.label }}</button>
+                    <button onClick="{{ sysLeaderboard.toggle }}" style="{{ sysLeaderboard.style }}">{{ sysLeaderboard.label }}</button>
+                    <button onClick="{{ sysAiGrading.toggle }}" style="{{ sysAiGrading.style }}">{{ sysAiGrading.label }}</button>
+                  </div>
+                  <div style="margin-top:13px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Fasilə mesajı (istifadəçiyə göstərilir)</label><input value="{{ sysMaintMsg }}" onInput="{{ setSysMaintMsg }}" onChange="{{ setSysMaintMsg }}" placeholder="məs. Sistem yenilənir, 1 saata qayıdırıq" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                </div>
+                <!-- Exam config -->
+                <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:13px;">İmtahan konfiqurasiyası</div>
+                  <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <div style="flex:1 1 200px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Default müddət (dəqiqə, 5–600)</label><input type="number" value="{{ sysExamMin }}" onInput="{{ setSysExamMin }}" onChange="{{ setSysExamMin }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                    <div style="flex:1 1 200px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Maks. cəhd (0 = limitsiz)</label><input type="number" value="{{ sysExamAtt }}" onInput="{{ setSysExamAtt }}" onChange="{{ setSysExamAtt }}" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                  </div>
+                </div>
+                <button onClick="{{ saveSettings }}" style="align-self:flex-start; display:inline-flex; align-items:center; gap:8px; padding:12px 24px; border-radius:12px; border:0; background:linear-gradient(90deg,#10b981,#059669); color:#fff; cursor:pointer; font-family:inherit; font-size:13px; font-weight:800; box-shadow:0 10px 22px -10px rgba(16,185,129,.7);">Yadda saxla</button>
+                <!-- Security (read-only) -->
+                <div style="padding:18px; border-radius:16px; background:var(--surface-2); border:1px dashed var(--border);">
+                  <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:5px;">🔒 Təhlükəsizlik siyasəti — yalnız-oxuma</div>
+                  <p style="font-size:11px; color:var(--muted); margin:0 0 12px; line-height:1.5;">Bu dəyərlər environment (env) ilə idarə olunur — paneldən zəiflədilə bilməz. Dəyişmək üçün Vercel env + redeploy.</p>
+                  <div style="display:flex; gap:9px; flex-wrap:wrap; font-size:11.5px;">
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Sessiya: <b style="color:var(--ink);">{{ sysSec.ttl }} gün</b></span>
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Parol min: <b style="color:var(--ink);">{{ sysSec.userPw }}</b> (admin {{ sysSec.adminPw }})</span>
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Giriş limiti: <b style="color:var(--ink);">{{ sysSec.rlMax }}/{{ sysSec.rlWin }}dəq · kilid {{ sysSec.rlLock }}dəq</b></span>
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">HTTPS: <b style="color:var(--ink);">{{ sysSec.https }}</b></span>
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Mühit: <b style="color:var(--ink);">{{ sysSec.env }}</b></span>
+                  </div>
+                </div>
+                <!-- Integrations (secrets NOT shown) -->
+                <div style="padding:18px; border-radius:16px; background:var(--surface-2); border:1px dashed var(--border);">
+                  <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:5px;">🔑 İnteqrasiyalar — yalnız status</div>
+                  <p style="font-size:11px; color:var(--muted); margin:0 0 12px; line-height:1.5;">Secret açarlar heç vaxt göstərilmir — yalnız konfiqurasiya olunub-olunmadığı.</p>
+                  <div style="display:flex; gap:9px; flex-wrap:wrap; font-size:11.5px;">
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">AI: <b style="color:var(--ink);">{{ sysIntg.ai }}</b></span>
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Google giriş: <b style="color:var(--ink);">{{ sysIntg.google }}</b></span>
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Baza: <b style="color:var(--ink);">{{ sysIntg.supabase }}</b></span>
+                    <span style="padding:6px 11px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);">Ödəniş: <b style="color:var(--ink);">{{ sysIntg.pay }}</b></span>
+                  </div>
+                </div>
+                <p style="font-size:11px; color:var(--muted); margin:0; line-height:1.6;">Hər dəyişiklik audit jurnalına (modul: settings) yazılır — «Adminlər və rollar» → audit bölməsindən izləyə bilərsiniz.</p>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminReconcile }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:1200px; margin:0 auto;">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
@@ -8669,6 +8740,25 @@ class Component extends DCLogic {
         else this.setState({ recLoading:false, recErr:true }); })
       .catch(()=>this.setState({ recLoading:false, recErr:true })); }
     catch(e){ this.setState({ recLoading:false, recErr:true }); } };
+  /* PART 24 — Sistem tənzimləmələri: /api/admin/settings (SECRET YOX).
+     Saxlama validasiya + audit ilə serverdə. */
+  _loadSettings = () => { this.setState({ sysLoading:true, sysErr:false });
+    try { fetch('/api/admin/settings', { credentials:'same-origin' })
+      .then(r=>r.json()).then(j=>{ if (j && j.ok) { const d=j.settings;
+          this.setState({ sysData:d, sysLoading:false, sysDraft:{
+            brandName:d.branding.name, brandTagline:d.branding.tagline,
+            regOpen:d.registration.open, maintenance:d.maintenance.enabled, maintenanceMsg:d.maintenance.message,
+            examDefaultMinutes:d.exam.defaultMinutes, examMaxAttempts:d.exam.maxAttempts,
+            notifEmail:d.notifications.email, featDuel:d.features.duel, featLeaderboard:d.features.leaderboard, aiGrading:d.features.aiGrading } }); }
+        else this.setState({ sysLoading:false, sysErr:true }); })
+      .catch(()=>this.setState({ sysLoading:false, sysErr:true })); }
+    catch(e){ this.setState({ sysLoading:false, sysErr:true }); } };
+  _saveSettings = () => { const d = this.state.sysDraft || {};
+    try { fetch('/api/admin/settings', { method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({ settings:d }) })
+      .then(r=>r.json()).then(j=>{ if (j && j.ok) { try{if(window.AbtrToast)window.AbtrToast((j.changed||0)+' tənzimləmə yadda saxlanıldı ✓',true);}catch(e){} this._settingsLoaded=true; this._loadSettings(); }
+        else { const msg = (j && j.errors && j.errors.length) ? j.errors.map(x=>x.field+': '+x.err).join(', ') : 'Yadda saxlanmadı'; try{if(window.AbtrToast)window.AbtrToast(msg,false);}catch(e){} } }); }
+    catch(e){} };
   _reconReview = (ref, decision) => {
     try { fetch('/api/admin/reconcile/review', { method:'POST', credentials:'same-origin',
         headers:{'Content-Type':'application/json'}, body:JSON.stringify({ ref, decision }) })
@@ -8852,6 +8942,10 @@ class Component extends DCLogic {
     const _onRec = (this.state.screen==='admin' && this.state.adminTab==='reconcile');
     if (_onRec && !this._recLoaded) { this._recLoaded = true; this._loadReconcile(); }
     else if (!_onRec && this._recLoaded) { this._recLoaded = false; }
+    /* Sistem tənzimləmələri tabı açılanda bir dəfə yüklə */
+    const _onSys = (this.state.screen==='admin' && this.state.adminTab==='sysset');
+    if (_onSys && !this._settingsLoaded) { this._settingsLoaded = true; this._loadSettings(); }
+    else if (!_onSys && this._settingsLoaded) { this._settingsLoaded = false; }
   }
   /* ---------------- Abunəliyi əl ilə vermə (admin) ----------------
      Ödəniş provayderi qoşulmayıb: tələbə «al» deyəndə server /pay/start-ı
@@ -13338,6 +13432,7 @@ class Component extends DCLogic {
       {id:'admins', label:'Adminlər və rollar', icon:'#i-lock', color:'#8b5cf6'},
       {id:'qreports', label:'Sual reportları', icon:'#i-filequestion', color:'#ef4444'},
       {id:'qanalytics', label:'Sual analitikası', icon:'#i-bar', color:'#06b6d4'},
+      {id:'sysset', label:'Sistem tənzimləmələri', icon:'#i-lock', color:'#64748b'},
       {id:'templates', label:'Email/SMS şablonları', icon:'#i-mail', color:'#14b8a6'},
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
@@ -17366,6 +17461,39 @@ class Component extends DCLogic {
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminQAnalytics: at==='qanalytics',
+      showAdminSysSet: at==='sysset',
+      ...(() => {
+        if (at!=='sysset') return { sysRows:[] };
+        const D = this.state.sysData || null;
+        const loading = !!this.state.sysLoading, err = !!this.state.sysErr;
+        if (!D) return { sysLoading:loading, sysErr:err, sysReady:false,
+          refreshSettings:()=>{ this._settingsLoaded=true; this._loadSettings(); } };
+        const d = this.state.sysDraft || {};
+        const setD = (k,v)=>this.setState({ sysDraft:{...d, [k]:v} });
+        const tgl = (k,label)=>{ const on=!!d[k]; return { label, on,
+          style:'display:inline-flex; align-items:center; gap:9px; padding:11px 15px; border-radius:11px; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:700; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#10b981,#059669); color:#fff;':'background:var(--surface-2); color:var(--muted);'),
+          toggle:()=>setD(k, !on) }; };
+        const S = D.security||{}, I = D.integrations||{};
+        return {
+          sysReady:true, sysLoading:loading, sysErr:err,
+          sysBrandName:d.brandName||'', sysBrandTagline:d.brandTagline||'', sysMaintMsg:d.maintenanceMsg||'',
+          sysExamMin:d.examDefaultMinutes, sysExamAtt:d.examMaxAttempts,
+          setSysBrandName:(e)=>setD('brandName', e.target.value),
+          setSysBrandTagline:(e)=>setD('brandTagline', e.target.value),
+          setSysMaintMsg:(e)=>setD('maintenanceMsg', e.target.value),
+          setSysExamMin:(e)=>setD('examDefaultMinutes', e.target.value),
+          setSysExamAtt:(e)=>setD('examMaxAttempts', e.target.value),
+          sysRegOpen:tgl('regOpen','Qeydiyyat açıq'), sysMaint:tgl('maintenance','Texniki fasilə (maintenance)'),
+          sysNotif:tgl('notifEmail','E-poçt bildirişləri'), sysDuel:tgl('featDuel','Düel rejimi'),
+          sysLeaderboard:tgl('featLeaderboard','Liderlik cədvəli'), sysAiGrading:tgl('aiGrading','AI açıq cavab qiymətləndirməsi'),
+          sysSec:{ ttl:S.sessionTtlDays, userPw:S.userPasswordMin, adminPw:S.adminPasswordMin,
+            rlMax:(S.loginRateLimit||{}).max, rlWin:(S.loginRateLimit||{}).windowMin, rlLock:(S.loginRateLimit||{}).lockMin,
+            https:S.httpsForced?'Məcburi':'Yox', env:S.env },
+          sysIntg:{ ai:I.aiConfigured?'Konfiqurasiya olunub':'Yox', google:I.googleConfigured?'Konfiqurasiya olunub':'Yox',
+            supabase:I.supabaseConfigured?'Qoşulub':'Fayl rejimi', pay:I.paymentProvider },
+          saveSettings:this._saveSettings, refreshSettings:()=>{ this._settingsLoaded=true; this._loadSettings(); }
+        };
+      })(),
       showAdminReconcile: at==='reconcile',
       ...(() => {
         if (at!=='reconcile') return { recRows:[], recEmpty:true };

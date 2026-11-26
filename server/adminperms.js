@@ -41,8 +41,11 @@ const PERM_CATALOG = [
   'materials.manage', 'blog.manage',
   'support.reply',
   'reports.export',
-  'settings.configure',
-  'admins.manage'
+  'settings.configure'
+  /* QEYD: admin/rol idarəetməsi GRANT OLUNAN icazə DEYİL — yalnız super
+     admində var (canManageAdmins = adminPerms==='*'). Ona görə kataloqda
+     yoxdur: super heç bir rola/adminə onu verə bilməz (user tələbi:
+     bütün icazələr yalnız super admində). */
 ];
 
 function low(x) { return String(x || '').trim().toLowerCase(); }
@@ -87,8 +90,11 @@ function hasPerm(me, perm) {
   return r === '*' || (r && typeof r.has === 'function' && r.has(perm));
 }
 
-/* Admin/rol idarəetməsi icazəsi — abtr_admins / abtr_adminRoles yazısını qoruyur. */
-function canManageAdmins(me) { return hasPerm(me, 'admins.manage'); }
+/* Admin/rol idarəetməsi — YALNIZ super admin (tam icazə). İstifadəçi tələbi:
+   heç bir admin (super-dən başqa) öz rolunu/funksiyasını və ya digər adminləri
+   dəyişə bilməz. Ona görə burada `admins.manage` icazəsi deyil, birbaşa super
+   (adminPerms === '*') yoxlanılır — super bu səlahiyyəti heç kimə verə bilməz. */
+function canManageAdmins(me) { return adminPerms(me) === '*'; }
 
 /* Aktiv super adminlərin sayı (son-super qoruması üçün). */
 function activeSuperCount(list) {

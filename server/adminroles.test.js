@@ -57,7 +57,13 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
     const ghost = { role:'admin', email:'ghost@x.az' };
     ok('silinmiş/naməlum rola bağlı admin → TAM icazə YOX (escalation fix)', ap.adminPerms(ghost) !== '*');
     ok('silinmiş rola bağlı admin → heç bir icazə', !ap.hasPerm(ghost, 'users.read') && !ap.hasPerm(ghost, 'admins.manage'));
-    ok('yalnız super admins.manage-ə malikdir', ap.canManageAdmins(SUPER) && !ap.canManageAdmins(SUPP) && !ap.canManageAdmins(CUST));
+    ok('admin/rol idarəetməsi YALNIZ super (grant oluna bilməz)', ap.canManageAdmins(SUPER) && !ap.canManageAdmins(SUPP) && !ap.canManageAdmins(CUST));
+  });
+  /* admins.manage artıq GRANT OLUNAN icazə DEYİL: kataloqda yoxdur, və
+     override ilə verilsə belə idarəetmə açmır (yalnız super). */
+  ok('PERM_CATALOG admins.manage-i TƏKLİF ETMİR', ap.PERM_CATALOG.indexOf('admins.manage') < 0);
+  withStore({ abtr_admins: [{ email:'help@x.az', role:'support', active:true, permsAdd:['admins.manage'] }] }, () => {
+    ok('override ilə admins.manage verilsə belə idarəetmə AÇILMIR', !ap.canManageAdmins(SUPP));
   });
 
   /* Fərdi override: permsAdd / permsRemove */
@@ -74,7 +80,7 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   /* Son super qoruması */
   ok('activeSuperCount 2 super sayır', ap.activeSuperCount(overlay) === 2);
   ok('activeSuperCount deaktiv superu saymır', ap.activeSuperCount([{ role:'super', active:false }]) === 0);
-  ok('PERM_CATALOG admins.manage daxil edir', ap.PERM_CATALOG.indexOf('admins.manage') >= 0);
+  ok('PERM_CATALOG icazələri sayır (grant oluna bilənlər)', ap.PERM_CATALOG.length >= 10);
 }
 
 /* === keys/readscope: açar qeydiyyatı + gizlilik === */
@@ -106,6 +112,9 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   ok('panel: fərdi icazə redaktoru (permOpts + togglePermEdit)', /togglePermEdit/.test(adm) && /permOpts/.test(adm) && /_diffFromBase/.test(adm));
   ok('panel: fərdi override minimal diff kimi saxlanılır (permsAdd/permsRemove)', /permsAdd, permsRemove/.test(adm) && /resetPerms/.test(adm));
   ok('panel: köhnə «yalnız interfeys» qeydi yenilənib (serverdə yoxlanılır)', /adminperms\.js/.test(adm) && !/yalnız interfeys səviyyəsindədir/.test(adm));
+  ok('panel: idarəetmə yalnız super-ə (admCanManage/_iAmSuper gate)', /admCanManage/.test(adm) && /_iAmSuper/.test(adm));
+  ok('panel: qeyri-super üçün bildiriş + save guard', /admNotSuper/.test(adm) && /if \(!_iAmSuper\) return/.test(adm));
+  ok('panel: icazə kataloqunda admins.manage TƏKLİF olunmur', adm.indexOf("id:'admins.manage'") < 0);
 }
 
 /* === Fərdi diff məntiqi (minimal permsAdd/permsRemove) === */

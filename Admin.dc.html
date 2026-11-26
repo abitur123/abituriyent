@@ -5089,7 +5089,14 @@
               </div>
             </sc-for>
           </div>
-          <!-- XÜSUSİ ROL YARATMA — super admin adını özü qoyur, icazələri seçir (PART 22) -->
+          <sc-if value="{{ admNotSuper }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:14px; padding:14px 18px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.25); margin-bottom:16px; display:flex; align-items:center; gap:11px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M12 17h.01"></path><circle cx="12" cy="12" r="10"></circle></svg>
+              <span style="font-size:12.5px; color:var(--ink); font-weight:600;">Admin və rol idarəetməsi yalnız Super Admində açıqdır. Siz öz rolunuzu və ya digər adminləri dəyişə bilməzsiniz.</span>
+            </div>
+          </sc-if>
+          <!-- XÜSUSİ ROL YARATMA — YALNIZ super admin adını özü qoyur, icazələri seçir (PART 22) -->
+          <sc-if value="{{ admCanManage }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:22px 24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
             <h3 style="font-size:16px; font-weight:800; margin:0 0 3px;">Xüsusi rol yarat</h3>
             <p style="font-size:12px; color:var(--muted); margin:0 0 14px;">Rolun adını özünüz qoyun və icazələri seçin. Yaradılan rolu adminlərə təyin edə bilərsiniz.</p>
@@ -5102,9 +5109,11 @@
               <sc-for list="{{ admPermOpts }}" as="p" hint-placeholder-count="15"><button onClick="{{ p.toggle }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
             </div>
           </div>
+          </sc-if>
           <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
             <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Admin istifadəçiləri</h3>
             <p style="font-size:12.5px; color:var(--muted); margin:0 0 16px;">Panelə girişi olan hesablar və rolları. Rol dəyişikliyi audit jurnalına düşür.</p>
+            <sc-if value="{{ admCanManage }}" hint-placeholder-val="{{ false }}">
             <div style="padding:14px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border-soft); margin-bottom:18px;">
               <div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:10px;">Yeni admin əlavə et</div>
               <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:flex-end; margin-bottom:11px;">
@@ -5117,6 +5126,7 @@
                 <sc-for list="{{ admRoleCards }}" as="r" hint-placeholder-count="5"><button onClick="{{ r.pick }}" style="{{ r.pickStyle }}">{{ r.name }}</button></sc-for>
               </div>
             </div>
+            </sc-if>
             <div style="display:flex; flex-direction:column; gap:8px;">
               <sc-for list="{{ admAdminRows }}" as="a" hint-placeholder-count="3">
                 <div style="display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); flex-wrap:wrap;">
@@ -16694,8 +16704,9 @@ class Component extends DCLogic {
           { id:'exams.manage', label:'İmtahan idarəsi' }, { id:'questions.approve', label:'Sual təsdiqi' },
           { id:'results.read', label:'Nəticələrə bax' }, { id:'materials.manage', label:'Material idarəsi' },
           { id:'blog.manage', label:'Bloq idarəsi' }, { id:'support.reply', label:'Dəstək cavabı' },
-          { id:'reports.export', label:'Hesabat ixracı' }, { id:'settings.configure', label:'Tənzimləmələr' },
-          { id:'admins.manage', label:'Admin/rol idarəsi' } ];
+          { id:'reports.export', label:'Hesabat ixracı' }, { id:'settings.configure', label:'Tənzimləmələr' } ];
+        /* QEYD: «Admin/rol idarəsi» qəsdən kataloqda YOXDUR — bu səlahiyyət
+           yalnız super admində var və heç bir rola/adminə verilə bilməz. */
         const _permLabel = (pid) => { const p = PERMS.find(x=>x.id===pid); return p ? p.label : pid; };
         /* Super adminin yaratdığı XÜSUSİ rollar (abtr_adminRoles) — daxili rollarla
            birləşir. Xüsusi rol icazəsi NAMƏLUM id-ə düşmür: server onu boş sayır. */
@@ -16703,7 +16714,7 @@ class Component extends DCLogic {
         const _customCards = _customRoles.map(r => ({ id:r.id, name:r.name||'Xüsusi rol', color:'#64748b', custom:true,
           desc:'Xüsusi rol — seçilmiş icazələr', perms:(Array.isArray(r.perms)?r.perms:[]) }));
         const ROLES = [..._BUILTIN_ROLES, ..._customCards];
-        const saveRoles = (l) => { try { (window.AbtrDB||localStorage).setItem('abtr_adminRoles', JSON.stringify(l)); } catch(e){}
+        const saveRoles = (l) => { if (!_iAmSuper) return; try { (window.AbtrDB||localStorage).setItem('abtr_adminRoles', JSON.stringify(l)); } catch(e){}
           try { window.AbtrAudit && window.AbtrAudit.log('admin','admin_roles_update','security','', null, {count:l.length}); } catch(e){} this.forceUpdate(); };
         /* Siyahı REAL admin hesablarından qurulur. ƏVVƏL sabit «Rəşad
            Quliyev / admin@abituriyent.az» göstərilirdi və canlı platformada
@@ -16725,7 +16736,13 @@ class Component extends DCLogic {
         /* Server hələ istifadəçiləri verməyibsə — cari admin heç olmasa görünsün */
         if (!list.length) list = _meEmail ? [{ id:'u:'+_meEmail, name:((this.USER||{}).firstName||_meEmail), email:_meEmail, role:'super', active:true, locked:true }] : [];
         if (list.length && !list.some(a => a.role==='super')) list[0].role = 'super';
-        const save = (l) => { try { (window.AbtrDB||localStorage).setItem('abtr_admins', JSON.stringify(l)); } catch(e){}
+        /* Cari istifadəçi super admindirmi? İdarəetmə (rol dəyişmə, admin əlavə,
+           icazə redaktəsi, rol yaratma) YALNIZ super admində açıqdır. Server də
+           bunu yoxlayır (canManageAdmins = super) — bu, interfeys qoruma qatıdır.
+           Overlay-də olmayan admin geri-uyumluluqla super sayılır. */
+        const _myEntry = list.find(a => a.email === _meEmail);
+        const _iAmSuper = !_myEntry || _myEntry.role === 'super';
+        const save = (l) => { if (!_iAmSuper) return; try { (window.AbtrDB||localStorage).setItem('abtr_admins', JSON.stringify(l)); } catch(e){}
           try { window.AbtrAudit && window.AbtrAudit.log('admin','admin_users_update','security','', null, {count:l.length}); } catch(e){} this.forceUpdate(); };
         const roleOf = (id) => ROLES.find(r=>r.id===id)||ROLES[4];
         /* Effektiv icazə (server adminperms.js məntiqi ilə eyni): rol bazası +
@@ -16743,7 +16760,7 @@ class Component extends DCLogic {
           const _eff = _effPerms(a); const _isSuper = (_eff===null);
           const _permOpen = (_permEditOpen===a.id);
           const permBtnLabel = _isSuper ? 'Tam icazə' : (_permOpen ? 'İcazələri bağla' : 'İcazələri redaktə et');
-          const togglePermEdit = ()=>{ if(_isSuper||a.locked) return; this.setState({ admPermEdit: _permOpen?null:a.id }); };
+          const togglePermEdit = ()=>{ if(_isSuper||a.locked||!_iAmSuper) return; this.setState({ admPermEdit: _permOpen?null:a.id }); };
           const permOpts = _isSuper ? [] : PERMS.map(p => { const on = _eff.has(p.id);
             return { label:p.label, on, off:!on,
               style:'display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:700; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#8b5cf6,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);'),
@@ -16752,8 +16769,9 @@ class Component extends DCLogic {
                 save(list.map(x=>x.id===a.id?{...x, permsAdd, permsRemove}:x)); } }; });
           const permResetVisible = !_isSuper && ((a.permsAdd||[]).length>0 || (a.permsRemove||[]).length>0);
           const resetPerms = ()=>{ if(a.locked) return; save(list.map(x=>x.id===a.id?{...x, permsAdd:[], permsRemove:[]}:x)); };
-          return { id:a.id, name:a.name, email:a.email, roleName:r.name, isLocked:!!a.locked, notLocked:!a.locked,
-            permOpen:_permOpen, permCanEdit:!_isSuper && !a.locked, permBtnLabel, togglePermEdit, permOpts, permResetVisible, resetPerms,
+          return { id:a.id, name:a.name, email:a.email, roleName:r.name, isLocked:!!a.locked,
+            notLocked:(!a.locked && _iAmSuper), /* idarəetmə düymələri yalnız super-ə */
+            permOpen:_permOpen, permCanEdit:(!_isSuper && !a.locked && _iAmSuper), permBtnLabel, togglePermEdit, permOpts, permResetVisible, resetPerms,
             roleStyle:'font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; white-space:nowrap; color:'+r.color+'; background:'+r.color+'1f; border:1px solid '+r.color+'44;',
             stLabel: a.active?'Aktiv':'Deaktiv',
             stStyle:'font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; '+(a.active?'color:#059669; background:rgba(16,185,129,.13);':'color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);'),
@@ -16815,7 +16833,7 @@ class Component extends DCLogic {
           addAdmin,
           admPermOpts, admNewRoleName:rd.name||'', admRoleDraftCount:(rd.perms||[]).length,
           setRoleName:(e)=>this.setState({ admRoleDraft:{...rd, name:e.target.value} }),
-          createRole };
+          createRole, admCanManage:_iAmSuper, admNotSuper:!_iAmSuper };
       })(),
       ...(() => {
         const read = (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admNotifRead')||'{}'); } catch(e){ return {}; } })();

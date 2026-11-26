@@ -1643,7 +1643,7 @@ async function api(req, res, url) {
     let alerts = []; try { alerts = store.readJSON('abtr_healthAlerts', [], null, false) || []; } catch (e) {}
     if (!Array.isArray(alerts)) alerts = [];
     const ded = monitor.dedupeAlerts(alerts, fresh, 30 * 60 * 1000, Date.now());
-    if (ded.added || fresh.length) { try { store.writeJSON('abtr_healthAlerts', ded.list, null, false); } catch (e) {} }
+    if (ded.added || fresh.length) { try { store.writeJSON('abtr_healthAlerts', ded.list, null, false); await settle(); } catch (e) {} }
     const level = ded.list.slice(0, 20).some((a) => a.level === 'critical' && (Date.now() - new Date(a.lastAt).getTime()) < 30 * 60 * 1000) ? 'critical'
       : fresh.some((a) => a.level) ? 'warning' : (req.__dbError ? 'critical' : 'ok');
     return json(res, 200, { ok: true,
@@ -1684,6 +1684,7 @@ async function api(req, res, url) {
       try { if (acc && acc.id) store.dropSessionsByUid(acc.id); } catch (e) {}  /* açıq sessiya bağlanır */
       lcLog({ kind: 'archive', email, by: me.email, at: new Date().toISOString(), reason: String(b.reason || '') });
       try { billing.audit(me.email, email, 'account_archive', null, { reason: String(b.reason || '') }, { module: 'users', targetType: 'account', targetId: email }); } catch (e) {}
+      if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
       return json(res, 200, { ok: true, status: lifecycle.statusOf(next, email) });
     }
     if (p === '/api/admin/lifecycle/restore' && method === 'POST') {
@@ -1694,6 +1695,7 @@ async function api(req, res, url) {
       store.writeJSON('abtr_userOv', next, null, false);
       lcLog({ kind: 'restore', email, by: me.email, at: new Date().toISOString() });
       try { billing.audit(me.email, email, 'account_restore', null, null, { module: 'users', targetType: 'account', targetId: email }); } catch (e) {}
+      if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
       return json(res, 200, { ok: true, status: lifecycle.statusOf(next, email) });
     }
     if (p === '/api/admin/lifecycle/delete' && method === 'POST') {
@@ -1712,6 +1714,7 @@ async function api(req, res, url) {
          açarlanır — TOXUNULMUR, qalır. Yalnız hesab (PII) silinir. */
       lcLog({ kind: 'delete', email, by: me.email, at: new Date().toISOString(), preserved: deps.preserved, deps: { results: deps.results, payments: deps.payments, commissions: deps.commissions } });
       try { billing.audit(me.email, email, 'account_delete', null, { preserved: deps.preserved }, { module: 'users', targetType: 'account', targetId: email }); } catch (e) {}
+      if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
       return json(res, 200, { ok: true, deleted: true, preserved: deps.preserved });
     }
     return json(res, 404, { ok: false, err: 'not_found' });
@@ -1748,6 +1751,7 @@ async function api(req, res, url) {
     log.unshift({ id: impId('bk'), kind: 'backup', by: me.email, at: snap.at, keyCount: snap.keyCount, bytes: snap.bytes });
     store.writeJSON('abtr_backupLog', log.slice(0, 500), null, false);
     try { billing.audit(me.email, 'backup', 'backup_download', null, { keyCount: snap.keyCount, bytes: snap.bytes }, { module: 'backup', targetType: 'backup', targetId: 'kv-snapshot' }); } catch (e) {}
+    try { await settle(); } catch (e) {}  /* backupLog + audit persist */
     const fname = 'abtr-backup-' + snap.at.slice(0, 10) + '.json';
     return send(res, 200, JSON.stringify(snap), { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + fname + '"' });
   }
@@ -1783,6 +1787,7 @@ async function api(req, res, url) {
       applied, replaced: plan.replaceCount, added: plan.addCount, snapshotAt: snap.at });
     store.writeJSON('abtr_backupLog', log.slice(0, 500), null, false);
     try { billing.audit(me.email, 'backup', 'backup_restore', { keys: plan.total }, { applied, replaced: plan.replaceCount, added: plan.addCount }, { module: 'backup', targetType: 'restore', targetId: 'kv-snapshot' }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     return json(res, 200, { ok: true, applied, replaced: plan.replaceCount, added: plan.addCount });
   }
 
@@ -1821,6 +1826,7 @@ async function api(req, res, url) {
     }
     const csv = csvsafe.toCSV(head, rows, {});
     try { billing.audit(me.email, 'export:' + type, 'data_export', null, { rows: rows.length }, { module: 'exports', targetType: 'export', targetId: type }); } catch (e) {}
+    try { await settle(); } catch (e) {}  /* audit yazısını persist et (cavab onsuz da fayldır) */
     return send(res, 200, csv, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + fname + '.csv"' });
   }
   /* İDXAL — PREVIEW (validasiya, HEÇ NƏ YAZMIR). «İdxal» icazəsi. */
@@ -1866,6 +1872,7 @@ async function api(req, res, url) {
       total: prev.total, applied, skippedDup: prev.summary.duplicates, errors: prev.summary.errors, status: 'applied' };
     log.unshift(entry); store.writeJSON('abtr_importLog', log.slice(0, 500), null, false);
     try { billing.audit(me.email, 'import:' + entity, 'data_import', null, { applied, dup: prev.summary.duplicates, err: prev.summary.errors }, { module: 'imports', targetType: 'import', targetId: entity }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     return json(res, 200, { ok: true, applied, summary: prev.summary, idemKey: prev.idemKey });
   }
 
@@ -1900,6 +1907,7 @@ async function api(req, res, url) {
       try { billing.audit(me.email, 'settings', 'settings_update', { field: ch.field, value: ch.from }, { field: ch.field, value: ch.to },
         { module: 'settings', targetType: 'setting', targetId: ch.field }); } catch (e) {}
     });
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     const secrets = { aiKey: !!(config.ANTHROPIC_API_KEY || config.AI_API_KEY), googleId: !!config.GOOGLE_CLIENT_ID, supabase: store.isRemote(), paymentProvider: payments.providerName() };
     return json(res, 200, { ok: true, changed: changed.length, settings: settingsMod.publicView(adm.admSet, config, secrets) });
   }
@@ -1934,6 +1942,7 @@ async function api(req, res, url) {
     list = list.filter((x) => x && x.ref !== ref); list.unshift(entry);
     store.writeKey(null, 'abtr_reconReview', JSON.stringify(list.slice(0, 5000)), false);
     try { billing.audit(me.email, ref, 'reconcile_review', null, { decision, adjustAmount: entry.adjustAmount }, { module: 'billing', targetType: 'reconcile', targetId: ref }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     return json(res, 200, { ok: true, review: entry });
   }
   /* Provayder statement idxalı (uzlaşma referansı) — abtr_providerTx. Maliyyə
@@ -1949,6 +1958,7 @@ async function api(req, res, url) {
       amount: (r.amount != null ? Number(r.amount) : null), status: String(r.status || ''), date: r.date || null }));
     store.writeKey(null, 'abtr_providerTx', JSON.stringify(clean.slice(0, 10000)), false);
     try { billing.audit(me.email, 'abtr_providerTx', 'provider_statement_import', null, { count: clean.length }, { module: 'billing', targetType: 'key', targetId: 'abtr_providerTx' }); } catch (e) {}
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
     return json(res, 200, { ok: true, imported: clean.length });
   }
 

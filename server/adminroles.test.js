@@ -103,6 +103,22 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   ok('panel: icazə seçimi (admPermOpts) + ad (setRoleName)', /admPermOpts/.test(adm) && /setRoleName/.test(adm));
   ok('panel: xüsusi rollar daxili rollarla birləşir', /_BUILTIN_ROLES/.test(adm) && /_customCards/.test(adm));
   ok('panel: xüsusi rol silinə bilir (delRole)', /delRole/.test(adm));
+  ok('panel: fərdi icazə redaktoru (permOpts + togglePermEdit)', /togglePermEdit/.test(adm) && /permOpts/.test(adm) && /_diffFromBase/.test(adm));
+  ok('panel: fərdi override minimal diff kimi saxlanılır (permsAdd/permsRemove)', /permsAdd, permsRemove/.test(adm) && /resetPerms/.test(adm));
+  ok('panel: köhnə «yalnız interfeys» qeydi yenilənib (serverdə yoxlanılır)', /adminperms\.js/.test(adm) && !/yalnız interfeys səviyyəsindədir/.test(adm));
+}
+
+/* === Fərdi diff məntiqi (minimal permsAdd/permsRemove) === */
+{
+  const base = ['users.read', 'support.reply'];
+  function diff(effSet) { const b = new Set(base);
+    return { permsAdd:[...effSet].filter(p=>!b.has(p)), permsRemove:[...b].filter(p=>!effSet.has(p)) }; }
+  const d1 = diff(new Set(['users.read', 'support.reply', 'reports.export']));
+  ok('bazaya icazə əlavəsi → permsAdd', d1.permsAdd.length===1 && d1.permsAdd[0]==='reports.export' && d1.permsRemove.length===0);
+  const d2 = diff(new Set(['users.read']));
+  ok('bazadan icazə çıxma → permsRemove', d2.permsRemove.length===1 && d2.permsRemove[0]==='support.reply' && d2.permsAdd.length===0);
+  const d3 = diff(new Set(base));
+  ok('baza ilə eyni → boş diff (rola sıfırla)', d3.permsAdd.length===0 && d3.permsRemove.length===0);
 }
 
 console.log('  ' + '─'.repeat(52));

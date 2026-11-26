@@ -5133,13 +5133,31 @@
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                       <sc-for list="{{ a.roleOpts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
                     </div>
+                    <sc-if value="{{ a.permCanEdit }}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{ a.togglePermEdit }}" style="padding:7px 13px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; white-space:nowrap;">{{ a.permBtnLabel }}</button>
+                    </sc-if>
                     <button onClick="{{ a.toggleActive }}" style="padding:7px 13px; border-radius:9px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; white-space:nowrap;">{{ a.toggleLabel }}</button>
                     <button onClick="{{ a.del }}" title="Sil" style="width:30px; height:30px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg></button>
+                  </sc-if>
+                  <!-- Fərdi icazə redaktoru: rol bazası üzərinə əlavə/çıxma (permsAdd/permsRemove) -->
+                  <sc-if value="{{ a.permOpen }}" hint-placeholder-val="{{ false }}">
+                    <div style="width:100%; margin-top:4px; padding:13px 14px; border-radius:11px; background:var(--surface); border:1px dashed var(--border);">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px;">
+                        <span style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);">Fərdi icazələr — {{ a.name }}</span>
+                        <sc-if value="{{ a.permResetVisible }}" hint-placeholder-val="{{ false }}">
+                          <button onClick="{{ a.resetPerms }}" style="padding:5px 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;">Rola sıfırla</button>
+                        </sc-if>
+                      </div>
+                      <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                        <sc-for list="{{ a.permOpts }}" as="p" hint-placeholder-count="15"><button onClick="{{ p.toggle }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
+                      </div>
+                      <p style="font-size:10.5px; color:var(--muted); margin:9px 0 0; line-height:1.5;">Seçim rol bazasına nisbətən fərdi əlavə/çıxma kimi saxlanılır. İcazələr serverdə yoxlanılır.</p>
+                    </div>
                   </sc-if>
                 </div>
               </sc-for>
             </div>
-            <p style="font-size:11px; color:var(--muted); margin:14px 0 0; line-height:1.5;">Qeyd: icazə qoruması hazırda yalnız interfeys səviyyəsindədir — real backend qoşulduqda bu rollar server tərəfində yoxlanılmalıdır.</p>
+            <p style="font-size:11px; color:var(--muted); margin:14px 0 0; line-height:1.5;">İcazələr həm interfeysdə, həm də serverdə (adminperms.js) yoxlanılır. Son aktiv super admin qorunur və yalnız «Admin/rol idarəsi» icazəsi olan admin rolları dəyişə bilər.</p>
           </div>
         </sc-if>
 
@@ -16696,21 +16714,46 @@ class Component extends DCLogic {
         const _stored = (() => { try { const v = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admins')||'null'); return Array.isArray(v)?v:[]; } catch(e){ return []; } })();
         const _ovByEmail = {}; _stored.forEach(a => { if (a && a.email) _ovByEmail[String(a.email).toLowerCase()] = a; });
         const _admAccs = this._accounts().filter(u => u && u.role === 'admin');
+        const _ovPerms = (ov) => ({ permsAdd:(Array.isArray(ov.permsAdd)?ov.permsAdd:[]), permsRemove:(Array.isArray(ov.permsRemove)?ov.permsRemove:[]) });
         let list = _admAccs.map((u) => { const em = String(u.email||'').toLowerCase(); const ov = _ovByEmail[em] || {};
           return { id:'u:'+em, name:(ov.name || u.name || u.email), email:em,
             role:(ov.role || (em===_meEmail ? 'super' : 'support')),
-            active:(ov.active !== false), locked:(em===_meEmail) }; });
+            active:(ov.active !== false), locked:(em===_meEmail), ..._ovPerms(ov) }; });
         /* Paneldən əlavə edilmiş, amma hesabı olmayan adminlər */
         _stored.forEach(a => { const em = String((a&&a.email)||'').toLowerCase();
-          if (em && !list.some(x => x.email===em)) list.push({ id:a.id||('a:'+em), name:a.name||em, email:em, role:a.role||'support', active:a.active!==false, locked:!!a.locked }); });
+          if (em && !list.some(x => x.email===em)) list.push({ id:a.id||('a:'+em), name:a.name||em, email:em, role:a.role||'support', active:a.active!==false, locked:!!a.locked, ..._ovPerms(a) }); });
         /* Server hələ istifadəçiləri verməyibsə — cari admin heç olmasa görünsün */
         if (!list.length) list = _meEmail ? [{ id:'u:'+_meEmail, name:((this.USER||{}).firstName||_meEmail), email:_meEmail, role:'super', active:true, locked:true }] : [];
         if (list.length && !list.some(a => a.role==='super')) list[0].role = 'super';
         const save = (l) => { try { (window.AbtrDB||localStorage).setItem('abtr_admins', JSON.stringify(l)); } catch(e){}
           try { window.AbtrAudit && window.AbtrAudit.log('admin','admin_users_update','security','', null, {count:l.length}); } catch(e){} this.forceUpdate(); };
         const roleOf = (id) => ROLES.find(r=>r.id===id)||ROLES[4];
+        /* Effektiv icazə (server adminperms.js məntiqi ilə eyni): rol bazası +
+           permsAdd − permsRemove. Super '*' sayılır (redaktə olunmur). */
+        const _roleBase = (roleId) => { if (roleId==='super') return null; /* hamısı */
+          const b = _BUILTIN_ROLES.find(x=>x.id===roleId); if (b) return (b.id==='super'?null:b.perms);
+          const c = _customRoles.find(x=>x.id===roleId); return c && Array.isArray(c.perms) ? c.perms : []; };
+        const _effPerms = (a) => { const base = _roleBase(a.role); if (base===null) return null;
+          const s = new Set(base); (a.permsAdd||[]).forEach(p=>s.add(p)); (a.permsRemove||[]).forEach(p=>s.delete(p)); return s; };
+        /* İstənilən effektiv dəstə görə minimal permsAdd/permsRemove hesabla. */
+        const _diffFromBase = (roleId, effSet) => { const base = new Set(_roleBase(roleId)||[]);
+          const permsAdd = [...effSet].filter(p=>!base.has(p)); const permsRemove = [...base].filter(p=>!effSet.has(p)); return { permsAdd, permsRemove }; };
+        const _permEditOpen = this.state.admPermEdit || null;
         const admAdminRows = list.map(a => { const r = roleOf(a.role);
+          const _eff = _effPerms(a); const _isSuper = (_eff===null);
+          const _permOpen = (_permEditOpen===a.id);
+          const permBtnLabel = _isSuper ? 'Tam icazə' : (_permOpen ? 'İcazələri bağla' : 'İcazələri redaktə et');
+          const togglePermEdit = ()=>{ if(_isSuper||a.locked) return; this.setState({ admPermEdit: _permOpen?null:a.id }); };
+          const permOpts = _isSuper ? [] : PERMS.map(p => { const on = _eff.has(p.id);
+            return { label:p.label, on, off:!on,
+              style:'display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:8px; cursor:pointer; font-family:inherit; font-size:11px; font-weight:700; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#8b5cf6,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);'),
+              toggle:()=>{ if(a.locked) return; const next = new Set(_eff); if(on) next.delete(p.id); else next.add(p.id);
+                const { permsAdd, permsRemove } = _diffFromBase(a.role, next);
+                save(list.map(x=>x.id===a.id?{...x, permsAdd, permsRemove}:x)); } }; });
+          const permResetVisible = !_isSuper && ((a.permsAdd||[]).length>0 || (a.permsRemove||[]).length>0);
+          const resetPerms = ()=>{ if(a.locked) return; save(list.map(x=>x.id===a.id?{...x, permsAdd:[], permsRemove:[]}:x)); };
           return { id:a.id, name:a.name, email:a.email, roleName:r.name, isLocked:!!a.locked, notLocked:!a.locked,
+            permOpen:_permOpen, permCanEdit:!_isSuper && !a.locked, permBtnLabel, togglePermEdit, permOpts, permResetVisible, resetPerms,
             roleStyle:'font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; white-space:nowrap; color:'+r.color+'; background:'+r.color+'1f; border:1px solid '+r.color+'44;',
             stLabel: a.active?'Aktiv':'Deaktiv',
             stStyle:'font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; '+(a.active?'color:#059669; background:rgba(16,185,129,.13);':'color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);'),

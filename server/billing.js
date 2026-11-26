@@ -45,10 +45,42 @@ function plans(role) {
 function plan(code) { return g(K.plans, []).find((x) => x.code === code) || null; }
 
 /* ---------------- audit ---------------- */
-function audit(admin, target, action, oldV, newV) {
+/* Audit yazısı (PART 23 — genişləndirildi, dublikat sistem YARADILMADI).
+   Geri-uyumlu: köhnə çağırış audit(admin,target,action,oldV,newV) olduğu kimi
+   işləyir. 6-cı arqument `opts` ilə zəngin sahələr əlavə olunur:
+     { module, targetType, targetId, targetName, status, details, meta, actorName, actorEmail }
+   Hər yazı append-only-dir (abtr_subAudit SERVER_ONLY — admin edit/silə bilmir).
+   Retention: böyük təcrübi hədd (storage təhlükəsizliyi), kiçik «arbitrary»
+   limit DEYİL — tarixçə qorunur. */
+function audit(admin, target, action, oldV, newV, opts) {
   const a = g(K.audit, []);
-  a.unshift({ admin: admin || 'system', target, action, oldValue: oldV || null, newValue: newV || null, at: iso(new Date()) });
+  const o = (opts && typeof opts === 'object') ? opts : {};
+  const row = {
+    id: rid('au'),
+    admin: admin || 'system',
+    actorName: o.actorName || null,
+    actorEmail: o.actorEmail || (typeof admin === 'string' && admin.indexOf('@') > 0 ? admin : null),
+    action: action,
+    module: o.module || null,
+    target: target,
+    targetType: o.targetType || null,
+    targetId: o.targetId || null,
+    targetName: o.targetName || null,
+    status: o.status || 'success',
+    oldValue: oldV || null,
+    newValue: newV || null,
+    details: o.details || null,
+    meta: o.meta || null,
+    at: iso(new Date())
+  };
+  a.unshift(row);
   ledger_.save('audit', a.slice(0, ledger_.LIMITS.audit));
+  return row;
+}
+/* Uğursuz/rədd edilmiş əməliyyat (icazə yoxdur, son-super rədd, eskalasiya cəhdi). */
+function auditFail(admin, target, action, reason, opts) {
+  const o = Object.assign({}, opts || {}, { status: 'failed', details: reason || null });
+  return audit(admin, target, action, null, null, o);
 }
 
 /* ---------------- abunəliklər ---------------- */
@@ -460,5 +492,5 @@ module.exports = {
   payments, pay, subscribe, buyPackage, cancel, cancelNow, resume, scheduleDowngrade, refund,
   tiers, settings, teacherOf, studentsOf, linkStudent, activePayingStudents,
   tierOf, currentRate, commissions, balance, reverseByPayment,
-  payouts, requestPayout, setPayout, stats, audit, refreshLedger
+  payouts, requestPayout, setPayout, stats, audit, auditFail, refreshLedger
 };

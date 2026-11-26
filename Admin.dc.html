@@ -5460,28 +5460,74 @@
               <h3 style="font-size:18px; font-weight:800; margin:0;">Audit jurnalı</h3>
               <span style="font-size:11.5px; font-weight:800; padding:4px 12px; border-radius:9999px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);">{{ admAuditCount }} qeyd</span>
             </div>
-            <p style="font-size:12.5px; color:var(--muted); margin:0 0 18px;">Admin əməliyyatlarının tarixçəsi — silmə, bloklama, geri ödəniş, plan və abunəlik dəyişiklikləri</p>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 14px;">Admin əməliyyatlarının dəyişməz (append-only) tarixçəsi — aktor, əməl, modul, status, əvvəl/sonra. Adi admin bu tarixçəni redaktə və ya silə bilməz.</p>
+            <!-- Filtrlər: axtarış + modul + status + tarix aralığı -->
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;">
+              <input value="{{ audQVal }}" onInput="{{ setAudQ }}" onChange="{{ setAudQ }}" placeholder="Axtar: aktor, əməl, hədəf…" style="flex:1 1 220px; padding:9px 13px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
+              <input type="date" value="{{ audFromVal }}" onInput="{{ setAudFrom }}" onChange="{{ setAudFrom }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:12px; font-family:inherit;">
+              <span style="color:var(--muted);">–</span>
+              <input type="date" value="{{ audToVal }}" onInput="{{ setAudTo }}" onChange="{{ setAudTo }}" style="padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-size:12px; font-family:inherit;">
+              <sc-if value="{{ audHasFilter }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ clearAudFilters }}" style="padding:8px 13px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;">Sıfırla</button>
+              </sc-if>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:8px;">
+              <sc-for list="{{ audModuleOpts }}" as="m" hint-placeholder-count="4"><button onClick="{{ m.pick }}" style="{{ m.style }}">{{ m.label }}</button></sc-for>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px;">
+              <sc-for list="{{ audStatusOpts }}" as="s" hint-placeholder-count="3"><button onClick="{{ s.pick }}" style="{{ s.style }}">{{ s.label }}</button></sc-for>
+            </div>
             <sc-if value="{{ admAuditEmpty }}" hint-placeholder-val="{{ false }}">
-              <div style="padding:36px 20px; text-align:center; border-radius:14px; border:1px dashed var(--border); color:var(--muted); font-size:13px;">Hələ heç bir admin əməliyyatı qeydə alınmayıb.</div>
+              <div style="padding:36px 20px; text-align:center; border-radius:14px; border:1px dashed var(--border); color:var(--muted); font-size:13px;">Filtrə uyğun qeyd tapılmadı.</div>
             </sc-if>
             <div style="display:flex; flex-direction:column; gap:8px;">
               <sc-for list="{{ admAuditRows }}" as="r" hint-placeholder-count="6">
-                <div style="display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); flex-wrap:wrap;">
-                  <span style="{{ r.dotStyle }}"></span>
-                  <span style="{{ r.badgeStyle }}">{{ r.actionLabel }}</span>
-                  <div style="flex:1; min-width:180px;">
-                    <div style="font-size:13px; font-weight:700; color:var(--ink);">{{ r.target }}</div>
+                <div style="padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <div style="display:flex; align-items:center; gap:13px; flex-wrap:wrap;">
+                    <span style="{{ r.dotStyle }}"></span>
+                    <span style="{{ r.badgeStyle }}">{{ r.actionLabel }}</span>
+                    <span style="{{ r.statusStyle }}">{{ r.statusLabel }}</span>
+                    <div style="flex:1; min-width:170px;">
+                      <div style="font-size:13px; font-weight:700; color:var(--ink);">{{ r.target }}</div>
+                      <sc-if value="{{ r.hasDetail }}" hint-placeholder-val="{{ false }}">
+                        <div style="font-size:11.5px; color:var(--muted); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.detail }}</div>
+                      </sc-if>
+                    </div>
+                    <span style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface); border:1px solid var(--border-soft); white-space:nowrap;">{{ r.module }}</span>
+                    <div style="text-align:right; flex-shrink:0;">
+                      <div style="font-size:12px; font-weight:800; color:var(--ink);">{{ r.admin }}</div>
+                      <div style="font-size:11px; color:var(--muted); margin-top:1px; white-space:nowrap;">{{ r.when }}</div>
+                    </div>
                     <sc-if value="{{ r.hasDetail }}" hint-placeholder-val="{{ false }}">
-                      <div style="font-size:11.5px; color:var(--muted); margin-top:2px; overflow:hidden; text-overflow:ellipsis;">{{ r.detail }}</div>
+                      <button onClick="{{ r.showDetail }}" style="padding:6px 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;">Detal</button>
                     </sc-if>
                   </div>
-                  <span style="font-size:11px; font-weight:800; padding:3px 10px; border-radius:9999px; color:var(--muted); background:var(--surface); border:1px solid var(--border-soft); white-space:nowrap;">{{ r.module }}</span>
-                  <div style="text-align:right; flex-shrink:0;">
-                    <div style="font-size:12px; font-weight:800; color:var(--ink);">{{ r.admin }}</div>
-                    <div style="font-size:11px; color:var(--muted); margin-top:1px; white-space:nowrap;">{{ r.when }}</div>
-                  </div>
+                  <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin-top:11px; padding:12px 14px; border-radius:10px; background:var(--surface); border:1px dashed var(--border);">
+                      <div style="display:flex; justify-content:space-between; gap:10px; margin-bottom:7px;">
+                        <span style="font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);">Detal</span>
+                        <button onClick="{{ r.hideDetail }}" style="border:0; background:none; color:var(--muted); cursor:pointer; font-size:14px; line-height:1;">×</button>
+                      </div>
+                      <sc-if value="{{ r.actorEmail }}" hint-placeholder-val="{{ false }}">
+                        <div style="font-size:11.5px; color:var(--muted); margin-bottom:5px;">Aktor e-poçtu: <span style="color:var(--ink); font-weight:700;">{{ r.actorEmail }}</span></div>
+                      </sc-if>
+                      <div style="font-size:12px; color:var(--ink); line-height:1.6; word-break:break-word; font-family:monospace;">{{ r.detail }}</div>
+                    </div>
+                  </sc-if>
                 </div>
               </sc-for>
+            </div>
+            <!-- Pagination -->
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; flex-wrap:wrap;">
+              <span style="font-size:11.5px; color:var(--muted);">Ümumi: {{ audTotalAll }} qeyd · Səhifə {{ audPageLabel }}</span>
+              <div style="display:flex; gap:8px;">
+                <sc-if value="{{ audHasPrev }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ audPagePrev }}" style="padding:7px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;">← Əvvəlki</button>
+                </sc-if>
+                <sc-if value="{{ audHasNext }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ audPageNext }}" style="padding:7px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;">Növbəti →</button>
+                </sc-if>
+              </div>
             </div>
           </div>
         </sc-if>
@@ -11960,6 +12006,17 @@ class Component extends DCLogic {
   setRptTo = (e) => this.setState({ rptTo: (e&&e.target?e.target.value:e)||'' });
   setRptGroup = (g) => this.setState({ rptGroup: g });
   clearRptFilters = () => this.setState({ rptFrom:'', rptTo:'', rptGroup:'all' });
+  /* PART 23 — audit jurnalı filtrləri + pagination */
+  setAudQ = (e) => this.setState({ audQ:(e&&e.target?e.target.value:e)||'', audPage:0 });
+  setAudModule = (m) => this.setState({ audModule:m, audPage:0 });
+  setAudStatus = (s) => this.setState({ audStatus:s, audPage:0 });
+  setAudFrom = (e) => this.setState({ audFrom:(e&&e.target?e.target.value:e)||'', audPage:0 });
+  setAudTo = (e) => this.setState({ audTo:(e&&e.target?e.target.value:e)||'', audPage:0 });
+  clearAudFilters = () => this.setState({ audQ:'', audModule:'all', audStatus:'all', audFrom:'', audTo:'', audPage:0 });
+  audPagePrev = () => this.setState(s => ({ audPage: Math.max(0,(s.audPage||0)-1) }));
+  audPageNext = () => this.setState(s => ({ audPage: (s.audPage||0)+1 }));
+  openAudDetail = (id) => this.setState({ audDetailId:id });
+  closeAudDetail = () => this.setState({ audDetailId:null });
   genReport = (key, fmt) => {
     const { title, head, rows } = this._reportData(key);
     if (fmt==='excel') {
@@ -16946,27 +17003,74 @@ class Component extends DCLogic {
       })(),
       ...(() => {
         if (at!=='auditlog') return { admAuditRows: [], admAuditCount:'0', admAuditEmpty:true };
-        const MODL = { moderation:'Moderasiya', '':'Sistem' };
+        const MODL = { moderation:'Moderasiya', roles:'Admin/rol', exams:'İmtahan', questions:'Sual',
+          content:'Kontent', security:'Təhlükəsizlik', billing:'Ödəniş', '':'Sistem' };
         const ACTL = { student_block:'Tələbə bloklandı', student_unblock:'Blok açıldı', student_delete:'Tələbə silindi',
           teacher_block:'Müəllim bloklandı', teacher_unblock:'Blok açıldı', teacher_delete:'Müəllim silindi',
-          plan_update:'Plan yeniləndi', sub_admin_edit:'Abunəlik dəyişdirildi', refund:'Geri ödəniş' };
-        const CLR = (a) => /delete|refund/.test(a) ? '#ef4444' : /block/.test(a) && !/unblock/.test(a) ? '#f59e0b' : /unblock/.test(a) ? '#22c55e' : '#3b82f6';
+          plan_update:'Plan yeniləndi', sub_admin_edit:'Abunəlik dəyişdirildi', refund:'Geri ödəniş',
+          admin_set_role:'Rol təyin edildi', admin_users_update:'Admin siyahısı yeniləndi', admin_roles_update:'Rollar yeniləndi',
+          admin_manage_denied:'İdarəetmə rədd edildi', last_super_blocked:'Son super qorundu',
+          admin_sub_grant:'Abunəlik verildi', admin_sub_cancel:'Abunəlik ləğvi', exam_score_corrected:'Bal düzəldildi',
+          admin_wipe_questions:'Suallar silindi', join_approved:'Qoşulma təsdiqi', join_rejected:'Qoşulma rədd',
+          template_update:'Şablon yeniləndi', vsinaq_publish:'Sınaq yayımlandı', vsinaq_save:'Sınaq saxlanıldı',
+          dup_decision:'Dublikat qərarı', exam_cancel:'İmtahan ləğvi', exam_archive:'İmtahan arxivi' };
+        const humanAction = (a) => ACTL[a] || (a ? a.replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase()) : '—');
+        const isFail = (r) => r && r.status==='failed';
+        const CLR = (r) => isFail(r) ? '#ef4444' : /delete|refund|denied|blocked|wipe/.test(r.action||'') ? '#ef4444'
+          : /block/.test(r.action||'') && !/unblock/.test(r.action||'') ? '#f59e0b' : /unblock|approved|grant/.test(r.action||'') ? '#22c55e' : '#3b82f6';
         let rows = [];
         try { rows = (window.AbtrAudit ? window.AbtrAudit.list() : []); } catch(e){}
+        if (!Array.isArray(rows)) rows = [];
         const fmt = (v) => { if (v==null) return ''; if (typeof v!=='object') return String(v);
-          try { return Object.keys(v).filter(k=>v[k]!=null&&k!=='by').map(k=>k+': '+ (typeof v[k]==='object'?JSON.stringify(v[k]):v[k])).join(' · ').slice(0,160); } catch(e){ return ''; } };
-        const admAuditRows = rows.slice(0,120).map((r,i) => { const c = CLR(r.action||'');
+          try { return Object.keys(v).filter(k=>v[k]!=null&&k!=='by').map(k=>k+': '+ (typeof v[k]==='object'?JSON.stringify(v[k]):v[k])).join(' · ').slice(0,220); } catch(e){ return ''; } };
+        /* === Filtrlər === */
+        const q = (this.state.audQ||'').trim().toLowerCase();
+        const fMod = this.state.audModule||'all';
+        const fSt = this.state.audStatus||'all';
+        const fFrom = this.state.audFrom||''; const fTo = this.state.audTo||'';
+        const dayOf = (iso) => { const d=new Date(iso); return isNaN(d)?'':(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')); };
+        const filtered = rows.filter(r => {
+          if (fMod!=='all' && (r.module||'')!==fMod) return false;
+          if (fSt!=='all' && (r.status||'success')!==fSt) return false;
+          if (fFrom || fTo) { const dd=dayOf(r.at); if(!dd) return false; if(fFrom && dd<fFrom) return false; if(fTo && dd>fTo) return false; }
+          if (q) { const hay=[r.admin,r.actorEmail,r.action,humanAction(r.action),r.target,r.targetName,fmt(r.newValue),fmt(r.oldValue),r.details].map(x=>String(x||'').toLowerCase()).join(' ');
+            if (hay.indexOf(q)<0) return false; }
+          return true;
+        });
+        /* === Filtr seçimləri (mövcud modullardan) === */
+        const modsPresent = Array.from(new Set(rows.map(r=>r.module||''))).filter(m=>m!=='' || true);
+        const _mPill = (on) => 'padding:6px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#8b5cf6,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);');
+        const audModuleOpts = [{id:'all',label:'Bütün modullar'}].concat(modsPresent.map(m=>({id:m,label:MODL[m]||(m||'Sistem')})))
+          .map(o=>({ label:o.label, pick:()=>this.setAudModule(o.id), style:_mPill(fMod===o.id) }));
+        const audStatusOpts = [{id:'all',label:'Hamısı'},{id:'success',label:'Uğurlu'},{id:'failed',label:'Uğursuz'}]
+          .map(o=>({ label:o.label, pick:()=>this.setAudStatus(o.id), style:_mPill(fSt===o.id) }));
+        /* === Pagination (klient tərəfi — audit onsuz da admin-only snapshot-dadır) === */
+        const PAGE = 25;
+        const total = filtered.length;
+        const pages = Math.max(1, Math.ceil(total/PAGE));
+        const page = Math.min(this.state.audPage||0, pages-1);
+        const slice = filtered.slice(page*PAGE, page*PAGE+PAGE);
+        const _detailId = this.state.audDetailId||null;
+        const admAuditRows = slice.map((r,i) => { const c = CLR(r);
           const d = new Date(r.at);
-          return { key:'a'+i,
+          const det = fmt(r.newValue) || fmt(r.oldValue) || (r.details?String(r.details):'') || (r.meta?fmt(r.meta):'');
+          return { key:(r.id||('a'+i)), id:(r.id||('a'+i)),
             when: isNaN(d) ? '' : d.toLocaleDateString('az-AZ',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'}),
-            admin: r.admin||'admin', target: r.target||'—',
-            actionLabel: ACTL[r.action] || r.action || '—',
-            module: MODL[r.module] || (r.module||'Abunəlik'),
-            detail: fmt(r.newValue) || fmt(r.oldValue) || '',
-            hasDetail: !!(fmt(r.newValue) || fmt(r.oldValue)),
+            admin: r.admin||'admin', actorEmail:(r.actorEmail&&r.actorEmail!==r.admin?r.actorEmail:''),
+            target: r.targetName || r.target || '—',
+            actionLabel: humanAction(r.action),
+            module: MODL[r.module] || (r.module||'Sistem'),
+            statusLabel: isFail(r)?'Uğursuz':'Uğurlu', isFail:isFail(r),
+            statusStyle:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; white-space:nowrap; '+(isFail(r)?'color:#ef4444; background:rgba(239,68,68,.12);':'color:#059669; background:rgba(16,185,129,.12);'),
+            detail: det, hasDetail: !!det,
+            open:(_detailId===(r.id||('a'+i))),
+            showDetail:()=>this.openAudDetail(r.id||('a'+i)), hideDetail:()=>this.closeAudDetail(),
             dotStyle:'width:9px; height:9px; flex-shrink:0; border-radius:9999px; background:'+c+';',
             badgeStyle:'font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:9999px; white-space:nowrap; color:'+c+'; background:'+c+'1f; border:1px solid '+c+'44;' }; });
-        return { admAuditRows, admAuditCount:String(rows.length), admAuditEmpty:rows.length===0 };
+        const audHasFilter = !!(q || fMod!=='all' || fSt!=='all' || fFrom || fTo);
+        return { admAuditRows, admAuditCount:String(total), admAuditEmpty:total===0,
+          audModuleOpts, audStatusOpts, audQVal:this.state.audQ||'', audFromVal:fFrom, audToVal:fTo, audHasFilter,
+          audPageLabel:(page+1)+' / '+pages, audHasPrev:page>0, audHasNext:page<pages-1, audTotalAll:String(rows.length) };
       })(),
       admHasPending: admPendingTeachers.length>0, admSubjects, admGroups, admExams,
       admExamBurax: admExams.filter(x=>x.isBlok), admExamGroups: admExams.filter(x=>!x.isBlok), admAiToggles, admPlatToggles, admPlans,

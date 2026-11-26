@@ -313,10 +313,18 @@ window.AbtrAudit = (function(){
   var S = function(){ return window.AbtrDB || localStorage; };
   var K = 'abtr_subAudit';
   function rd(){ try { var v = JSON.parse(S().getItem(K)||'[]'); return Array.isArray(v)?v:[]; } catch(e){ return []; } }
+  /* PART 23: zəngin sahələr (opts) + id + status; tarixçə qorunur (cap 10000).
+     Geri-uyumlu: köhnə log(admin,action,module,target,oldV,newV) işləyir. */
+  function uid(){ return 'au'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36); }
   return {
-    log: function(admin, action, module, target, oldV, newV){ var a = rd();
-      a.unshift({ admin:admin||'admin', action:action, module:module||'', target:target||'', oldValue:oldV||null, newValue:newV||null, at:new Date().toISOString() });
-      try { S().setItem(K, JSON.stringify(a.slice(0,300))); } catch(e){} },
+    log: function(admin, action, module, target, oldV, newV, opts){ var a = rd(); var o = (opts&&typeof opts==='object')?opts:{};
+      a.unshift({ id:uid(), admin:admin||'admin', actorName:o.actorName||null,
+        actorEmail:o.actorEmail||((typeof admin==='string'&&admin.indexOf('@')>0)?admin:null),
+        action:action, module:module||'', target:target||'',
+        targetType:o.targetType||null, targetId:o.targetId||null, targetName:o.targetName||null,
+        status:o.status||'success', oldValue:oldV||null, newValue:newV||null,
+        details:o.details||null, meta:o.meta||null, at:new Date().toISOString() });
+      try { S().setItem(K, JSON.stringify(a.slice(0,10000))); } catch(e){} },
     list: function(){ return rd(); }
   };
 })();

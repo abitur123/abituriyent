@@ -28,7 +28,9 @@ const KINDS = {
   payout: 'abtr_payouts'
 };
 
-const LIMITS = { pay: 1000, comm: 1000, audit: 300, payout: 300 };
+/* PART 23: audit tarixçəsi qorunur — 300-lük kiçik «arbitrary» hədd 10000-ə
+   qaldırıldı (storage təhlükəsizliyi bəndi, retention siyasəti deyil). */
+const LIMITS = { pay: 1000, comm: 1000, audit: 10000, payout: 300 };
 
 const low = (v) => String(v == null ? '' : v).trim().toLowerCase();
 

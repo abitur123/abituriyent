@@ -966,11 +966,21 @@ async function api(req, res, url) {
          olan (effektiv: super) yaza bilir, və siyahı ən azı 1 aktiv super
          saxlamalıdır. abtr_adminRoles (xüsusi rollar) eyni icazə ilə qorunur. */
       if (k === 'abtr_admins' || k === 'abtr_adminRoles') {
-        if (!adminperms.canManageAdmins(me)) { rejected.push({ key: k, why: 'forbidden_perm' }); continue; }
+        if (!adminperms.canManageAdmins(me)) {
+          /* Audit (PART 23): super olmayan adminin admin/rol dəyişmə cəhdi. */
+          try { billing.auditFail(me ? me.email : 'guest', k, 'admin_manage_denied', 'super admin deyil', { module: 'roles', targetType: 'key', targetId: k }); } catch (e) {}
+          rejected.push({ key: k, why: 'forbidden_perm' }); continue;
+        }
         if (k === 'abtr_admins') {
           let inc = null; try { inc = JSON.parse(patch[k]); } catch (e) { inc = null; }
           if (!Array.isArray(inc)) { rejected.push({ key: k, why: 'bad_shape' }); continue; }
-          if (adminperms.activeSuperCount(inc) < 1) { rejected.push({ key: k, why: 'last_super' }); continue; }
+          if (adminperms.activeSuperCount(inc) < 1) {
+            try { billing.auditFail(me.email, k, 'last_super_blocked', 'son aktiv super admin qorunur', { module: 'roles', targetType: 'key', targetId: k }); } catch (e) {}
+            rejected.push({ key: k, why: 'last_super' }); continue;
+          }
+          try { billing.audit(me.email, k, 'admin_users_update', null, null, { module: 'roles', targetType: 'key', targetId: k, meta: { count: inc.length } }); } catch (e) {}
+        } else {
+          try { billing.audit(me.email, k, 'admin_roles_update', null, null, { module: 'roles', targetType: 'key', targetId: k }); } catch (e) {}
         }
         store.writeKey(null, k, patch[k], false);
         applied.push(k);

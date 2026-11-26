@@ -45,6 +45,7 @@ const settingsMod = require('./settings');
 const csvsafe = require('./csvsafe');
 const importer = require('./importer');
 const backup = require('./backup');
+const lifecycle = require('./lifecycle');
 const verify = require('./verify');
 const duel = require('./duel');
 const specialty = require('./specialty');
@@ -1616,6 +1617,71 @@ async function api(req, res, url) {
       return json(res, 500, { ok: false, err: 'analytics_failed' });
     }
   }
+  /* ===== PART 27 — Data lifecycle (arxiv/soft-delete/bərpa) ===== */
+  if ((p === '/api/admin/lifecycle/status' || p === '/api/admin/lifecycle/archive' ||
+       p === '/api/admin/lifecycle/restore' || p === '/api/admin/lifecycle/delete')) {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'users.manage')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const rj = (k, d) => { try { return store.readJSON(k, d, null, false); } catch (e) { return d; } };
+    const lcDeps = (email) => lifecycle.dependencies(email, {
+      results: rj('abtr_results', []), payments: (function () { try { return store.readJSON('abtr_payTx', [], null, false) || []; } catch (e) { return []; } })(),
+      commissions: (function () { try { return store.readJSON('abtr_commTx', [], null, false) || []; } catch (e) { return []; } })(),
+      subs: rj('abtr_subs', {}), stuTeacher: rj('abtr_stuTeacher', {})
+    });
+    const lcLog = (ev) => { let l = rj('abtr_lifecycleLog', []); if (!Array.isArray(l)) l = []; l.unshift(ev); store.writeJSON('abtr_lifecycleLog', l.slice(0, 1000), null, false); };
+
+    if (p === '/api/admin/lifecycle/status' && method === 'GET') {
+      const email = auth.normalizeEmail(url.searchParams.get('email') || '');
+      if (!email) return json(res, 400, { ok: false, err: 'no_email' });
+      const ov = rj('abtr_userOv', {});
+      const acc = store.accountByEmail(email);
+      return json(res, 200, { ok: true, email, exists: !!acc, role: acc ? acc.role : null,
+        status: lifecycle.statusOf(ov, email), dependencies: lcDeps(email) });
+    }
+    if (p === '/api/admin/lifecycle/archive' && method === 'POST') {
+      const b = await readBody(req); const email = auth.normalizeEmail(b.email || '');
+      if (!email) return json(res, 400, { ok: false, err: 'no_email' });
+      const acc = store.accountByEmail(email);
+      if (acc && acc.role === 'admin') return json(res, 403, { ok: false, err: 'admin_account' });
+      const ov = rj('abtr_userOv', {});
+      const next = lifecycle.archive(ov, email, me.email, String(b.reason || ''));
+      store.writeJSON('abtr_userOv', next, null, false);
+      try { if (acc && acc.id) store.dropSessionsByUid(acc.id); } catch (e) {}  /* açıq sessiya bağlanır */
+      lcLog({ kind: 'archive', email, by: me.email, at: new Date().toISOString(), reason: String(b.reason || '') });
+      try { billing.audit(me.email, email, 'account_archive', null, { reason: String(b.reason || '') }, { module: 'users', targetType: 'account', targetId: email }); } catch (e) {}
+      return json(res, 200, { ok: true, status: lifecycle.statusOf(next, email) });
+    }
+    if (p === '/api/admin/lifecycle/restore' && method === 'POST') {
+      const b = await readBody(req); const email = auth.normalizeEmail(b.email || '');
+      if (!email) return json(res, 400, { ok: false, err: 'no_email' });
+      const ov = rj('abtr_userOv', {});
+      const next = lifecycle.restore(ov, email);
+      store.writeJSON('abtr_userOv', next, null, false);
+      lcLog({ kind: 'restore', email, by: me.email, at: new Date().toISOString() });
+      try { billing.audit(me.email, email, 'account_restore', null, null, { module: 'users', targetType: 'account', targetId: email }); } catch (e) {}
+      return json(res, 200, { ok: true, status: lifecycle.statusOf(next, email) });
+    }
+    if (p === '/api/admin/lifecycle/delete' && method === 'POST') {
+      const b = await readBody(req); const email = auth.normalizeEmail(b.email || '');
+      if (!email) return json(res, 400, { ok: false, err: 'no_email' });
+      const acc = store.accountByEmail(email);
+      if (acc && acc.role === 'admin') return json(res, 403, { ok: false, err: 'admin_account' });
+      /* Açıq təsdiq — dağıdıcı silmə */
+      if (b.confirm !== true || String(b.confirmPhrase || '').trim().toUpperCase() !== 'SİL') {
+        return json(res, 409, { ok: false, err: 'confirm_required', need: 'confirm=true + confirmPhrase="SİL"' });
+      }
+      const deps = lcDeps(email);  /* QORUNACAQ qeydlər — silinmir */
+      try { if (acc && acc.id) store.dropSessionsByUid(acc.id); } catch (e) {}
+      try { store.removeAccount(email); } catch (e) {}
+      /* MALİYYƏ və İMTAHAN qeydləri (abtr_payTx/commTx/results) e-poçta görə
+         açarlanır — TOXUNULMUR, qalır. Yalnız hesab (PII) silinir. */
+      lcLog({ kind: 'delete', email, by: me.email, at: new Date().toISOString(), preserved: deps.preserved, deps: { results: deps.results, payments: deps.payments, commissions: deps.commissions } });
+      try { billing.audit(me.email, email, 'account_delete', null, { preserved: deps.preserved }, { module: 'users', targetType: 'account', targetId: email }); } catch (e) {}
+      return json(res, 200, { ok: true, deleted: true, preserved: deps.preserved });
+    }
+    return json(res, 404, { ok: false, err: 'not_found' });
+  }
+
   /* ===== PART 26 — Ehtiyat nüsxə & bərpa ===== */
   /* STATUS — DÜRÜST: panel tam Postgres backup yarada bilmir; Supabase
      avtomatik backup/PITR plandan asılıdır. Saxta qeyd yoxdur. */

@@ -7386,6 +7386,49 @@
 
         </sc-if>
 
+        <sc-if value="{{ showAdminLifecycle }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:900px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Hesab lifecycle</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 20px; max-width:640px; line-height:1.5;">Arxiv <b>soft-dur</b> (geri qaytarıla bilər). Hesab arxivləşəndə/silinəndə <b>maliyyə və imtahan tarixçəsi qorunur</b>. Tam silmə dağıdıcıdır və açıq təsdiq tələb edir.</p>
+            <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:flex-end; margin-bottom:18px;">
+              <div style="flex:1 1 240px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">İstifadəçi e-poçtu</label><input value="{{ lcEmail }}" onInput="{{ setLcEmail }}" onChange="{{ setLcEmail }}" placeholder="telebe@abituriyent.az" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+              <button onClick="{{ doLcLookup }}" style="padding:11px 20px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Axtar</button>
+            </div>
+            <sc-if value="{{ lcHas }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                  <span style="font-size:14px; font-weight:800; color:var(--ink);">{{ lcEmail }}</span>
+                  <span style="{{ lcStateStyle }}">{{ lcStateLabel }}</span>
+                  <span style="font-size:11.5px; color:var(--muted);">rol: {{ lcRole }}</span>
+                </div>
+                <sc-if value="{{ lcArchived }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:10px 13px; border-radius:10px; background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.3); font-size:11.5px; color:var(--ink); margin-bottom:14px;">Arxiv: {{ lcArchivedAt }} · {{ lcArchivedBy }} · səbəb: {{ lcReasonShown }}</div>
+                </sc-if>
+                <!-- Asılılıqlar (qorunur) -->
+                <div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">Bağlı qeydlər (silinmir)</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:11.5px; margin-bottom:10px;">
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);">İmtahan: <b style="color:var(--ink);">{{ lcDepResults }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);">Ödəniş: <b style="color:var(--ink);">{{ lcDepPayments }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);">Refund: <b style="color:var(--ink);">{{ lcDepRefunds }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);">Komissiya: <b style="color:var(--ink);">{{ lcDepComm }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);">Abunə: <b style="color:var(--ink);">{{ lcDepSubs }}</b></span>
+                  <span style="padding:5px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);">Əlaqə: <b style="color:var(--ink);">{{ lcDepLinks }}</b></span>
+                </div>
+                <p style="font-size:11px; color:var(--muted); margin:0 0 16px; line-height:1.5;">{{ lcDepNote }} Qorunan: maliyyə <b>{{ lcPreservedFin }}</b>, imtahan <b>{{ lcPreservedExam }}</b>.</p>
+                <!-- Əməllər -->
+                <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:center;">
+                  <sc-if value="{{ lcArchived }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ doLcRestore }}" style="padding:10px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#10b981,#059669); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Bərpa et</button>
+                  </sc-if>
+                  <input value="{{ lcReason }}" onInput="{{ setLcReason }}" onChange="{{ setLcReason }}" placeholder="Arxiv səbəbi (ixtiyari)" style="flex:1; min-width:160px; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12px; outline:none;">
+                  <button onClick="{{ doLcArchive }}" style="padding:10px 18px; border-radius:11px; border:1px solid rgba(245,158,11,.4); background:rgba(245,158,11,.1); color:#f59e0b; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Arxivləşdir</button>
+                  <button onClick="{{ doLcDelete }}" style="padding:10px 18px; border-radius:11px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Tam sil (dağıdıcı)</button>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdminBackup }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:1000px; margin:0 auto;">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
@@ -12410,6 +12453,22 @@ class Component extends DCLogic {
   closeAudDetail = () => this.setState({ audDetailId:null });
   /* PART 25 — CSV formula injection qarşısı (müştəri ixracları da keçməlidir) */
   _csvSafe = (v) => { let s=String(v==null?'':v); if(/^[\s]*[=+\-@\t\r]/.test(s)) s="'"+s; return s; };
+  /* PART 27 — Hesab lifecycle (arxiv/bərpa/silmə) */
+  _lcLookup = () => { const email=(this.state.lcEmail||'').trim(); if(!email) return; this.setState({ lcLoading:true });
+    try { fetch('/api/admin/lifecycle/status?email='+encodeURIComponent(email),{credentials:'same-origin'})
+      .then(r=>r.json()).then(j=>{ this.setState({ lcData:(j&&j.ok)?j:null, lcLoading:false }); if(!j||!j.ok){ try{if(window.AbtrToast)window.AbtrToast('Tapılmadı',false);}catch(e){} } }); }
+    catch(e){ this.setState({lcLoading:false}); } };
+  _lcPost = (action, body) => { const email=(this.state.lcEmail||'').trim();
+    try { fetch('/api/admin/lifecycle/'+action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({email},body||{}))})
+      .then(r=>r.json()).then(j=>{ if(j&&j.ok){ try{if(window.AbtrToast)window.AbtrToast(action==='archive'?'Arxivləşdirildi ✓':action==='restore'?'Bərpa olundu ✓':'Silindi (maliyyə/imtahan qeydləri qaldı) ✓',true);}catch(e){} this._lcLookup(); }
+        else { try{if(window.AbtrToast)window.AbtrToast((j&&j.need)||(j&&j.err)||'Alınmadı',false);}catch(e){} } }); }
+    catch(e){} };
+  _lcArchive = () => this._lcPost('archive', { reason:(this.state.lcReason||'') });
+  _lcRestore = () => this._lcPost('restore', {});
+  _lcDelete = () => { this.askConfirm({ title:'Hesabı tam sil — DAĞIDICI', danger:true,
+    msg:'Hesab (PII) silinəcək, amma MALİYYƏ və İMTAHAN qeydləri (e-poçta bağlı) QALACAQ. Bu geri qaytarıla bilməz.',
+    targetLabel:'Hesab', target:(this.state.lcEmail||''), okLabel:'Bəli, sil',
+    onOk:()=>this._lcPost('delete', { confirm:true, confirmPhrase:'SİL' }) }); };
   /* PART 26 — Ehtiyat nüsxə & bərpa */
   _loadBackup = () => { this.setState({ bkLoading:true, bkErr:false });
     try { fetch('/api/admin/backup/status', { credentials:'same-origin' })
@@ -13607,6 +13666,7 @@ class Component extends DCLogic {
       {id:'sysset', label:'Sistem tənzimləmələri', icon:'#i-lock', color:'#64748b'},
       {id:'impexp', label:'İdxal / İxrac', icon:'#i-layers', color:'#0ea5e9'},
       {id:'backup', label:'Ehtiyat nüsxə & bərpa', icon:'#i-history', color:'#22c55e'},
+      {id:'lifecycle', label:'Hesab lifecycle', icon:'#i-user', color:'#f59e0b'},
       {id:'templates', label:'Email/SMS şablonları', icon:'#i-mail', color:'#14b8a6'},
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
@@ -17635,6 +17695,24 @@ class Component extends DCLogic {
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: false,
       showAdminQAnalytics: at==='qanalytics',
+      showAdminLifecycle: at==='lifecycle',
+      ...(() => {
+        if (at!=='lifecycle') return {};
+        const D = this.state.lcData || null;
+        const st = D ? D.status : null; const dp = D ? D.dependencies : null;
+        const stLabel = st ? (st.state==='archived'?'Arxivləşib':st.state==='suspended'?'Dayandırılıb':'Aktiv') : '';
+        const stClr = st ? (st.state==='archived'?'#f59e0b':st.state==='suspended'?'#ef4444':'#059669') : '#64748b';
+        return {
+          lcEmail:this.state.lcEmail||'', setLcEmail:(e)=>this.setState({ lcEmail:e.target.value }),
+          lcReason:this.state.lcReason||'', setLcReason:(e)=>this.setState({ lcReason:e.target.value }),
+          doLcLookup:this._lcLookup, doLcArchive:this._lcArchive, doLcRestore:this._lcRestore, doLcDelete:this._lcDelete,
+          lcHas:!!D, lcExists:(D?D.exists:false), lcRole:(D?(D.role||'—'):''),
+          lcStateLabel:stLabel, lcStateStyle:'font-size:11px; font-weight:800; padding:4px 12px; border-radius:9999px; color:'+stClr+'; background:'+stClr+'1f;',
+          lcArchived:(st?st.archived:false), lcArchivedAt:(st&&st.archivedAt?st.archivedAt.slice(0,19).replace('T',' '):''), lcArchivedBy:(st?st.archivedBy:''), lcReasonShown:(st?st.reason:''),
+          lcDepResults:(dp?dp.results:0), lcDepPayments:(dp?dp.payments:0), lcDepRefunds:(dp?dp.refunds:0), lcDepComm:(dp?dp.commissions:0), lcDepSubs:(dp?dp.subscriptions:0), lcDepLinks:(dp?dp.teacherLinks:0),
+          lcPreservedFin:(dp?dp.preserved.financial:0), lcPreservedExam:(dp?dp.preserved.examHistory:0), lcDepNote:(dp?dp.note:'')
+        };
+      })(),
       showAdminBackup: at==='backup',
       ...(() => {
         if (at!=='backup') return {};

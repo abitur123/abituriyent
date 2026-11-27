@@ -68,6 +68,22 @@ ok('render: tIsLessons ekranı (siyahı + detal)', /value="\{\{ tIsLessons \}\}"
 ok('render: davamiyyət + jurnal + tamamla UI bağlı', /onClick="\{\{ completeLesson \}\}"/.test(t) && /onClick="\{\{ saveJournal \}\}"/.test(t) && /lesDetail\.attOpts/.test(t));
 ok('mock yox: dərs siyahısı real state (tLessons)', /const all=\(this\.state\.tLessons\|\|\[\]\)/.test(t));
 
+/* ===== Phase 4 — Qrup idarəsi ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Qrup idarəsi (Phase 4)');
+ok('nav: Qruplar tabı əlavə olunub', /id:'groups', label:'Qruplar'/.test(t));
+ok('köhnə dormant groups ekranı gizlədilib (tGroupsLegacy)', /value="\{\{ tGroupsLegacy \}\}"/.test(t) && !/value="\{\{ tIsGroups \}\}"[\s\S]{0,120}tGroups.*as="g"/.test(t.slice(0, t.indexOf('QRUP İDARƏSİ'))));
+ok('persist: tGroupsMgmt hydrate + save', /Array\.isArray\(t\.tGroupsMgmt\)\) p\.tGroupsMgmt/.test(t) && /tGroupsMgmt:this\.state\.tGroupsMgmt\|\|\[\]/.test(t));
+ok('metod: createGroup (ad/fənn/istiqamət/status)', /createGroup = \(\) =>/.test(t) && /status:'active', studentIds:\[\]/.test(t));
+ok('üzvlük: toggleGrpStudent (çoxlu qrup, id siyahısı)', /toggleGrpStudent = \(stuId\)/.test(t) && /studentIds=has\?/.test(t));
+ok('DATA QORUMA: qrupdan çıxarma tələbəni SİLMİR', /tələbə profili\/nəticələri\/tarixçəsi SİLİNMİR/.test(t) && /yalnız üzvlüyü dəyişir/.test(t));
+ok('DATA QORUMA: qrup silmə tələbələri saxlayır', /delGroup = /.test(t) && /Tələbələrin profili, imtahan nəticələri[\s\S]{0,40}QALIR/.test(t));
+ok('arxiv/bərpa: setGrpStatus', /setGrpStatus = \(id, st\)/.test(t));
+ok('kurrikulum bağı: setGrpCur (qrupa kurrikulum təyin)', /setGrpCur = \(curId\)/.test(t));
+ok('render: tIsGroups idarəetmə ekranı (siyahı + detal)', /QRUP İDARƏSİ \(Phase 4\)/.test(t) && /grpListShow/.test(t) && /grpDetailOpen/.test(t));
+ok('render: üzv əlavə/çıxar + mərkəzi baza qeydi', /onClick="\{\{ createGroup \}\}"/.test(t) && /mərkəzi tələbə baza/.test(t));
+ok('mock yox: qrup siyahısı real state (tGroupsMgmt)', /const all=\(this\.state\.tGroupsMgmt\|\|\[\]\)/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

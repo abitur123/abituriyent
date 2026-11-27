@@ -4710,7 +4710,7 @@
         </sc-if>
 
         <!-- ===== GROUPS ===== -->
-        <sc-if value="{{ tIsGroups }}" hint-placeholder-val="{{ false }}">
+        <sc-if value="{{ tGroupsLegacy }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px;">
             <sc-for list="{{ tGroups }}" as="g" hint-placeholder-count="3">
               <div onClick="{{ g.open }}" style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); cursor:pointer; transition:border-color .15s, transform .15s, box-shadow .15s;" style-hover="border-color:rgba(59,130,246,.45); transform:translateY(-2px); box-shadow:0 14px 32px -18px rgba(59,130,246,.5);">
@@ -4747,6 +4747,94 @@
               </div>
             </div>
           </sc-if>
+        </sc-if>
+
+        <!-- ===== QRUP İDARƏSİ (Phase 4) ===== -->
+        <sc-if value="{{ tIsGroups }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:960px; margin:0 auto;">
+            <!-- SİYAHI -->
+            <sc-if value="{{ grpListShow }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+                <div>
+                  <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Qruplar</h2>
+                  <p style="font-size:12.5px; color:var(--muted); margin:0; max-width:560px; line-height:1.5;">Qruplarınızı yaradın və tələbələri mərkəzi bazanızdan əlavə edin. Bir tələbə bir neçə qrupda ola bilər — profil dublikat olunmur.</p>
+                </div>
+                <button onClick="{{ toggleGrpNew }}" style="display:inline-flex; align-items:center; gap:7px; padding:11px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#22d3ee,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">+ Yeni qrup</button>
+              </div>
+              <sc-if value="{{ grpNewOpen }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:18px;">
+                  <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+                    <div style="flex:1 1 220px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Qrup adı *</label><input value="{{ grpDName }}" onInput="{{ setGrpName }}" onChange="{{ setGrpName }}" placeholder="məs. 11-ci sinif — Riyaziyyat A" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                    <div style="flex:1 1 150px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Fənn</label><input value="{{ grpDSubject }}" onInput="{{ setGrpSubject }}" onChange="{{ setGrpSubject }}" placeholder="Riyaziyyat" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                  </div>
+                  <div style="margin-bottom:12px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px;">İstiqamət</label><div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ grpDirOpts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div></div>
+                  <input value="{{ grpDDesc }}" onInput="{{ setGrpDesc }}" onChange="{{ setGrpDesc }}" placeholder="Təsvir (ixtiyari)" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; margin-bottom:12px;">
+                  <button onClick="{{ createGroup }}" style="padding:11px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#22c55e,#059669); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Qrup yarat</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ grpEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:40px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--border); border-radius:16px;">Hələ qrup yoxdur. «Yeni qrup» ilə ilk qrupunuzu yaradın.</div>
+              </sc-if>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;">
+                <sc-for list="{{ grpList }}" as="g" hint-placeholder-count="4">
+                  <button onClick="{{ g.open }}" style="text-align:left; padding:17px; border-radius:16px; background:var(--surface); border:1px solid var(--border); cursor:pointer;">
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:11px;">
+                      <div style="flex:1; min-width:0;"><div style="font-size:15px; font-weight:800; color:var(--ink);">{{ g.name }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ g.subject }} · {{ g.count }}</div></div>
+                      <span style="{{ g.statusStyle }}">{{ g.statusLabel }}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:baseline;"><span style="font-size:12px; color:var(--muted);">Orta bal</span><span style="font-size:20px; font-weight:800; color:{{ g.avgColor }};">{{ g.avg }}</span></div>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+            <!-- DETAL (qrup profili) -->
+            <sc-if value="{{ grpDetailOpen }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ closeGrp }}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; margin-bottom:16px;">← Qruplara qayıt</button>
+              <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-bottom:8px;">
+                  <h2 style="font-size:20px; font-weight:800; margin:0;">{{ grpDetail.name }}</h2>
+                  <span style="{{ grpDetail.statusStyle }}">{{ grpDetail.statusLabel }}</span>
+                  <span style="font-size:18px; font-weight:800; color:{{ grpDetail.avgColor }}; margin-left:auto;">Orta: {{ grpDetail.avg }}</span>
+                </div>
+                <div style="font-size:12px; color:var(--muted);">{{ grpDetail.subject }} · {{ grpDetail.dir }} · {{ grpDetail.memberCount }} üzv · Kurrikulum: {{ grpDetail.curName }}</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+                  <button onClick="{{ grpDetail.archive }}" style="padding:7px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">{{ grpDetail.archiveLabel }}</button>
+                  <button onClick="{{ grpDetail.del }}" style="padding:7px 14px; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Sil</button>
+                </div>
+              </div>
+              <!-- Kurrikulum təyinatı -->
+              <sc-if value="{{ grpDetail.hasCur }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:16px; border-radius:14px; background:var(--surface); border:1px solid var(--border); margin-bottom:14px;">
+                  <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:10px;">Kurrikulum təyin et</div>
+                  <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ grpDetail.curOpts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div>
+                </div>
+              </sc-if>
+              <!-- Üzvlər -->
+              <div style="padding:16px; border-radius:14px; background:var(--surface); border:1px solid var(--border);">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                  <div style="font-size:12.5px; font-weight:800; color:var(--ink);">Üzvlər ({{ grpDetail.memberCount }})</div>
+                  <button onClick="{{ grpDetail.toggleAdd }}" style="padding:7px 14px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Tələbə əlavə et</button>
+                </div>
+                <sc-if value="{{ grpDetail.hasMembers }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:10px;">
+                    <sc-for list="{{ grpDetail.members }}" as="m" hint-placeholder-count="6">
+                      <div style="display:flex; align-items:center; gap:10px; padding:9px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                        <span style="flex:1; font-size:13px; font-weight:700; color:var(--ink);">{{ m.name }}</span>
+                        <button onClick="{{ m.remove }}" title="Qrupdan çıxar (tələbə silinmir)" style="padding:5px 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;">Çıxar</button>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ grpDetail.addOpen }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding-top:11px; border-top:1px solid var(--border-soft);">
+                    <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:8px;">Bazadan əlavə et</div>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ grpDetail.addChips }}" as="a" hint-placeholder-count="8"><button onClick="{{ a.add }}" style="padding:6px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:700; border:1px solid var(--border); background:var(--surface-2); color:var(--ink);">+ {{ a.name }}</button></sc-for></div>
+                  </div>
+                </sc-if>
+                <p style="font-size:11px; color:var(--muted); margin:11px 0 0; line-height:1.5;">Qrupdan çıxarma tələbənin profilini, nəticələrini və tarixçəsini SİLMİR — yalnız üzvlüyü dəyişir.</p>
+              </div>
+            </sc-if>
+          </div>
         </sc-if>
 
         <!-- ===== KURRİKULUM (Phase 1) ===== -->
@@ -8533,7 +8621,7 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -8607,7 +8695,7 @@ class Component extends DCLogic {
   _saveTeacher = () => { if (this.state.adminView) return;
     try {
       this._ensureQIds(this.state.adminQList);
-      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[] });
+      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[] });
       if (str !== this._teacherCache) { this._teacherCache = str; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_teacher', str); }
     } catch(e){}
   }
@@ -10113,6 +10201,7 @@ class Component extends DCLogic {
     {id:'payments', label:'Ödənişlər', ru:'Платежи', icon:'#i-dollar'},
     {id:'earnings', label:'Gəlirlər', ru:'Доходы', icon:'#i-trend'},
     {id:'students', label:'Tələbələr', ru:'Ученики', icon:'#i-users'},
+    {id:'groups', label:'Qruplar', ru:'Группы', icon:'#i-users'},
     {id:'curriculum', label:'Kurrikulum', ru:'Программа', icon:'#i-book'},
     {id:'lessons', label:'Dərslər', ru:'Уроки', icon:'#i-calendar'},
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
@@ -10514,6 +10603,25 @@ class Component extends DCLogic {
     this.askConfirm({ title:'Dərsi silmək', msg:'Bu dərs qeydi silinəcək. Tamamlanmış dərslər tələbənin tarixçəsidir — silmək tövsiyə olunmur.',
       targetLabel:'Dərs', target:(l.title||'Dərs'), note:'Geri qaytarıla bilməz.', okLabel:'Bəli, sil',
       onOk:()=>this.setState(s=>({ tLessons:(s.tLessons||[]).filter(x=>x.id!==id), lesOpen:null }), this._saveTeacher) }); };
+  /* ===== PHASE 4 — Qrup idarəsi (abtr_teacher-də persist; tələbə profili dublikat olunmur) ===== */
+  _grpId = () => 'grp_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  setGrpDraft = (k) => (e) => this.setState(s => ({ grpDraft: {...(s.grpDraft||{}), [k]: e.target.value } }));
+  openGrpNew = () => this.setState(s=>({ grpNewOpen:!s.grpNewOpen, grpDraft:(s.grpDraft||{ direction:'university' }) }));
+  createGroup = () => this.setState(s => { const d=s.grpDraft||{}; const nm=(d.name||'').trim(); if(!nm) return {};
+    const g = { id:this._grpId(), name:nm, subject:(d.subject||'').trim(), direction:(d.direction||'university'), desc:(d.desc||'').trim(), status:'active', studentIds:[], curId:'', createdAt:new Date().toISOString() };
+    return { tGroupsMgmt:[g, ...(s.tGroupsMgmt||[])], grpDraft:{ name:'', subject:'', direction:d.direction||'university', desc:'' }, grpNewOpen:false, grpOpen:g.id }; }, this._saveTeacher);
+  openGrp = (id) => this.setState({ grpOpen:id, grpAddOpen:false });
+  closeGrp = () => this.setState({ grpOpen:null, grpAddOpen:false });
+  _mutGrp = (id, fn) => this.setState(s => ({ tGroupsMgmt:(s.tGroupsMgmt||[]).map(g=>g.id===id?fn({...g}):g) }), this._saveTeacher);
+  setGrpStatus = (id, st) => this._mutGrp(id, g=>{ g.status=st; return g; });
+  setGrpCur = (curId) => { const id=this.state.grpOpen; if(id) this._mutGrp(id, g=>{ g.curId=(g.curId===curId?'':curId); return g; }); };
+  toggleGrpAdd = () => this.setState(s=>({ grpAddOpen:!s.grpAddOpen }));
+  /* Üzvlük DƏYİŞİR — tələbə profili/nəticələri/tarixçəsi SİLİNMİR (mərkəzi bazada qalır) */
+  toggleGrpStudent = (stuId) => { const id=this.state.grpOpen; if(id) this._mutGrp(id, g=>{ const has=(g.studentIds||[]).includes(stuId); g.studentIds=has?(g.studentIds).filter(x=>x!==stuId):[...(g.studentIds||[]), stuId]; return g; }); };
+  delGroup = (id) => { const g=(this.state.tGroupsMgmt||[]).find(x=>x.id===id)||{};
+    this.askConfirm({ title:'Qrupu silmək', msg:'Yalnız qrup silinir. Tələbələrin profili, imtahan nəticələri, ödənişləri və tarixçəsi QALIR — onlar mərkəzi tələbə bazanızda saxlanılır.',
+      targetLabel:'Qrup', target:(g.name||'Qrup'), meta:((g.studentIds||[]).length+' üzv'), note:'Geri qaytarıla bilməz (üzvlük qeydi silinir, tələbələr yox).', okLabel:'Bəli, sil',
+      onOk:()=>this.setState(s=>({ tGroupsMgmt:(s.tGroupsMgmt||[]).filter(x=>x.id!==id), grpOpen:(s.grpOpen===id?null:s.grpOpen) }), this._saveTeacher) }); };
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -12883,6 +12991,41 @@ class Component extends DCLogic {
       tIsQReports: sub==='qreports',
       tIsCurriculum: sub==='curriculum',
       tIsLessons: sub==='lessons',
+      ...(() => {
+        if (sub!=='groups') return { grpList:[], grpDetail:null };
+        const GST={ active:{l:'Aktiv',c:'#22c55e'}, archived:{l:'Arxiv',c:'#64748b'} };
+        const DIR={ university:'Universitet qəbulu', graduation:'Buraxılış imtahanı', school:'Məktəb proqramı', tutoring:'Fərdi hazırlıq', custom:'Xüsusi proqram' };
+        const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));
+        const nameOf=(id)=>{ const s=roster.find(x=>x.id===id); return s?s.name:'—'; };
+        const all=(this.state.tGroupsMgmt||[]);
+        const gAvg=(ids)=>{ const ms=(ids||[]).map(id=>roster.find(x=>x.id===id)).filter(Boolean); return ms.length?Math.round(ms.reduce((a,s)=>a+(s.avg||0),0)/ms.length):0; };
+        const grpList=all.map(g=>{ const cs=GST[g.status]||GST.active; const avg=gAvg(g.studentIds); const cur=(this.state.tCurricula||[]).find(c=>c.id===g.curId);
+          return { id:g.id, name:g.name, subject:g.subject||'—', dir:DIR[g.direction]||g.direction, count:(g.studentIds||[]).length+' tələbə', avg,
+            avgColor:(avg>=70?'#22c55e':avg>=50?'#f59e0b':'#ef4444'), curName:(cur?cur.name:''),
+            statusLabel:cs.l, statusStyle:'font-size:10px;font-weight:800;padding:3px 10px;border-radius:9999px;color:'+cs.c+';background:'+cs.c+'1f;',
+            open:()=>this.openGrp(g.id) }; });
+        const openId=this.state.grpOpen; const G=all.find(x=>x.id===openId)||null;
+        let grpDetail=null;
+        if (G) { const cs=GST[G.status]||GST.active; const avg=gAvg(G.studentIds); const cur=(this.state.tCurricula||[]).find(c=>c.id===G.curId);
+          const members=(G.studentIds||[]).map(id=>({ id, name:nameOf(id), remove:()=>this.toggleGrpStudent(id) }));
+          const addChips=roster.filter(s=>!(G.studentIds||[]).includes(s.id)).map(s=>({ name:s.name, add:()=>this.toggleGrpStudent(s.id) }));
+          const curOpts=(this.state.tCurricula||[]).map(c=>({ label:c.name, on:(G.curId===c.id), pick:()=>this.setGrpCur(c.id),
+            style:'padding:5px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;border:1px solid '+(G.curId===c.id?'transparent':'var(--border)')+';'+(G.curId===c.id?'background:linear-gradient(90deg,#8b5cf6,#6366f1);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+          grpDetail={ id:G.id, name:G.name, subject:G.subject||'—', dir:DIR[G.direction]||G.direction, desc:G.desc||'', avg, avgColor:(avg>=70?'#22c55e':avg>=50?'#f59e0b':'#ef4444'),
+            statusLabel:cs.l, statusStyle:'font-size:11px;font-weight:800;padding:4px 12px;border-radius:9999px;color:'+cs.c+';background:'+cs.c+'1f;',
+            isArchived:G.status==='archived', archive:()=>this.setGrpStatus(G.id, G.status==='archived'?'active':'archived'), archiveLabel:(G.status==='archived'?'Arxivdən çıxar':'Arxivləşdir'),
+            del:()=>this.delGroup(G.id), members, memberCount:members.length, hasMembers:members.length>0,
+            addChips, hasAddable:addChips.length>0, addOpen:!!this.state.grpAddOpen, toggleAdd:this.toggleGrpAdd,
+            curOpts, hasCur:(this.state.tCurricula||[]).length>0, curName:(cur?cur.name:'təyin edilməyib') }; }
+        const d=this.state.grpDraft||{ direction:'university' };
+        const dirOpts=Object.keys(DIR).map(k=>({ label:DIR[k], on:(d.direction||'university')===k, pick:()=>this.setState(s=>({grpDraft:{...(s.grpDraft||{}),direction:k}})),
+          style:'padding:6px 12px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;border:1px solid '+((d.direction||'university')===k?'transparent':'var(--border)')+';'+((d.direction||'university')===k?'background:linear-gradient(90deg,#22d3ee,#3b82f6);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        return { grpList, grpCount:all.length, grpEmpty:all.length===0, grpDetail, grpDetailOpen:!!G, grpListShow:!G,
+          grpNewOpen:!!this.state.grpNewOpen, toggleGrpNew:this.openGrpNew,
+          grpDName:d.name||'', grpDSubject:d.subject||'', grpDDesc:d.desc||'', grpDirOpts:dirOpts,
+          setGrpName:this.setGrpDraft('name'), setGrpSubject:this.setGrpDraft('subject'), setGrpDesc:this.setGrpDraft('desc'),
+          createGroup:this.createGroup, closeGrp:this.closeGrp };
+      })(),
       ...(() => {
         if (sub!=='lessons') return { lesUpcoming:[], lesPast:[], lesDetail:null };
         const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));

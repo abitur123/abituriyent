@@ -168,6 +168,20 @@ ok('mənfəət = yığılmış − xərc (düzgün ayrı hesablama)', /profit=co
 ok('tələbə üzrə gəlir (paket)', /revByStudent/.test(t));
 ok('render: tIsBusiness ekranı', /value="\{\{ tIsBusiness \}\}"/.test(t));
 
+/* ===== Phase 12 — Şəxsi iş sahəsi · Phase 13 — Performans ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  İş sahəsi + Performans (Phase 12-13)');
+ok('nav: İş sahəsi + Performans tabları', /id:'workspace', label:'İş sahəsi'/.test(t) && /id:'perf', label:'Performans'/.test(t));
+ok('persist: tTasks', /Array\.isArray\(t\.tTasks\)/.test(t) && /tTasks:this\.state\.tTasks/.test(t));
+ok('P12: to-do (prioritet/son tarix/tamamlama)', /addTask = /.test(t) && /cycleTaskPrio = /.test(t) && /toggleTask = /.test(t));
+ok('P12: yaxınlaşan son tarixlər (tapşırıq+planlı dərs)', /wsUpcoming/.test(t) && /kind:'Dərs'/.test(t));
+ok('P12: tamamlanmış tarixçə', /wsDone/.test(t) && /t\.done/.test(t));
+ok('P12: dashboard-u əvəz etmir, tamamlayır', /əvəz etmir — tamamlayır/.test(t));
+ok('P13: 3 kateqoriya AYRI (fəaliyyət/maliyyə/öyrənmə)', /perfActivity/.test(t) && /perfFinance/.test(t) && /perfLearning/.test(t) && /ayrı-ayrı.*göstərilir/.test(t));
+ok('P13: tək metrika keyfiyyət hökmü vermir (qeyd)', /Tək bir metrika tədris keyfiyyəti haqqında qəti hökm vermir/.test(t));
+ok('P13: REAL hesablama (davamiyyət/HW/kurrikulum/maliyyə)', /attRate=withAtt\.length/.test(t) && /currPct=ctot/.test(t));
+ok('P13: tarix filtri (bütün vaxt / 30 gün)', /perfPeriod/.test(t) && /Son 30 gün/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

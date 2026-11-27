@@ -4749,6 +4749,75 @@
           </sc-if>
         </sc-if>
 
+        <!-- ===== ŞƏXSİ İŞ SAHƏSİ (Phase 12) ===== -->
+        <sc-if value="{{ tIsWorkspace }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:900px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">İş sahəsi</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 18px; max-width:580px; line-height:1.5;">Şəxsi tapşırıq siyahısı və yaxınlaşan son tarixlər. (Ana səhifə dashboard-unu əvəz etmir — tamamlayır.)</p>
+            <sc-if value="{{ wsHasUpcoming }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:16px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:11px;">Yaxınlaşan son tarixlər</div>
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                  <sc-for list="{{ wsUpcoming }}" as="u" hint-placeholder-count="5"><div style="display:flex; align-items:center; gap:10px; font-size:12.5px;"><span style="{{ u.dotStyle }}"></span><span style="color:var(--muted); width:70px; flex-shrink:0;">{{ u.kind }}</span><span style="flex:1; color:var(--ink);">{{ u.text }}</span><span style="color:var(--muted);">{{ u.date }}</span></div></sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <div style="padding:16px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+              <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-bottom:11px;">
+                <input value="{{ wsTaskText }}" onInput="{{ setTaskText }}" onChange="{{ setTaskText }}" placeholder="Yeni tapşırıq…" style="flex:1; min-width:180px; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;">
+                <input type="date" value="{{ wsTaskDue }}" onInput="{{ setTaskDue }}" onChange="{{ setTaskDue }}" style="padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12px; outline:none;">
+                <button onClick="{{ addTask }}" style="padding:10px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#22d3ee,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">+ Əlavə</button>
+              </div>
+              <div style="display:flex; gap:7px; flex-wrap:wrap;"><span style="font-size:11px; font-weight:700; color:var(--muted);">Prioritet:</span><sc-for list="{{ wsPrioOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div>
+            </div>
+            <sc-if value="{{ wsEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:24px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--border); border-radius:16px; margin-bottom:16px;">Aktiv tapşırıq yoxdur 🎉</div></sc-if>
+            <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:18px;">
+              <sc-for list="{{ wsActive }}" as="t" hint-placeholder-count="6">
+                <div style="display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:12px; background:var(--surface); border:1px solid var(--border);">
+                  <button onClick="{{ t.toggle }}" style="width:22px; height:22px; border-radius:6px; border:2px solid var(--border); background:var(--surface-2); cursor:pointer; flex-shrink:0;"></button>
+                  <span style="flex:1; font-size:13px; font-weight:600; color:var(--ink);">{{ t.text }}</span>
+                  <span style="font-size:11px; color:var(--muted);">{{ t.due }}</span>
+                  <button onClick="{{ t.cyclePrio }}" style="{{ t.prioStyle }}; border:0;">{{ t.prioLabel }}</button>
+                  <button onClick="{{ t.del }}" style="padding:4px 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;">×</button>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ wsHasDone }}" hint-placeholder-val="{{ false }}">
+              <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:8px 0 10px;">Tamamlanmış</div>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <sc-for list="{{ wsDone }}" as="t" hint-placeholder-count="5">
+                  <div style="display:flex; align-items:center; gap:10px; padding:9px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft); opacity:.75;">
+                    <button onClick="{{ t.toggle }}" style="width:20px; height:20px; border-radius:6px; border:0; background:#22c55e; color:#fff; cursor:pointer; flex-shrink:0; font-weight:900; font-size:11px;">✓</button>
+                    <span style="flex:1; font-size:12.5px; color:var(--muted); text-decoration:line-through;">{{ t.text }}</span>
+                    <button onClick="{{ t.del }}" style="padding:3px 8px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:10px; font-weight:800;">×</button>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <!-- ===== PERFORMANS ANALİTİKASI (Phase 13) ===== -->
+        <sc-if value="{{ tIsPerf }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:900px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Performans analitikası</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 16px; max-width:620px; line-height:1.5;">Fəaliyyət, maliyyə və öyrənmə nəticəsi metrikaları <b>ayrı-ayrı</b> göstərilir (real datadan). Tək bir metrika tədris keyfiyyəti haqqında qəti hökm vermir.</p>
+            <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:18px;"><sc-for list="{{ perfPeriodOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#3b82f6; margin:0 0 10px;">Fəaliyyət metrikaları</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px;">
+              <sc-for list="{{ perfActivity }}" as="m" hint-placeholder-count="5"><div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:21px; font-weight:900; color:var(--ink);">{{ m.v }}</div><div style="font-size:11px; color:var(--muted); margin-top:3px;">{{ m.l }}</div></div></sc-for>
+            </div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#059669; margin:0 0 10px;">Maliyyə metrikaları</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px;">
+              <sc-for list="{{ perfFinance }}" as="m" hint-placeholder-count="2"><div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:21px; font-weight:900; color:#059669;">{{ m.v }}</div><div style="font-size:11px; color:var(--muted); margin-top:3px;">{{ m.l }}</div></div></sc-for>
+            </div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:#8b5cf6; margin:0 0 10px;">Öyrənmə nəticəsi metrikaları</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px;">
+              <sc-for list="{{ perfLearning }}" as="m" hint-placeholder-count="1"><div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:21px; font-weight:900; color:#8b5cf6;">{{ m.v }}</div><div style="font-size:11px; color:var(--muted); margin-top:3px;">{{ m.l }}</div></div></sc-for>
+            </div>
+          </div>
+        </sc-if>
+
         <!-- ===== BİZNES İDARƏETMƏ (Phase 11) ===== -->
         <sc-if value="{{ tIsBusiness }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:960px; margin:0 auto;">
@@ -8972,7 +9041,7 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Array.isArray(t.tMessages)) p.tMessages=t.tMessages; if(Array.isArray(t.tExpenses)) p.tExpenses=t.tExpenses; if(Array.isArray(t.tProspects)) p.tProspects=t.tProspects; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Array.isArray(t.tMessages)) p.tMessages=t.tMessages; if(Array.isArray(t.tExpenses)) p.tExpenses=t.tExpenses; if(Array.isArray(t.tProspects)) p.tProspects=t.tProspects; if(Array.isArray(t.tTasks)) p.tTasks=t.tTasks; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -9046,7 +9115,7 @@ class Component extends DCLogic {
   _saveTeacher = () => { if (this.state.adminView) return;
     try {
       this._ensureQIds(this.state.adminQList);
-      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[], tMessages:this.state.tMessages||[], tExpenses:this.state.tExpenses||[], tProspects:this.state.tProspects||[] });
+      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[], tMessages:this.state.tMessages||[], tExpenses:this.state.tExpenses||[], tProspects:this.state.tProspects||[], tTasks:this.state.tTasks||[] });
       if (str !== this._teacherCache) { this._teacherCache = str; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_teacher', str); }
     } catch(e){}
   }
@@ -10560,6 +10629,8 @@ class Component extends DCLogic {
     {id:'parents', label:'Valideynlər', ru:'Родители', icon:'#i-users'},
     {id:'comms', label:'Mesajlar', ru:'Сообщения', icon:'#i-send'},
     {id:'business', label:'Biznes', ru:'Бизнес', icon:'#i-trend'},
+    {id:'workspace', label:'İş sahəsi', ru:'Рабочее', icon:'#i-check'},
+    {id:'perf', label:'Performans', ru:'Эффективность', icon:'#i-bar'},
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
     {id:'pkgcreate', label:'İmtahan yarat', ru:'Создать экзамен', icon:'#i-file'},
     {id:'qbank', label:'Sual bankı', ru:'Банк вопросов', icon:'#i-book'},
@@ -11098,6 +11169,14 @@ class Component extends DCLogic {
     return { tProspects:[p, ...(s.tProspects||[])], bizPro:{ name:'', contact:'', subject:'', note:'' } }; }, this._saveTeacher);
   cycleProspect = (id) => { const order=['new','contacted','trial','enrolled','lost']; this.setState(s=>({ tProspects:(s.tProspects||[]).map(p=>p.id===id?{...p, status:order[(order.indexOf(p.status)+1)%order.length]}:p) }), this._saveTeacher); };
   delProspect = (id) => this.setState(s=>({ tProspects:(s.tProspects||[]).filter(p=>p.id!==id) }), this._saveTeacher);
+  /* ===== PHASE 12 — Şəxsi iş sahəsi (to-do, prioritet, son tarix) ===== */
+  setTaskDraft = (k) => (e) => this.setState(s=>({ taskDraft:{...(s.taskDraft||{}),[k]:e.target.value} }));
+  addTask = () => this.setState(s => { const d=s.taskDraft||{}; const txt=(d.text||'').trim(); if(!txt) return {};
+    const tk={ id:'tk'+Date.now()+Math.random().toString(36).slice(2,5), text:txt, prio:(d.prio||'mid'), due:(d.due||''), done:false, createdAt:new Date().toISOString() };
+    return { tTasks:[tk, ...(s.tTasks||[])], taskDraft:{ text:'', prio:d.prio||'mid', due:'' } }; }, this._saveTeacher);
+  toggleTask = (id) => this.setState(s=>({ tTasks:(s.tTasks||[]).map(t=>t.id===id?{...t, done:!t.done, doneAt:(!t.done?new Date().toISOString():null)}:t) }), this._saveTeacher);
+  cycleTaskPrio = (id) => { const o=['low','mid','high']; this.setState(s=>({ tTasks:(s.tTasks||[]).map(t=>t.id===id?{...t, prio:o[(o.indexOf(t.prio)+1)%o.length]}:t) }), this._saveTeacher); };
+  delTask = (id) => this.setState(s=>({ tTasks:(s.tTasks||[]).filter(t=>t.id!==id) }), this._saveTeacher);
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -13473,6 +13552,57 @@ class Component extends DCLogic {
       tIsParents: sub==='parents',
       tIsComms: sub==='comms',
       tIsBusiness: sub==='business',
+      tIsWorkspace: sub==='workspace',
+      tIsPerf: sub==='perf',
+      ...(() => {
+        if (sub!=='workspace') return { wsActive:[], wsDone:[], wsUpcoming:[] };
+        const PR={ low:{l:'Aşağı',c:'#94a3b8'}, mid:{l:'Orta',c:'#3b82f6'}, high:{l:'Yüksək',c:'#ef4444'} };
+        const tasks=(this.state.tTasks||[]);
+        const mkT=(t)=>{ const pr=PR[t.prio]||PR.mid;
+          return { id:t.id, text:t.text, due:(t.due||''), done:!!t.done,
+            prioLabel:pr.l, prioStyle:'font-size:10px;font-weight:800;padding:2px 9px;border-radius:9999px;cursor:pointer;color:'+pr.c+';background:'+pr.c+'1f;',
+            cyclePrio:()=>this.cycleTaskPrio(t.id), toggle:()=>this.toggleTask(t.id), del:()=>this.delTask(t.id) }; };
+        const prioRank={high:0,mid:1,low:2};
+        const wsActive=tasks.filter(t=>!t.done).sort((a,b)=>(prioRank[a.prio]-prioRank[b.prio])||String(a.due||'z').localeCompare(String(b.due||'z'))).map(mkT);
+        const wsDone=tasks.filter(t=>t.done).slice(0,20).map(mkT);
+        /* Yaxınlaşan son tarixlər — tapşırıq + planlı dərslərdən */
+        const today=new Date().toISOString().slice(0,10); const up=[];
+        tasks.filter(t=>!t.done&&t.due&&t.due>=today).forEach(t=>up.push({ kind:'Tapşırıq', text:t.text, date:t.due, c:'#3b82f6' }));
+        (this.state.tLessons||[]).filter(l=>l.status==='planned'&&l.date&&l.date>=today).forEach(l=>up.push({ kind:'Dərs', text:l.title, date:l.date+(l.time?' '+l.time:''), c:'#22c55e' }));
+        const wsUpcoming=up.sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(0,10).map(u=>({ kind:u.kind, text:u.text, date:u.date, dotStyle:'width:8px;height:8px;border-radius:9999px;flex-shrink:0;background:'+u.c+';' }));
+        const d=this.state.taskDraft||{ prio:'mid' };
+        const prioOpts=['low','mid','high'].map(k=>({ label:PR[k].l, on:(d.prio||'mid')===k, pick:()=>this.setState(s=>({taskDraft:{...(s.taskDraft||{}),prio:k}})),
+          style:'padding:5px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;border:1px solid '+((d.prio||'mid')===k?'transparent':'var(--border)')+';'+((d.prio||'mid')===k?'background:'+PR[k].c+';color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        return { wsActive, wsDone, wsHasDone:wsDone.length>0, wsEmpty:tasks.filter(t=>!t.done).length===0, wsUpcoming, wsHasUpcoming:wsUpcoming.length>0,
+          wsTaskText:(d.text||''), wsTaskDue:(d.due||''), setTaskText:this.setTaskDraft('text'), setTaskDue:this.setTaskDraft('due'), wsPrioOpts:prioOpts, addTask:this.addTask };
+      })(),
+      ...(() => {
+        if (sub!=='perf') return { perfActivity:[], perfFinance:[], perfLearning:[] };
+        const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));
+        const period=this.state.perfPeriod||'all';
+        const cutoff=period==='30'?new Date(Date.now()-30*864e5).toISOString().slice(0,10):'';
+        const inP=(dt)=> !cutoff || (dt && String(dt)>=cutoff);
+        const lessons=(this.state.tLessons||[]);
+        const compLes=lessons.filter(l=>l.status==='completed'&&inP(l.completedAt||l.date));
+        const withAtt=compLes.filter(l=>l.attendance);
+        const present=withAtt.filter(l=>l.attendance==='present'||l.attendance==='late').length;
+        const attRate=withAtt.length?Math.round(present/withAtt.length*100):null;
+        const hw=(this.state.hwList||[]); const hwDone=hw.filter(h=>h.done&&h.done!=='').length;
+        const hwRate=hw.length?Math.round(hwDone/hw.length*100):null;
+        const curr=(this.state.tCurricula||[]); let ctot=0,cdone=0; curr.forEach(c=>(c.topics||[]).forEach(t=>{ctot++; if(t.status==='done')cdone++;}));
+        const currPct=ctot?Math.round(cdone/ctot*100):null;
+        const assigns=(this.state.tPkgAssign||[]);
+        const collected=assigns.reduce((x,a)=>x+(a.paidAmount||0),0);
+        const outstanding=assigns.reduce((x,a)=>x+Math.max(0,(a.price||0)-(a.paidAmount||0)),0);
+        const avgScore=roster.length?Math.round(roster.reduce((a,s)=>a+(s.avg||0),0)/roster.length):null;
+        const pv=(v,suf)=> v==null?'—':(v+(suf||''));
+        const perfPeriods=[{k:'all',l:'Bütün vaxt'},{k:'30',l:'Son 30 gün'}].map(o=>({ label:o.l, on:period===o.k, pick:()=>this.setState({perfPeriod:o.k}),
+          style:'padding:6px 14px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;border:1px solid '+(period===o.k?'transparent':'var(--border)')+';'+(period===o.k?'background:linear-gradient(90deg,#06b6d4,#3b82f6);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        return { perfPeriodOpts:perfPeriods,
+          perfActivity:[ {l:'Aktiv tələbə',v:String(roster.length)}, {l:'Keçirilmiş dərs',v:String(compLes.length)}, {l:'Davamiyyət',v:pv(attRate,'%')}, {l:'Ev tapşırığı tamam.',v:pv(hwRate,'%')}, {l:'Kurrikulum tamam.',v:pv(currPct,'%')} ],
+          perfFinance:[ {l:'Yığılmış (paket)',v:(Math.round(collected*100)/100)+' ₼'}, {l:'Qalıq borc',v:(Math.round(outstanding*100)/100)+' ₼'} ],
+          perfLearning:[ {l:'Orta bal',v:pv(avgScore,'')} ] };
+      })(),
       ...(() => {
         if (sub!=='business') return { bizExpenses:[], bizProspects:[] };
         const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));

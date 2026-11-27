@@ -2015,6 +2015,40 @@ async function api(req, res, url) {
     broadcast('state', { keys: ['abtr_results', 'abtr_regrade'] });
     return json(res, 200, r);
   }
+  /* ===== MÜƏLLİM regrade (6.2): yalnız ÖZ paketləri + ÖZ tələbələri =====
+     Admin regrade müəllim paketlərinə toxunmur; müəllim öz sualının açarını
+     düzəldəndə ÖZ tələbələrinin tamamlanmış cəhdlərini yenidən hesablaya bilər.
+     Scope serverdə məcburidir (opts.teacher = me.email) — başqasının nəticəsinə
+     giriş mümkün deyil. */
+  if (p === '/api/teacher/regrade/list' && method === 'GET') {
+    if (!me || me.role !== 'teacher') return json(res, 403, { ok: false, err: 'teachers_only' });
+    const meEm = String(me.email).toLowerCase();
+    return json(res, 200, { ok: true, requests: regrade.all().filter((r) => r && r.scopeTeacher === meEm) });
+  }
+  if (p === '/api/teacher/regrade/scan' && method === 'POST') {
+    if (!me || me.role !== 'teacher') return json(res, 403, { ok: false, err: 'teachers_only' });
+    const b = await readBody(req);
+    const qid = String((b && b.qid) || '').trim();
+    if (!qid) return json(res, 400, { ok: false, err: 'bad_request' });
+    const r = await regrade.scan(qid, me.email, b && b.reason, { teacher: me.email });
+    if (!r.ok) return json(res, 400, r);
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    return json(res, 200, r);
+  }
+  if (p === '/api/teacher/regrade/apply' && method === 'POST') {
+    if (!me || me.role !== 'teacher') return json(res, 403, { ok: false, err: 'teachers_only' });
+    const b = await readBody(req);
+    const id = String((b && b.id) || '').trim();
+    if (!id) return json(res, 400, { ok: false, err: 'bad_request' });
+    /* SAHİBLİK: müəllim yalnız ÖZ scope-undakı sorğunu tətbiq edə bilər. */
+    const own = regrade.all().find((x) => x && x.id === id);
+    if (!own || own.scopeTeacher !== String(me.email).toLowerCase()) return json(res, 403, { ok: false, err: 'not_your_request' });
+    const r = await regrade.apply(id, me.email, b && b.confirm === true);
+    if (!r.ok) return json(res, (r.err === 'confirm_required' ? 409 : 400), r);
+    if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
+    broadcast('state', { keys: ['abtr_results', 'abtr_regrade'] });
+    return json(res, 200, r);
+  }
   if (p === '/api/admin/regrade/rollback' && method === 'POST') {
     if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
     if (!adminperms.hasPerm(me, 'questions.approve')) return json(res, 403, { ok: false, err: 'forbidden_perm' });

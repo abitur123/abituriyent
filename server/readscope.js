@@ -211,23 +211,31 @@ function teacherReports(raw, email, code, mine) {
 /* ---------------- müəllim üçün öz tələbələri ---------------- */
 
 /* abtr_stuTeacher: { tələbəEmail: müəllimEmail } */
+/* abtr_stuTeacher dəyəri string (tək müəllim) və ya array (fənn-spesifik çoxlu
+   müəllim) ola bilər — 6.4. Hər iki forma emal olunur. */
+function teachersOfVal(v) {
+  if (!v) return [];
+  if (Array.isArray(v)) return v.map(low).filter(Boolean);
+  return [low(v)];
+}
 function studentsOf(snapRaw, teacherEmail) {
   const map = parse(snapRaw, {});
   const t = low(teacherEmail);
   const set = new Set();
   if (map && typeof map === 'object') {
-    Object.keys(map).forEach((s) => { if (low(map[s]) === t) set.add(low(s)); });
+    Object.keys(map).forEach((s) => { if (teachersOfVal(map[s]).indexOf(t) >= 0) set.add(low(s)); });
   }
   return set;
 }
 
-/* Müəllim yalnız ÖZ tələbələrinin bağlantısını görür */
+/* Müəllim yalnız ÖZ tələbələrinin bağlantısını görür — digər müəllimlərin
+   bağlantısını (array-dakı başqa e-poçtları) GÖSTƏRMİRİK (məxfilik). */
 function ownStuTeacher(raw, teacherEmail) {
   const map = parse(raw, {});
   const t = low(teacherEmail);
   const out = {};
   if (map && typeof map === 'object') {
-    Object.keys(map).forEach((s) => { if (low(map[s]) === t) out[s] = map[s]; });
+    Object.keys(map).forEach((s) => { if (teachersOfVal(map[s]).indexOf(t) >= 0) out[s] = t; });
   }
   return JSON.stringify(out);
 }
@@ -435,39 +443,57 @@ function isTeacherMap(o) {
   return ks.every((k) => k.indexOf('@') > 0);  /* bütün açarlar e-poçtdur */
 }
 
+/* Tələbəyə görünən paket süzgəci: published + (assignAll | assignedTo-da onun
+   e-poçtu | köhnə təyinatsız yayım). Digər slot sahələri saxlanır. */
+function _visSlot(slot, email) {
+  if (!slot || !Array.isArray(slot.tPkgs)) return slot;
+  const me = low(email);
+  const vis = (p) => !!(p && p.published === true &&
+    (p.assignAll === true || !Array.isArray(p.assignedTo) ||
+     p.assignedTo.map((x) => low(x)).indexOf(me) >= 0));
+  return Object.assign({}, slot, { tPkgs: slot.tPkgs.filter(vis) });
+}
+
 function teacherSlice(raw, role, email, stuTeacherRaw) {
   let map;
   try { map = JSON.parse(raw); } catch (e) { return raw; }
   if (!isTeacherMap(map)) return raw;          /* köhnə düz forma — olduğu kimi */
-  let want = String(email || '').toLowerCase();
-  if (role === 'student') {
-    let st = {};
-    try { st = JSON.parse(stuTeacherRaw || '{}') || {}; } catch (e) { st = {}; }
-    want = String(st[want] || '').toLowerCase();
-  }
-  let slot = want && map[want] ? map[want] : null;
 
-  /* Uyğunluq: tələbə heç bir müəllimə bağlı deyilsə və sistemdə YALNIZ BİR
-     müəllim varsa, onun qeydini veririk. Əvvəl açar qlobal idi və tələbə
-     müəllimin paketlərini bağlantısız görürdü — bu qayda həmin davranışı
-     tək müəllim dövründə qoruyur. İkinci müəllim əlavə olunan kimi qayda
-     özü söndürülür (birdən çox xana). */
-  if (!slot && role === 'student') {
+  /* Müəllim/admin: öz xanası (süzgəcsiz). */
+  if (role !== 'student') {
+    const want = low(email);
+    return JSON.stringify((want && map[want]) ? map[want] : {});
+  }
+
+  /* TƏLƏBƏ: fənn-spesifik çoxlu müəllimə bağlı ola bilər (6.4). */
+  let st = {};
+  try { st = JSON.parse(stuTeacherRaw || '{}') || {}; } catch (e) { st = {}; }
+  const teachers = teachersOfVal(st[low(email)]);
+
+  /* Uyğunluq: bağlantı yoxdursa və sistemdə YALNIZ BİR müəllim varsa, onun
+     qeydini veririk (tək müəllim dövrünün davranışı). */
+  if (!teachers.length) {
     const ks = Object.keys(map);
-    if (ks.length === 1) slot = map[ks[0]];
+    if (ks.length === 1) return JSON.stringify(_visSlot(map[ks[0]], email) || {});
+    return JSON.stringify({});
   }
 
-  /* Tələbə yalnız ona TƏYİN olunan tək-fənn paketlərini alsın (məxfilik + düzgünlük):
-     published + (assignAll | assignedTo-da onun e-poçtu | köhnə təyinatsız yayım). */
-  if (role === 'student' && slot && Array.isArray(slot.tPkgs)) {
-    const me = String(email || '').toLowerCase();
-    const vis = (p) => !!(p && p.published === true &&
-      (p.assignAll === true || !Array.isArray(p.assignedTo) ||
-       p.assignedTo.map((x) => String(x).toLowerCase()).indexOf(me) >= 0));
-    slot = Object.assign({}, slot, { tPkgs: slot.tPkgs.filter(vis) });
+  /* Tək müəllim — əvvəlki kimi tam slot (süzülmüş paketlərlə). */
+  if (teachers.length === 1) {
+    return JSON.stringify(_visSlot(map[teachers[0]] || null, email) || {});
   }
 
-  return JSON.stringify(slot || {});
+  /* ÇOXLU MÜƏLLİM (fənn-spesifik): hər müəllimin paketlərini və ev
+     tapşırıqlarını BİRLƏŞDİR (union). Hər slot ayrıca görünürlük süzgəcindən
+     keçir. Tələbə bütün müəllimlərinin materialını görür, amma heç bir müəllim
+     digərinin datasına yaza/giriş etmir. */
+  const pkgs = []; const hw = [];
+  teachers.forEach((t) => {
+    const s = _visSlot(map[t] || null, email); if (!s) return;
+    if (Array.isArray(s.tPkgs)) Array.prototype.push.apply(pkgs, s.tPkgs);
+    if (Array.isArray(s.hwList)) Array.prototype.push.apply(hw, s.hwList);
+  });
+  return JSON.stringify({ tPkgs: pkgs, hwList: hw });
 }
 
 /* Müəllim: YALNIZ öz tələbələrinin blok/silmə statusu (meta ilə).

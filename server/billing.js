@@ -175,13 +175,28 @@ function tiers() {
   return g(K.tiers, DEF_TIERS).filter((t) => t.active !== false).sort((a, b) => a.sort - b.sort);
 }
 function settings() { return Object.assign({}, DEF_SET, g(K.set, {})); }
-function teacherOf(stuEmail) { return g(K.map, {})[low(stuEmail)] || null; }
+/* abtr_stuTeacher dəyəri: tək müəllim = string (geriyə uyğun), fənn-spesifik
+   çoxlu müəllim = array. _teachersArr hər iki formanı emal edir (6.4). */
+function _teachersArr(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.map(low).filter(Boolean);
+  return [low(val)];
+}
+function teacherOf(stuEmail) { return _teachersArr(g(K.map, {})[low(stuEmail)])[0] || null; }
 function studentsOf(teacherEmail) {
   const m = g(K.map, {}); const t = low(teacherEmail);
-  return Object.keys(m).filter((s) => m[s] === t);
+  return Object.keys(m).filter((s) => _teachersArr(m[s]).indexOf(t) >= 0);
 }
+/* Tələbə YENİ müəllimə bağlananda mövcud bağlantılar QORUNUR (fərqli fənn
+   müəllimi üzərinə yazmır). Tək müəllim string, çox müəllim array saxlanır. */
 function linkStudent(stuEmail, teacherEmail) {
-  const m = g(K.map, {}); m[low(stuEmail)] = low(teacherEmail); p(K.map, m);
+  const m = g(K.map, {}); const s = low(stuEmail); const t = low(teacherEmail);
+  /* ƏN SON bağlanan müəllim ÖNDƏ (primary/teacherOf) — köhnə «son qalib»
+     semantikası qorunur; əvvəlki bağlantılar İTMİR (6.4 çoxlu müəllim). */
+  const cur = _teachersArr(m[s]).filter((x) => x !== t);
+  cur.unshift(t);
+  m[s] = (cur.length === 1 ? cur[0] : cur);
+  p(K.map, m);
 }
 
 function activePayingStudents(teacherEmail) {

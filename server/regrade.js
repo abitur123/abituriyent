@@ -59,21 +59,42 @@ function teacherPkgIdSet() {
   return set;
 }
 
+/* Bir müəllimin ÖZ paketlərinin id çoxluğu (6.2 müəllim regrade scope). */
+function teacherOwnPkgIds(email) {
+  const set = new Set(); const em = low(email);
+  try {
+    const slot = (store.readJSON('abtr_teacher', {}, null, false) || {})[em] || {};
+    (((slot && slot.tPkgs) || [])).forEach((p) => { if (p && p.id != null) set.add(String(p.id)); });
+  } catch (e) {}
+  return set;
+}
+
 /* Cari açarla hansı nəticələr dəyişər? rowsById: rid → tam nəticə obyekti.
-   DİQQƏT: yalnız admin-əhatəli cəhdlər (müəllim-paket cəhdləri istisna). */
-async function computeAffected(qid) {
+   opts.teacher verilsə → MÜƏLLİM rejimi (6.2): yalnız həmin müəllimin ÖZ
+   paketlərindəki və ÖZ tələbələrinin cəhdləri daxil olur. Əks halda ADMIN
+   rejimi (5.4/5.5): müəllim-paket cəhdləri istisna edilir. */
+async function computeAffected(qid, opts) {
+  opts = opts || {};
   const q = bankByQid()[String(qid)];
   if (!q) return { ok: false, err: 'q_not_found' };
   const key = { type: q.type || 'closed', correct: q.correct, ans: q.ans };
   const calcVer = (q.ver || 1);                    /* sualın cari versiyası (PART 11) */
   const rows = await results.load(null, 5000, false);
-  const tPkgs = teacherPkgIdSet();
-  const affected = []; const rowsById = {}; let skippedTeacher = 0;
+  const teacherMode = !!opts.teacher;
+  const tPkgs = teacherMode ? teacherOwnPkgIds(opts.teacher) : teacherPkgIdSet();
+  let ownStudents = null;
+  if (teacherMode) { try { ownStudents = new Set(billing.studentsOf(opts.teacher).map(low)); } catch (e) { ownStudents = new Set(); } }
+  const affected = []; const rowsById = {}; let skippedTeacher = 0, skippedScope = 0;
   rows.forEach((r) => {
     if (!r || !Array.isArray(r.qd)) return;
-    /* SCOPE İZOLYASİYASI: müəllim-paket cəhdi admin regrade-dən KƏNARDA qalır —
-       eyni mənbə sualı işlədilsə belə müəllim nəticəsi dəyişmir. */
-    if (r.pkgId != null && tPkgs.has(String(r.pkgId))) { skippedTeacher++; return; }
+    if (teacherMode) {
+      /* MÜƏLLİM SCOPE: yalnız öz paketi VƏ öz tələbəsi (6.2/6.4). */
+      if (!(r.pkgId != null && tPkgs.has(String(r.pkgId)))) { skippedScope++; return; }
+      if (ownStudents && !ownStudents.has(low(r.user))) { skippedScope++; return; }
+    } else {
+      /* ADMIN SCOPE: müəllim-paket cəhdi KƏNARDA (5.4/5.5). */
+      if (r.pkgId != null && tPkgs.has(String(r.pkgId))) { skippedTeacher++; return; }
+    }
     const e = r.qd.find((x) => String(x.qid) === String(qid));
     if (!e || e.keyless) return;
     const answered = !(e.a === undefined || e.a === null || e.a === '');
@@ -90,7 +111,7 @@ async function computeAffected(qid) {
     affected.push({ rid: id, user: r.user, pkgId: (r.pkgId != null ? String(r.pkgId) : ''), date: r.date, subj: e.subj, type: e.type,
       answer: e.a, wasOk: !!e.ok, nowOk: !!newOk, oldDim: r.dim, newDim: newDim, delta: r1(newDim - r.dim) });
   });
-  return { ok: true, q: q, key: key, calcVer: calcVer, affected: affected, rowsById: rowsById, skippedTeacher: skippedTeacher };
+  return { ok: true, q: q, key: key, calcVer: calcVer, affected: affected, rowsById: rowsById, skippedTeacher: skippedTeacher, skippedScope: skippedScope };
 }
 
 /* Bir nəticədə bir sualın qiymətini dəyiş — tc/subjects/sayğacları gradeAnswers
@@ -123,9 +144,11 @@ function _rescoreOne(r, e, key) {
   return true;
 }
 
-/* 1) SCAN — təsirlənənləri tap, pending sorğu yarat (dəyişiklik yoxdur). */
-async function scan(qid, by, reason) {
-  const c = await computeAffected(qid);
+/* 1) SCAN — təsirlənənləri tap, pending sorğu yarat (dəyişiklik yoxdur).
+   opts.teacher verilsə müəllim-scope (yalnız öz paketləri + öz tələbələri). */
+async function scan(qid, by, reason, opts) {
+  opts = opts || {};
+  const c = await computeAffected(qid, opts);
   if (!c.ok) return c;
   const list = all();
   const totalDelta = r1(c.affected.reduce((s, a) => s + (a.delta || 0), 0));
@@ -136,6 +159,7 @@ async function scan(qid, by, reason) {
     id: rid(), qid: String(qid), key: c.key, qText: String((c.q && (c.q.qAz || c.q.q)) || '').slice(0, 120),
     reason: String(reason || ''), estCount: c.affected.length,
     studentCount: stuSet.size, packageCount: pkgSet.size, skippedTeacher: (c.skippedTeacher || 0),
+    scopeTeacher: (opts.teacher ? low(opts.teacher) : null),   /* müəllim-scope izi (apply eyni scope-la) */
     /* Hesablama versiyası — sualın versiyası + formul nəsli (audit/izləmə) */
     calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION, totalDelta: totalDelta,
     affected: c.affected.slice(0, 2000).map((a) => ({ rid: a.rid, user: a.user, wasOk: a.wasOk, nowOk: a.nowOk, oldDim: a.oldDim, newDim: a.newDim, delta: a.delta })),
@@ -155,7 +179,8 @@ async function apply(id, by, confirm) {
   if (!req) return { ok: false, err: 'not_found' };
   if (req.status !== 'pending') return { ok: false, err: 'not_pending' };   /* təkrar/dublikat qoruması */
   if (confirm !== true) return { ok: false, err: 'confirm_required', estCount: req.estCount };
-  const c = await computeAffected(req.qid);
+  /* Eyni scope ilə yenidən hesabla (müəllim sorğusu müəllim-scope qalır). */
+  const c = await computeAffected(req.qid, (req.scopeTeacher ? { teacher: req.scopeTeacher } : {}));
   if (!c.ok) { req.status = 'failed'; req.error = c.err; req.doneAt = new Date().toISOString(); save(list);
     return { ok: false, err: c.err }; }
   const out = []; let failed = 0;

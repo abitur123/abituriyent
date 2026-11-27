@@ -136,6 +136,28 @@ store.runInContext(async () => {
   /* Spec 5.4(5): təsirlənən tələbə + paket sayı ayrıca */
   ok('scope: studentCount/packageCount hesablanır', scpR.request.studentCount === 2 && scpR.request.packageCount >= 1, scpR.request);
 
+  /* === 6.2 MÜƏLLİM regrade: yalnız öz paketi + öz tələbələri === */
+  store.writeJSON('abtr_qbank', [], null, false);
+  store.writeJSON('abtr_teacher', { 'tch@x.test': { tPkgs: [{ id: 'TP1' }], tQBank: [{ id: 'TQX', subj: 'chem', type: 'closed', qAz: 't?', correct: 2, ver: 1 }] } }, null, false);
+  store.writeJSON('abtr_stuTeacher', { 'tstu@x.test': 'tch@x.test' }, null, false);
+  const mkT = (user, a, pkgId) => { const r = mkResult(user, '2026-11-03T10:00:00.000Z', a, 1); r.qd[0].qid = 'TQX'; r.qd[0].subj = 'chem'; r.pkgId = pkgId; return r; };
+  store.writeJSON(results.KEY, [
+    mkT('tstu@x.test', 2, 'TP1'),        /* müəllimin tələbəsi + öz paketi — DAXİL */
+    mkT('outsider@x.test', 2, 'TP1'),    /* müəllimin tələbəsi DEYİL — KƏNAR */
+    mkT('tstu@x.test', 2, 'APKG')        /* müəllimin paketi DEYİL (admin) — KƏNAR */
+  ], null, false);
+  const tScan = await regrade.scan('TQX', 'tch@x.test', 'öz açarım', { teacher: 'tch@x.test' });
+  ok('müəllim regrade: yalnız öz paketi+tələbəsi (1 cəhd)', tScan.request.estCount === 1, tScan.request);
+  ok('müəllim regrade: scopeTeacher qeyd olunur', tScan.request.scopeTeacher === 'tch@x.test', tScan.request);
+  const tAff = (await regrade.computeAffected('TQX', { teacher: 'tch@x.test' })).affected.map(a => a.user);
+  ok('müəllim regrade: kənar tələbə (outsider) YOX', tAff.indexOf('outsider@x.test') < 0, tAff);
+  ok('müəllim regrade: admin-paket cəhdi (APKG) YOX', tAff.length === 1 && tAff[0] === 'tstu@x.test', tAff);
+  /* apply yalnız öz tələbəsinin cəhdini dəyişir */
+  const outBefore = (await results.load(['outsider@x.test'], 10, false))[0].dim;
+  await regrade.apply(tScan.request.id, 'tch@x.test', true);
+  const outAfter = (await results.load(['outsider@x.test'], 10, false))[0].dim;
+  ok('müəllim regrade: KƏNAR tələbənin nəticəsi dəyişmir', outBefore === outAfter, { before: outBefore, after: outAfter });
+
   console.log('──────────────────────────────────────────────────');
   console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
   if (fail) process.exit(1);

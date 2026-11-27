@@ -7512,7 +7512,7 @@
                   <sc-for list="{{ qdDiff }}" as="d" hint-placeholder-count="3"><button onClick="{{ d.pick }}" style="{{ d.style }}">{{ d.label }}</button></sc-for>
                 </div>
                 <div style="display:flex; gap:10px; justify-content:flex-end;">
-                  <button onClick="{{ saveQ }}" style="padding:11px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-weight:700;">{{ saveQLabel }}</button>
+                  <sc-if value="{{ qEditExisting }}" hint-placeholder-val="{{ false }}"><button onClick="{{ regradeMyResults }}" title="Öz tələbələrinizin tamamlanmış cəhdlərini yeni açarla yenidən hesablayın" style="padding:11px 18px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:700;">Nəticələri yenidən hesabla</button></sc-if><button onClick="{{ saveQ }}" style="padding:11px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-weight:700;">{{ saveQLabel }}</button>
                 </div>
               </sc-if>
 
@@ -7824,7 +7824,7 @@
                 <sc-if value="{{ hasAqAiErr }}" hint-placeholder-val="{{ false }}"><div style="margin-bottom:10px; padding:10px 13px; border-radius:11px; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); color:#e11d48; font-size:12.5px; font-weight:700;">{{ aqAiErr }}</div></sc-if>
                 <div style="display:flex; gap:10px; justify-content:flex-end;">
                   <button onClick="{{ closeCreateQ }}" style="padding:11px 20px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:600;">Ləğv et</button>
-                  <button onClick="{{ saveQ }}" style="padding:11px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-weight:700;">{{ saveQLabel }}</button>
+                  <sc-if value="{{ qEditExisting }}" hint-placeholder-val="{{ false }}"><button onClick="{{ regradeMyResults }}" title="Öz tələbələrinizin tamamlanmış cəhdlərini yeni açarla yenidən hesablayın" style="padding:11px 18px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-weight:700;">Nəticələri yenidən hesabla</button></sc-if><button onClick="{{ saveQ }}" style="padding:11px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-weight:700;">{{ saveQLabel }}</button>
                 </div>
               </sc-if>
 
@@ -11156,6 +11156,29 @@ class Component extends DCLogic {
       fromKnowledgeMap:true };
     this.setState(s=>({ hwList:[item, ...(s.hwList||[])] }), this._saveTeacher);
     try{if(window.AbtrToast)window.AbtrToast('Ev tapşırığı yaradıldı → «Ev tapşırığı» bölməsi',true);}catch(e){}
+  };
+  /* 6.2 — MÜƏLLİM nəticə yenidən-hesablaması: öz sualının açarını düzəldəndən
+     sonra ÖZ tələbələrinin tamamlanmış cəhdlərini yenidən hesablayır. Scope
+     serverdə məcburidir (yalnız öz paketləri + öz tələbələri). Orijinal cavablar
+     qorunur. Yalnız server rejimində işləyir. */
+  regradeMyResults = () => {
+    const B = window.AbtrBackend;
+    if (!B || B.mode!=='remote' || !B.post) { try{if(window.AbtrToast)window.AbtrToast('Bu funksiya yalnız server rejimində işləyir.',false);}catch(e){} return; }
+    const i = this.state.editQIdx; const q = (i!=null) ? (this.state.adminQList||[])[i] : null;
+    if (!q || !q.id) { try{if(window.AbtrToast)window.AbtrToast('Əvvəl sualı redaktə edin.',false);}catch(e){} return; }
+    try{if(window.AbtrToast)window.AbtrToast('Təsirlənən nəticələr yoxlanılır…',true);}catch(e){}
+    B.post('/teacher/regrade/scan', { qid:q.id, reason:'Açar düzəlişi' }).then((r) => {
+      if (!r || !r.ok) { try{if(window.AbtrToast)window.AbtrToast('Yoxlama alınmadı.',false);}catch(e){} return; }
+      const req=r.request||{}; const n=req.estCount||0;
+      if (!n) { try{if(window.AbtrToast)window.AbtrToast('Təsirlənən tamamlanmış cəhd yoxdur.',true);}catch(e){} return; }
+      this.askConfirm({ title:'Nəticələri yenidən hesabla',
+        msg:n+' tamamlanmış cəhd ('+(req.studentCount||0)+' tələbə) yeni açarla yenidən hesablanacaq. Tələbələrin ORİJİNAL cavabları qorunur. Yalnız SİZİN paketlərinizə təsir edir.',
+        targetLabel:'Cəhd', target:n+' cəhd', note:'Admin tərəfindən geri qaytarıla bilər.', okLabel:'Bəli, hesabla',
+        onOk:() => { B.post('/teacher/regrade/apply', { id:req.id, confirm:true }).then((a) => {
+          if (a && a.ok) { try{if(window.AbtrToast)window.AbtrToast('Yenidən hesablandı: '+(a.changed||0)+' nəticə ✓',true);}catch(e){} if (B.refresh) B.refresh(['abtr_results','abtr_regrade']); }
+          else { try{if(window.AbtrToast)window.AbtrToast('Tətbiq alınmadı.',false);}catch(e){} }
+        })['catch'](()=>{ try{if(window.AbtrToast)window.AbtrToast('Şəbəkə xətası.',false);}catch(e){} }); } });
+    })['catch'](()=>{ try{if(window.AbtrToast)window.AbtrToast('Şəbəkə xətası.',false);}catch(e){} });
   };
   /* ===== PHASE 8 — Material təyinatı (mövcud adminMats kitabxanasından; dublikat yox) ===== */
   setMaStudent = (e) => this.setState({ maStudent:e.target.value });
@@ -16951,6 +16974,7 @@ _aiPlain = (s) => String(s||'')
       qdVisRef: (el) => { if (el && qd.svg && el.__svgFor!==qd.svg) { window.AbtrSafeSVG.set(el, qd.svg); el.__svgFor = qd.svg; const sv = el.querySelector('svg'); if (sv) { sv.style.maxWidth='100%'; sv.style.height='auto'; } } },
       qdVisRemove: () => this.setQDraft({ svg:'', image:'', imageName:'' }),
       saveQLabel: this.state.editQIdx!=null ? (lang==='az'?'Yadda saxla':'Сохранить') : (lang==='az'?'Yarat':'Создать'),
+      regradeMyResults: this.regradeMyResults, qEditExisting: (this.state.editQIdx!=null && !!(window.AbtrBackend && window.AbtrBackend.mode==='remote')),
       qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts, ...this._qkUI(lang, qd.subj),
       qdExplain:qd.explain, setQExplain:(e) => this.setQDraft({explain:e.target.value}),
       aqFillImgRef:(el)=>{ const v=this.state.aqFillImg; if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); },
@@ -17818,6 +17842,7 @@ _aiPlain = (s) => String(s||'')
       qdVisRef: (el) => { if (el && qd.svg && el.__svgFor!==qd.svg) { window.AbtrSafeSVG.set(el, qd.svg); el.__svgFor = qd.svg; const sv = el.querySelector('svg'); if (sv) { sv.style.maxWidth='100%'; sv.style.height='auto'; } } },
       qdVisRemove: () => this.setQDraft({ svg:'', image:'', imageName:'' }),
       saveQLabel: this.state.editQIdx!=null ? (lang==='az'?'Yadda saxla':'Сохранить') : (lang==='az'?'Yarat':'Создать'),
+      regradeMyResults: this.regradeMyResults, qEditExisting: (this.state.editQIdx!=null && !!(window.AbtrBackend && window.AbtrBackend.mode==='remote')),
       qdSubjects, qdDiff, qdOpts, qdTopic:qd.topic, qdText:qd.qAz, qdGroupOpts, aqAiLangOpts, ...this._qkUI(lang, qd.subj),
       qdExplain:qd.explain, setQExplain:(e) => this.setQDraft({explain:e.target.value}),
       aqFillImgRef:(el)=>{ const v=this.state.aqFillImg; if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); },

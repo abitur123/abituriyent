@@ -11939,7 +11939,7 @@ class Component extends DCLogic {
     const cnt={easy:0,medium:0,hard:0};
     rows.forEach(r=>{ cnt[r.diff||'medium']=(cnt[r.diff||'medium']||0)+1; });
     const subjIds=[...new Set(rows.map(r=>r.subj))];
-    return { admPkgs: s.admPkgs.map(p => p.id!==id ? p : ({ ...p,
+    const _pkgs = s.admPkgs.map(p => p.id!==id ? p : ({ ...p,
       name:(s.pkgEditName||'').trim()||p.name,
       schedFrom:(s.pkgEditFrom||''), schedTo:(s.pkgEditTo||''),
       qIds:s.pkgEditIds.slice(), questions:rows.length,
@@ -11956,10 +11956,39 @@ class Component extends DCLogic {
          statusuna toxunulmur. */
       ...(() => { const full=(p.targetTotal||0)>0 && s.pkgEditIds.length>=(p.targetTotal||0);
         if (p.status==='cancelled'||p.status==='archived') return { status:p.status };
-        return full ? { status:'ready' } : { status:'draft', published:false, active:false }; })() })),
+        return full ? { status:'ready' } : { status:'draft', published:false, active:false }; })() }));
+    /* Redaktə pkgEditId-i boşaldır; yeni qIds artıq _pkgs-dədir, ona görə
+       extraRefs lazım deyil — yalnız bu paketdən çıxarılıb başqa heç yerdə
+       istinad olunmayan fork-lar yetim sayılır. */
+    const _pr = this._pruneOrphanForks(s.adminQList, _pkgs, null);
+    if (_pr.removed) { try { if (window.AbtrToast) window.AbtrToast(_pr.removed+' yetim sual kopyası təmizləndi.', true); } catch(e){} }
+    return { admPkgs:_pkgs, adminQList:_pr.list,
       pkgGrpSel:null, pkgEditId:null, pkgEditIds:[], pkgEditQuery:'' }; });
   toggleAdmPkg = (id) => this.setState(s => ({ admPkgs: s.admPkgs.map(p => p.id===id ? {...p, active:!p.active} : p) }));
-  delAdmPkg = (id) => { if (window.confirm('Paketi silmək istədiyinizə əminsiniz?')) this.setState(s => ({ admPkgs: s.admPkgs.filter(p=>p.id!==id) })); };
+  /* YETİM FORK TƏMİZLƏMƏSİ: paket-izolyasiyası üçün yaradılmış kopyalar
+     (QF- / forkedFrom markerli) yalnız bir paketə aid olur. O paket silinəndə
+     və ya sual paketdən çıxarılanda fork heç bir qIds-də qalmır → bankda yetim
+     olur. Yalnız forkedFrom-lu suallar silinir; adi bank sualları (forkedFrom
+     YOX) işlənilməsə belə təkrar-istifadə üçün qorunur. Dərc olunmuş imtahanlar
+     öz snapshot-u ilə hesablandığından (examkey + qversions) yetim fork-un
+     silinməsi nəticə/bütövlüyü pozmur. extraRefs = aktiv redaktə stajı. */
+  _pruneOrphanForks = (list, pkgs, extraRefs) => {
+    const ref = new Set();
+    (pkgs||[]).forEach(p => (p && p.qIds || []).forEach(id => ref.add(String(id))));
+    (extraRefs||[]).forEach(id => ref.add(String(id)));
+    let removed = 0;
+    const kept = (list||[]).filter(q => {
+      if (q && q.forkedFrom && !ref.has(String(q.id))) { removed++; return false; }
+      return true;
+    });
+    return { list: removed ? kept : (list||[]), removed };
+  };
+  delAdmPkg = (id) => { if (window.confirm('Paketi silmək istədiyinizə əminsiniz?')) this.setState(s => {
+    const _pkgs = s.admPkgs.filter(p=>p.id!==id);
+    const _pr = this._pruneOrphanForks(s.adminQList, _pkgs, s.pkgEditId ? s.pkgEditIds : null);
+    if (_pr.removed) { try { if (window.AbtrToast) window.AbtrToast(_pr.removed+' yetim sual kopyası təmizləndi.', true); } catch(e){} }
+    return { admPkgs:_pkgs, adminQList:_pr.list };
+  }); };
 
   /* ===== VAHİD SINAQLAR (Buraxılış 300 + Blok 400 = 700) ===== */
   setVsDraft = (k, v) => this.setState(s => ({ vsDraft: { ...s.vsDraft, [k]: v } }));

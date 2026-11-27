@@ -72,10 +72,50 @@ function base() {
   ok('bank (qeyri-paket) redaktəsi ortaqdır (fork yox)', r.forked === false && r.adminQList.find(q => q.id === 'Q1').qAz === 'bank redaktəsi');
 }
 
+/* === 4) YETİM FORK təmizləməsi (REAL məntiq icrası) === */
+function pruneOrphanForks(list, pkgs, extraRefs) {
+  const ref = new Set();
+  (pkgs || []).forEach(p => (p && p.qIds || []).forEach(id => ref.add(String(id))));
+  (extraRefs || []).forEach(id => ref.add(String(id)));
+  let removed = 0;
+  const kept = (list || []).filter(q => {
+    if (q && q.forkedFrom && !ref.has(String(q.id))) { removed++; return false; }
+    return true;
+  });
+  return { list: removed ? kept : (list || []), removed };
+}
+{
+  /* Fork QF1 yalnız PA-da; PA silinir → QF1 yetim olur */
+  const list = [{ id: 'Q1', qAz: 'orijinal' }, { id: 'QF1', forkedFrom: 'Q1', qAz: 'fork' }, { id: 'Q2' }];
+  const pkgsAfterDel = [{ id: 'PB', qIds: ['Q1'] }]; /* PA silindi */
+  const r = pruneOrphanForks(list, pkgsAfterDel, null);
+  ok('yetim fork silinir (PA silinəndə QF1 gedir)', r.removed === 1 && !r.list.some(q => q.id === 'QF1'));
+  ok('ORİJİNAL (forkedFrom YOX) qorunur', r.list.some(q => q.id === 'Q1') && r.list.some(q => q.id === 'Q2'));
+}
+{
+  /* Fork hələ bir paketdə istinad olunur → SİLİNMİR */
+  const list = [{ id: 'QF1', forkedFrom: 'Q1' }];
+  const r = pruneOrphanForks(list, [{ id: 'PA', qIds: ['QF1'] }], null);
+  ok('istinad olunan fork SİLİNMİR', r.removed === 0 && r.list.length === 1);
+}
+{
+  /* İşlənilməyən ADİ bank sualı (forkedFrom YOX) qorunur */
+  const list = [{ id: 'Q9', qAz: 'təkrar-istifadə üçün' }];
+  const r = pruneOrphanForks(list, [], null);
+  ok('işlənilməyən adi sual qorunur (yalnız fork silinir)', r.removed === 0 && r.list.length === 1);
+}
+{
+  /* Aktiv redaktə stajı (extraRefs) fork-u qoruyur */
+  const list = [{ id: 'QF2', forkedFrom: 'Q3' }];
+  const r = pruneOrphanForks(list, [], ['QF2']);
+  ok('aktiv redaktə stajındakı fork qorunur (extraRefs)', r.removed === 0);
+}
+
 /* === Mənbə yoxlamaları: mövcud izolyasiya & mexanizmlər qorunub === */
 {
   const adm = read('Admin.dc.html');
   ok('FIX: saveQ-də paket izolyasiyası (QF- fork, >1 paket)', /_usedIn > 1/.test(adm) && /forkedFrom:cur\.id/.test(adm) && /qIds:\(p\.qIds\|\|\[\]\)\.map\(x=>x===cur\.id\?_fid:x\)/.test(adm));
+  ok('FIX: yetim fork təmizləmə (_pruneOrphanForks) paket sil + redaktədə', /_pruneOrphanForks = \(list, pkgs, extraRefs\)/.test(adm) && /q\.forkedFrom && !ref\.has/.test(adm) && (adm.match(/_pruneOrphanForks\(s\.adminQList/g) || []).length >= 2);
   ok('A (qorunur): müəllim sualı mərkəzi banka KOPYA (yeni id TQ-)', /id:'TQ-'\+Date\.now/.test(adm));
   ok('A (qorunur): paketlər qIds (istinad) + _qUses sayğacı', /_qUses\[k\]=\(_qUses\[k\]\|\|0\)\+1/.test(adm));
   const srv = read('server/qversions.js');

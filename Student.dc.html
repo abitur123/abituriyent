@@ -10349,7 +10349,7 @@ class Component extends DCLogic {
     if (this.state.hwTarget==='student') {
       const st = this.TEACHER_STUDENTS.find(s => s.id===this.state.hwStudentId);
       if (!st) return;
-      item = { ...base, targetType:'student', studentId:st.id, studentName:st.first+' '+st.last, group:st.first+' '+st.last };
+      item = { ...base, targetType:'student', studentId:st.id, studentEmail:String(st.email||'').toLowerCase(), studentName:st.first+' '+st.last, group:st.first+' '+st.last };
     } else {
       const grpMap = {all:'Bütün qruplar', I:'Qrup I', II:'Qrup II', III:'Qrup III', IV:'Qrup IV'};
       item = { ...base, targetType:'group', groupId:this.state.hwGroup, group:grpMap[this.state.hwGroup]||'Bütün qruplar' };
@@ -12317,9 +12317,22 @@ _aiPlain = (s) => String(s||'')
     const isHwMode = this.state.examMode === 'hw';
     const isDuelMode = this.state.examMode === 'duel';
     const _myName = this.USER.firstName+' '+this.USER.lastName;
-    const _mySt = this.TEACHER_STUDENTS.find(s => (s.first+' '+s.last)===_myName) || {id:'s6', group:'I'};
+    /* Tələbə KİMLİYİ: əvvəl yalnız ad üzrə tapılırdı — tələbə panelində
+       TEACHER_STUDENTS adətən boş/fərqli id verir, ad uyğunsuzdursa _mySt
+       saxta `s6`-ya düşür və müəllimin KONKRET tələbəyə təyin etdiyi HW
+       (studentId='s'+email) HEÇ VAXT uyğun gəlmirdi → görünmürdü. İndi unikal
+       e-poçt ID əsasdır (spec: adla yox, ID ilə). */
+    const _hwMyEm = String(this.USER.email||'').toLowerCase();
+    const _mySt = this.TEACHER_STUDENTS.find(s => String(s.email||'').toLowerCase()===_hwMyEm)
+      || this.TEACHER_STUDENTS.find(s => (s.first+' '+s.last)===_myName)
+      || {id:'s6', group:'I'};
     const _hwApplies = (h) => {
-      if (h.targetType==='student') return h.studentId===_mySt.id;
+      if (h.targetType==='student') {
+        if (h.studentEmail) return String(h.studentEmail).toLowerCase()===_hwMyEm;
+        if (_mySt.id && h.studentId===_mySt.id) return true;
+        /* Köhnə HW: studentId e-poçtu ehtiva edir ('s'+email / 'j'+email) */
+        return !!_hwMyEm && String(h.studentId||'').toLowerCase().indexOf(_hwMyEm)>=0;
+      }
       const gids = h.groupIds || (h.groupId ? [h.groupId] : null);
       if (gids) return gids.includes('all') || gids.includes(_mySt.group);
       return true;

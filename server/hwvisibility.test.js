@@ -82,6 +82,8 @@ const me = { email: 'abituriyent@abituriyent.az', first: 'Xəzər', last: 'Bağ�
   ok('FIX: _hwApplies e-poçt ID ilə (studentEmail/_hwMyEm)', /if \(h\.studentEmail\) return String\(h\.studentEmail\)\.toLowerCase\(\)===_hwMyEm/.test(stu) && /indexOf\(_hwMyEm\)>=0/.test(stu));
   const tch = read('Teacher.dc.html');
   ok('FIX: createHomework studentEmail ştamplayır', /studentEmail:String\(st\.email\|\|''\)\.toLowerCase\(\)/.test(tch));
+  ok('FIX: createWeakTopicHw (Tədris intellekti) studentEmail ştamplayır', /studentId:stu\.id, studentEmail:String\(stu\.email\|\|''\)\.toLowerCase\(\)/.test(tch));
+  ok('FIX: admin HW yaradılması da studentEmail ştamplayır', /studentEmail:String\(st\.email\|\|''\)\.toLowerCase\(\)/.test(read('Admin.dc.html')));
   ok('müəllim HW _saveTeacher ilə abtr_teacher-ə yazılır', /hwList:\[item, \.\.\.s\.hwList\]/.test(tch) && /\}\), this\._saveTeacher\);\s*\n\s*\};/.test(tch) && /createHomework = \(\)/.test(tch));
   ok('tələbə _hydrateTeacher hwList-i çəkir (readscope slot)', /if\(Array\.isArray\(t\.hwList\)\) p\.hwList=t\.hwList/.test(read('Student.dc.html')));
 }

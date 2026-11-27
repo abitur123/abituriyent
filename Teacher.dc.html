@@ -11130,7 +11130,7 @@ class Component extends DCLogic {
       desc:'Bilik xəritəsinə görə zəif mövzular: '+names+'. Bu mövzulardan sual həll edin.',
       created:new Date().toLocaleDateString('az'), due:'Təyin edilməyib', done:'',
       subj:(stu.subject||''), prio:'high', remind:true,
-      targetType:'student', studentId:stu.id, studentName:(stu.name||((stu.first||'')+' '+(stu.last||'')).trim()), group:(stu.name||''),
+      targetType:'student', studentId:stu.id, studentEmail:String(stu.email||'').toLowerCase(), studentName:(stu.name||((stu.first||'')+' '+(stu.last||'')).trim()), group:(stu.name||''),
       fromKnowledgeMap:true };
     this.setState(s=>({ hwList:[item, ...(s.hwList||[])] }), this._saveTeacher);
     try{if(window.AbtrToast)window.AbtrToast('Ev tapşırığı yaradıldı → «Ev tapşırığı» bölməsi',true);}catch(e){}

@@ -12733,7 +12733,7 @@ class Component extends DCLogic {
     if (this.state.hwTarget==='student') {
       const st = this.TEACHER_STUDENTS.find(s => s.id===this.state.hwStudentId);
       if (!st) return;
-      item = { ...base, targetType:'student', studentId:st.id, studentName:st.first+' '+st.last, group:st.first+' '+st.last };
+      item = { ...base, targetType:'student', studentId:st.id, studentEmail:String(st.email||'').toLowerCase(), studentName:st.first+' '+st.last, group:st.first+' '+st.last };
     } else {
       const grpMap = {all:'Bütün qruplar', I:'Qrup I', II:'Qrup II', III:'Qrup III', IV:'Qrup IV'};
       item = { ...base, targetType:'group', groupId:this.state.hwGroup, group:grpMap[this.state.hwGroup]||'Bütün qruplar' };

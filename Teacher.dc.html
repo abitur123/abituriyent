@@ -4749,6 +4749,47 @@
           </sc-if>
         </sc-if>
 
+        <!-- ===== MESAJLAR (Phase 10) ===== -->
+        <sc-if value="{{ tIsComms }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:900px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Mesajlar</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 18px; max-width:600px; line-height:1.5;">Tələbə və qruplarınıza mesaj/elan/xatırlatma göndərin. (Bu, sizin şəxsi kommunikasiyanızdır — platforma elanlarından ayrıdır.)</p>
+            <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:18px;">
+              <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+                <span style="font-size:11px; font-weight:700; color:var(--muted);">Alıcı:</span>
+                <sc-for list="{{ msgToOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+                <sc-if value="{{ msgNeedRec }}" hint-placeholder-val="{{ false }}">
+                  <select value="{{ msgTargetId }}" onChange="{{ setMsgTargetId }}" style="padding:7px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12px; outline:none; min-width:150px;"><option value="">— seçin —</option><sc-for list="{{ msgRecOpts }}" as="r" hint-placeholder-count="8"><option value="{{ r.id }}">{{ r.name }}</option></sc-for></select>
+                </sc-if>
+              </div>
+              <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+                <span style="font-size:11px; font-weight:700; color:var(--muted);">Növ:</span>
+                <sc-for list="{{ msgCatOpts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for>
+              </div>
+              <input value="{{ msgSubject }}" onInput="{{ setMsgSubject }}" onChange="{{ setMsgSubject }}" placeholder="Mövzu (ixtiyari)" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; margin-bottom:10px;">
+              <textarea value="{{ msgBody }}" onInput="{{ setMsgBody }}" onChange="{{ setMsgBody }}" placeholder="Mesaj mətni…" style="width:100%; box-sizing:border-box; min-height:80px; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; resize:vertical; margin-bottom:12px;"></textarea>
+              <button onClick="{{ sendMessage }}" style="padding:11px 22px; border-radius:11px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Göndər</button>
+            </div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:8px 0 10px;">Tarixçə</div>
+            <sc-if value="{{ msgEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:24px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--border); border-radius:16px;">Hələ mesaj yoxdur.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <sc-for list="{{ msgHistory }}" as="m" hint-placeholder-count="5">
+                <div style="padding:13px 15px; border-radius:12px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:6px;">
+                    <span style="{{ m.catStyle }}">{{ m.cat }}</span>
+                    <span style="flex:1; font-size:12.5px; font-weight:800; color:var(--ink);">{{ m.subject }}</span>
+                    <span style="font-size:10.5px; color:var(--muted);">→ {{ m.to }} · {{ m.when }}</span>
+                    <button onClick="{{ m.del }}" style="padding:4px 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;">×</button>
+                  </div>
+                  <div style="font-size:12px; color:var(--muted); line-height:1.5;">{{ m.body }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
         <!-- ===== VALİDEYN ƏLAQƏSİ (Phase 9) ===== -->
         <sc-if value="{{ tIsParents }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:900px; margin:0 auto;">
@@ -8859,7 +8900,7 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Array.isArray(t.tMessages)) p.tMessages=t.tMessages; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -8933,7 +8974,7 @@ class Component extends DCLogic {
   _saveTeacher = () => { if (this.state.adminView) return;
     try {
       this._ensureQIds(this.state.adminQList);
-      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[] });
+      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[], tMessages:this.state.tMessages||[] });
       if (str !== this._teacherCache) { this._teacherCache = str; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_teacher', str); }
     } catch(e){}
   }
@@ -10445,6 +10486,7 @@ class Component extends DCLogic {
     {id:'lesspkg', label:'Dərs paketləri', ru:'Пакеты уроков', icon:'#i-layers'},
     {id:'matassign', label:'Material təyinatı', ru:'Материалы', icon:'#i-file'},
     {id:'parents', label:'Valideynlər', ru:'Родители', icon:'#i-users'},
+    {id:'comms', label:'Mesajlar', ru:'Сообщения', icon:'#i-send'},
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
     {id:'pkgcreate', label:'İmtahan yarat', ru:'Создать экзамен', icon:'#i-file'},
     {id:'qbank', label:'Sual bankı', ru:'Банк вопросов', icon:'#i-book'},
@@ -10962,6 +11004,15 @@ class Component extends DCLogic {
   togglePlShare = (linkId, key) => this.setState(s=>({ tParentLinks:(s.tParentLinks||[]).map(l=>l.id===linkId?{...l, share:{...(l.share||{}), [key]:!(l.share||{})[key]}}:l) }), this._saveTeacher);
   revokeParentLink = (linkId) => this.setState(s=>({ tParentLinks:(s.tParentLinks||[]).map(l=>l.id===linkId?{...l, active:!l.active}:l) }), this._saveTeacher);
   delParentLink = (linkId) => this.setState(s=>({ tParentLinks:(s.tParentLinks||[]).filter(l=>l.id!==linkId) }), this._saveTeacher);
+  /* ===== PHASE 10 — Kommunikasiya (müəllim mesaj/elan outbox; platforma elanından ayrı) ===== */
+  setMsgDraft = (k) => (e) => this.setState(s=>({ msgDraft:{...(s.msgDraft||{}),[k]:e.target.value} }));
+  setMsgTarget = (t) => this.setState(s=>({ msgDraft:{...(s.msgDraft||{}), to:t, targetId:''} }));
+  sendMessage = () => this.setState(s => { const d=s.msgDraft||{}; const body=(d.body||'').trim(); if(!body) { try{if(window.AbtrToast)window.AbtrToast('Mesaj mətni boşdur',false);}catch(e){} return {}; }
+    const to=(d.to||'all'); const tid=(d.targetId||'');
+    if((to==='student'||to==='group')&&!tid){ try{if(window.AbtrToast)window.AbtrToast('Alıcı seçin',false);}catch(e){} return {}; }
+    const m={ id:'msg'+Date.now()+Math.random().toString(36).slice(2,5), to, targetId:tid, subject:(d.subject||'').trim(), body, category:(d.category||'message'), sentAt:new Date().toISOString() };
+    return { tMessages:[m, ...(s.tMessages||[])], msgDraft:{ to:to, targetId:'', subject:'', body:'', category:d.category||'message' } }; }, this._saveTeacher);
+  delMessage = (id) => this.setState(s=>({ tMessages:(s.tMessages||[]).filter(m=>m.id!==id) }), this._saveTeacher);
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -13335,6 +13386,26 @@ class Component extends DCLogic {
       tIsTeachAi: sub==='teachai',
       tIsMatAssign: sub==='matassign',
       tIsParents: sub==='parents',
+      tIsComms: sub==='comms',
+      ...(() => {
+        if (sub!=='comms') return { msgHistory:[] };
+        const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));
+        const groups=(this.state.tGroupsMgmt||[]).filter(g=>g.status!=='archived');
+        const d=this.state.msgDraft||{ to:'all', category:'message' };
+        const nameOf=(to,id)=>{ if(to==='student'){ const s=roster.find(x=>x.id===id); return s?s.name:'—'; } if(to==='group'){ const g=groups.find(x=>x.id===id); return g?g.name:'—'; } return 'Bütün tələbələr'; };
+        const CAT={ message:'Mesaj', announcement:'Elan', reminder:'Xatırlatma' };
+        const toOpts=[{k:'all',l:'Hamıya'},{k:'student',l:'Tələbə'},{k:'group',l:'Qrup'}].map(o=>({ label:o.l, on:(d.to||'all')===o.k, pick:()=>this.setMsgTarget(o.k),
+          style:'padding:6px 14px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;border:1px solid '+((d.to||'all')===o.k?'transparent':'var(--border)')+';'+((d.to||'all')===o.k?'background:linear-gradient(90deg,#06b6d4,#3b82f6);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        const catOpts=['message','announcement','reminder'].map(k=>({ label:CAT[k], on:(d.category||'message')===k, pick:()=>this.setState(s=>({msgDraft:{...(s.msgDraft||{}),category:k}})),
+          style:'padding:5px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;border:1px solid '+((d.category||'message')===k?'transparent':'var(--border)')+';'+((d.category||'message')===k?'background:linear-gradient(90deg,#8b5cf6,#6366f1);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        const recOpts=(d.to==='student')?roster.map(s=>({id:s.id,name:s.name})):(d.to==='group')?groups.map(g=>({id:g.id,name:g.name})):[];
+        const msgHistory=(this.state.tMessages||[]).map(m=>({ id:m.id, to:nameOf(m.to,m.targetId), subject:(m.subject||CAT[m.category]||'Mesaj'), body:m.body,
+          cat:(CAT[m.category]||'Mesaj'), when:(m.sentAt||'').slice(0,16).replace('T',' '), del:()=>this.delMessage(m.id),
+          catStyle:'font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:9999px;'+(m.category==='announcement'?'color:#8b5cf6;background:#8b5cf61f;':m.category==='reminder'?'color:#f59e0b;background:#f59e0b1f;':'color:#06b6d4;background:#06b6d41f;') }));
+        return { msgToOpts:toOpts, msgCatOpts:catOpts, msgTo:(d.to||'all'), msgNeedRec:(d.to==='student'||d.to==='group'), msgRecOpts:recOpts, msgTargetId:(d.targetId||''),
+          setMsgTargetId:this.setMsgDraft('targetId'), msgSubject:(d.subject||''), msgBody:(d.body||''), setMsgSubject:this.setMsgDraft('subject'), setMsgBody:this.setMsgDraft('body'),
+          sendMessage:this.sendMessage, msgHistory, msgEmpty:(this.state.tMessages||[]).length===0 };
+      })(),
       ...(() => {
         if (sub!=='parents') return { plLinks:[] };
         const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));

@@ -146,6 +146,16 @@ ok('LƏĞV EDİLƏ BİLİR: revokeParentLink', /revokeParentLink = \(linkId\)/.t
 ok('ödəniş default paylaşılmır (müəllim icazəsi ilə)', /payments:false/.test(t));
 ok('render: tIsParents ekranı', /value="\{\{ tIsParents \}\}"/.test(t) && /plLinks/.test(t));
 
+/* ===== Phase 10 — Kommunikasiya ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Kommunikasiya (Phase 10)');
+ok('nav: Mesajlar tabı', /id:'comms', label:'Mesajlar'/.test(t));
+ok('persist: tMessages hydrate+save', /Array\.isArray\(t\.tMessages\)/.test(t) && /tMessages:this\.state\.tMessages/.test(t));
+ok('göndərmə: alıcı (hamı/tələbə/qrup) + növ (mesaj/elan/xatırlatma)', /sendMessage = /.test(t) && /category:\(d\.category\|\|'message'\)/.test(t));
+ok('AYRI: platforma elanlarından ayrı (şəxsi kommunikasiya)', /platforma elanlarından ayrı/.test(t));
+ok('tarixçə: mesaj logu (msgHistory)', /msgHistory/.test(t));
+ok('render: tIsComms ekranı', /value="\{\{ tIsComms \}\}"/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

@@ -189,6 +189,48 @@ function isEvalChange(cur, d) {
   ok('8.3 FIX: təsdiq Sual ID + əvvəlki→yeni açar göstərir', /Sual ID: '\+\(req\.qid\|\|q\.id\)/.test(tchf) && /_fmtKey\(req\.prevCorrect\)\+' → '\+_fmtKey\(req\.newCorrect\)/.test(tchf));
 }
 
+/* === Section 7 — avtomatik generator: mərkəzi bankdan seçim + müstəqil kopya === */
+function genMapping(ownBank, centralBank, teacher) {
+  const ownTxt = {}; ownBank.forEach(x => { if (x && x.qAz) ownTxt[String(x.qAz).trim()] = 1; });
+  const central = centralBank.filter(x => x && x.id && (x.status === 'approved' || !x.status) && !ownTxt[String(x.qAz || '').trim()])
+    .map(x => Object.assign({}, x, { _src: 'central' }));
+  const bank = ownBank.concat(central);
+  const byId = {}; bank.forEach(x => { if (x && x.id != null) byId[String(x.id)] = x; });
+  /* sadə seçim: hamısını götür */
+  const picked = bank.map(x => x.id);
+  const newCopies = [];
+  const qIds = picked.map(id => { const x = byId[String(id)];
+    if (x && x._src === 'central') { const fid = 'GP-' + newCopies.length;
+      const c = Object.assign({}, x, { id: fid, forkedFrom: x.id, sourceId: (x.sourceId || x.id), centralId: x.id,
+        sourceType: (x.sourceType || 'central'), sourceVer: (x.ver || 1), authorId: (x.authorId || x.author || ''),
+        pkgOwnerId: teacher, status: 'approved' }); delete c._src; newCopies.push(c); return fid; }
+    return id; });
+  return { qIds, newCopies };
+}
+{
+  const own = [{ id: 'OWN1', qAz: 'öz sualım', subj: 'chem', correct: 0 }];
+  const central = [
+    { id: 'ADM1', qAz: 'admin sualı', subj: 'chem', correct: 2, status: 'approved', author: 'Admin', authorId: 'admin@a.az', ver: 3 },
+    { id: 'TQ-5', qAz: 'təsdiq müəllim sualı', subj: 'chem', correct: 1, status: 'approved', authorId: 'teacherB@a.az', ver: 1 },
+    { id: 'PEND', qAz: 'təsdiqlənməmiş', subj: 'chem', correct: 0, status: 'pending' }
+  ];
+  const r = genMapping(own, central, 'me@a.az');
+  ok('7: öz sualı birbaşa istinad (OWN1)', r.qIds.indexOf('OWN1') >= 0);
+  ok('7: təsdiqlənməmiş mərkəzi sual DAXİL EDİLMİR (PEND)', !r.newCopies.some(c => c.forkedFrom === 'PEND'));
+  ok('7: admin + təsdiqli müəllim sualı üçün KOPYA yaradılır (2)', r.newCopies.length === 2);
+  const admCopy = r.newCopies.find(c => c.centralId === 'ADM1');
+  ok('7 (step 3-6): kopya sourceId/centralId/sourceVer/authorId daşıyır', admCopy && admCopy.sourceId === 'ADM1' && admCopy.centralId === 'ADM1' && admCopy.sourceVer === 3 && admCopy.authorId === 'admin@a.az');
+  ok('7 (step 8): pkgOwnerId müəllimdir', admCopy && admCopy.pkgOwnerId === 'me@a.az');
+  ok('7: qIds kopyaya işarə edir (GP-), orijinal mərkəzi id deyil', r.qIds.indexOf('ADM1') < 0 && r.qIds.some(x => /^GP-/.test(x)));
+  ok('7: ORİJİNAL mərkəzi sual obyekti toxunulmur (correct=2)', central.find(c => c.id === 'ADM1').correct === 2 && !('pkgOwnerId' in central.find(c => c.id === 'ADM1')));
+}
+{
+  const tchf = read('Teacher.dc.html');
+  ok('7 FIX: genAdmPkg mərkəzi bankdan seçir (abtr_qbank, approved)', /getItem\('abtr_qbank'\)/.test(tchf) && /x\.status==='approved'\|\|!x\.status/.test(tchf) && /_src:'central'/.test(tchf));
+  ok('7 FIX: mərkəzi seçim üçün GP- kopya + provenance', /'GP-'\+Date\.now/.test(tchf) && /centralId:x\.id/.test(tchf) && /pkgOwnerId:_em/.test(tchf));
+  ok('7 FIX: paketə pkgOwnerId yazılır', /qIds: _qIds, pkgOwnerId: _em/.test(tchf));
+}
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

@@ -14840,7 +14840,19 @@ _aiPlain = (s) => String(s||'')
     const seq = s.admPkgs.filter(p => p.subj===_sj).length + 1;
     const no = String(seq).padStart(3,'0');
     const nm = (d.name||'').trim() || (_sjName+' — Sınaq #'+no);
-    const bank = s.adminQList||[];
+    /* Section 7: generator həm müəllimin öz bankından, həm də MƏRKƏZİ bankdan
+       (admin + təsdiqlənmiş müəllim sualları) seçir. Mərkəzi sual seçilsə,
+       müəllimin bankına MÜSTƏQİL kopya (provenance ilə) yaradılır — orijinal
+       mərkəzi sual TOXUNULMUR və gələcək mənbə redaktələri paketi dəyişmir.
+       Yalnız APPROVED + fənn uyğun; silinmiş mərkəzi suallar daxil deyil. */
+    const _ownBank = s.adminQList||[];
+    let _central = [];
+    try { const cb = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_qbank')||'null');
+      if (Array.isArray(cb)) { const _ownTxt = {}; _ownBank.forEach(x=>{ if(x&&x.qAz) _ownTxt[String(x.qAz).trim()]=1; });
+        _central = cb.filter(x => x && x.id && (x.status==='approved'||!x.status) && !_ownTxt[String(x.qAz||'').trim()])
+          .map(x => Object.assign({}, x, { _src:'central' })); } } catch(e){}
+    const bank = _ownBank.concat(_central);
+    const _byId = {}; bank.forEach(x => { if (x && x.id!=null) _byId[String(x.id)] = x; });
     const picked = [];
     const used = {};
     /* TİP ÜZRƏ say verilibsə (qapalı/kod/yazılı) — tipə görə seç; yoxsa köhnə çətinlik rejimi. */
@@ -14869,14 +14881,29 @@ _aiPlain = (s) => String(s||'')
           .forEach(x => { used[x.id]=1; picked.push(x.id); });
       }
     }
+    /* Section 7 (steps 1-8): seçilmiş MƏRKƏZİ suallar üçün müstəqil paket-kopyası
+       + provenance (sourceId, authorId, centralId, sourceVer, pkgOwnerId). Öz
+       bank sualları birbaşa istinad olunur (redaktə izolyasiyası 6.3 fork ilə). */
+    const _em = ((this.state.ts||this.TS_DEF).email||'').toLowerCase();
+    const _newCopies = [];
+    const _qIds = picked.map(id => { const x = _byId[String(id)];
+      if (x && x._src === 'central') {
+        const _fid = 'GP-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+_newCopies.length;
+        const _c = Object.assign({}, x, { id:_fid, forkedFrom:x.id, sourceId:(x.sourceId||x.id), centralId:x.id,
+          sourceType:(x.sourceType||'central'), sourceVer:(x.ver||1), authorId:(x.authorId||x.author||''),
+          pkgOwnerId:_em, status:'approved', createdAt:new Date().toISOString() });
+        delete _c._src;
+        _newCopies.push(_c); return _fid;
+      }
+      return id; });
     const pkg = { id:'ap-'+_sj+'-'+Date.now(), no:'#'+no, name:nm, subj:_sj, group:'single', part:'single',
-      questions: picked.length, targetTotal: total, mode: (picked.length>=total) ? 'auto' : 'shell', slots: { [_sj]: total },
-      qIds: picked, hours: parseInt(d.hours)||3, points: 100,
+      questions: _qIds.length, targetTotal: total, mode: (_qIds.length>=total) ? 'auto' : 'shell', slots: { [_sj]: total },
+      qIds: _qIds, pkgOwnerId: _em, hours: parseInt(d.hours)||3, points: 100,
       easy:d.easy, med:d.med, hard:d.hard, subjIds:subs,
       price: d.free ? 0 : (parseInt(d.price)||0), isFree: !!d.free,
-      status: (picked.length>=total) ? 'ready' : 'draft', published:false, active:false,
-      created: new Date().toISOString().slice(0,10), source: (picked.length>=total) ? 'Sual bankı (avtomatik)' : 'Bankda kifayət qədər sual yoxdur — əl ilə doldurun' };
-    return { admPkgs: [pkg, ...s.admPkgs], pkgDraft: { ...d, name:'' } };
+      status: (_qIds.length>=total) ? 'ready' : 'draft', published:false, active:false,
+      created: new Date().toISOString().slice(0,10), source: (_qIds.length>=total) ? 'Sual bankı (avtomatik)' : 'Bankda kifayət qədər sual yoxdur — əl ilə doldurun' };
+    return { admPkgs: [pkg, ...s.admPkgs], adminQList: (_newCopies.length ? _newCopies.concat(s.adminQList||[]) : s.adminQList), pkgDraft: { ...d, name:'' } };
   }, this._saveTeacher);
   editPkgQuestion = (qid) => { const i = (this.state.adminQList||[]).findIndex(x=>x.id===qid); if (i<0) return;
     const pkg = (this.state.admPkgs||[]).find(p => p.id===this.state.pkgEditId);

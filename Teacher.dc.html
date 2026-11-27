@@ -4749,6 +4749,74 @@
           </sc-if>
         </sc-if>
 
+        <!-- ===== TƏDRİS İNTELLEKTİ (Phase 6: bilik xəritəsi + insight) ===== -->
+        <sc-if value="{{ tIsTeachAi }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:960px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Tədris intellekti</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 20px; max-width:620px; line-height:1.5;">Bilik xəritəsi və insight-lar <b>real imtahan datasından</b> hesablanır (uydurma yox) — bir imtahandan deyil, bütün nəticələrin aqreqatından, nümunə sayına görə etibarlılıqla. (Mövcud AI sual-generasiya və açıq-cavab qiymətləndirmə qorunub.)</p>
+
+            <!-- İnsight-lar -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-bottom:20px;">
+              <div style="padding:16px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:11px;">Diqqət tələb edən tələbələr</div>
+                <sc-if value="{{ tiHasAttention }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex; flex-direction:column; gap:6px;">
+                    <sc-for list="{{ tiAttention }}" as="s" hint-placeholder-count="5"><div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:var(--ink); font-weight:600;">{{ s.name }}</span><span style="color:#ef4444; font-weight:800;">{{ s.avg }}</span></div></sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ tiHasAttention }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px; color:var(--muted); margin:0;">Bütün tələbələr yaxşı gedir 👍</p></sc-if>
+              </div>
+              <div style="padding:16px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+                <div style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--muted); margin-bottom:11px;">Ən çətin mövzular (bütün tələbələr)</div>
+                <sc-if value="{{ tiHasHard }}" hint-placeholder-val="{{ true }}">
+                  <div style="display:flex; flex-direction:column; gap:6px;">
+                    <sc-for list="{{ tiHardTopics }}" as="t" hint-placeholder-count="5"><div style="display:flex; justify-content:space-between; font-size:12.5px;"><span style="color:var(--ink); font-weight:600;">{{ t.topic }}</span><span style="color:#f59e0b; font-weight:800;">{{ t.pct }}% səhv</span></div></sc-for>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ tiHasHard }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px; color:var(--muted); margin:0;">Hələ kifayət data yoxdur.</p></sc-if>
+              </div>
+            </div>
+
+            <!-- Bilik xəritəsi -->
+            <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+              <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-bottom:14px;">
+                <div style="font-size:14px; font-weight:800; color:var(--ink);">Bilik xəritəsi</div>
+                <sc-if value="{{ tiHasRoster }}" hint-placeholder-val="{{ true }}">
+                  <select value="{{ tiStudent }}" onChange="{{ setTiStudent }}" style="padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; min-width:180px;">
+                    <option value="">— tələbə seçin —</option>
+                    <sc-for list="{{ tiStuOpts }}" as="o" hint-placeholder-count="8"><option value="{{ o.id }}">{{ o.name }}</option></sc-for>
+                  </select>
+                </sc-if>
+              </div>
+              <sc-if value="{{ tiHasData }}" hint-placeholder-val="{{ true }}">
+                <div style="font-size:11.5px; color:var(--muted); margin-bottom:14px;">{{ tiStuName }} · {{ tiResultCount }} imtahan · {{ tiTotalAns }} cavab təhlil edildi (mövzular zəifdən güclüyə sıralanıb)</div>
+                <sc-if value="{{ tiHasWeak }}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:12px 14px; border-radius:12px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.25); margin-bottom:14px;">
+                    <div style="font-size:11.5px; font-weight:800; color:#ef4444; margin-bottom:7px;">Zəif mövzular (ustalıq &lt;50%, kifayət nümunə)</div>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ tiWeak }}" as="w" hint-placeholder-count="5"><span style="font-size:11.5px; font-weight:700; color:#ef4444; padding:4px 11px; border-radius:9999px; background:rgba(239,68,68,.12);">{{ w.topic }} ({{ w.mastery }}%)</span></sc-for></div>
+                  </div>
+                </sc-if>
+                <div style="display:flex; flex-direction:column; gap:9px;">
+                  <sc-for list="{{ tiTopics }}" as="t" hint-placeholder-count="8">
+                    <div style="padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+                        <span style="flex:1; font-size:13px; font-weight:700; color:var(--ink);">{{ t.topic }}</span>
+                        <span style="{{ t.confStyle }}">{{ t.conf }} etibar</span>
+                        <span style="font-size:14px; font-weight:800; color:var(--ink);">{{ t.mastery }}%</span>
+                      </div>
+                      <div style="background:var(--surface-3); border-radius:9999px; overflow:hidden; margin-bottom:5px;"><div style="{{ t.barStyle }}"></div></div>
+                      <div style="font-size:10.5px; color:var(--muted);">{{ t.n }} sual · {{ t.wrong }} səhv · {{ t.blank }} boş {{ t.note }}</div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{ tiSelected }}" hint-placeholder-val="{{ false }}">
+                <sc-if value="{{ tiHasData }}" hint-placeholder-val="{{ false }}"><p style="font-size:12.5px; color:var(--muted); margin:8px 0 0;">Bu tələbənin hələ detallı imtahan datası (mövzu üzrə) yoxdur.</p></sc-if>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+
         <!-- ===== DƏRS PAKETLƏRİ (Phase 5) ===== -->
         <sc-if value="{{ tIsLessPkg }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:960px; margin:0 auto;">
@@ -10294,6 +10362,7 @@ class Component extends DCLogic {
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
     {id:'pkgcreate', label:'İmtahan yarat', ru:'Создать экзамен', icon:'#i-file'},
     {id:'qbank', label:'Sual bankı', ru:'Банк вопросов', icon:'#i-book'},
+    {id:'teachai', label:'Tədris intellekti', ru:'Интеллект', icon:'#i-sparkles'},
     {id:'reports', label:'Hesabatlar', ru:'Отчёты', icon:'#i-bar'},
     {id:'qreports', label:'Bildirişlər', ru:'Уведомления', icon:'#i-alert'},
     {id:'lead', label:'Liderlik', ru:'Лидерство', icon:'#i-trophy'}
@@ -10746,6 +10815,28 @@ class Component extends DCLogic {
     try{if(window.AbtrToast)window.AbtrToast('Paket təyin edildi ✓',true);}catch(e){} };
   markPkgPaid = (assignId) => this.setState(s=>({ tPkgAssign:(s.tPkgAssign||[]).map(a=>a.id===assignId?{...a, paidAmount:a.price}:a) }), this._saveTeacher);
   delAssign = (assignId) => this.setState(s=>({ tPkgAssign:(s.tPkgAssign||[]).filter(a=>a.id!==assignId) }), this._saveTeacher);
+  /* ===== PHASE 6 — Tədris intellekti: bilik xəritəsi (REAL imtahan datasından) ===== */
+  setTiStudent = (e) => this.setState({ tiStudent:e.target.value });
+  /* Bir tələbənin bütün nəticələrindəki qa-dan mövzu üzrə ustalıq (aqreqat —
+     tək imtahandan deyil; nümunə sayına görə etibarlılıq). */
+  _knowledgeMap = (stu) => {
+    if(!stu) return { topics:[], subjects:[], totalAnswered:0, resultCount:0 };
+    const rs = this._resultsOf(stu); const T={}; const S={}; let totalAns=0;
+    rs.forEach(r => { (Array.isArray(r.qa)?r.qa:[]).forEach(q => { if(!q) return;
+      const tp=(q.topic||'').trim()||'(mövzusuz)'; const sj=q.subj||'other';
+      if(!T[tp]) T[tp]={ topic:tp, subj:sj, n:0, correct:0, wrong:0, blank:0 };
+      if(!S[sj]) S[sj]={ subj:sj, n:0, correct:0 };
+      T[tp].n++; S[sj].n++; totalAns++;
+      const answered=!!q.answered;
+      if(!answered) T[tp].blank++; else if(q.ok){ T[tp].correct++; S[sj].correct++; } else T[tp].wrong++;
+    }); });
+    const conf=(n)=> n>=15?{l:'yüksək',c:'#22c55e'} : n>=5?{l:'orta',c:'#f59e0b'} : {l:'aşağı',c:'#94a3b8'};
+    const topics=Object.values(T).map(t=>{ const answered=t.correct+t.wrong; const mastery=answered?Math.round(t.correct/answered*100):0; const cf=conf(t.n);
+      return { topic:t.topic, n:t.n, mastery, correct:t.correct, wrong:t.wrong, blank:t.blank,
+        conf:cf.l, confColor:cf.c, reliable:t.n>=5 }; }).sort((a,b)=>a.mastery-b.mastery);
+    const subjects=Object.values(S).map(s=>({ subj:s.subj, n:s.n, mastery:s.n?Math.round(s.correct/s.n*100):0 }));
+    return { topics, subjects, totalAnswered:totalAns, resultCount:rs.length };
+  };
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -13116,6 +13207,36 @@ class Component extends DCLogic {
       tIsCurriculum: sub==='curriculum',
       tIsLessons: sub==='lessons',
       tIsLessPkg: sub==='lesspkg',
+      tIsTeachAi: sub==='teachai',
+      ...(() => {
+        if (sub!=='teachai') return { tiTopics:[], tiInsights:[] };
+        const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));
+        const selId=this.state.tiStudent||''; const stu=roster.find(s=>s.id===selId)||null;
+        const stuOpts=roster.map(s=>({ id:s.id, name:s.name }));
+        /* Seçilmiş tələbənin bilik xəritəsi (REAL, aqreqat) */
+        let km={ topics:[], subjects:[], totalAnswered:0, resultCount:0 };
+        if(stu) km=this._knowledgeMap(stu);
+        const barC=(m)=> m>=70?'#22c55e':m>=45?'#f59e0b':'#ef4444';
+        const tiTopics=km.topics.map(t=>({ topic:t.topic, mastery:t.mastery, n:t.n, conf:t.conf,
+          wrong:t.wrong, blank:t.blank, reliable:t.reliable,
+          barStyle:'width:'+t.mastery+'%;height:7px;border-radius:9999px;background:'+barC(t.mastery)+';',
+          confStyle:'font-size:10px;font-weight:800;padding:2px 8px;border-radius:9999px;color:'+t.confColor+';background:'+t.confColor+'1f;',
+          note:(t.reliable?'':'(az nümunə — təxmini)') }));
+        const tiWeak=tiTopics.filter(t=>t.reliable && t.mastery<50).slice(0,5);
+        /* Tədris insight-ları (REAL, bütün tələbələr üzrə) */
+        const attention=roster.filter(s=>(s.avg||0)<55).sort((a,b)=>(a.avg||0)-(b.avg||0)).slice(0,8).map(s=>({ name:s.name, avg:(s.avg||0) }));
+        const hardAgg={};
+        roster.forEach(s=>{ this._resultsOf(s).forEach(r=>{ (Array.isArray(r.qa)?r.qa:[]).forEach(q=>{ if(!q||!q.answered) return; const tp=(q.topic||'').trim(); if(!tp) return;
+          if(!hardAgg[tp]) hardAgg[tp]={ topic:tp, n:0, wrong:0 }; hardAgg[tp].n++; if(!q.ok) hardAgg[tp].wrong++; }); }); });
+        const hardTopics=Object.values(hardAgg).filter(t=>t.n>=8).map(t=>({ topic:t.topic, pct:Math.round(t.wrong/t.n*100), n:t.n })).sort((a,b)=>b.pct-a.pct).slice(0,6);
+        return {
+          tiStuOpts:stuOpts, tiStudent:selId, setTiStudent:this.setTiStudent, tiHasRoster:roster.length>0,
+          tiSelected:!!stu, tiStuName:(stu?stu.name:''), tiResultCount:km.resultCount, tiTotalAns:km.totalAnswered, tiHasData:(stu&&km.totalAnswered>0),
+          tiTopics, tiWeak, tiHasWeak:tiWeak.length>0,
+          tiAttention:attention, tiHasAttention:attention.length>0,
+          tiHardTopics:hardTopics, tiHasHard:hardTopics.length>0
+        };
+      })(),
       ...(() => {
         if (sub!=='lesspkg') return { lpDefs:[], lpAssigns:[], lpAlerts:[] };
         const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));

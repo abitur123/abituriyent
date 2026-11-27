@@ -100,6 +100,21 @@ ok('ödəniş statusu: markPkgPaid', /markPkgPaid = \(assignId\)/.test(t));
 ok('render: tIsLessPkg ekranı', /value="\{\{ tIsLessPkg \}\}"/.test(t) && /lpDefs/.test(t) && /lpAssigns/.test(t));
 ok('mock yox: paketlər real state (tLessonPkgs/tPkgAssign)', /const defs=\(this\.state\.tLessonPkgs\|\|\[\]\)/.test(t) && /const assigns=\(this\.state\.tPkgAssign\|\|\[\]\)/.test(t));
 
+/* ===== Phase 6 — Tədris intellekti (bilik xəritəsi, REAL data) ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Tədris intellekti (Phase 6)');
+ok('nav: Tədris intellekti tabı', /id:'teachai', label:'Tədris intellekti'/.test(t));
+ok('bilik xəritəsi: REAL qa datasından (uydurma yox)', /_knowledgeMap = \(stu\)/.test(t) && /Array\.isArray\(r\.qa\)\?r\.qa:\[\]/.test(t));
+ok('AQREQAT: tək imtahandan deyil — bütün nəticələr', /rs\.forEach\(r =>/.test(t) && /bütün nəticələrin aqreqat/.test(t));
+ok('ETİBARLILIQ: nümunə sayına görə (yüksək/orta/aşağı)', /const conf=\(n\)=>/.test(t) && /n>=15\?\{l:'yüksək'/.test(t) && /n>=5\?\{l:'orta'/.test(t));
+ok('ustalıq: düz÷cavablanan, mövzu üzrə', /mastery=answered\?Math\.round\(t\.correct\/answered\*100\)/.test(t));
+ok('az nümunə QƏTİ deyil (reliable bayrağı + təxmini qeyd)', /reliable:t\.n>=5/.test(t) && /az nümunə — təxmini/.test(t));
+ok('insight: diqqət tələb edən tələbələr (real avg)', /tiAttention/.test(t) && /\(s\.avg\|\|0\)<55/.test(t));
+ok('insight: ən çətin mövzular (bütün tələbələr, real qa)', /hardAgg/.test(t) && /t\.wrong\/t\.n\*100/.test(t));
+ok('render: tIsTeachAi ekranı (xəritə + insight)', /value="\{\{ tIsTeachAi \}\}"/.test(t) && /tiTopics/.test(t) && /Bilik xəritəsi/.test(t));
+ok('mövcud AI qorunub (dublikat yox — qeyd)', /Mövcud AI sual-generasiya və açıq-cavab qiymətləndirmə qorunub/.test(t));
+ok('mock yox: xəritə hesablanan (state saxlanmır)', /if\(stu\) km=this\._knowledgeMap\(stu\)/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

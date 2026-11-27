@@ -156,6 +156,18 @@ ok('AYRI: platforma elanlarından ayrı (şəxsi kommunikasiya)', /platforma ela
 ok('tarixçə: mesaj logu (msgHistory)', /msgHistory/.test(t));
 ok('render: tIsComms ekranı', /value="\{\{ tIsComms \}\}"/.test(t));
 
+/* ===== Phase 11 — Biznes idarəetmə ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Biznes idarəetmə (Phase 11)');
+ok('nav: Biznes tabı', /id:'business', label:'Biznes'/.test(t));
+ok('persist: tExpenses + tProspects', /Array\.isArray\(t\.tExpenses\)/.test(t) && /Array\.isArray\(t\.tProspects\)/.test(t) && /tExpenses:this\.state\.tExpenses/.test(t));
+ok('xərc izləmə: addExpense (kateqoriya)', /addExpense = /.test(t));
+ok('pipeline: potensial tələbə status dövrü (new→contacted→trial→enrolled→lost)', /cycleProspect = /.test(t) && /\['new','contacted','trial','enrolled','lost'\]/.test(t));
+ok('MALİYYƏ AYRI: paket satışı/yığılmış/xərc/mənfəət — qarışdırılmır', /heç vaxt bir cəmdə qarışdırılmır/.test(t) && /bizProfit/.test(t) && /bizExpTotal/.test(t));
+ok('mənfəət = yığılmış − xərc (düzgün ayrı hesablama)', /profit=collected-expTotal/.test(t));
+ok('tələbə üzrə gəlir (paket)', /revByStudent/.test(t));
+ok('render: tIsBusiness ekranı', /value="\{\{ tIsBusiness \}\}"/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

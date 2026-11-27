@@ -4749,6 +4749,78 @@
           </sc-if>
         </sc-if>
 
+        <!-- ===== BİZNES İDARƏETMƏ (Phase 11) ===== -->
+        <sc-if value="{{ tIsBusiness }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:960px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Biznes</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 18px; max-width:620px; line-height:1.5;">Müstəqil repetitor üçün biznes icmalı. <b>Maliyyə kateqoriyaları ayrı göstərilir</b> — dərs paketi gəliri, xərc və platforma komissiya «Gəlir»i heç vaxt bir cəmdə qarışdırılmır.</p>
+            <!-- Maliyyə (AYRI kateqoriyalar) -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px;">
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Paket satışı</div><div style="font-size:19px; font-weight:900; color:var(--ink); margin-top:4px;">{{ bizPkgSales }}</div></div>
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Yığılmış</div><div style="font-size:19px; font-weight:900; color:#059669; margin-top:4px;">{{ bizCollected }}</div></div>
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Qalıq borc</div><div style="font-size:19px; font-weight:900; color:#ef4444; margin-top:4px;">{{ bizOutstanding }}</div></div>
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Xərclər</div><div style="font-size:19px; font-weight:900; color:#f59e0b; margin-top:4px;">{{ bizExpTotal }}</div></div>
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Mənfəət (yığılmış − xərc)</div><div style="font-size:19px; font-weight:900; color:var(--ink); margin-top:4px;">{{ bizProfit }}</div></div>
+            </div>
+            <!-- Potensial tələbə pipeline -->
+            <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+                <div style="font-size:12.5px; font-weight:800; color:var(--ink);">Potensial tələbələr</div>
+                <span style="font-size:11px; color:var(--muted);">Yeni: <b style="color:#3b82f6;">{{ bizPipeNew }}</b> · Sınaq: <b style="color:#f59e0b;">{{ bizPipeTrial }}</b> · Qəbul: <b style="color:#22c55e;">{{ bizPipeEnrolled }}</b></span>
+              </div>
+              <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px;">
+                <div style="flex:1 1 150px;"><input value="{{ bizProName }}" onInput="{{ setProName }}" onChange="{{ setProName }}" placeholder="Ad *" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                <div style="flex:1 1 140px;"><input value="{{ bizProContact }}" onInput="{{ setProContact }}" onChange="{{ setProContact }}" placeholder="Əlaqə (tel/email)" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                <div style="flex:1 1 120px;"><input value="{{ bizProSubject }}" onInput="{{ setProSubject }}" onChange="{{ setProSubject }}" placeholder="Fənn" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                <button onClick="{{ addProspect }}" style="padding:10px 16px; border-radius:10px; border:0; background:linear-gradient(90deg,#22d3ee,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">+ Əlavə</button>
+              </div>
+              <sc-if value="{{ bizProEmpty }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px; color:var(--muted); margin:0;">Hələ potensial tələbə yoxdur.</p></sc-if>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                <sc-for list="{{ bizProspects }}" as="p" hint-placeholder-count="4">
+                  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="flex:1; min-width:130px;"><span style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ p.name }}</span><span style="font-size:11px; color:var(--muted);"> · {{ p.contact }} · {{ p.subject }}</span></div>
+                    <button onClick="{{ p.cycle }}" style="{{ p.statusStyle }}; border:0;">{{ p.statusLabel }}</button>
+                    <button onClick="{{ p.del }}" style="padding:4px 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;">×</button>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <!-- Xərclər -->
+            <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+              <div style="font-size:12.5px; font-weight:800; color:var(--ink); margin-bottom:12px;">Xərclər</div>
+              <div style="display:flex; gap:9px; flex-wrap:wrap; align-items:flex-end; margin-bottom:11px;">
+                <div style="flex:0 0 120px;"><input type="number" value="{{ bizExpAmount }}" onInput="{{ setExpAmount }}" onChange="{{ setExpAmount }}" placeholder="Məbləğ ₼" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                <div style="flex:1 1 150px;"><input value="{{ bizExpNote }}" onInput="{{ setExpNote }}" onChange="{{ setExpNote }}" placeholder="Qeyd" style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                <button onClick="{{ addExpense }}" style="padding:10px 16px; border-radius:10px; border:0; background:linear-gradient(90deg,#f59e0b,#ea580c); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">+ Xərc</button>
+              </div>
+              <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:12px;"><sc-for list="{{ bizExpCatOpts }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div>
+              <sc-if value="{{ bizExpEmpty }}" hint-placeholder-val="{{ false }}"><p style="font-size:12px; color:var(--muted); margin:0;">Hələ xərc yoxdur.</p></sc-if>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <sc-for list="{{ bizExpenses }}" as="e" hint-placeholder-count="4">
+                  <div style="display:flex; align-items:center; gap:10px; padding:9px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <span style="font-size:13px; font-weight:800; color:#f59e0b; min-width:70px;">{{ e.amount }}</span>
+                    <span style="font-size:11.5px; color:var(--muted);">{{ e.cat }}</span>
+                    <span style="flex:1; font-size:12px; color:var(--ink);">{{ e.note }}</span>
+                    <span style="font-size:11px; color:var(--muted);">{{ e.date }}</span>
+                    <button onClick="{{ e.del }}" style="padding:4px 9px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;">×</button>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <!-- Tələbə üzrə gəlir -->
+            <sc-if value="{{ bizHasRev }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border);">
+                <div style="font-size:12.5px; font-weight:800; color:var(--ink); margin-bottom:12px;">Tələbə üzrə gəlir (paket)</div>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                  <sc-for list="{{ bizRevStudent }}" as="r" hint-placeholder-count="5">
+                    <div style="display:flex; justify-content:space-between; font-size:12.5px; padding:6px 0; border-bottom:1px solid var(--border-soft);"><span style="color:var(--ink); font-weight:600;">{{ r.name }}</span><span style="color:var(--muted);">{{ r.paid }} / {{ r.sales }}</span></div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
         <!-- ===== MESAJLAR (Phase 10) ===== -->
         <sc-if value="{{ tIsComms }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:900px; margin:0 auto;">
@@ -8900,7 +8972,7 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Array.isArray(t.tMessages)) p.tMessages=t.tMessages; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Array.isArray(t.tMessages)) p.tMessages=t.tMessages; if(Array.isArray(t.tExpenses)) p.tExpenses=t.tExpenses; if(Array.isArray(t.tProspects)) p.tProspects=t.tProspects; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -8974,7 +9046,7 @@ class Component extends DCLogic {
   _saveTeacher = () => { if (this.state.adminView) return;
     try {
       this._ensureQIds(this.state.adminQList);
-      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[], tMessages:this.state.tMessages||[] });
+      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[], tMessages:this.state.tMessages||[], tExpenses:this.state.tExpenses||[], tProspects:this.state.tProspects||[] });
       if (str !== this._teacherCache) { this._teacherCache = str; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_teacher', str); }
     } catch(e){}
   }
@@ -10487,6 +10559,7 @@ class Component extends DCLogic {
     {id:'matassign', label:'Material təyinatı', ru:'Материалы', icon:'#i-file'},
     {id:'parents', label:'Valideynlər', ru:'Родители', icon:'#i-users'},
     {id:'comms', label:'Mesajlar', ru:'Сообщения', icon:'#i-send'},
+    {id:'business', label:'Biznes', ru:'Бизнес', icon:'#i-trend'},
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
     {id:'pkgcreate', label:'İmtahan yarat', ru:'Создать экзамен', icon:'#i-file'},
     {id:'qbank', label:'Sual bankı', ru:'Банк вопросов', icon:'#i-book'},
@@ -11013,6 +11086,18 @@ class Component extends DCLogic {
     const m={ id:'msg'+Date.now()+Math.random().toString(36).slice(2,5), to, targetId:tid, subject:(d.subject||'').trim(), body, category:(d.category||'message'), sentAt:new Date().toISOString() };
     return { tMessages:[m, ...(s.tMessages||[])], msgDraft:{ to:to, targetId:'', subject:'', body:'', category:d.category||'message' } }; }, this._saveTeacher);
   delMessage = (id) => this.setState(s=>({ tMessages:(s.tMessages||[]).filter(m=>m.id!==id) }), this._saveTeacher);
+  /* ===== PHASE 11 — Biznes idarəetmə (xərc + potensial tələbə; maliyyə AYRI) ===== */
+  setExpDraft = (k) => (e) => this.setState(s=>({ bizExp:{...(s.bizExp||{}),[k]:e.target.value} }));
+  addExpense = () => this.setState(s => { const d=s.bizExp||{}; const amt=parseFloat(d.amount)||0; if(amt<=0){ try{if(window.AbtrToast)window.AbtrToast('Məbləğ daxil edin',false);}catch(e){} return {}; }
+    const ex={ id:'ex'+Date.now()+Math.random().toString(36).slice(2,5), amount:amt, cat:(d.cat||'other'), note:(d.note||'').trim(), date:(d.date||new Date().toISOString().slice(0,10)) };
+    return { tExpenses:[ex, ...(s.tExpenses||[])], bizExp:{ amount:'', cat:d.cat||'other', note:'', date:d.date||new Date().toISOString().slice(0,10) } }; }, this._saveTeacher);
+  delExpense = (id) => this.setState(s=>({ tExpenses:(s.tExpenses||[]).filter(x=>x.id!==id) }), this._saveTeacher);
+  setProDraft = (k) => (e) => this.setState(s=>({ bizPro:{...(s.bizPro||{}),[k]:e.target.value} }));
+  addProspect = () => this.setState(s => { const d=s.bizPro||{}; const nm=(d.name||'').trim(); if(!nm){ try{if(window.AbtrToast)window.AbtrToast('Ad daxil edin',false);}catch(e){} return {}; }
+    const p={ id:'pr'+Date.now()+Math.random().toString(36).slice(2,5), name:nm, contact:(d.contact||'').trim(), subject:(d.subject||'').trim(), status:'new', note:(d.note||'').trim(), createdAt:new Date().toISOString().slice(0,10) };
+    return { tProspects:[p, ...(s.tProspects||[])], bizPro:{ name:'', contact:'', subject:'', note:'' } }; }, this._saveTeacher);
+  cycleProspect = (id) => { const order=['new','contacted','trial','enrolled','lost']; this.setState(s=>({ tProspects:(s.tProspects||[]).map(p=>p.id===id?{...p, status:order[(order.indexOf(p.status)+1)%order.length]}:p) }), this._saveTeacher); };
+  delProspect = (id) => this.setState(s=>({ tProspects:(s.tProspects||[]).filter(p=>p.id!==id) }), this._saveTeacher);
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -13387,6 +13472,42 @@ class Component extends DCLogic {
       tIsMatAssign: sub==='matassign',
       tIsParents: sub==='parents',
       tIsComms: sub==='comms',
+      tIsBusiness: sub==='business',
+      ...(() => {
+        if (sub!=='business') return { bizExpenses:[], bizProspects:[] };
+        const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));
+        const nameOf=(id)=>{ const s=roster.find(x=>x.id===id); return s?s.name:'—'; };
+        const money=(n)=>(Math.round((n||0)*100)/100)+' ₼';
+        const assigns=(this.state.tPkgAssign||[]);
+        const expenses=(this.state.tExpenses||[]);
+        /* Maliyyə — HƏR KATEQORİYA AYRI (spec: heç vaxt qarışdırma) */
+        const pkgSales=assigns.reduce((x,a)=>x+(a.price||0),0);
+        const collected=assigns.reduce((x,a)=>x+(a.paidAmount||0),0);
+        const outstanding=Math.max(0,pkgSales-collected);
+        const expTotal=expenses.reduce((x,e)=>x+(e.amount||0),0);
+        const profit=collected-expTotal;
+        /* Tələbə üzrə gəlir */
+        const byStu={}; assigns.forEach(a=>{ if(!byStu[a.studentId]) byStu[a.studentId]={id:a.studentId,sales:0,paid:0}; byStu[a.studentId].sales+=(a.price||0); byStu[a.studentId].paid+=(a.paidAmount||0); });
+        const revByStudent=Object.values(byStu).sort((a,b)=>b.sales-a.sales).slice(0,10).map(r=>({ name:nameOf(r.id), sales:money(r.sales), paid:money(r.paid) }));
+        const ECAT={ rent:'İcarə', marketing:'Marketinq', materials:'Materiallar', other:'Digər' };
+        const bizExpenses=expenses.map(e=>({ id:e.id, amount:money(e.amount), cat:(ECAT[e.cat]||'Digər'), note:(e.note||'—'), date:e.date, del:()=>this.delExpense(e.id) }));
+        const PST={ new:{l:'Yeni',c:'#3b82f6'}, contacted:{l:'Əlaqə saxlanıb',c:'#06b6d4'}, trial:{l:'Sınaq',c:'#f59e0b'}, enrolled:{l:'Qəbul',c:'#22c55e'}, lost:{l:'İtirildi',c:'#ef4444'} };
+        const bizProspects=(this.state.tProspects||[]).map(p=>{ const st=PST[p.status]||PST.new;
+          return { id:p.id, name:p.name, contact:(p.contact||'—'), subject:(p.subject||''), note:(p.note||''),
+            statusLabel:st.l, statusStyle:'font-size:10px;font-weight:800;padding:3px 10px;border-radius:9999px;cursor:pointer;color:'+st.c+';background:'+st.c+'1f;',
+            cycle:()=>this.cycleProspect(p.id), del:()=>this.delProspect(p.id) }; });
+        const pipelineCount=(k)=>(this.state.tProspects||[]).filter(p=>p.status===k).length;
+        const ed=this.state.bizExp||{}; const pd=this.state.bizPro||{};
+        const ecatOpts=Object.keys(ECAT).map(k=>({ label:ECAT[k], on:(ed.cat||'other')===k, pick:()=>this.setState(s=>({bizExp:{...(s.bizExp||{}),cat:k}})),
+          style:'padding:5px 11px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;border:1px solid '+((ed.cat||'other')===k?'transparent':'var(--border)')+';'+((ed.cat||'other')===k?'background:linear-gradient(90deg,#06b6d4,#3b82f6);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        return { bizPkgSales:money(pkgSales), bizCollected:money(collected), bizOutstanding:money(outstanding), bizExpTotal:money(expTotal), bizProfit:money(profit),
+          bizRevStudent:revByStudent, bizHasRev:revByStudent.length>0,
+          bizExpenses, bizExpEmpty:expenses.length===0, bizExpAmount:(ed.amount||''), bizExpNote:(ed.note||''), bizExpDate:(ed.date||''),
+          setExpAmount:this.setExpDraft('amount'), setExpNote:this.setExpDraft('note'), setExpDate:this.setExpDraft('date'), bizExpCatOpts:ecatOpts, addExpense:this.addExpense,
+          bizProspects, bizProEmpty:(this.state.tProspects||[]).length===0, bizProName:(pd.name||''), bizProContact:(pd.contact||''), bizProSubject:(pd.subject||''),
+          setProName:this.setProDraft('name'), setProContact:this.setProDraft('contact'), setProSubject:this.setProDraft('subject'), addProspect:this.addProspect,
+          bizPipeNew:pipelineCount('new'), bizPipeTrial:pipelineCount('trial'), bizPipeEnrolled:pipelineCount('enrolled') };
+      })(),
       ...(() => {
         if (sub!=='comms') return { msgHistory:[] };
         const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));

@@ -11117,9 +11117,15 @@ class Component extends DCLogic {
      tək imtahandan deyil; nümunə sayına görə etibarlılıq). */
   _knowledgeMap = (stu) => {
     if(!stu) return { topics:[], subjects:[], totalAnswered:0, resultCount:0 };
+    /* FƏNN İZOLYASİYASI: müəllim yalnız ÖZ fənninin mövzularını görür və yalnız
+       o fənnə tapşırıq yaradır. Əvvəl bütün fənlər qarışırdı — başqa fənnin
+       mövzusundan HW yaranır, tələbənin o fənn müəllimi ilə uyğunsuzluq olurdu. */
+    const mySubj = this.TSUBJ_ID();
     const rs = this._resultsOf(stu); const T={}; const S={}; let totalAns=0;
     rs.forEach(r => { (Array.isArray(r.qa)?r.qa:[]).forEach(q => { if(!q) return;
-      const tp=(q.topic||'').trim()||'(mövzusuz)'; const sj=q.subj||'other';
+      const sj=q.subj||'other';
+      if(mySubj && sj!==mySubj) return;                 /* yalnız müəllimin fənni */
+      const tp=(q.topic||'').trim()||'(mövzusuz)';
       if(!T[tp]) T[tp]={ topic:tp, subj:sj, n:0, correct:0, wrong:0, blank:0 };
       if(!S[sj]) S[sj]={ subj:sj, n:0, correct:0 };
       T[tp].n++; S[sj].n++; totalAns++;
@@ -11145,7 +11151,7 @@ class Component extends DCLogic {
       typeKey:'solve', typeLabel:'Sual həll et', icon:'#i-file', grad:'linear-gradient(135deg,#c084fc,#a855f7)',
       desc:'Bilik xəritəsinə görə zəif mövzular: '+names+'. Bu mövzulardan sual həll edin.',
       created:new Date().toLocaleDateString('az'), due:'Təyin edilməyib', done:'',
-      subj:(stu.subject||''), prio:'high', remind:true,
+      subj:(this.TSUBJ_NAME()||stu.subject||''), prio:'high', remind:true,
       targetType:'student', studentId:stu.id, studentEmail:String(stu.email||'').toLowerCase(), studentName:(stu.name||((stu.first||'')+' '+(stu.last||'')).trim()), group:(stu.name||''),
       fromKnowledgeMap:true };
     this.setState(s=>({ hwList:[item, ...(s.hwList||[])] }), this._saveTeacher);

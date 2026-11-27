@@ -76,6 +76,28 @@ const me = { email: 'abituriyent@abituriyent.az', first: 'Xəzər', last: 'Bağ�
   ok('İNDİ: eyni HW görünür (fix təsdiqi)', hwApplies(hw, me, []) === true);
 }
 
+/* === FƏNN İZOLYASİYASI: Tədris intellekti yalnız müəllimin fənnini göstərir === */
+function knowledgeMap(qaRows, mySubj) {
+  const T = {};
+  qaRows.forEach(q => { if (!q) return; const sj = q.subj || 'other';
+    if (mySubj && sj !== mySubj) return;                 /* yalnız müəllimin fənni */
+    const tp = (q.topic || '').trim() || '(mövzusuz)';
+    if (!T[tp]) T[tp] = { topic: tp, subj: sj, n: 0 }; T[tp].n++;
+  });
+  return Object.values(T);
+}
+{
+  const qa = [
+    { subj: 'chem', topic: 'Turşular' }, { subj: 'chem', topic: 'Oksidlər' },
+    { subj: 'math', topic: 'Həndəsə' }, { subj: 'phys', topic: 'Mexanika' }
+  ];
+  const km = knowledgeMap(qa, 'chem');
+  ok('yalnız müəllim fənninin (chem) mövzuları qalır', km.length === 2 && km.every(t => t.subj === 'chem'));
+  ok('başqa fənn mövzuları (math/phys) QARIŞMIR', !km.some(t => t.subj === 'math' || t.subj === 'phys'));
+  const kmAll = knowledgeMap(qa, '');
+  ok('fənn verilməzsə hamısı (reqressiya: filtr yalnız fənn olanda)', kmAll.length === 4);
+}
+
 /* === Mənbə yoxlamaları === */
 {
   const stu = read('Student.dc.html');
@@ -86,6 +108,8 @@ const me = { email: 'abituriyent@abituriyent.az', first: 'Xəzər', last: 'Bağ�
   ok('FIX: admin HW yaradılması da studentEmail ştamplayır', /studentEmail:String\(st\.email\|\|''\)\.toLowerCase\(\)/.test(read('Admin.dc.html')));
   ok('müəllim HW _saveTeacher ilə abtr_teacher-ə yazılır', /hwList:\[item, \.\.\.s\.hwList\]/.test(tch) && /\}\), this\._saveTeacher\);\s*\n\s*\};/.test(tch) && /createHomework = \(\)/.test(tch));
   ok('tələbə _hydrateTeacher hwList-i çəkir (readscope slot)', /if\(Array\.isArray\(t\.hwList\)\) p\.hwList=t\.hwList/.test(read('Student.dc.html')));
+  ok('FİX: _knowledgeMap müəllimin fənninə süzülür (mySubj)', /const mySubj = this\.TSUBJ_ID\(\);/.test(tch) && /if\(mySubj && sj!==mySubj\) return;/.test(tch));
+  ok('FİX: createWeakTopicHw müəllimin fənn adını daşıyır', /subj:\(this\.TSUBJ_NAME\(\)\|\|stu\.subject\|\|''\)/.test(tch));
 }
 
 console.log('  ' + '─'.repeat(52));

@@ -10477,7 +10477,15 @@ class Component extends DCLogic {
       })
       .catch(() => this.setState({ aqAiLoading:false, aqAiErr:'AI ilə əlaqə alınmadı — yenidən cəhd edin.' }));
   };
-  saveQ = () => this.setState(s => { const d = s.qDraft;
+  saveQ = () => {
+    /* 8.2: qiymətləndirməyə təsir edən redaktə aşkarlanır (save-dən ƏVVƏL,
+       cari sual vs qaralama). Belədirsə, save-dən sonra yenidən-hesablama
+       axını təklif olunur. Məzmun-yönümlü dəyişiklik (izah/mövzu/mətn) YOX. */
+    const _s0 = this.state; const _d0 = _s0.qDraft || {};
+    let _evalQid = null;
+    if (_s0.editQIdx != null) { const _cur0 = (_s0.adminQList||[])[_s0.editQIdx];
+      if (_cur0 && this._isEvalChange(_cur0, _d0)) _evalQid = _cur0.id; }
+    return this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();
     if (s.editQIdx != null) { const list = s.adminQList.slice(); const cur = list[s.editQIdx];
       const edited = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, modifiedAt:new Date().toISOString()};
@@ -10498,7 +10506,13 @@ class Component extends DCLogic {
       }
       list[s.editQIdx] = edited; return { adminQList:list, createQOpen:false, editQIdx:null, qFromPkg:false }; }
     const _msid = this._detectSubj([d.topic, d.qAz].filter(Boolean).join(' '), d.subj);
-    return { adminQList: [{ subj:_msid, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Müəllim', authorId:((this.state.ts||this.TS_DEF).email||'').toLowerCase(), sourceType:'teacher', createdAt:new Date().toISOString(), modifiedAt:new Date().toISOString(), status:'approved' }, ...s.adminQList], createQOpen:false }; });
+    return { adminQList: [{ subj:_msid, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Müəllim', authorId:((this.state.ts||this.TS_DEF).email||'').toLowerCase(), sourceType:'teacher', createdAt:new Date().toISOString(), modifiedAt:new Date().toISOString(), status:'approved' }, ...s.adminQList], createQOpen:false }; }, () => {
+      if (_evalQid && window.AbtrBackend && window.AbtrBackend.mode==='remote') {
+        try{ if(window.AbtrToast) window.AbtrToast('Qiymətləndirmə dəyişdi — təsirlənən nəticələr yoxlanılır…', true); }catch(e){}
+        this.regradeMyResults(_evalQid);
+      }
+    });
+  };
   deleteMat = (id) => this.setState(s => ({ adminMats: s.adminMats.filter(m => m.id!==id) }));
   openCreateMat = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:false, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
   openCreateMatFromLearn = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:true, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
@@ -11161,18 +11175,37 @@ class Component extends DCLogic {
      sonra ÖZ tələbələrinin tamamlanmış cəhdlərini yenidən hesablayır. Scope
      serverdə məcburidir (yalnız öz paketləri + öz tələbələri). Orijinal cavablar
      qorunur. Yalnız server rejimində işləyir. */
-  regradeMyResults = () => {
+  /* 8.1/8.2 — Qiymətləndirməyə təsir edən dəyişiklik aşkarlanması. Yalnız
+     açar/variant-mətni/tip/bal/açıq-cavab dəyişsə TRUE (məzmun/izah/mövzu YOX). */
+  _isEvalChange = (cur, d) => {
+    if (!cur || !d) return false;
+    if (String(cur.correct) !== String(d.correct)) return true;
+    const nType = (this._answerTypeOf ? this._answerTypeOf(d) : (d.answerType||d.type));
+    if (cur.type && nType && cur.type !== nType) return true;
+    if ((Number(cur.points)||1) !== (Number(d.points)||1)) return true;
+    if (String(cur.ans||'') !== String(d.ans!==undefined?d.ans:(cur.ans||''))) return true;
+    const co = cur.opts||[], no = d.opts||[];
+    const txt = (o)=> o==null?'':(typeof o==='string'?o:(o.az||o.text||''));
+    const ct = txt(co[cur.correct]), nt = txt(no[d.correct]);
+    if ((ct||nt) && String(ct).trim() !== String(nt).trim()) return true;
+    return false;
+  };
+  regradeMyResults = (qidArg) => {
     const B = window.AbtrBackend;
     if (!B || B.mode!=='remote' || !B.post) { try{if(window.AbtrToast)window.AbtrToast('Bu funksiya yalnız server rejimində işləyir.',false);}catch(e){} return; }
-    const i = this.state.editQIdx; const q = (i!=null) ? (this.state.adminQList||[])[i] : null;
+    const _qid = (typeof qidArg === 'string' && qidArg) ? qidArg : null;
+    const i = this.state.editQIdx;
+    const q = _qid ? { id:_qid } : ((i!=null) ? (this.state.adminQList||[])[i] : null);
     if (!q || !q.id) { try{if(window.AbtrToast)window.AbtrToast('Əvvəl sualı redaktə edin.',false);}catch(e){} return; }
     try{if(window.AbtrToast)window.AbtrToast('Təsirlənən nəticələr yoxlanılır…',true);}catch(e){}
     B.post('/teacher/regrade/scan', { qid:q.id, reason:'Açar düzəlişi' }).then((r) => {
       if (!r || !r.ok) { try{if(window.AbtrToast)window.AbtrToast('Yoxlama alınmadı.',false);}catch(e){} return; }
       const req=r.request||{}; const n=req.estCount||0;
       if (!n) { try{if(window.AbtrToast)window.AbtrToast('Təsirlənən tamamlanmış cəhd yoxdur.',true);}catch(e){} return; }
+      /* 8.3: təsdiq xülasəsi — Sual ID, əvvəlki→yeni düzgün cavab, paket/cəhd/tələbə sayı. */
+      const _fmtKey=(v)=> (v===null||v===undefined)?'—':(typeof v==='number'?('№'+(v+1)):String(v));
       this.askConfirm({ title:'Nəticələri yenidən hesabla',
-        msg:n+' tamamlanmış cəhd ('+(req.studentCount||0)+' tələbə) yeni açarla yenidən hesablanacaq. Tələbələrin ORİJİNAL cavabları qorunur. Yalnız SİZİN paketlərinizə təsir edir.',
+        msg:'Sual ID: '+(req.qid||q.id)+'\nDüzgün cavab: '+_fmtKey(req.prevCorrect)+' → '+_fmtKey(req.newCorrect)+'\n\n'+(req.packageCount||1)+' paket · '+n+' tamamlanmış cəhd · '+(req.studentCount||0)+' tələbə yeni açarla yenidən hesablanacaq. Tələbələrin ORİJİNAL cavabları qorunur. Yalnız SİZİN paketlərinizə təsir edir.',
         targetLabel:'Cəhd', target:n+' cəhd', note:'Admin tərəfindən geri qaytarıla bilər.', okLabel:'Bəli, hesabla',
         onOk:() => { B.post('/teacher/regrade/apply', { id:req.id, confirm:true }).then((a) => {
           if (a && a.ok) { try{if(window.AbtrToast)window.AbtrToast('Yenidən hesablandı: '+(a.changed||0)+' nəticə ✓',true);}catch(e){} if (B.refresh) B.refresh(['abtr_results','abtr_regrade']); }

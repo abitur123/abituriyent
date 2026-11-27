@@ -109,9 +109,14 @@ async function computeAffected(qid, opts) {
       const ce = clone.qd.find((x) => String(x.qid) === String(qid));
       if (ce && _rescoreOne(clone, ce, key)) newDim = clone.dim; } catch (e2) {}
     affected.push({ rid: id, user: r.user, pkgId: (r.pkgId != null ? String(r.pkgId) : ''), date: r.date, subj: e.subj, type: e.type,
+      priorCor: (e.cor !== undefined ? e.cor : null),   /* cəhdin qiymətləndirildiyi ƏVVƏLKİ açar (8.3) */
       answer: e.a, wasOk: !!e.ok, nowOk: !!newOk, oldDim: r.dim, newDim: newDim, delta: r1(newDim - r.dim) });
   });
-  return { ok: true, q: q, key: key, calcVer: calcVer, affected: affected, rowsById: rowsById, skippedTeacher: skippedTeacher, skippedScope: skippedScope };
+  /* Əvvəlki düzgün cavab (8.3): təsirlənən cəhdlərin çoxunun qiymətləndirildiyi açar. */
+  let prevCorrect = null;
+  if (affected.length) { const cnt = {}; affected.forEach((a) => { const k = JSON.stringify(a.priorCor); cnt[k] = (cnt[k] || 0) + 1; });
+    const top = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x])[0]; try { prevCorrect = JSON.parse(top); } catch (e3) { prevCorrect = null; } }
+  return { ok: true, q: q, key: key, calcVer: calcVer, affected: affected, rowsById: rowsById, skippedTeacher: skippedTeacher, skippedScope: skippedScope, prevCorrect: prevCorrect };
 }
 
 /* Bir nəticədə bir sualın qiymətini dəyiş — tc/subjects/sayğacları gradeAnswers
@@ -159,6 +164,10 @@ async function scan(qid, by, reason, opts) {
     id: rid(), qid: String(qid), key: c.key, qText: String((c.q && (c.q.qAz || c.q.q)) || '').slice(0, 120),
     reason: String(reason || ''), estCount: c.affected.length,
     studentCount: stuSet.size, packageCount: pkgSet.size, skippedTeacher: (c.skippedTeacher || 0),
+    /* 8.3 təsdiq ekranı: Sual ID + əvvəlki/yeni düzgün cavab. */
+    prevCorrect: (c.prevCorrect !== undefined ? c.prevCorrect : null),
+    newCorrect: (c.key && c.key.correct !== undefined ? c.key.correct : null),
+    newAns: (c.key && c.key.ans !== undefined ? c.key.ans : null),
     scopeTeacher: (opts.teacher ? low(opts.teacher) : null),   /* müəllim-scope izi (apply eyni scope-la) */
     /* Hesablama versiyası — sualın versiyası + formul nəsli (audit/izləmə) */
     calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION, totalDelta: totalDelta,

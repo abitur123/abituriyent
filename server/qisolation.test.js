@@ -159,6 +159,36 @@ function pruneOrphanForks(list, pkgs, extraRefs) {
   ok('L1 qayda: sahiblik ID ilə (ad yox) — authorId e-poçt ID-dir', /@/.test(central.authorId));
 }
 
+/* === 8.1/8.2 — Qiymətləndirmə vs məzmun dəyişikliyi aşkarlanması (REAL icra) === */
+function isEvalChange(cur, d) {
+  if (!cur || !d) return false;
+  if (String(cur.correct) !== String(d.correct)) return true;
+  if (cur.type && d.type && cur.type !== d.type) return true;
+  if ((Number(cur.points) || 1) !== (Number(d.points) || 1)) return true;
+  if (String(cur.ans || '') !== String(d.ans !== undefined ? d.ans : (cur.ans || ''))) return true;
+  const co = cur.opts || [], no = d.opts || [];
+  const txt = (o) => o == null ? '' : (typeof o === 'string' ? o : (o.az || o.text || ''));
+  const ct = txt(co[cur.correct]), nt = txt(no[d.correct]);
+  if ((ct || nt) && String(ct).trim() !== String(nt).trim()) return true;
+  return false;
+}
+{
+  const base = { correct: 1, type: 'closed', points: 1, ans: '', opts: ['A', 'B', 'C', 'D'] };
+  ok('8.1: yalnız izah/mövzu/mətn dəyişsə — EVAL DEYİL', isEvalChange(base, { correct: 1, type: 'closed', points: 1, ans: '', opts: ['A', 'B', 'C', 'D'] }) === false);
+  ok('8.2: düzgün açar indeksi dəyişsə — EVAL', isEvalChange(base, { correct: 2, type: 'closed', points: 1, ans: '', opts: ['A', 'B', 'C', 'D'] }) === true);
+  ok('8.2: düzgün variantın MƏTNİ dəyişsə (indeks eyni) — EVAL', isEvalChange(base, { correct: 1, type: 'closed', points: 1, ans: '', opts: ['A', 'DƏYİŞDİ', 'C', 'D'] }) === true);
+  ok('8.2: tip dəyişsə (closed→written) — EVAL', isEvalChange(base, { correct: 1, type: 'written', points: 1, ans: '', opts: ['A', 'B', 'C', 'D'] }) === true);
+  ok('8.2: bal qaydası dəyişsə — EVAL', isEvalChange(base, { correct: 1, type: 'closed', points: 2, ans: '', opts: ['A', 'B', 'C', 'D'] }) === true);
+  ok('8.2: açıq cavab (ans) dəyişsə — EVAL', isEvalChange({ correct: null, type: 'coded', ans: '42', opts: [] }, { correct: null, type: 'coded', ans: '43', opts: [] }) === true);
+  ok('8.1: düzgün OLMAYAN variant dəyişsə — EVAL DEYİL', isEvalChange(base, { correct: 1, type: 'closed', points: 1, ans: '', opts: ['DƏYİŞDİ', 'B', 'C', 'D'] }) === false);
+}
+{
+  const tchf = read('Teacher.dc.html');
+  ok('8.2 FIX: saveQ eval dəyişikliyini aşkarlayır (_isEvalChange)', /_isEvalChange = \(cur, d\)/.test(tchf) && /if \(_cur0 && this\._isEvalChange\(_cur0, _d0\)\) _evalQid = _cur0\.id;/.test(tchf));
+  ok('8.2 FIX: eval dəyişikliyində regrade axını təklif olunur', /this\.regradeMyResults\(_evalQid\)/.test(tchf));
+  ok('8.3 FIX: təsdiq Sual ID + əvvəlki→yeni açar göstərir', /Sual ID: '\+\(req\.qid\|\|q\.id\)/.test(tchf) && /_fmtKey\(req\.prevCorrect\)\+' → '\+_fmtKey\(req\.newCorrect\)/.test(tchf));
+}
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

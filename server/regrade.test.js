@@ -135,6 +135,9 @@ store.runInContext(async () => {
   ok('scope: APPLY sonrası müəllim nəticəsi DƏYİŞMİR', tchBefore === tchAfter, { before: tchBefore, after: tchAfter });
   /* Spec 5.4(5): təsirlənən tələbə + paket sayı ayrıca */
   ok('scope: studentCount/packageCount hesablanır', scpR.request.studentCount === 2 && scpR.request.packageCount >= 1, scpR.request);
+  /* 8.3: təsdiq ekranı üçün əvvəlki→yeni düzgün cavab */
+  ok('8.3: req əvvəlki açarı (prevCorrect=1) göstərir', scpR.request.prevCorrect === 1, scpR.request.prevCorrect);
+  ok('8.3: req yeni açarı (newCorrect=2) göstərir', scpR.request.newCorrect === 2, scpR.request.newCorrect);
 
   /* === 6.2 MÜƏLLİM regrade: yalnız öz paketi + öz tələbələri === */
   store.writeJSON('abtr_qbank', [], null, false);

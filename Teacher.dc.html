@@ -4749,6 +4749,92 @@
           </sc-if>
         </sc-if>
 
+        <!-- ===== DƏRS PAKETLƏRİ (Phase 5) ===== -->
+        <sc-if value="{{ tIsLessPkg }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:960px; margin:0 auto;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px;">
+              <div>
+                <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Dərs paketləri</h2>
+                <p style="font-size:12.5px; color:var(--muted); margin:0; max-width:580px; line-height:1.5;">Paket şablonları yaradın və tələbələrə təyin edin. Dərs tamamlananda paketdən avtomatik 1 dərs çıxılır. Bu, platforma komissiya <b>Gəlir</b>-indən ayrıdır.</p>
+              </div>
+              <button onClick="{{ togglePkgNew }}" style="display:inline-flex; align-items:center; gap:7px; padding:11px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#22d3ee,#3b82f6); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">+ Yeni paket</button>
+            </div>
+            <!-- Maliyyə xülasəsi (dərs paketi — AYRI) -->
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px;">
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Paket satışı</div><div style="font-size:20px; font-weight:900; color:var(--ink); margin-top:4px;">{{ lpSales }}</div></div>
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Yığılmış</div><div style="font-size:20px; font-weight:900; color:#059669; margin-top:4px;">{{ lpCollected }}</div></div>
+              <div style="padding:15px; border-radius:14px; background:var(--surface); border:1px solid var(--border);"><div style="font-size:11px; color:var(--muted);">Qalıq borc</div><div style="font-size:20px; font-weight:900; color:#ef4444; margin-top:4px;">{{ lpOutstanding }}</div></div>
+            </div>
+            <!-- Bildirişlər -->
+            <sc-if value="{{ lpHasAlerts }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:16px;">
+                <sc-for list="{{ lpAlertRows }}" as="a" hint-placeholder-count="4"><div style="{{ a.style }}">⚠ {{ a.msg }}</div></sc-for>
+              </div>
+            </sc-if>
+            <!-- Yeni paket formu -->
+            <sc-if value="{{ lpNewOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:18px; border-radius:16px; background:var(--surface); border:1px solid var(--border); margin-bottom:18px;">
+                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+                  <div style="flex:1 1 220px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Paket adı *</label><input value="{{ lpDName }}" onInput="{{ setPkgName }}" onChange="{{ setPkgName }}" placeholder="məs. 8 dərslik Riyaziyyat" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                  <div style="flex:1 1 140px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Fənn</label><input value="{{ lpDSubject }}" onInput="{{ setPkgSubject }}" onChange="{{ setPkgSubject }}" placeholder="Riyaziyyat" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                </div>
+                <div style="margin-bottom:12px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:6px;">Dərs sayı</label><div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;"><sc-for list="{{ lpPresets }}" as="o" hint-placeholder-count="4"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for><input type="number" value="{{ lpDLessons }}" onInput="{{ setPkgLessons }}" onChange="{{ setPkgLessons }}" placeholder="və ya özün" style="width:110px; box-sizing:border-box; padding:8px 11px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12px; outline:none;"></div></div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+                  <div style="flex:1 1 130px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Qiymət (₼)</label><input type="number" value="{{ lpDPrice }}" onInput="{{ setPkgPrice }}" onChange="{{ setPkgPrice }}" placeholder="0" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                  <div style="flex:1 1 130px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Etibarlılıq (gün)</label><input type="number" value="{{ lpDValidity }}" onInput="{{ setPkgValidity }}" onChange="{{ setPkgValidity }}" placeholder="60" style="width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none;"></div>
+                  <div style="flex:1 1 160px;"><label style="display:block; font-size:11px; font-weight:700; color:var(--muted); margin-bottom:5px;">Tip</label><div style="display:flex; gap:7px;"><sc-for list="{{ lpTypeOpts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button></sc-for></div></div>
+                </div>
+                <button onClick="{{ createPkg }}" style="padding:11px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#22c55e,#059669); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;">Paket yarat</button>
+              </div>
+            </sc-if>
+            <!-- Təyinat üçün tələbə seçimi -->
+            <sc-if value="{{ lpHasRoster }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+                <span style="font-size:11.5px; font-weight:700; color:var(--muted);">Təyin ediləcək tələbə:</span>
+                <select value="{{ lpAssignStu }}" onChange="{{ setAssignTarget }}" style="padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; min-width:180px;">
+                  <option value="">— tələbə seçin —</option>
+                  <sc-for list="{{ lpStuOpts }}" as="o" hint-placeholder-count="8"><option value="{{ o.id }}">{{ o.name }}</option></sc-for>
+                </select>
+              </div>
+            </sc-if>
+            <!-- Paket şablonları -->
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:8px 0 10px;">Paket şablonları</div>
+            <sc-if value="{{ lpDefEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:28px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--border); border-radius:16px; margin-bottom:18px;">Hələ paket yoxdur. «Yeni paket» ilə şablon yaradın.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:22px;">
+              <sc-for list="{{ lpDefs }}" as="p" hint-placeholder-count="4">
+                <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:14px 15px; border-radius:13px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="flex:1; min-width:150px;"><div style="font-size:14px; font-weight:800; color:var(--ink);">{{ p.name }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ p.lessons }} dərs · {{ p.price }} · {{ p.validity }} · {{ p.subject }} · {{ p.type }}</div></div>
+                  <span style="{{ p.statusStyle }}">{{ p.statusLabel }}</span>
+                  <button onClick="{{ p.assign }}" style="padding:7px 14px; border-radius:9px; border:0; background:linear-gradient(90deg,#22c55e,#059669); color:#fff; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Təyin et</button>
+                  <button onClick="{{ p.archive }}" style="padding:7px 12px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">{{ p.archiveLabel }}</button>
+                  <button onClick="{{ p.del }}" style="padding:7px 10px; border-radius:9px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#ef4444; cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">Sil</button>
+                </div>
+              </sc-for>
+            </div>
+            <!-- Təyin edilmiş paketlər (balanslar) -->
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:8px 0 10px;">Tələbə paketləri (balans)</div>
+            <sc-if value="{{ lpAssignEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:24px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--border); border-radius:16px;">Hələ təyin edilmiş paket yoxdur.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <sc-for list="{{ lpAssigns }}" as="a" hint-placeholder-count="5">
+                <div style="{{ a.rowStyle }}">
+                  <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; margin-bottom:8px;">
+                    <div style="flex:1; min-width:150px;"><div style="font-size:13.5px; font-weight:800; color:var(--ink);">{{ a.who }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ a.pkgName }} · bitmə: {{ a.expires }}</div></div>
+                    <span style="{{ a.paidStyle }}">{{ a.paidLabel }}</span>
+                    <sc-if value="{{ a.showPaid }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.markPaid }}" style="padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">Ödənildi</button></sc-if>
+                    <button onClick="{{ a.del }}" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">×</button>
+                  </div>
+                  <div style="background:var(--surface-2); border-radius:9999px; overflow:hidden; margin-bottom:5px;"><div style="{{ a.barStyle }}"></div></div>
+                  <div style="font-size:11px; color:var(--muted);">{{ a.used }}/{{ a.total }} istifadə · {{ a.remaining }} qalıb · {{ a.price }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
         <!-- ===== QRUP İDARƏSİ (Phase 4) ===== -->
         <sc-if value="{{ tIsGroups }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:960px; margin:0 auto;">
@@ -8621,7 +8707,7 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -8695,7 +8781,7 @@ class Component extends DCLogic {
   _saveTeacher = () => { if (this.state.adminView) return;
     try {
       this._ensureQIds(this.state.adminQList);
-      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[] });
+      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[] });
       if (str !== this._teacherCache) { this._teacherCache = str; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_teacher', str); }
     } catch(e){}
   }
@@ -10204,6 +10290,7 @@ class Component extends DCLogic {
     {id:'groups', label:'Qruplar', ru:'Группы', icon:'#i-users'},
     {id:'curriculum', label:'Kurrikulum', ru:'Программа', icon:'#i-book'},
     {id:'lessons', label:'Dərslər', ru:'Уроки', icon:'#i-calendar'},
+    {id:'lesspkg', label:'Dərs paketləri', ru:'Пакеты уроков', icon:'#i-layers'},
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
     {id:'pkgcreate', label:'İmtahan yarat', ru:'Создать экзамен', icon:'#i-file'},
     {id:'qbank', label:'Sual bankı', ru:'Банк вопросов', icon:'#i-book'},
@@ -10590,15 +10677,30 @@ class Component extends DCLogic {
   saveJournal = () => { const id=this.state.lesOpen; if(!id) return; const j={...(this.state.lesJournalDraft||{})};
     this._mutLesson(id, l=>{ l.journal=j; return l; }); try{if(window.AbtrToast)window.AbtrToast('Jurnal saxlanıldı ✓',true);}catch(e){} };
   completeLesson = () => { const id=this.state.lesOpen; if(!id) return;
-    this.setState(s => ({ tLessons:(s.tLessons||[]).map(l=>{ if(l.id!==id) return l; const nl={...l, status:'completed', completedAt:new Date().toISOString(), journal:{...(this.state.lesJournalDraft||l.journal||{})}}; return nl; }),
-      /* Kurrikulum inteqrasiyası: bağlı mövzu tamamlanmış sayılır */
-      tCurricula:(s.tLessons||[]).find(x=>x.id===id) && (()=>{ const L=(s.tLessons||[]).find(x=>x.id===id); return (L&&L.curId&&L.topicId); })() ? (s.tCurricula||[]).map(c=>{ const L=(s.tLessons||[]).find(x=>x.id===id); return (c.id===L.curId)?{...c, topics:(c.topics||[]).map(t=>t.id===L.topicId?{...t, status:'done'}:t)}:c; }) : (s.tCurricula||[]) }), this._saveTeacher);
+    this.setState(s => { const L=(s.tLessons||[]).find(x=>x.id===id); if(!L) return {};
+      const jdraft={...(this.state.lesJournalDraft||L.journal||{})};
+      /* PAKET ÇIXMASI — idempotent: yalnız əvvəl çıxılmayıbsa və tələbənin aktiv
+         paketi varsa 1 dərs çıxılır. Ləğv dərs çıxılmır (yalnız tamamlamada). */
+      let pkgDeduct=L.pkgDeduct||null; let assigns=(s.tPkgAssign||[]);
+      if(!pkgDeduct && L.studentId){
+        const cand=assigns.find(a=>a.studentId===L.studentId && a.status==='active' && (a.lessonsUsed||0)<a.lessonsTotal && (!a.subject || !L.subj || String(a.subject).toLowerCase()===String(L.subj).toLowerCase()));
+        if(cand){ pkgDeduct=cand.id; assigns=assigns.map(a=>{ if(a.id!==cand.id) return a; const used=(a.lessonsUsed||0)+1; return {...a, lessonsUsed:used, status:(used>=a.lessonsTotal?'completed':'active')}; }); }
+      }
+      const tLessons=(s.tLessons||[]).map(l=>l.id===id?{...l, status:'completed', completedAt:new Date().toISOString(), journal:jdraft, pkgDeduct:pkgDeduct}:l);
+      const tCurricula=(L.curId&&L.topicId)?(s.tCurricula||[]).map(c=>c.id===L.curId?{...c, topics:(c.topics||[]).map(t=>t.id===L.topicId?{...t, status:'done'}:t)}:c):(s.tCurricula||[]);
+      return { tLessons, tCurricula, tPkgAssign:assigns }; }, this._saveTeacher);
     try{if(window.AbtrToast)window.AbtrToast('Dərs tamamlandı ✓',true);}catch(e){} };
   cancelLesson = () => { const id=this.state.lesOpen; if(!id) return; const reason=(this.state.lesCancelReason||'').trim();
     this._mutLesson(id, l=>{ l.status='cancelled'; l.cancelReason=reason; l.cancelledAt=new Date().toISOString(); return l; });
     try{if(window.AbtrToast)window.AbtrToast('Dərs ləğv edildi',true);}catch(e){} };
   setLesCancelReason = (e) => this.setState({ lesCancelReason:e.target.value });
-  reopenLesson = () => { const id=this.state.lesOpen; if(id) this._mutLesson(id, l=>{ l.status='planned'; return l; }); };
+  reopenLesson = () => { const id=this.state.lesOpen; if(!id) return;
+    this.setState(s => { const L=(s.tLessons||[]).find(x=>x.id===id); if(!L) return {};
+      /* Yenidən-açma paket çıxmasını GERİ qaytarır (dublikat çıxma olmur) */
+      let assigns=(s.tPkgAssign||[]);
+      if(L.pkgDeduct){ assigns=assigns.map(a=>{ if(a.id!==L.pkgDeduct) return a; const used=Math.max(0,(a.lessonsUsed||0)-1); return {...a, lessonsUsed:used, status:'active'}; }); }
+      const tLessons=(s.tLessons||[]).map(l=>l.id===id?{...l, status:'planned', pkgDeduct:null}:l);
+      return { tLessons, tPkgAssign:assigns }; }, this._saveTeacher); };
   delLesson = () => { const id=this.state.lesOpen; const l=(this.state.tLessons||[]).find(x=>x.id===id)||{};
     this.askConfirm({ title:'Dərsi silmək', msg:'Bu dərs qeydi silinəcək. Tamamlanmış dərslər tələbənin tarixçəsidir — silmək tövsiyə olunmur.',
       targetLabel:'Dərs', target:(l.title||'Dərs'), note:'Geri qaytarıla bilməz.', okLabel:'Bəli, sil',
@@ -10622,6 +10724,28 @@ class Component extends DCLogic {
     this.askConfirm({ title:'Qrupu silmək', msg:'Yalnız qrup silinir. Tələbələrin profili, imtahan nəticələri, ödənişləri və tarixçəsi QALIR — onlar mərkəzi tələbə bazanızda saxlanılır.',
       targetLabel:'Qrup', target:(g.name||'Qrup'), meta:((g.studentIds||[]).length+' üzv'), note:'Geri qaytarıla bilməz (üzvlük qeydi silinir, tələbələr yox).', okLabel:'Bəli, sil',
       onOk:()=>this.setState(s=>({ tGroupsMgmt:(s.tGroupsMgmt||[]).filter(x=>x.id!==id), grpOpen:(s.grpOpen===id?null:s.grpOpen) }), this._saveTeacher) }); };
+  /* ===== PHASE 5 — Dərs paketləri (tərif + təyinat; mövcud Ödəniş/Gəlir AYRI) ===== */
+  _lpId = () => 'lp_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  setPkgDraft = (k) => (e) => this.setState(s => ({ lpDraft: {...(s.lpDraft||{}), [k]: e.target.value } }));
+  pkgPreset = (n) => this.setState(s=>({ lpDraft:{...(s.lpDraft||{}), lessons:String(n) } }));
+  openPkgNew = () => this.setState(s=>({ lpNewOpen:!s.lpNewOpen, lpDraft:(s.lpDraft||{ lessons:'8', validityDays:'60', type:'individual' }) }));
+  createPkg = () => this.setState(s => { const d=s.lpDraft||{}; const nm=(d.name||'').trim(); const les=parseInt(d.lessons)||0; if(!nm||les<1) return {};
+    const p = { id:this._lpId(), name:nm, lessons:les, price:(parseFloat(d.price)||0), validityDays:(parseInt(d.validityDays)||0), subject:(d.subject||'').trim(), type:(d.type||'individual'), desc:(d.desc||'').trim(), status:'active', createdAt:new Date().toISOString() };
+    return { tLessonPkgs:[p, ...(s.tLessonPkgs||[])], lpDraft:{ name:'', lessons:String(les), price:'', validityDays:d.validityDays||'60', subject:'', type:d.type||'individual', desc:'' }, lpNewOpen:false }; }, this._saveTeacher);
+  archivePkg = (id) => this.setState(s=>({ tLessonPkgs:(s.tLessonPkgs||[]).map(p=>p.id===id?{...p, status:(p.status==='archived'?'active':'archived')}:p) }), this._saveTeacher);
+  delPkg = (id) => { const p=(this.state.tLessonPkgs||[]).find(x=>x.id===id)||{};
+    this.askConfirm({ title:'Paket tərifini silmək', msg:'Yalnız paket şablonu silinir. Artıq tələbələrə təyin edilmiş paketlər (balanslar) QALIR.',
+      targetLabel:'Paket', target:(p.name||'Paket'), note:'Geri qaytarıla bilməz.', okLabel:'Bəli, sil',
+      onOk:()=>this.setState(s=>({ tLessonPkgs:(s.tLessonPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher) }); };
+  setAssignTarget = (e) => this.setState({ lpAssignStu:e.target.value });
+  assignPkg = (pkgId) => { const stuId=this.state.lpAssignStu||''; if(!pkgId||!stuId) { try{if(window.AbtrToast)window.AbtrToast('Tələbə seçin',false);}catch(e){} return; }
+    this.setState(s => { const p=(s.tLessonPkgs||[]).find(x=>x.id===pkgId); if(!p) return {};
+      const exp=p.validityDays>0?new Date(Date.now()+p.validityDays*864e5).toISOString().slice(0,10):'';
+      const a={ id:this._lpId(), pkgId:p.id, pkgName:p.name, studentId:stuId, lessonsTotal:p.lessons, lessonsUsed:0, price:p.price, paidAmount:0, subject:p.subject||'', purchasedAt:new Date().toISOString().slice(0,10), expiresAt:exp, status:'active' };
+      return { tPkgAssign:[a, ...(s.tPkgAssign||[])] }; }, this._saveTeacher);
+    try{if(window.AbtrToast)window.AbtrToast('Paket təyin edildi ✓',true);}catch(e){} };
+  markPkgPaid = (assignId) => this.setState(s=>({ tPkgAssign:(s.tPkgAssign||[]).map(a=>a.id===assignId?{...a, paidAmount:a.price}:a) }), this._saveTeacher);
+  delAssign = (assignId) => this.setState(s=>({ tPkgAssign:(s.tPkgAssign||[]).filter(a=>a.id!==assignId) }), this._saveTeacher);
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -12991,6 +13115,52 @@ class Component extends DCLogic {
       tIsQReports: sub==='qreports',
       tIsCurriculum: sub==='curriculum',
       tIsLessons: sub==='lessons',
+      tIsLessPkg: sub==='lesspkg',
+      ...(() => {
+        if (sub!=='lesspkg') return { lpDefs:[], lpAssigns:[], lpAlerts:[] };
+        const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));
+        const nameOf=(id)=>{ const s=roster.find(x=>x.id===id); return s?s.name:'—'; };
+        const money=(n)=>(Math.round((n||0)*100)/100)+' ₼';
+        const defs=(this.state.tLessonPkgs||[]);
+        const assigns=(this.state.tPkgAssign||[]);
+        const lpDefs=defs.map(p=>({ id:p.id, name:p.name, lessons:p.lessons, price:money(p.price), validity:(p.validityDays>0?p.validityDays+' gün':'müddətsiz'), subject:p.subject||'—', type:(p.type==='group'?'Qrup':'Fərdi'),
+          isArchived:p.status==='archived', archive:()=>this.archivePkg(p.id), archiveLabel:(p.status==='archived'?'Aktivləşdir':'Arxiv'), del:()=>this.delPkg(p.id), assign:()=>this.assignPkg(p.id),
+          statusStyle:'font-size:10px;font-weight:800;padding:3px 10px;border-radius:9999px;'+(p.status==='archived'?'color:#64748b;background:#64748b1f;':'color:#22c55e;background:#22c55e1f;'), statusLabel:(p.status==='archived'?'Arxiv':'Aktiv') }));
+        const today=new Date().toISOString().slice(0,10);
+        const lpAssigns=assigns.map(a=>{ const remaining=Math.max(0,(a.lessonsTotal||0)-(a.lessonsUsed||0)); const expired=(a.expiresAt&&a.expiresAt<today);
+          const paid=(a.paidAmount||0)>=(a.price||0); const outstanding=Math.max(0,(a.price||0)-(a.paidAmount||0));
+          return { id:a.id, who:nameOf(a.studentId), pkgName:a.pkgName, used:a.lessonsUsed||0, total:a.lessonsTotal||0, remaining,
+            barStyle:'width:'+(a.lessonsTotal?Math.round((a.lessonsUsed||0)/a.lessonsTotal*100):0)+'%;height:6px;border-radius:9999px;background:linear-gradient(90deg,#22d3ee,#3b82f6);',
+            expires:(a.expiresAt||'müddətsiz'), expired, price:money(a.price), paidLabel:(paid?'Ödənilib':'Borc: '+money(outstanding)),
+            paidStyle:'font-size:10px;font-weight:800;padding:3px 10px;border-radius:9999px;'+(paid?'color:#22c55e;background:#22c55e1f;':'color:#ef4444;background:#ef44441f;'),
+            markPaid:()=>this.markPkgPaid(a.id), del:()=>this.delAssign(a.id), showPaid:!paid,
+            rowStyle:'padding:13px 15px;border-radius:13px;background:var(--surface);border:1px solid '+(expired?'rgba(239,68,68,.3)':'var(--border)')+';' }; });
+        /* Bildirişlər — aşağı balans / bitmə / borc (konfiqurasiya həddi: 3/1) */
+        const lpAlerts=[];
+        assigns.forEach(a=>{ const remaining=Math.max(0,(a.lessonsTotal||0)-(a.lessonsUsed||0)); const who=nameOf(a.studentId);
+          if(a.status==='active'){ if(remaining===1) lpAlerts.push({ msg:who+': paketdə yalnız 1 dərs qaldı', c:'#ef4444' });
+            else if(remaining<=3 && remaining>0) lpAlerts.push({ msg:who+': paketdə '+remaining+' dərs qaldı', c:'#f59e0b' }); }
+          if(a.expiresAt && a.expiresAt<today && (a.lessonsUsed||0)<(a.lessonsTotal||0)) lpAlerts.push({ msg:who+': «'+a.pkgName+'» paketinin vaxtı bitib', c:'#ef4444' });
+          if((a.paidAmount||0)<(a.price||0)) lpAlerts.push({ msg:who+': «'+a.pkgName+'» ödənişi tam deyil', c:'#f59e0b' }); });
+        const alertRows=lpAlerts.slice(0,20).map(a=>({ msg:a.msg, style:'font-size:11.5px;font-weight:700;padding:8px 13px;border-radius:10px;color:'+a.c+';background:'+a.c+'14;border:1px solid '+a.c+'33;' }));
+        /* Maliyyə xülasəsi — DƏRS PAKETİ satışı (mövcud Ödəniş/Gəlir komissiyasından AYRI) */
+        const sales=assigns.reduce((x,a)=>x+(a.price||0),0);
+        const collected=assigns.reduce((x,a)=>x+(a.paidAmount||0),0);
+        const outstanding=Math.max(0,sales-collected);
+        const d=this.state.lpDraft||{ lessons:'8', validityDays:'60', type:'individual' };
+        const stuSelOpts=roster.map(s=>({ id:s.id, name:s.name }));
+        const presets=[4,8,12,16].map(n=>({ label:n, on:(String(d.lessons)===String(n)), pick:()=>this.pkgPreset(n),
+          style:'padding:6px 14px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:800;border:1px solid '+(String(d.lessons)===String(n)?'transparent':'var(--border)')+';'+(String(d.lessons)===String(n)?'background:linear-gradient(90deg,#22d3ee,#3b82f6);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        const typeOpts=[{k:'individual',l:'Fərdi'},{k:'group',l:'Qrup'}].map(o=>({ label:o.l, on:(d.type||'individual')===o.k, pick:()=>this.setState(st=>({lpDraft:{...(st.lpDraft||{}),type:o.k}})),
+          style:'padding:6px 13px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:11.5px;font-weight:700;border:1px solid '+((d.type||'individual')===o.k?'transparent':'var(--border)')+';'+((d.type||'individual')===o.k?'background:linear-gradient(90deg,#22d3ee,#3b82f6);color:#fff;':'background:var(--surface-2);color:var(--muted);') }));
+        return { lpDefs, lpDefEmpty:defs.length===0, lpAssigns, lpAssignEmpty:assigns.length===0, lpAlertRows:alertRows, lpHasAlerts:alertRows.length>0,
+          lpSales:money(sales), lpCollected:money(collected), lpOutstanding:money(outstanding),
+          lpNewOpen:!!this.state.lpNewOpen, togglePkgNew:this.openPkgNew,
+          lpDName:d.name||'', lpDLessons:d.lessons||'', lpDPrice:d.price||'', lpDValidity:d.validityDays||'', lpDSubject:d.subject||'', lpDDesc:d.desc||'',
+          setPkgName:this.setPkgDraft('name'), setPkgLessons:this.setPkgDraft('lessons'), setPkgPrice:this.setPkgDraft('price'), setPkgValidity:this.setPkgDraft('validityDays'), setPkgSubject:this.setPkgDraft('subject'), setPkgDesc:this.setPkgDraft('desc'),
+          lpPresets:presets, lpTypeOpts:typeOpts, createPkg:this.createPkg,
+          lpStuOpts:stuSelOpts, lpAssignStu:this.state.lpAssignStu||'', setAssignTarget:this.setAssignTarget, lpHasRoster:roster.length>0 };
+      })(),
       ...(() => {
         if (sub!=='groups') return { grpList:[], grpDetail:null };
         const GST={ active:{l:'Aktiv',c:'#22c55e'}, archived:{l:'Arxiv',c:'#64748b'} };

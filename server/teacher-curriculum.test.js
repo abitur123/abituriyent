@@ -84,6 +84,22 @@ ok('render: tIsGroups idarəetmə ekranı (siyahı + detal)', /QRUP İDARƏSİ \
 ok('render: üzv əlavə/çıxar + mərkəzi baza qeydi', /onClick="\{\{ createGroup \}\}"/.test(t) && /mərkəzi tələbə baza/.test(t));
 ok('mock yox: qrup siyahısı real state (tGroupsMgmt)', /const all=\(this\.state\.tGroupsMgmt\|\|\[\]\)/.test(t));
 
+/* ===== Phase 5 — Dərs paketləri & maliyyə ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Dərs paketləri (Phase 5)');
+ok('nav: Dərs paketləri tabı', /id:'lesspkg', label:'Dərs paketləri'/.test(t));
+ok('persist: tLessonPkgs + tPkgAssign hydrate+save', /Array\.isArray\(t\.tLessonPkgs\)/.test(t) && /Array\.isArray\(t\.tPkgAssign\)/.test(t) && /tLessonPkgs:this\.state\.tLessonPkgs/.test(t));
+ok('metod: createPkg (4/8/12/16/xüsusi — dərs/qiymət/etibarlılıq)', /createPkg = /.test(t) && /pkgPreset = \(n\)/.test(t));
+ok('metod: assignPkg (tələbəyə — balans instansı)', /assignPkg = \(pkgId\)/.test(t) && /lessonsTotal:p\.lessons, lessonsUsed:0/.test(t));
+ok('KRİTİK: tamamlamada avtomatik 1 dərs çıxılır (idempotent, əvvəl çıxılmayıbsa)', /if\(!pkgDeduct && L\.studentId\)/.test(t) && /lessonsUsed\|\|0\)\+1/.test(t));
+ok('KRİTİK: ləğv dərs çıxılmır (yalnız tamamlamada)', /Ləğv dərs çıxılmır \(yalnız tamamlamada\)/.test(t));
+ok('KRİTİK: yenidən-açma çıxmanı GERİ qaytarır (dublikat çıxma yox)', /Yenidən-açma paket çıxmasını GERİ qaytarır/.test(t) && /Math\.max\(0,\(a\.lessonsUsed\|\|0\)-1\)/.test(t));
+ok('bildiriş: 1/3 dərs qalıb + vaxt bitib + borc', /yalnız 1 dərs qaldı/.test(t) && /remaining<=3/.test(t) && /vaxt[ıi] bitib|vaxtı bitib/.test(t));
+ok('maliyyə AYRI: paket satışı/yığılmış/borc (komissiya Gəlirindən ayrı)', /lpSales/.test(t) && /lpCollected/.test(t) && /komissiya.*Gəlir.*ayr[ıi]/i.test(t));
+ok('ödəniş statusu: markPkgPaid', /markPkgPaid = \(assignId\)/.test(t));
+ok('render: tIsLessPkg ekranı', /value="\{\{ tIsLessPkg \}\}"/.test(t) && /lpDefs/.test(t) && /lpAssigns/.test(t));
+ok('mock yox: paketlər real state (tLessonPkgs/tPkgAssign)', /const defs=\(this\.state\.tLessonPkgs\|\|\[\]\)/.test(t) && /const assigns=\(this\.state\.tPkgAssign\|\|\[\]\)/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

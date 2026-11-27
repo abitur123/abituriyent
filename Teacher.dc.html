@@ -9355,7 +9355,15 @@ class Component extends DCLogic {
       base.push({ id:'j'+em, email:r.email, first:r.firstName||r.first||'', last:r.lastName||r.last||'',
         group:r.group||'I', avg:0, prog:0, lastAct:'yeni', weak:this.TSUBJ_ID(), risk:'med', target:'—',
         speed:0, accuracy:0, time:'0s bu həftə' }); });
-    return base; }
+    /* Ad normallaşdırması: roster obyektləri first/last ilə qurulur, `name`
+       sahəsi olmaya bilər — adı birbaşa s.name-dən oxuyan ekranlarda (məs.
+       Tədris intellekti seçimi) boş görünürdü. Törəmə name+init hər obyektə
+       zəmanətlə əlavə olunur (mövcud name varsa saxlanır, sonra first+last,
+       sonra e-poçt fallback). */
+    return base.map(s => { const first=s.first||'', last=s.last||'';
+      const name=(s.name&&String(s.name).trim()) || (first+' '+last).trim() || s.email || '—';
+      const init=s.init || ((first[0]||'')+(last[0]||'')).toUpperCase() || (name[0]||'?').toUpperCase();
+      return { ...s, name, init }; }); }
   acceptJoin = (id) => () => { const o=this._joinStore(); o[id]='accepted'; this._joinSave(o); };
   rejectJoin = (id) => () => { const o=this._joinStore(); o[id]='rejected'; this._joinSave(o); };
   resolveJoin = (id) => this.acceptJoin(id);

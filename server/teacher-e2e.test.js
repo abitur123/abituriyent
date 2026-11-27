@@ -100,6 +100,30 @@ function cancel(st, lesId) { st.lessons[lesId] = Object.assign({ id: lesId }, st
   ok('REQ: mövcud nav tabları (thome/students/qbank/reports/lead) qalır', /id:'thome'/.test(t) && /id:'students'/.test(t) && /id:'qbank'/.test(t) && /id:'reports'/.test(t) && /id:'lead'/.test(t));
 }
 
+/* ====== Roster ad normallaşdırması (Tədris intellekti seçimində boş ad fix) ====== */
+{
+  const t = read('Teacher.dc.html');
+  ok('FIX: TEACHER_STUDENTS getter name+init normallaşdırır', /return base\.map\(s => \{ const first=s\.first\|\|'', last=s\.last\|\|'';/.test(t) && /\(first\+' '\+last\)\.trim\(\) \|\| s\.email/.test(t));
+  /* getter məntiqinin replikası — ad törəməsi */
+  function normalize(base) {
+    return base.map(s => { const first = s.first || '', last = s.last || '';
+      const name = (s.name && String(s.name).trim()) || (first + ' ' + last).trim() || s.email || '—';
+      const init = s.init || ((first[0] || '') + (last[0] || '')).toUpperCase() || (name[0] || '?').toUpperCase();
+      return Object.assign({}, s, { name, init }); });
+  }
+  const r = normalize([
+    { id: 's1', first: 'Xəzər', last: 'Bağırlı', email: 'x@a.az' },      /* first+last */
+    { id: 'j1', first: '', last: '', email: 'only@a.az' },               /* yalnız e-poçt */
+    { id: 'b1', name: 'Hazır Ad', first: 'Z', last: 'Q', email: 'z@a.az' } /* mövcud name */
+  ]);
+  ok('first+last → tam ad', r[0].name === 'Xəzər Bağırlı' && r[0].init === 'XB');
+  ok('ad yoxdursa e-poçt fallback (boş deyil)', r[1].name === 'only@a.az' && r[1].name.length > 0);
+  ok('mövcud name saxlanılır (üzərinə yazılmır)', r[2].name === 'Hazır Ad');
+  ok('HEÇ bir tələbə adsız (seçimdə boş görünməz) qalmır', r.every(s => s.name && s.name.trim().length > 0));
+  /* tiStuOpts bu name-dən qurulur */
+  ok('Tədris intellekti seçimi roster.name-dən qurulur', /tiStuOpts:stuOpts/.test(t) && /stuOpts=roster\.map\(s=>\(\{ id:s\.id, name:s\.name \}\)\)/.test(t));
+}
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

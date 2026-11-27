@@ -51,6 +51,23 @@ ok('mock yox: curDetail real state-dən (tCurricula)', /const all=\(this\.state\
 /* Təhlükəsizlik: mövcud biznes məntiqi qorunub (teacher save pattern) */
 ok('mövcud qorunur: _saveTeacher pattern (tQBank/tPkgs toxunulmayıb)', /tQBank:this\.state\.adminQList\|\|\[\]/.test(t) && /tPkgs:this\.state\.admPkgs\|\|\[\]/.test(t));
 
+/* ===== Phase 2+3 — Dərs idarəsi + davamiyyət + jurnal ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Dərs idarəsi (Phase 2+3)');
+ok('nav: Dərslər tabı əlavə olunub', /id:'lessons', label:'Dərslər'/.test(t));
+ok('persist: tLessons hydrate + save', /Array\.isArray\(t\.tLessons\)\) p\.tLessons/.test(t) && /tLessons:this\.state\.tLessons\|\|\[\]/.test(t));
+ok('metod: createLesson (başlıq/tarix/tip/kurrikulum/mövzu)', /createLesson = \(\) =>/.test(t) && /status:'planned', notes:/.test(t));
+ok('davamiyyət: 4 status (iştirak/qayıb/gecikib/üzrlü)', /present:\{l:'İştirak'/.test(t) && /absent:\{l:'Qayıb'/.test(t) && /late:\{l:'Gecikib'/.test(t) && /excused:\{l:'Üzrlü'/.test(t));
+ok('metod: setAttendance (dərs qeydində davamiyyət)', /setAttendance = \(val\)/.test(t));
+ok('jurnal: tam sahələr (mövzu/xülasə/performans/çətinlik/ev tap./növbəti/şəxsi)', /topicCovered/.test(t) && /jSummary/.test(t) && /privateNotes/.test(t) && /nextRec/.test(t));
+ok('jurnal: şəxsi qeydlər tələbə/valideyn görmür (qeyd)', /yalnız sizə görünür — tələbə\/valideyn görmür/.test(t));
+ok('tamamlama: completeLesson + kurrikulum mövzusu done', /completeLesson = /.test(t) && /status:'done'/.test(t) && /L\.curId&&L\.topicId/.test(t));
+ok('ləğv: cancelLesson səbəblə, tamamlanmış silinmir (xəbərdarlıq)', /cancelLesson = /.test(t) && /cancelReason/.test(t) && /tamamlanmış dərslər tələbənin tarixçəsidir/i.test(t));
+ok('reopen: təkrar açıla bilər (dublikat çıxılma yox üçün status qaytarır)', /reopenLesson = /.test(t) && /status:'planned'/.test(t));
+ok('render: tIsLessons ekranı (siyahı + detal)', /value="\{\{ tIsLessons \}\}"/.test(t) && /lesListShow/.test(t) && /lesDetailOpen/.test(t));
+ok('render: davamiyyət + jurnal + tamamla UI bağlı', /onClick="\{\{ completeLesson \}\}"/.test(t) && /onClick="\{\{ saveJournal \}\}"/.test(t) && /lesDetail\.attOpts/.test(t));
+ok('mock yox: dərs siyahısı real state (tLessons)', /const all=\(this\.state\.tLessons\|\|\[\]\)/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

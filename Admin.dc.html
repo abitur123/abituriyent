@@ -12503,6 +12503,31 @@ class Component extends DCLogic {
   closeAudDetail = () => this.setState({ audDetailId:null });
   /* PART 25 — CSV formula injection qarşısı (müştəri ixracları da keçməlidir) */
   _csvSafe = (v) => { let s=String(v==null?'':v); if(/^[\s]*[=+\-@\t\r]/.test(s)) s="'"+s; return s; };
+  /* PART 29 — cari adminin effektiv icazələri (server adminperms.js güzgüsü).
+     '*' = super (tam). UI süzgəci üçün — server onsuz da enforce edir. */
+  _myAdminPerms = () => {
+    try {
+      const meEmail = String((this.USER||{}).email||'').toLowerCase();
+      const list = (() => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admins')||'[]'); return Array.isArray(v)?v:[]; } catch(e){ return []; } })();
+      const entry = list.find(a=>a&&String(a.email||'').toLowerCase()===meEmail);
+      const otherSuper = list.some(a=>a&&String(a.email||'').toLowerCase()!==meEmail && a.role==='super' && a.active!==false);
+      if (!entry) return '*';                       /* overlay-də yox → super */
+      if (entry.role==='super') return '*';
+      if (entry.active===false) return new Set();   /* deaktiv alt-admin */
+      if (!otherSuper) return '*';                  /* anti-lockout */
+      const ROLE_PERMS = {
+        finance:['payments.read','payments.refund','subscriptions.manage','plans.update','payouts.approve','commissions.manage','expenses.manage','finance.read'],
+        exam:['exams.manage','questions.approve','questions.create','results.read','regrade.approve','topics.manage'],
+        content:['materials.manage','blog.manage','questions.approve','questions.create'],
+        support:['users.read','support.reply','payments.read','notifications.send'] };
+      let base = ROLE_PERMS[entry.role];
+      if (!base) { const cr=(()=>{ try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_adminRoles')||'[]'); return Array.isArray(v)?v:[]; } catch(e){ return []; } })().find(r=>r&&r.id===entry.role); base = (cr&&Array.isArray(cr.perms))?cr.perms:[]; }
+      const s = new Set(base);
+      (entry.permsAdd||[]).forEach(p=>s.add(p)); (entry.permsRemove||[]).forEach(p=>s.delete(p));
+      return s;
+    } catch(e){ return '*'; }                        /* fail-open (yalnız UI; server qoruyur) */
+  };
+  _hasPermUI = (perms, need) => perms === '*' || (need.some ? need.some(n=>perms.has && perms.has(n)) : (perms.has && perms.has(need)));
   /* PART 28 — Monitorinq & sistem sağlamlığı */
   _loadMonitor = () => { this.setState({ monLoading:true, monErr:false });
     try { fetch('/api/admin/health/metrics', { credentials:'same-origin' })
@@ -13727,7 +13752,11 @@ class Component extends DCLogic {
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
     ];
-    const navItems = navDefs.map(n => ({
+    /* PART 29 — tabı yalnız icazəsi olan admin görsün (server onsuz da enforce edir) */
+    const _navPerm = { reconcile:['payments.read'], qanalytics:['results.read'], sysset:['settings.configure'],
+      impexp:['reports.export','imports.run'], backup:['backup.manage'], lifecycle:['users.manage'] };
+    const _myPerms = this._myAdminPerms();
+    const navItems = navDefs.filter(n => { const need=_navPerm[n.id]; return !need || this._hasPermUI(_myPerms, need); }).map(n => ({
       label:n.label, iconHref:n.icon, iconColor:n.color,
       go:() => {
         if (n.single) { /* Müəllim tək-fənn sınaqları — imtahan-ver görünüşünü aç */

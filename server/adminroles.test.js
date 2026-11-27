@@ -166,6 +166,17 @@ console.log('\n  Admin rolları & icazələr (PART 22)\n  ' + '─'.repeat(52));
   ok('panel: idarəetmə yalnız super-ə (admCanManage/_iAmSuper gate)', /admCanManage/.test(adm) && /_iAmSuper/.test(adm));
   ok('panel: qeyri-super üçün bildiriş + save guard', /admNotSuper/.test(adm) && /if \(!_iAmSuper\) return/.test(adm));
   ok('panel: icazə kataloqunda admins.manage TƏKLİF olunmur', adm.indexOf("id:'admins.manage'") < 0);
+  /* PART 29 — nav icazə süzgəci + istifadə olunan icazələr kataloqda var (drift yox) */
+  ok('panel: nav icazə süzgəci (_myAdminPerms + _navPerm)', /_myAdminPerms/.test(adm) && /_navPerm = \{/.test(adm) && /navDefs\.filter/.test(adm));
+  {
+    const _ap = require('./adminperms');
+    const seg = adm.slice(adm.indexOf('_navPerm = {'), adm.indexOf('_navPerm = {') + 300);
+    const used = [...seg.matchAll(/'([a-z]+\.[a-z]+)'/g)].map(m => m[1]);
+    const unknown = used.filter(pp => _ap.PERM_CATALOG.indexOf(pp) < 0);
+    ok('nav süzgəcdəki icazələr server kataloqunda var (drift yox)', unknown.length === 0, unknown);
+  }
+  /* Client ROLE_PERMS (nav üçün) server ROLE_PERMS ilə uyğun (finance nümunəsi) */
+  ok('client nav finance icazələri server ilə uyğun', /finance:\['payments\.read','payments\.refund','subscriptions\.manage'/.test(adm));
   /* Yeni admin əlavə formasında fərdi icazə seçimi */
   ok('panel: əlavə formasında icazə seçimi (admAddPermOpts)', /admAddPermOpts/.test(adm) && /_basePerms/.test(adm));
   ok('panel: super şablonu = bütün icazələr (admAddIsSuper)', /admAddIsSuper/.test(adm));

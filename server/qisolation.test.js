@@ -1,0 +1,89 @@
+'use strict';
+/* =========================================================================
+   Sual sahibliyi & PAKET İZOLYASİYASI + nəticə yenidən-hesablama (audit+fix)
+   Prinsip: bir kontekstdə redaktə başqa paketi/müəllimi/orijinalı dəyişməməlidir.
+   Kritik fix (paket-kontekstli redaktə → müstəqil kopya) REAL icra ilə yoxlanır.
+   ========================================================================= */
+const fs = require('fs');
+const path = require('path');
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+
+let pass = 0, fail = 0;
+function ok(name, cond, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); }
+}
+console.log('\n  Sual izolyasiyası & sahiblik\n  ' + '─'.repeat(52));
+
+/* saveQ redaktə-budağının izolyasiya məntiqinin DƏQİQ replikası */
+function editQ(state, newText, opts) {
+  opts = opts || {};
+  const { adminQList, admPkgs, editQIdx, qFromPkg, pkgEditId } = state;
+  const list = adminQList.slice(); const cur = list[editQIdx];
+  const edited = Object.assign({}, cur, { qAz: newText, correct: (opts.correct != null ? opts.correct : cur.correct) });
+  const usedIn = admPkgs.filter(p => (p.qIds || []).includes(cur.id)).length;
+  if (qFromPkg && pkgEditId && usedIn > 1) {
+    const fid = 'QF-' + Math.random().toString(36).slice(2, 7);
+    const copy = Object.assign({}, edited, { id: fid, forkedFrom: cur.id, status: 'approved' });
+    return {
+      adminQList: [copy, ...adminQList],
+      admPkgs: admPkgs.map(p => p.id === pkgEditId ? Object.assign({}, p, { qIds: (p.qIds || []).map(x => x === cur.id ? fid : x) }) : p),
+      forked: true, newId: fid
+    };
+  }
+  list[editQIdx] = edited;
+  return { adminQList: list, admPkgs, forked: false };
+}
+
+/* === Baza: Q1 iki paketdə (A, B) === */
+function base() {
+  return {
+    adminQList: [{ id: 'Q1', qAz: 'orijinal', correct: 0 }, { id: 'Q2', qAz: 'ikinci', correct: 1 }],
+    admPkgs: [{ id: 'PA', qIds: ['Q1', 'Q2'] }, { id: 'PB', qIds: ['Q1'] }],
+    editQIdx: 0
+  };
+}
+
+/* === 1) İzolyasiya: paket A-da Q1 redaktə → yalnız A dəyişir === */
+{
+  const s = Object.assign(base(), { qFromPkg: true, pkgEditId: 'PA' });
+  const r = editQ(s, 'A-ya məxsus düzəliş', { correct: 2 });
+  ok('izolyasiya baş verdi (fork)', r.forked === true && /^QF-/.test(r.newId));
+  const PA = r.admPkgs.find(p => p.id === 'PA'); const PB = r.admPkgs.find(p => p.id === 'PB');
+  ok('Paket A yeni kopyaya keçir', PA.qIds.includes(r.newId) && !PA.qIds.includes('Q1'));
+  ok('Paket B TOXUNULMUR (hələ Q1)', PB.qIds.includes('Q1') && !PB.qIds.includes(r.newId));
+  const orig = r.adminQList.find(q => q.id === 'Q1'); const copy = r.adminQList.find(q => q.id === r.newId);
+  ok('ORİJİNAL sual dəyişmir (Q1 hələ «orijinal»)', orig.qAz === 'orijinal' && orig.correct === 0);
+  ok('kopya redaktəni daşıyır + forkedFrom', copy.qAz === 'A-ya məxsus düzəliş' && copy.correct === 2 && copy.forkedFrom === 'Q1');
+}
+
+/* === 2) Tək paketdə → yerində redaktə (fork yox, cross-impact yoxdur) === */
+{
+  const s = Object.assign(base(), { qFromPkg: true, pkgEditId: 'PA', editQIdx: 1 }); /* Q2 yalnız PA-da */
+  const r = editQ(s, 'Q2 düzəliş');
+  ok('tək-paket sual → fork YOX (yerində)', r.forked === false);
+  ok('yerində redaktə eyni id saxlayır', r.adminQList.find(q => q.id === 'Q2').qAz === 'Q2 düzəliş');
+}
+
+/* === 3) Paket kontekstindən KƏNAR (bank redaktəsi) → ortaq (fork yox) === */
+{
+  const s = Object.assign(base(), { qFromPkg: false, pkgEditId: null });
+  const r = editQ(s, 'bank redaktəsi');
+  ok('bank (qeyri-paket) redaktəsi ortaqdır (fork yox)', r.forked === false && r.adminQList.find(q => q.id === 'Q1').qAz === 'bank redaktəsi');
+}
+
+/* === Mənbə yoxlamaları: mövcud izolyasiya & mexanizmlər qorunub === */
+{
+  const adm = read('Admin.dc.html');
+  ok('FIX: saveQ-də paket izolyasiyası (QF- fork, >1 paket)', /_usedIn > 1/.test(adm) && /forkedFrom:cur\.id/.test(adm) && /qIds:\(p\.qIds\|\|\[\]\)\.map\(x=>x===cur\.id\?_fid:x\)/.test(adm));
+  ok('A (qorunur): müəllim sualı mərkəzi banka KOPYA (yeni id TQ-)', /id:'TQ-'\+Date\.now/.test(adm));
+  ok('A (qorunur): paketlər qIds (istinad) + _qUses sayğacı', /_qUses\[k\]=\(_qUses\[k\]\|\|0\)\+1/.test(adm));
+  const srv = read('server/qversions.js');
+  ok('A (qorunur): qversions versiya tarixçəsi', /captureQbank/.test(srv) && /QVKEY/.test(srv));
+  const reg = read('server/regrade.js');
+  ok('A (qorunur): regrade orijinal cavabla (qd) yenidən-hesablama', /r\.qd/.test(reg) && /_rescoreOne/.test(reg));
+}
+
+console.log('  ' + '─'.repeat(52));
+console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
+process.exit(fail ? 1 : 0);

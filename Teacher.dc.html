@@ -4749,6 +4749,49 @@
           </sc-if>
         </sc-if>
 
+        <!-- ===== MATERİAL TƏYİNATI (Phase 8) ===== -->
+        <sc-if value="{{ tIsMatAssign }}" hint-placeholder-val="{{ false }}">
+          <div style="max-width:960px; margin:0 auto;">
+            <h2 style="font-size:22px; font-weight:800; margin:0 0 4px;">Material təyinatı</h2>
+            <p style="font-size:12.5px; color:var(--muted); margin:0 0 18px; max-width:600px; line-height:1.5;">Mövcud material kitabxanasından tələbələrə material təyin edin. (Avtomatik «açıldı/baxıldı» izləməsi tələbə tərəfli dəstək tələb edir — açılma tamamlanma sayılmır.)</p>
+            <sc-if value="{{ maHasRoster }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+                <span style="font-size:11.5px; font-weight:700; color:var(--muted);">Təyin ediləcək tələbə:</span>
+                <select value="{{ maStudent }}" onChange="{{ setMaStudent }}" style="padding:9px 12px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; min-width:180px;">
+                  <option value="">— tələbə seçin —</option>
+                  <sc-for list="{{ maStuOpts }}" as="o" hint-placeholder-count="8"><option value="{{ o.id }}">{{ o.name }}</option></sc-for>
+                </select>
+              </div>
+            </sc-if>
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:8px 0 10px;">Kitabxana</div>
+            <sc-if value="{{ maLibEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:26px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--border); border-radius:16px; margin-bottom:18px;">Kitabxanada material yoxdur.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:22px;">
+              <sc-for list="{{ maLib }}" as="m" hint-placeholder-count="6">
+                <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:12px 15px; border-radius:12px; background:var(--surface); border:1px solid var(--border);">
+                  <div style="flex:1; min-width:150px;"><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ m.title }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ m.type }} · {{ m.subj }} · {{ m.topic }}</div></div>
+                  <button onClick="{{ m.assign }}" style="padding:7px 15px; border-radius:9px; border:0; background:linear-gradient(90deg,#22c55e,#059669); color:#fff; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Təyin et</button>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:8px 0 10px;">Təyin edilmiş materiallar</div>
+            <sc-if value="{{ maAssignEmpty }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:22px; text-align:center; color:var(--muted); font-size:13px; border:1px dashed var(--border); border-radius:16px;">Hələ təyinat yoxdur.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <sc-for list="{{ maAssigns }}" as="a" hint-placeholder-count="5">
+                <div style="display:flex; align-items:center; gap:11px; flex-wrap:wrap; padding:11px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <div style="flex:1; min-width:150px;"><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ a.title }}</div><div style="font-size:11px; color:var(--muted); margin-top:2px;">{{ a.who }} · {{ a.assignedAt }}</div></div>
+                  <span style="{{ a.statusStyle }}">{{ a.statusLabel }}</span>
+                  <button onClick="{{ a.toggleReview }}" style="padding:6px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">Baxıldı</button>
+                  <button onClick="{{ a.del }}" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11px; font-weight:800;">×</button>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
         <!-- ===== TƏDRİS İNTELLEKTİ (Phase 6: bilik xəritəsi + insight) ===== -->
         <sc-if value="{{ tIsTeachAi }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:960px; margin:0 auto;">
@@ -8776,7 +8819,7 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -8850,7 +8893,7 @@ class Component extends DCLogic {
   _saveTeacher = () => { if (this.state.adminView) return;
     try {
       this._ensureQIds(this.state.adminQList);
-      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[] });
+      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[] });
       if (str !== this._teacherCache) { this._teacherCache = str; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_teacher', str); }
     } catch(e){}
   }
@@ -10360,6 +10403,7 @@ class Component extends DCLogic {
     {id:'curriculum', label:'Kurrikulum', ru:'Программа', icon:'#i-book'},
     {id:'lessons', label:'Dərslər', ru:'Уроки', icon:'#i-calendar'},
     {id:'lesspkg', label:'Dərs paketləri', ru:'Пакеты уроков', icon:'#i-layers'},
+    {id:'matassign', label:'Material təyinatı', ru:'Материалы', icon:'#i-file'},
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
     {id:'pkgcreate', label:'İmtahan yarat', ru:'Создать экзамен', icon:'#i-file'},
     {id:'qbank', label:'Sual bankı', ru:'Банк вопросов', icon:'#i-book'},
@@ -10856,6 +10900,16 @@ class Component extends DCLogic {
     this.setState(s=>({ hwList:[item, ...(s.hwList||[])] }), this._saveTeacher);
     try{if(window.AbtrToast)window.AbtrToast('Ev tapşırığı yaradıldı → «Ev tapşırığı» bölməsi',true);}catch(e){}
   };
+  /* ===== PHASE 8 — Material təyinatı (mövcud adminMats kitabxanasından; dublikat yox) ===== */
+  setMaStudent = (e) => this.setState({ maStudent:e.target.value });
+  assignMaterial = (matId) => { const stuId=this.state.maStudent||''; if(!matId||!stuId){ try{if(window.AbtrToast)window.AbtrToast('Tələbə seçin',false);}catch(e){} return; }
+    this.setState(s => { const m=(s.adminMats||[]).find(x=>x.id===matId); if(!m) return {};
+      if((s.tMatAssign||[]).some(a=>a.matId===matId&&a.studentId===stuId)){ return {}; }  /* dublikat təyinat yox */
+      const a={ id:'ma'+Date.now()+Math.random().toString(36).slice(2,5), matId, matTitle:(m.titleAz||m.titleRu||'Material'), matType:m.type, studentId:stuId, assignedAt:new Date().toISOString().slice(0,10), status:'assigned' };
+      return { tMatAssign:[a, ...(s.tMatAssign||[])] }; }, this._saveTeacher);
+    try{if(window.AbtrToast)window.AbtrToast('Material təyin edildi ✓',true);}catch(e){} };
+  markMatReviewed = (aId) => this.setState(s=>({ tMatAssign:(s.tMatAssign||[]).map(a=>a.id===aId?{...a, status:(a.status==='reviewed'?'assigned':'reviewed'), reviewedAt:new Date().toISOString().slice(0,10)}:a) }), this._saveTeacher);
+  delMatAssign = (aId) => this.setState(s=>({ tMatAssign:(s.tMatAssign||[]).filter(a=>a.id!==aId) }), this._saveTeacher);
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -13227,6 +13281,22 @@ class Component extends DCLogic {
       tIsLessons: sub==='lessons',
       tIsLessPkg: sub==='lesspkg',
       tIsTeachAi: sub==='teachai',
+      tIsMatAssign: sub==='matassign',
+      ...(() => {
+        if (sub!=='matassign') return { maLib:[], maAssigns:[] };
+        const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));
+        const nameOf=(id)=>{ const s=roster.find(x=>x.id===id); return s?s.name:'—'; };
+        const lib=(this.state.adminMats||[]).filter(m=>m && m.status!=='pending');
+        const maLib=lib.map(m=>({ id:m.id, title:(m.titleAz||m.titleRu||'Material'), type:(m.type||'article'), subj:(m.subj||'—'), topic:(m.topic||''), assign:()=>this.assignMaterial(m.id) }));
+        const maAssigns=(this.state.tMatAssign||[]).map(a=>({ id:a.id, who:nameOf(a.studentId), title:a.matTitle, assignedAt:a.assignedAt,
+          reviewed:(a.status==='reviewed'),
+          statusLabel:(a.status==='reviewed'?'Baxılıb':'Təyin edilib'),
+          statusStyle:'font-size:10px;font-weight:800;padding:3px 10px;border-radius:9999px;'+(a.status==='reviewed'?'color:#22c55e;background:#22c55e1f;':'color:#3b82f6;background:#3b82f61f;'),
+          toggleReview:()=>this.markMatReviewed(a.id), del:()=>this.delMatAssign(a.id) }));
+        const stuOpts=roster.map(s=>({ id:s.id, name:s.name }));
+        return { maLib, maLibEmpty:lib.length===0, maAssigns, maAssignEmpty:(this.state.tMatAssign||[]).length===0,
+          maStudent:this.state.maStudent||'', setMaStudent:this.setMaStudent, maStuOpts:stuOpts, maHasRoster:roster.length>0 };
+      })(),
       ...(() => {
         if (sub!=='teachai') return { tiTopics:[], tiInsights:[] };
         const roster=(this.TEACHER_STUDENTS||[]).filter(s=>!(this.state.tRemoved||[]).includes(s.id));

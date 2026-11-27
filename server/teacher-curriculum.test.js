@@ -124,6 +124,16 @@ ok('zəif mövzular bilik xəritəsindən (reliable <50%)', /km\.topics\.filter\
 ok('yaradılan HW mövcud forma ilə uyğun (targetType/studentId)', /targetType:'student', studentId:stu\.id/.test(t) && /fromKnowledgeMap:true/.test(t));
 ok('render: bilik xəritəsində «ev tapşırığı yarat» düyməsi', /onClick="\{\{ createWeakHw \}\}"/.test(t) && /ev tapşırığı yarat/.test(t));
 
+/* ===== Phase 8 — Material təyinatı ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Material təyinatı (Phase 8)');
+ok('nav: Material təyinatı tabı', /id:'matassign', label:'Material təyinatı'/.test(t));
+ok('persist: tMatAssign hydrate+save', /Array\.isArray\(t\.tMatAssign\)/.test(t) && /tMatAssign:this\.state\.tMatAssign/.test(t));
+ok('DUBLİKAT YOX: mövcud adminMats kitabxanasından', /\(s\.adminMats\|\|\[\]\)\.find\(x=>x\.id===matId\)/.test(t) && /mövcud adminMats kitabxanasından/.test(t));
+ok('təkrar təyinat olunmur', /\(s\.tMatAssign\|\|\[\]\)\.some\(a=>a\.matId===matId&&a\.studentId===stuId\)/.test(t));
+ok('DÜRÜST: açılma tamamlanma sayılmır (status assigned/reviewed)', /açılma tamamlanma sayılmır/.test(t) && /status:'assigned'/.test(t));
+ok('render: tIsMatAssign ekranı', /value="\{\{ tIsMatAssign \}\}"/.test(t) && /maLib/.test(t) && /maAssigns/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

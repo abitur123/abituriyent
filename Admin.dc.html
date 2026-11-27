@@ -9070,8 +9070,15 @@ class Component extends DCLogic {
       const exists = (s.adminQList||[]).some(x => (x.qAz||'')===(q.qAz||'') && x.subj===q.subj);
       if (exists) { try{ if(window.AbtrToast) window.AbtrToast('Bu sual artıq əsas bankdadır.', false); }catch(e){} return {}; }
       const code = this._teacherCode(email);
+      /* Mərkəzi bank versiyası AYRI, admin-idarəli qeyddir. Orijinal müəllim
+         sualı (abtr_teacher) toxunulmur; müəllim sonra öz sualını dəyişsə belə
+         bu təsdiqlənmiş versiya DƏYİŞMİR. Mənşə + təsdiq izi saxlanır. */
       const nq = { ...q, id:'TQ-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), status:'approved',
-        author:this._teacherName(email)+(code?(' ('+code+')'):''), created:new Date().toISOString().slice(0,10), diff:q.diff||'med' };
+        author:this._teacherName(email)+(code?(' ('+code+')'):''),
+        sourceType:'teacher', sourceId:q.id, centralOf:q.id,
+        authorId:q.authorId||String(email).toLowerCase(),
+        approvedBy:(this.USER&&this.USER.email)||'admin', approvedAt:new Date().toISOString(),
+        created:new Date().toISOString().slice(0,10), modifiedAt:new Date().toISOString(), diff:q.diff||'med' };
       try{ if(window.AbtrToast) window.AbtrToast('Sual əsas banka köçürüldü ✓', true); }catch(e){}
       return { adminQList:[nq, ...(s.adminQList||[])] };
     });
@@ -11500,7 +11507,7 @@ class Component extends DCLogic {
     return this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();
     if (s.editQIdx != null) { const list = s.adminQList.slice(); const cur = list[s.editQIdx];
-      const edited = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff};
+      const edited = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, modifiedAt:new Date().toISOString()};
       /* PAKET İZOLYASİYASI: sual >1 paketdə işlədilir və paket kontekstindən
          redaktə olunursa — bu paket üçün MÜSTƏQİL kopya yaradılır. Orijinal
          sual və digər paketlər TOXUNULMUR (spec: bir kontekstdə redaktə başqa
@@ -11508,7 +11515,11 @@ class Component extends DCLogic {
       const _usedIn = (s.admPkgs||[]).filter(p=>(p.qIds||[]).includes(cur.id)).length;
       if (s.qFromPkg && s.pkgEditId && _usedIn > 1) {
         const _fid = 'QF-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-        const copy = {...edited, id:_fid, forkedFrom:cur.id, status:'approved'};
+        const copy = {...edited, id:_fid, forkedFrom:cur.id,
+          sourceId:cur.sourceId||cur.id, sourceType:cur.sourceType||'admin',
+          authorId:cur.authorId||((this.USER&&this.USER.email)||'admin'),
+          pkgId:s.pkgEditId, pkgOwnerId:(this.USER&&this.USER.email)||'admin',
+          createdAt:new Date().toISOString(), modifiedAt:new Date().toISOString(), status:'approved'};
         try { if (window.AbtrToast) window.AbtrToast('Bu paket üçün müstəqil sual kopyası yaradıldı — digər paketlər dəyişmədi.', true); } catch(e){}
         return { adminQList:[copy, ...s.adminQList],
           admPkgs:(s.admPkgs||[]).map(p=>p.id===s.pkgEditId?{...p, qIds:(p.qIds||[]).map(x=>x===cur.id?_fid:x)}:p),
@@ -11517,7 +11528,7 @@ class Component extends DCLogic {
       }
       list[s.editQIdx] = edited; return { adminQList:list, createQOpen:false, editQIdx:null, qFromPkg:false }; }
     const _newId = 'Q'+String(Date.now()).slice(-6);
-    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
+    return { ...this._attachToPkg(s, _newId, d.subj), qDraft:{ ...d, qAz:'', topic:'', opts:['','','','',''], correct:0, imageName:'', image:'', videoName:'', audioName:'', audio:'', explain:'' }, adminQList: [{ id:_newId, subj:d.subj, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', authorId:(this.USER&&this.USER.email)||'admin', sourceType:'admin', sourceId:_newId, createdAt:new Date().toISOString(), modifiedAt:new Date().toISOString(), status:'approved' }, ...s.adminQList], createQOpen:false }; });
   };
   MP_DIFF = { easy:{label:'Asan', color:'#059669', bg:'rgba(16,185,129,.12)'}, medium:{label:'Orta', color:'#d97706', bg:'rgba(245,158,11,.14)'}, hard:{label:'Çətin', color:'#e11d48', bg:'rgba(244,63,94,.12)'} };
   MP_TYPE = { closed:'Qapalı test', coded:'Kodlaşdırılan', written:'Yazılı açıq', image:'Şəkilli', video:'Video' };

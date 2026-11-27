@@ -10480,9 +10480,9 @@ class Component extends DCLogic {
   saveQ = () => this.setState(s => { const d = s.qDraft;
     let opts = d.opts.slice(); while(opts.length>4 && !String(opts[opts.length-1]).trim()) opts.pop();
     if (s.editQIdx != null) { const list = s.adminQList.slice(); const cur = list[s.editQIdx];
-      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
+      list[s.editQIdx] = {...cur, subj:d.subj, topic:d.topic, qAz:d.qAz||cur.qAz, qRu:d.qAz||cur.qRu, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image!==undefined?d.image:cur.image), svg:(d.svg!==undefined?d.svg:cur.svg), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, modifiedAt:new Date().toISOString()}; return { adminQList:list, createQOpen:false, editQIdx:null }; }
     const _msid = this._detectSubj([d.topic, d.qAz].filter(Boolean).join(' '), d.subj);
-    return { adminQList: [{ subj:_msid, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Admin', status:'approved' }, ...s.adminQList], createQOpen:false }; });
+    return { adminQList: [{ subj:_msid, qAz:d.qAz||'(yeni sual)', qRu:d.qAz||'(новый вопрос)', topic:d.topic, opts:opts, correct:d.correct, noKey:(d.correct===null||d.correct===undefined), type:this._answerTypeOf({...d, opts:opts}), subtype:(d.subtype||''), mediaType:d.type, imageName:d.imageName, image:(d.image||''), videoName:d.videoName, audioName:d.audioName, audio:(d.audio!==undefined?d.audio:''), explain:d.explain, group:d.group, points:Number(d.points)||1, diff:d.diff, author:'Müəllim', authorId:((this.state.ts||this.TS_DEF).email||'').toLowerCase(), sourceType:'teacher', createdAt:new Date().toISOString(), modifiedAt:new Date().toISOString(), status:'approved' }, ...s.adminQList], createQOpen:false }; });
   deleteMat = (id) => this.setState(s => ({ adminMats: s.adminMats.filter(m => m.id!==id) }));
   openCreateMat = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:false, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
   openCreateMatFromLearn = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:true, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
@@ -11220,7 +11220,8 @@ class Component extends DCLogic {
     const q = { id:'Q'+String(Date.now()).slice(-6), subj:_sid,
       qAz:txt, qRu:txt, topic:(s.qbMTopic||'').trim(),
       opts:opts, correct:s.qbMCorrect||0, type:'closed', diff:diffKey,
-      author:'Müəllim', status:'approved', created:new Date().toISOString().slice(0,10) };
+      author:'Müəllim', authorId:((this.state.ts||this.TS_DEF).email||'').toLowerCase(), sourceType:'teacher',
+      status:'approved', created:new Date().toISOString().slice(0,10), modifiedAt:new Date().toISOString() };
     return { ...this._attachToPkg(s, q.id, _sid), adminQList:[q, ...(s.adminQList||[])],
       qbMText:'', qbMOpts:['','','','',''], qbMCorrect:0, qbMTopic:'',
       qbHelpNote:'Sual '+(_sjReal?_sjReal.az:'fənn')+' bankına əlavə olundu.' };

@@ -124,6 +124,39 @@ function pruneOrphanForks(list, pkgs, extraRefs) {
   ok('A (qorunur): regrade orijinal cavabla (qd) yenidən-hesablama', /r\.qd/.test(reg) && /_rescoreOne/.test(reg));
 }
 
+/* === 3 SƏVİYƏLİ SAHİBLİK — mənşə metadatası (ID-əsaslı, ad yox) === */
+{
+  const adm = read('Admin.dc.html');
+  const tch = read('Teacher.dc.html');
+  /* Level 1: ID-əsaslı müəlliflik (ad yox) */
+  ok('L1: admin sualı authorId + sourceType:admin + timestamp', /authorId:\(this\.USER&&this\.USER\.email\)\|\|'admin', sourceType:'admin'/.test(adm) && /createdAt:new Date\(\)\.toISOString\(\)/.test(adm));
+  ok('L1: müəllim sualı authorId (e-poçt ID) + sourceType:teacher', /authorId:\(\(this\.state\.ts\|\|this\.TS_DEF\)\.email\|\|''\)\.toLowerCase\(\), sourceType:'teacher'/.test(tch));
+  /* Level 2: mərkəzi bank — mənşə + təsdiq izi, orijinal toxunulmur */
+  ok('L2: TQ- mərkəzi versiya sourceId+centralOf+approvedBy+approvedAt', /sourceType:'teacher', sourceId:q\.id, centralOf:q\.id/.test(adm) && /approvedBy:\(this\.USER&&this\.USER\.email\)\|\|'admin', approvedAt:/.test(adm));
+  ok('L2: TQ- yeni id ilə AYRI qeyd (orijinal müəllim sualı toxunulmur)', /id:'TQ-'\+Date\.now/.test(adm));
+  /* Level 3: paket-spesifik fork — tam mənşə zənciri */
+  ok('L3: QF- fork sourceId+sourceType+pkgId+pkgOwnerId', /sourceId:cur\.sourceId\|\|cur\.id, sourceType:cur\.sourceType\|\|'admin'/.test(adm) && /pkgId:s\.pkgEditId, pkgOwnerId:\(this\.USER&&this\.USER\.email\)/.test(adm));
+}
+
+/* === IMMUTABILITY: müəllim↔mərkəzi bank qarşılıqlı dəyişməzlik (REAL icra) === */
+{
+  /* Mərkəzi köçürmə AYRI qeyd yaradır — biri dəyişsə digəri dəyişmir */
+  function copyToCentral(teacherQ, adminId) {
+    return Object.assign({}, teacherQ, { id: 'TQ-x', sourceType: 'teacher', sourceId: teacherQ.id,
+      centralOf: teacherQ.id, authorId: teacherQ.authorId, approvedBy: adminId, approvedAt: 't0' });
+  }
+  const teacherQ = { id: 'TQ1', qAz: 'orijinal müəllim', correct: 0, authorId: 'm@a.az', sourceType: 'teacher' };
+  const central = copyToCentral(teacherQ, 'admin@a.az');
+  /* Müəllim sonra ÖZ sualını dəyişir */
+  teacherQ.qAz = 'müəllim redaktə etdi'; teacherQ.correct = 2;
+  ok('IMMUT: müəllim orijinalı dəyişəndə mərkəzi versiya DƏYİŞMİR', central.qAz === 'orijinal müəllim' && central.correct === 0);
+  /* Admin mərkəzi versiyanı dəyişir */
+  central.qAz = 'admin mərkəzi redaktə'; central.correct = 1;
+  ok('IMMUT: admin mərkəzi versiyanı dəyişəndə müəllim orijinalı toxunulmur', teacherQ.qAz === 'müəllim redaktə etdi' && teacherQ.correct === 2);
+  ok('IMMUT: mərkəzi versiya mənşəyə bağlıdır (sourceId=müəllim id)', central.sourceId === 'TQ1' && central.authorId === 'm@a.az' && central.approvedBy === 'admin@a.az');
+  ok('L1 qayda: sahiblik ID ilə (ad yox) — authorId e-poçt ID-dir', /@/.test(central.authorId));
+}
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

@@ -6225,15 +6225,36 @@
               </div>
             </sc-if>
             <sc-if value="{{ tqActiveSubj }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:13px;">
+                <input value="{{ tqSearch }}" onInput="{{ setTqSearch }}" onChange="{{ setTqSearch }}" placeholder="Mətn, mövzu, müəllim və ya ID üzrə axtar…" style="flex:1; min-width:180px; padding:9px 13px; border-radius:10px; background:var(--surface); border:1px solid var(--border); color:var(--ink); outline:none; font-family:inherit; font-size:13px;">
+                <div style="display:inline-flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ tqDiffChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+                <div style="display:inline-flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ tqStatusChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+              </div>
+              <div style="font-size:11.5px; color:var(--muted); margin-bottom:10px;">{{ tqFilteredCount }} sual göstərilir</div>
               <div style="display:flex; flex-direction:column; gap:9px;">
                 <sc-for list="{{ teacherQFiltered }}" as="q" hint-placeholder-count="5">
-                  <div style="display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <div style="display:flex; align-items:flex-start; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
                     <div style="flex:1; min-width:0;">
                       <div style="font-size:13px; font-weight:700; color:var(--ink); line-height:1.45; text-wrap:pretty;">{{ q.q }}</div>
-                      <div style="font-size:10.5px; color:var(--muted); margin-top:3px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="display:inline-flex; align-items:center; gap:6px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"></use></svg>{{ q.teacherLine }}</span><span style="{{ q.usesStyle }}">{{ q.usesLabel }}</span></div>
+                      <div style="font-size:10.5px; color:var(--muted); margin-top:5px; display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                        <span style="display:inline-flex; align-items:center; gap:5px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-user"></use></svg>{{ q.teacherLine }}</span>
+                        <span style="{{ q.inCentralStyle }}">{{ q.inCentralLabel }}</span>
+                        <span style="{{ q.usesStyle }}">{{ q.usesLabel }}</span>
+                      </div>
+                      <div style="font-size:10.5px; color:var(--muted); margin-top:5px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <span>Mövzu: <b style="color:var(--ink); font-weight:700;">{{ q.topic }}</b></span>
+                        <span>Çətinlik: {{ q.diffLabel }}</span>
+                        <span>{{ q.correctLabel }}</span>
+                        <span>Variant: {{ q.optsCount }}</span>
+                        <span>{{ q.ver }}</span>
+                        <span>Tarix: {{ q.created }}</span>
+                      </div>
+                      <div style="font-size:10px; color:var(--muted); margin-top:4px; opacity:.85;">Müəllif ID: {{ q.authorId }}</div>
                     </div>
-                    <button onClick="{{ q.copy }}" title="Əsas banka köçür" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 11px; border-radius:8px; border:1px solid rgba(16,185,129,.35); background:rgba(16,185,129,.1); color:#059669; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Banka</button>
-                    <button onClick="{{ q.del }}" title="Sil" style="flex-shrink:0; width:28px; height:28px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">×</button>
+                    <div style="display:flex; flex-direction:column; gap:7px; flex-shrink:0;">
+                      <button onClick="{{ q.copy }}" title="Əsas banka köçür" style="display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 11px; border-radius:8px; border:1px solid rgba(16,185,129,.35); background:rgba(16,185,129,.1); color:#059669; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Banka</button>
+                      <button onClick="{{ q.del }}" title="Sil" style="width:100%; height:28px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">×</button>
+                    </div>
                   </div>
                 </sc-for>
               </div>
@@ -8713,6 +8734,7 @@ class Component extends DCLogic {
     qbList: [], qbOpenId: null,
     singleViewSubj: null,
     teacherAllMap: {},
+    tqSubj: null, tqSearch: '', tqDiff: 'all', tqStatus: 'all',
     topicsMap: {}, tpSubj: null, tpDraft: '', tpSearch: '', customSubjects: [], subjDraft: '', admFeatDraft: {},
     regradeReqs: [], healthData: null, healthAt: 0, qVerOpen: null, qVerData: null, qVerLoading: false,
     dupDecisions: {}, dupThreshold: 80,
@@ -9059,8 +9081,11 @@ class Component extends DCLogic {
     const u = (this.state.adminUsers||[]).find(x => String(x.email||'').toLowerCase()===e);
     return (u && (u.teacherCode || u.code)) || '';
   };
-  openTqSubj = (id) => this.setState({ tqSubj:id });
+  openTqSubj = (id) => this.setState({ tqSubj:id, tqSearch:'', tqDiff:'all', tqStatus:'all' });
   backTqSubjects = () => this.setState({ tqSubj:null });
+  setTqSearch = (e) => this.setState({ tqSearch:e.target.value });
+  setTqDiff = (v) => () => this.setState({ tqDiff:v });
+  setTqStatus = (v) => () => this.setState({ tqStatus:v });
   /* Müəllim sualını admin ƏSAS bankına (adminQList→abtr_qbank) köçür. */
   copyTeacherQ = (email, qid) => {
     const tm = (this.state.teacherAllMap||{})[String(email).toLowerCase()] || (this.state.teacherAllMap||{})[email] || {};
@@ -16206,12 +16231,50 @@ class Component extends DCLogic {
     const tqSubjCards = this.EXAM_SUBJECTS.map(s => ({ id:s.id, name:nm(s), grad:s.grad, iconHref:s.icon,
       count: tqCountBySubj[s.id]||0, open:()=>this.openTqSubj(s.id) }));
     const tqTotal = _tqAll.length;
+    /* Mərkəzi-bank statusu (5.1): müəllim sualı əsas banka köçürülübmü?
+       Mənşə ilə (sourceId/centralOf==q.id) və ya köhnə mətn uyğunluğu ilə. */
+    const _centralSrcIds = new Set();
+    const _centralTxt = new Set();
+    (this.state.adminQList||[]).forEach(a => {
+      if (a && (a.sourceId!=null)) _centralSrcIds.add(String(a.sourceId));
+      if (a && (a.centralOf!=null)) _centralSrcIds.add(String(a.centralOf));
+      if (a && a.qAz) _centralTxt.add(String(a.qAz).trim()+'|'+String(a.subj||''));
+    });
+    const _inCentral = (q) => _centralSrcIds.has(String(q.id)) || _centralTxt.has(String(q.qAz||'').trim()+'|'+String(q.subj||''));
+    const _diffLabel = { easy:'Asan', medium:'Orta', hard:'Çətin', med:'Orta' };
+    /* Filtrlər (5.1): axtarış (mətn/mövzu/müəllim) + çətinlik + mərkəzi-status */
+    const _tqQ = String(this.state.tqSearch||'').trim().toLowerCase();
+    const _tqDiff = this.state.tqDiff||'all';
+    const _tqStatus = this.state.tqStatus||'all';
     const teacherQFiltered = (tqActiveSubj ? _tqAll.filter(it=>(it.q.subj||'other')===tqActiveSubj) : _tqAll).map(it => {
       const em=it.em, q=it.q, code=this._teacherCode(em), tnm=this._teacherName(em), _u=q._uses||0;
-      return { id:q.id, q:(lang==='az'?(q.qAz||q.q||''):(q.qRu||q.qAz||q.q||'')), subject:subjName(q.subj),
+      const inC=_inCentral(q); const _dk=String(q.diff||'medium'); const _opts=Array.isArray(q.opts)?q.opts.filter(o=>String(o||'').trim()):[];
+      const _corLabel = (q.correct===null||q.correct===undefined) ? (q.ans?('Açar: '+String(q.ans).slice(0,24)):'Açarsız') : ('Düzgün: '+(_opts[q.correct]!==undefined?('№'+(q.correct+1)):String(q.correct)));
+      return { id:q.id, _diffKey:_dk, _inCentral:inC,
+        q:(lang==='az'?(q.qAz||q.q||''):(q.qRu||q.qAz||q.q||'')), subject:subjName(q.subj),
+        topic:(q.topic||'—'), diffLabel:(_diffLabel[_dk]||'Orta'),
+        authorId:(q.authorId||em||'—'), created:(q.created||'—'), ver:('v'+(q.ver||1)),
+        correctLabel:_corLabel, optsCount:_opts.length, hasExplain:!!(q.explain||q.explanation),
+        explain:String(q.explain||q.explanation||''),
         teacher:tnm, code:code, teacherLine: tnm+(code?(' · '+code):''),
+        inCentralLabel:(inC?'Mərkəzi bankda':'Bankda yoxdur'),
+        inCentralStyle:'font-size:10px; font-weight:800; padding:2px 8px; border-radius:9999px; white-space:nowrap; '+(inC?'color:#059669; background:rgba(16,185,129,.13);':'color:var(--muted); background:var(--surface-3);'),
         uses:_u, usesLabel:(_u>0?(_u+' paketdə'):'istifadə olunmayıb'), usesStyle:'font-size:10px; font-weight:700; padding:2px 8px; border-radius:9999px; white-space:nowrap; '+(_u>0?'color:#0369a1; background:rgba(2,132,199,.12);':'color:var(--muted); background:var(--surface-3);'),
-        del:()=>this.delTeacherQ(em, q.id), copy:()=>this.copyTeacherQ(em, q.id) }; });
+        del:()=>this.delTeacherQ(em, q.id), copy:()=>this.copyTeacherQ(em, q.id) }; })
+      .filter(it => {
+        if (_tqDiff!=='all' && it._diffKey!==_tqDiff && !(_tqDiff==='medium'&&it._diffKey==='med')) return false;
+        if (_tqStatus==='incentral' && !it._inCentral) return false;
+        if (_tqStatus==='notincentral' && it._inCentral) return false;
+        if (_tqQ) { const hay=(it.q+' '+it.topic+' '+it.teacher+' '+it.authorId).toLowerCase(); if (hay.indexOf(_tqQ)<0) return false; }
+        return true;
+      });
+    const _chipStyle = (on, grad) => 'padding:7px 12px; border-radius:9px; cursor:pointer; font-family:inherit; font-size:12px; font-weight:700; '+(on?('color:#fff; border:1px solid transparent; background:'+grad+';'):'color:var(--muted); border:1px solid var(--border); background:var(--surface-2);');
+    const tqDiffChips = [{id:'all',label:'Hamısı'},{id:'easy',label:'Asan'},{id:'medium',label:'Orta'},{id:'hard',label:'Çətin'}]
+      .map(c=>({ id:c.id, label:c.label, style:_chipStyle(_tqDiff===c.id,'linear-gradient(90deg,#06b6d4,#3b82f6)'), pick:this.setTqDiff(c.id) }));
+    const tqStatusChips = [{id:'all',label:'Hamısı'},{id:'incentral',label:'Mərkəzidə'},{id:'notincentral',label:'Bankda yox'}]
+      .map(c=>({ id:c.id, label:c.label, style:_chipStyle(_tqStatus===c.id,'linear-gradient(90deg,#10b981,#059669)'), pick:this.setTqStatus(c.id) }));
+    const tqSearch = this.state.tqSearch||'';
+    const tqFilteredCount = teacherQFiltered.length;
     /* ===== Fənn & Mövzular (Modul 4) ===== */
     const _topM = this.state.topicsMap || {};
     const tpActiveSubj = this.state.tpSubj || null;
@@ -17822,6 +17885,7 @@ class Component extends DCLogic {
       clearAdmStuSearch: () => this.setState({admStuSearch:''}), hasAdmStuSearch: !!(this.state.admStuSearch||'').length,
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
       tqShowSubjects, tqSubjCards, tqActiveSubj, tqActiveSubjName, teacherQFiltered, tqTotal, backTqSubjects:this.backTqSubjects,
+      tqDiffChips, tqStatusChips, tqSearch, setTqSearch:this.setTqSearch, tqFilteredCount,
       tpShowSubjects, tpSubjCards, tpActiveSubj, tpActiveSubjName, topicRows, tpTotal, tpDraft:(this.state.tpDraft||''),
       setTpDraft:this.setTpDraft, addTopic:this.addTopic, backTpSubjects:this.backTpSubjects, tpSearchVal, setTpSearch,
       subjDraft:(this.state.subjDraft||''), setSubjDraft:this.setSubjDraft, addSubject:this.addSubject,

@@ -50,8 +50,8 @@ store.runInContext(async () => {
   ok('scan heç nə DƏYİŞMİR (hələ bal köhnə)', (await results.load(['a@x.test'], 10, false))[0].dim === dimA0);
 
   /* 5) REJECT — ayrıca sorğu */
-  const sc2 = await regrade.scan('Q1', 'admin@x.test', 'test reject');
-  const rj = regrade.reject(sc2.request.id, 'admin@x.test');
+  const scpSc = await regrade.scan('Q1', 'admin@x.test', 'test reject');
+  const rj = regrade.reject(scpSc.request.id, 'admin@x.test');
   ok('reject → rejected, bal dəyişmir', rj.ok && rj.request.status === 'rejected' && (await results.load(['a@x.test'], 10, false))[0].dim === dimA0, rj);
 
   /* PART 12: önizləmədə TƏKLİF olunan bal + delta + hesablama versiyası */
@@ -92,7 +92,7 @@ store.runInContext(async () => {
   ok('təkrar apply → not_pending (idempotent)', ap2.ok === false && ap2.err === 'not_pending', ap2);
 
   /* reject olunmuş sorğunu apply etmək olmaz */
-  const ap3 = await regrade.apply(sc2.request.id, 'admin@x.test');
+  const ap3 = await regrade.apply(scpSc.request.id, 'admin@x.test');
   ok('rədd edilmiş sorğu apply olunmur', ap3.ok === false && ap3.err === 'not_pending', ap3);
 
   /* 2) eyni sual başqa nəticədə də — artıq A/B iki ayrı attempt idi (əhatə olundu) */
@@ -111,6 +111,30 @@ store.runInContext(async () => {
   ok('rollback tarixçəni POZMUR (regrade qeydi qalır, rolledBack)', Array.isArray(rA2.regrade) && rA2.regrade[0].rolledBack === true, rA2.regrade[0]);
   const rb2 = await regrade.rollback(sc.request.id, 'admin@x.test', true);
   ok('təkrar rollback → already_rolled_back', rb2.ok === false && rb2.err === 'already_rolled_back', rb2);
+
+  /* === SCOPE İZOLYASİYASI (spec 5.4/5.5): admin regrade müəllim-paket
+     cəhdinə TOXUNMUR, eyni mənbə sualı işlədilsə belə === */
+  store.writeJSON('abtr_qbank', [{ id: 'QS', subj: 'math', type: 'closed', qAz: 'scope?', correct: 2, ver: 1 }], null, false);
+  store.writeJSON('abtr_teacher', { 'm@x.test': { tPkgs: [{ id: 'TPKG1' }] } }, null, false);
+  const mkScoped = (user, a, pkgId) => { const r = mkResult(user, '2026-11-02T10:00:00.000Z', a, 1); r.qd[0].qid = 'QS'; r.pkgId = pkgId; return r; };
+  store.writeJSON(results.KEY, [
+    mkScoped('adm1@x.test', 2, 'APKG1'),   /* admin paket cəhdi — DAXİL */
+    mkScoped('adm2@x.test', 2, null),       /* pkgId yox (köhnə/admin əhatə) — DAXİL */
+    mkScoped('tch1@x.test', 2, 'TPKG1')     /* MÜƏLLİM paket cəhdi — KƏNAR */
+  ], null, false);
+  const scpR = await regrade.scan('QS', 'admin@x.test', 'key fix');
+  ok('scope: müəllim-paket cəhdi istisna (skippedTeacher=1)', scpR.request.skippedTeacher === 1, scpR.request);
+  ok('scope: yalnız admin-əhatə cəhdlər təsirlənir (2)', scpR.request.estCount === 2, scpR.request);
+  const _affUsers = (await regrade.computeAffected('QS')).affected.map(a => a.user);
+  ok('scope: müəllim cəhdi (tch1) affected siyahısında YOX', _affUsers.indexOf('tch1@x.test') < 0, _affUsers);
+  ok('scope: admin cəhdləri (adm1, adm2) daxildir', _affUsers.indexOf('adm1@x.test') >= 0 && _affUsers.indexOf('adm2@x.test') >= 0, _affUsers);
+  /* Apply müəllim nəticəsini DƏYİŞMƏMƏLİDİR */
+  const tchBefore = (await results.load(['tch1@x.test'], 10, false))[0].dim;
+  await regrade.apply(scpR.request.id, 'admin@x.test', true);
+  const tchAfter = (await results.load(['tch1@x.test'], 10, false))[0].dim;
+  ok('scope: APPLY sonrası müəllim nəticəsi DƏYİŞMİR', tchBefore === tchAfter, { before: tchBefore, after: tchAfter });
+  /* Spec 5.4(5): təsirlənən tələbə + paket sayı ayrıca */
+  ok('scope: studentCount/packageCount hesablanır', scpR.request.studentCount === 2 && scpR.request.packageCount >= 1, scpR.request);
 
   console.log('──────────────────────────────────────────────────');
   console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');

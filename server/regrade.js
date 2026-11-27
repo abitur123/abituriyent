@@ -43,16 +43,37 @@ function bankByQid() {
   return map;
 }
 
-/* Cari açarla hansı nəticələr dəyişər? rowsById: rid → tam nəticə obyekti. */
+/* Müəllim-sahibli paketlərin id çoxluğu — admin regrade onlara TOXUNMAMALIDIR.
+   Spec 5.4/5.5: «Never automatically modify teacher-owned package questions or
+   teacher examination results» və «Do not extend this recalculation to
+   teacher-owned packages simply because they use a question from the same
+   source». Cəhd hansı paketdə verilibsə (r.pkgId) ona görə süzülür. */
+function teacherPkgIdSet() {
+  const set = new Set();
+  try {
+    const tm = store.readJSON('abtr_teacher', {}, null, false) || {};
+    if (tm && typeof tm === 'object') Object.keys(tm).forEach((em) => {
+      (((tm[em] && tm[em].tPkgs) || [])).forEach((p) => { if (p && p.id != null) set.add(String(p.id)); });
+    });
+  } catch (e) {}
+  return set;
+}
+
+/* Cari açarla hansı nəticələr dəyişər? rowsById: rid → tam nəticə obyekti.
+   DİQQƏT: yalnız admin-əhatəli cəhdlər (müəllim-paket cəhdləri istisna). */
 async function computeAffected(qid) {
   const q = bankByQid()[String(qid)];
   if (!q) return { ok: false, err: 'q_not_found' };
   const key = { type: q.type || 'closed', correct: q.correct, ans: q.ans };
   const calcVer = (q.ver || 1);                    /* sualın cari versiyası (PART 11) */
   const rows = await results.load(null, 5000, false);
-  const affected = []; const rowsById = {};
+  const tPkgs = teacherPkgIdSet();
+  const affected = []; const rowsById = {}; let skippedTeacher = 0;
   rows.forEach((r) => {
     if (!r || !Array.isArray(r.qd)) return;
+    /* SCOPE İZOLYASİYASI: müəllim-paket cəhdi admin regrade-dən KƏNARDA qalır —
+       eyni mənbə sualı işlədilsə belə müəllim nəticəsi dəyişmir. */
+    if (r.pkgId != null && tPkgs.has(String(r.pkgId))) { skippedTeacher++; return; }
     const e = r.qd.find((x) => String(x.qid) === String(qid));
     if (!e || e.keyless) return;
     const answered = !(e.a === undefined || e.a === null || e.a === '');
@@ -66,10 +87,10 @@ async function computeAffected(qid) {
     try { const clone = JSON.parse(JSON.stringify(r));
       const ce = clone.qd.find((x) => String(x.qid) === String(qid));
       if (ce && _rescoreOne(clone, ce, key)) newDim = clone.dim; } catch (e2) {}
-    affected.push({ rid: id, user: r.user, date: r.date, subj: e.subj, type: e.type,
+    affected.push({ rid: id, user: r.user, pkgId: (r.pkgId != null ? String(r.pkgId) : ''), date: r.date, subj: e.subj, type: e.type,
       answer: e.a, wasOk: !!e.ok, nowOk: !!newOk, oldDim: r.dim, newDim: newDim, delta: r1(newDim - r.dim) });
   });
-  return { ok: true, q: q, key: key, calcVer: calcVer, affected: affected, rowsById: rowsById };
+  return { ok: true, q: q, key: key, calcVer: calcVer, affected: affected, rowsById: rowsById, skippedTeacher: skippedTeacher };
 }
 
 /* Bir nəticədə bir sualın qiymətini dəyiş — tc/subjects/sayğacları gradeAnswers
@@ -108,9 +129,13 @@ async function scan(qid, by, reason) {
   if (!c.ok) return c;
   const list = all();
   const totalDelta = r1(c.affected.reduce((s, a) => s + (a.delta || 0), 0));
+  /* Spec 5.4 (5): təsirlənən PAKET, CƏHD və TƏLƏBƏ sayı ayrıca göstərilir. */
+  const stuSet = new Set(); const pkgSet = new Set();
+  c.affected.forEach((a) => { if (a.user) stuSet.add(low(a.user)); if (a.pkgId) pkgSet.add(String(a.pkgId)); });
   const req = {
     id: rid(), qid: String(qid), key: c.key, qText: String((c.q && (c.q.qAz || c.q.q)) || '').slice(0, 120),
     reason: String(reason || ''), estCount: c.affected.length,
+    studentCount: stuSet.size, packageCount: pkgSet.size, skippedTeacher: (c.skippedTeacher || 0),
     /* Hesablama versiyası — sualın versiyası + formul nəsli (audit/izləmə) */
     calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION, totalDelta: totalDelta,
     affected: c.affected.slice(0, 2000).map((a) => ({ rid: a.rid, user: a.user, wasOk: a.wasOk, nowOk: a.nowOk, oldDim: a.oldDim, newDim: a.newDim, delta: a.delta })),

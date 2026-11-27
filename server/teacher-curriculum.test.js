@@ -115,6 +115,15 @@ ok('render: tIsTeachAi ekranı (xəritə + insight)', /value="\{\{ tIsTeachAi \}
 ok('mövcud AI qorunub (dublikat yox — qeyd)', /Mövcud AI sual-generasiya və açıq-cavab qiymətləndirmə qorunub/.test(t));
 ok('mock yox: xəritə hesablanan (state saxlanmır)', /if\(stu\) km=this\._knowledgeMap\(stu\)/.test(t));
 
+/* ===== Phase 7 — Ev tapşırığı intellekti (mövcud sistemi genişləndirir) ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Ev tapşırığı intellekti (Phase 7)');
+ok('zəif mövzu → ev tapşırığı metodu', /createWeakTopicHw = /.test(t));
+ok('DUBLİKAT YOX: mövcud hwList-ə yazır (yeni sistem deyil)', /hwList:\[item, \.\.\.\(s\.hwList\|\|\[\]\)\]/.test(t) && /MÖVCUD hwList-ə yazır/.test(t));
+ok('zəif mövzular bilik xəritəsindən (reliable <50%)', /km\.topics\.filter\(t=>t\.reliable && t\.mastery<50\)/.test(t));
+ok('yaradılan HW mövcud forma ilə uyğun (targetType/studentId)', /targetType:'student', studentId:stu\.id/.test(t) && /fromKnowledgeMap:true/.test(t));
+ok('render: bilik xəritəsində «ev tapşırığı yarat» düyməsi', /onClick="\{\{ createWeakHw \}\}"/.test(t) && /ev tapşırığı yarat/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

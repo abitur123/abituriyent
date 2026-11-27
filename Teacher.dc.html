@@ -4793,7 +4793,8 @@
                 <sc-if value="{{ tiHasWeak }}" hint-placeholder-val="{{ false }}">
                   <div style="padding:12px 14px; border-radius:12px; background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.25); margin-bottom:14px;">
                     <div style="font-size:11.5px; font-weight:800; color:#ef4444; margin-bottom:7px;">Zəif mövzular (ustalıq &lt;50%, kifayət nümunə)</div>
-                    <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ tiWeak }}" as="w" hint-placeholder-count="5"><span style="font-size:11.5px; font-weight:700; color:#ef4444; padding:4px 11px; border-radius:9999px; background:rgba(239,68,68,.12);">{{ w.topic }} ({{ w.mastery }}%)</span></sc-for></div>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap; margin-bottom:11px;"><sc-for list="{{ tiWeak }}" as="w" hint-placeholder-count="5"><span style="font-size:11.5px; font-weight:700; color:#ef4444; padding:4px 11px; border-radius:9999px; background:rgba(239,68,68,.12);">{{ w.topic }} ({{ w.mastery }}%)</span></sc-for></div>
+                    <button onClick="{{ createWeakHw }}" style="display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:10px; border:0; background:linear-gradient(90deg,#8b5cf6,#6366f1); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">⚡ Bu mövzular üçün ev tapşırığı yarat</button>
                   </div>
                 </sc-if>
                 <div style="display:flex; flex-direction:column; gap:9px;">
@@ -10837,6 +10838,24 @@ class Component extends DCLogic {
     const subjects=Object.values(S).map(s=>({ subj:s.subj, n:s.n, mastery:s.n?Math.round(s.correct/s.n*100):0 }));
     return { topics, subjects, totalAnswered:totalAns, resultCount:rs.length };
   };
+  /* PHASE 7 — Zəif mövzu → ev tapşırığı. MÖVCUD hwList-ə yazır (dublikat sistem
+     yox), bilik xəritəsindən zəif mövzuları hədəfləyir. */
+  createWeakTopicHw = () => {
+    const selId=this.state.tiStudent; const stu=(this.TEACHER_STUDENTS||[]).find(s=>s.id===selId);
+    if(!stu){ try{if(window.AbtrToast)window.AbtrToast('Tələbə seçin',false);}catch(e){} return; }
+    const km=this._knowledgeMap(stu); const weak=km.topics.filter(t=>t.reliable && t.mastery<50).slice(0,5);
+    if(!weak.length){ try{if(window.AbtrToast)window.AbtrToast('Etibarlı zəif mövzu tapılmadı',false);}catch(e){} return; }
+    const names=weak.map(t=>t.topic).join(', ');
+    const item={ id:'hw'+Date.now(), title:('Zəif mövzu təkrarı: '+names).slice(0,70),
+      typeKey:'solve', typeLabel:'Sual həll et', icon:'#i-file', grad:'linear-gradient(135deg,#c084fc,#a855f7)',
+      desc:'Bilik xəritəsinə görə zəif mövzular: '+names+'. Bu mövzulardan sual həll edin.',
+      created:new Date().toLocaleDateString('az'), due:'Təyin edilməyib', done:'',
+      subj:(stu.subject||''), prio:'high', remind:true,
+      targetType:'student', studentId:stu.id, studentName:(stu.name||((stu.first||'')+' '+(stu.last||'')).trim()), group:(stu.name||''),
+      fromKnowledgeMap:true };
+    this.setState(s=>({ hwList:[item, ...(s.hwList||[])] }), this._saveTeacher);
+    try{if(window.AbtrToast)window.AbtrToast('Ev tapşırığı yaradıldı → «Ev tapşırığı» bölməsi',true);}catch(e){}
+  };
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
@@ -13232,7 +13251,7 @@ class Component extends DCLogic {
         return {
           tiStuOpts:stuOpts, tiStudent:selId, setTiStudent:this.setTiStudent, tiHasRoster:roster.length>0,
           tiSelected:!!stu, tiStuName:(stu?stu.name:''), tiResultCount:km.resultCount, tiTotalAns:km.totalAnswered, tiHasData:(stu&&km.totalAnswered>0),
-          tiTopics, tiWeak, tiHasWeak:tiWeak.length>0,
+          tiTopics, tiWeak, tiHasWeak:tiWeak.length>0, createWeakHw:this.createWeakTopicHw,
           tiAttention:attention, tiHasAttention:attention.length>0,
           tiHardTopics:hardTopics, tiHasHard:hardTopics.length>0
         };

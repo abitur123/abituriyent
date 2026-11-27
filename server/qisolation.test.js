@@ -116,6 +116,8 @@ function pruneOrphanForks(list, pkgs, extraRefs) {
   const adm = read('Admin.dc.html');
   ok('FIX: saveQ-də paket izolyasiyası (QF- fork, >1 paket)', /_usedIn > 1/.test(adm) && /forkedFrom:cur\.id/.test(adm) && /qIds:\(p\.qIds\|\|\[\]\)\.map\(x=>x===cur\.id\?_fid:x\)/.test(adm));
   ok('FIX: yetim fork təmizləmə (_pruneOrphanForks) paket sil + redaktədə', /_pruneOrphanForks = \(list, pkgs, extraRefs\)/.test(adm) && /q\.forkedFrom && !ref\.has/.test(adm) && (adm.match(/_pruneOrphanForks\(s\.adminQList/g) || []).length >= 2);
+  const tchf = read('Teacher.dc.html');
+  ok('6.3 FIX: MÜƏLLİM saveQ-də də paket izolyasiyası (QF- fork, öz paketləri)', /_usedIn = \(s\.admPkgs\|\|\[\]\)\.filter\(p=>\(p\.qIds\|\|\[\]\)\.includes\(cur\.id\)\)\.length/.test(tchf) && /if \(s\.qFromPkg && s\.pkgEditId && _usedIn > 1\)/.test(tchf) && /forkedFrom:cur\.id, sourceId:cur\.sourceId\|\|cur\.id, sourceType:cur\.sourceType\|\|'teacher'/.test(tchf) && /pkgOwnerId:_em/.test(tchf));
   ok('A (qorunur): müəllim sualı mərkəzi banka KOPYA (yeni id TQ-)', /id:'TQ-'\+Date\.now/.test(adm));
   ok('A (qorunur): paketlər qIds (istinad) + _qUses sayğacı', /_qUses\[k\]=\(_qUses\[k\]\|\|0\)\+1/.test(adm));
   const srv = read('server/qversions.js');

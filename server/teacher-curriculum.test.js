@@ -134,6 +134,18 @@ ok('təkrar təyinat olunmur', /\(s\.tMatAssign\|\|\[\]\)\.some\(a=>a\.matId===m
 ok('DÜRÜST: açılma tamamlanma sayılmır (status assigned/reviewed)', /açılma tamamlanma sayılmır/.test(t) && /status:'assigned'/.test(t));
 ok('render: tIsMatAssign ekranı', /value="\{\{ tIsMatAssign \}\}"/.test(t) && /maLib/.test(t) && /maAssigns/.test(t));
 
+/* ===== Phase 9 — Valideyn əlaqəsi + paylaşım nəzarəti ===== */
+console.log('  ' + '─'.repeat(52));
+console.log('  Valideyn əlaqəsi (Phase 9)');
+ok('nav: Valideynlər tabı', /id:'parents', label:'Valideynlər'/.test(t));
+ok('persist: tParentLinks hydrate+save', /Array\.isArray\(t\.tParentLinks\)/.test(t) && /tParentLinks:this\.state\.tParentLinks/.test(t));
+ok('əlaqə: valideyn↔tələbə + paylaşım kateqoriyaları', /createParentLink = /.test(t) && /share:\{ results:true, attendance:true, homework:true, payments:false \}/.test(t));
+ok('GİZLİLİK: şəxsi müəllim qeydləri paylaşılmır', /Şəxsi müəllim qeydləri HEÇ VAXT paylaşım kateqoriyasında deyil/.test(t) && /qeydləriniz heç vaxt paylaşılmır/.test(t));
+ok('müəllim nəzarəti: paylaşım açarları (togglePlShare)', /togglePlShare = \(linkId, key\)/.test(t));
+ok('LƏĞV EDİLƏ BİLİR: revokeParentLink', /revokeParentLink = \(linkId\)/.test(t) && /active:!l\.active/.test(t));
+ok('ödəniş default paylaşılmır (müəllim icazəsi ilə)', /payments:false/.test(t));
+ok('render: tIsParents ekranı', /value="\{\{ tIsParents \}\}"/.test(t) && /plLinks/.test(t));
+
 console.log('  ' + '─'.repeat(52));
 console.log('  ' + (fail ? pass + ' keçdi, ' + fail + ' uğursuz' : 'hamısı keçdi') + '\n');
 process.exit(fail ? 1 : 0);

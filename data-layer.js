@@ -320,6 +320,7 @@ window.AbtrAudit = (function(){
     log: function(admin, action, module, target, oldV, newV, opts){ var a = rd(); var o = (opts&&typeof opts==='object')?opts:{};
       a.unshift({ id:uid(), admin:admin||'admin', actorName:o.actorName||null,
         actorEmail:o.actorEmail||((typeof admin==='string'&&admin.indexOf('@')>0)?admin:null),
+        role:o.role||null,
         action:action, module:module||'', target:target||'',
         targetType:o.targetType||null, targetId:o.targetId||null, targetName:o.targetName||null,
         status:o.status||'success', oldValue:oldV||null, newValue:newV||null,

@@ -96,6 +96,11 @@ function captureQbank(oldArr, newArr, meta) {
     nq.ver = newVer;
     /* HEÇ BİR versiya silinmir (Section 9: tamamlanmış imtahanda işlənmiş
        versiya qorunmalıdır) — slice/kəsmə YOXDUR. */
+    /* Section 12 — audit üçün dəyişiklik təsviri (server audit yazır). */
+    if (typeof meta.onChange === 'function') {
+      try { meta.onChange({ qid: id, changeType: changeType, prevVer: newVer - 1, newVer: newVer,
+        packageIds: pkgsFor(id), recalc: evalChanged ? 'pending' : 'none', editorId: editorId, editorRole: editorRole }); } catch (eC) {}
+    }
     changed++;
   });
   if (changed) store.writeJSON(QVKEY, vers, null, false);

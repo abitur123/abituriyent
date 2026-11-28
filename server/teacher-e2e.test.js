@@ -69,10 +69,20 @@ function cancel(st, lesId) { st.lessons[lesId] = Object.assign({ id: lesId }, st
   const txt = JSON.stringify(parsed);
   ok('E: Müəllim A yalnız öz datasını alır (qa var)', txt.indexOf('qa') >= 0);
   ok('E: Müəllim A Müəllim B datasını GÖRMÜR (qb yox)', txt.indexOf('qb') < 0);
-  /* server yazı-scope: bir müəllim yalnız öz xanasına yazır */
+  /* server yazı-scope: bir müəllim yalnız öz xanasına yazır. Məntiq
+     keys.teacherSlotWrite-ə (saf, test olunan helper) köçürülüb; server
+     onu çağırır və nəticəni yazır. */
   const srv = read('server/server.js');
-  ok('E: server abtr_teacher yazısı öz e-poçt xanasına (map[em]=slot)', /const em = String\(me\.email\)\.toLowerCase\(\);[\s\S]{0,400}map\[em\] = slot/.test(srv));
-  ok('E: tam-map əvəzləmə rədd (bad_shape) — başqasının datası qorunur', /rejected\.push\(\{ key: k, why: 'bad_shape' \}\)/.test(srv));
+  const kys = read('server/keys.js');
+  ok('E: server abtr_teacher üçün keys.teacherSlotWrite-i çağırır', /keys\.teacherSlotWrite\(cur, me\.email, incoming\)/.test(srv));
+  ok('E: server yalnız dec.map yazır (öz xana)', /store\.writeKey\(null, k, JSON\.stringify\(dec\.map\)/.test(srv));
+  ok('E: helper map[em]=slot — yalnız öz xanası', /map\[em\] = slot/.test(kys));
+  ok('E: helper qeyri-obyekt/array dəyəri rədd (bad_shape)', /why: 'bad_shape'/.test(kys));
+  /* davranış sübutu (saf helper) — digər müəllimin datası qorunur */
+  const kk = require('./keys');
+  const _cur = { 'a@x.az': { tQBank: [{ id: 'qa' }] }, 'b@x.az': { tQBank: [{ id: 'qb' }] } };
+  const _d = kk.teacherSlotWrite(_cur, 'a@x.az', { 'a@x.az': { tQBank: [] }, 'b@x.az': { tQBank: [] } });
+  ok('E: davranış — A yazanda B-nin datası (qb) qorunur', _d.ok && (_d.map['b@x.az'].tQBank || []).some(q => q.id === 'qb'));
 }
 
 /* ================= Scenario A/B/D — zəncir mənbədə təsbit ================= */

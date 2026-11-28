@@ -182,7 +182,7 @@ async function scan(qid, by, reason, opts) {
 /* 2) APPLY — admin təsdiqi. Idempotent (yalnız pending).
    PRODUKSİYA TƏSDİQİ: confirm !== true olarsa HEÇ NƏ dəyişmir — ayrıca açıq
    təsdiq tələb olunur (təsadüfi klik tarixi balları dəyişməsin). */
-async function apply(id, by, confirm) {
+async function apply(id, by, confirm, role) {
   const list = all();
   const req = list.find((x) => x.id === id);
   if (!req) return { ok: false, err: 'not_found' };
@@ -191,6 +191,9 @@ async function apply(id, by, confirm) {
   /* Eyni scope ilə yenidən hesabla (müəllim sorğusu müəllim-scope qalır). */
   const c = await computeAffected(req.qid, (req.scopeTeacher ? { teacher: req.scopeTeacher } : {}));
   if (!c.ok) { req.status = 'failed'; req.error = c.err; req.doneAt = new Date().toISOString(); save(list);
+    /* Section 12 — yenidən-hesablama UĞURSUZLUĞU audit edilir. */
+    try { billing.audit(by, 'all', 'regrade_failed', null, { qid: req.qid, error: c.err },
+      { module: 'questions', role: role || null, targetType: 'question', targetId: req.qid, status: 'failed', meta: { recalc: 'failed' } }); } catch (e) {}
     return { ok: false, err: c.err }; }
   const out = []; let failed = 0;
   for (const a of c.affected) {
@@ -216,7 +219,9 @@ async function apply(id, by, confirm) {
   req.status = 'done'; req.doneAt = new Date().toISOString(); req.approvedBy = low(by);
   req.results = out; req.failed = failed;
   save(list);
-  try { billing.audit(by, 'all', 'regrade_apply', null, { qid: req.qid, changed: out.length, failed: failed, calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION }); } catch (e) {}
+  try { billing.audit(by, 'all', 'regrade_apply', null, { qid: req.qid, changed: out.length, failed: failed, calcVer: c.calcVer, scoreVer: scoring.SCORING_VERSION },
+    { module: 'questions', role: role || null, targetType: 'question', targetId: req.qid,
+      meta: { recalc: 'done', changed: out.length, failed: failed, scopeTeacher: req.scopeTeacher || null } }); } catch (e) {}
   return { ok: true, request: req, changed: out.length, failed: failed };
 }
 

@@ -163,6 +163,23 @@ function isTeacherMapLike(o) {
   return ks.every((k) => k.indexOf('@') > 0);
 }
 
+/* Modul 11.1 — abtr_teacher yazısının SƏTİR SƏVİYYƏLİ təhlükəsizliyi (saf,
+   test oluna bilən). Yazıçı HƏR nə göndərsə də YALNIZ öz xanası (email)
+   dəyişir — Teacher A, Teacher B-nin bankına/paketlərinə TOXUNA BİLMİR.
+   curMap = mövcud abtr_teacher (xəritə), incoming = gələn dəyər (parse olunmuş).
+   Qaytarır: { ok:true, map } və ya { ok:false, why }. */
+function teacherSlotWrite(curMap, email, incoming) {
+  if (!email) return { ok: false, why: 'auth_required' };
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
+    return { ok: false, why: 'bad_shape' };
+  }
+  const em = String(email).toLowerCase();
+  const slot = (incoming[em] && typeof incoming[em] === 'object') ? incoming[em] : incoming;
+  const map = isTeacherMapLike(curMap) ? Object.assign({}, curMap) : {};
+  map[em] = slot;                    /* YALNIZ öz xanası — digərləri qorunur */
+  return { ok: true, map: map };
+}
+
 /* Giriş ETMƏDƏN yazıla bilən YEGANƏ ortaq siyahı: landing səhifəsindəki
    qeydiyyat/əlaqə sorğusu. Qalan ortaq siyahılar sessiya tələb edir. */
 const GUEST_WRITABLE = new Set(['abtr_regs']);
@@ -201,5 +218,5 @@ const SHARED_LIST = new Set([
 function isSharedList(key) { return SHARED_LIST.has(key); }
 
 module.exports = {
-  isTeacherMapLike, isSharedList, SHARED_LIST, PER_USER, PER_USER_PREFIX, isPerUser, isKnown,
+  isTeacherMapLike, teacherSlotWrite, isSharedList, SHARED_LIST, PER_USER, PER_USER_PREFIX, isPerUser, isKnown,
   isServerOnly, isAdminWrite, canWrite, isPerUserPrefix, MAX_PREFIX_KEYS, MAX_KEYS_PER_WRITE };

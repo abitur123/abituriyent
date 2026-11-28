@@ -11269,7 +11269,10 @@ class Component extends DCLogic {
     let res=[]; try { res = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){ return false; }
     const id = p.id!=null?String(p.id):null; const nm = p.name?String(p.name).trim():'';
     return (Array.isArray(res)?res:[]).some(r => r && ((id && r.pkgId!=null && String(r.pkgId)===id) || (nm && String(r.pkg||'').trim()===nm))); };
-  _pkgArchiveActive = (id) => this.setState(s=>({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, status:(p.status==='archived'?undefined:'archived'), published:(p.status==='archived'?p.published:false), active:(p.status==='archived'?p.active:false), archivedAt:(p.status==='archived'?p.archivedAt:new Date().toISOString())}:p) }), this._saveTeacher);
+  _pkgAudit = (action, p, meta) => { try { const em=(this.state.ts&&this.state.ts.email)||this.USER&&this.USER.email||''; window.AbtrAudit && window.AbtrAudit.log(em||'teacher', action, 'exams', (p&&p.name)||'', null, null, { role:'teacher', targetType:'package', targetId:(p&&p.id)||null, targetName:(p&&p.name)||null, meta:meta||null }); } catch(e){} };
+  _pkgArchiveActive = (id) => { const p=(this.state.tPkgs||[]).find(x=>x.id===id)||{}; const willArch=p.status!=='archived';
+    this._pkgAudit(willArch?'package_archive':'package_unarchive', p, { qCount:(p.qIds||[]).length });
+    this.setState(s=>({ tPkgs:(s.tPkgs||[]).map(x=>x.id===id?{...x, status:(x.status==='archived'?undefined:'archived'), published:(x.status==='archived'?x.published:false), active:(x.status==='archived'?x.active:false), archivedAt:(x.status==='archived'?x.archivedAt:new Date().toISOString())}:x) }), this._saveTeacher); };
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
     const qN = (p.qIds||[]).length || (p.questions||p.count||0);
     const hasHist = this._pkgHasHistory(p);
@@ -11277,7 +11280,7 @@ class Component extends DCLogic {
     if (qN===0 && !hasHist) {
       this.askConfirm({ title:'Boş paketi silmək', msg:'Bu paketdə sual və imtahan tarixçəsi yoxdur — qalıcı silinə bilər.',
         targetLabel:'Paket', target:(p.name||'Paket'), note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
-        onOk:()=>this.setState(s => ({ tPkgs:(s.tPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher) });
+        onOk:()=>{ this._pkgAudit('package_delete', p, { empty:true }); this.setState(s => ({ tPkgs:(s.tPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher); } });
       return;
     }
     this.askConfirm({ title:'Paketi arxivləşdirmək', msg:(hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Ona görə paket SİLİNMİR, ARXİVƏ keçir: tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',

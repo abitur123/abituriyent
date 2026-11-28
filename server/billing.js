@@ -60,6 +60,7 @@ function audit(admin, target, action, oldV, newV, opts) {
     admin: admin || 'system',
     actorName: o.actorName || null,
     actorEmail: o.actorEmail || (typeof admin === 'string' && admin.indexOf('@') > 0 ? admin : null),
+    role: o.role || null,                       /* Section 12 — actor rolu */
     action: action,
     module: o.module || null,
     target: target,

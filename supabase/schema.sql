@@ -166,3 +166,61 @@ notify pgrst, 'reload schema';
 insert into storage.buckets (id, name, public)
 values ('abtr-uploads', 'abtr-uploads', true)
 on conflict (id) do nothing;
+
+-- =========================================================================
+-- MODUL 11 — Məntiqi məlumat modeli ↔ fiziki arxitektura (xəritələmə)
+-- -------------------------------------------------------------------------
+-- VACİB: bu platforma AÇAR-DƏYƏR (key-value) arxitekturasıdır. Sual bankı,
+-- versiyalar, paketlər, mərkəzi bank, audit jurnalı — hamısı `abtr_state`
+-- içində JSON STRING kimi saxlanılır (scope,key,value). Section 11-dəki
+-- məntiqi tələblər üçün YENİ RELYASİON CƏDVƏL YARADILMIR — mövcud strukturlar
+-- onları onsuz da təmin edir ("do not create duplicate tables"). Xəritə:
+--
+--   Məntiqi entity          →  Fiziki saxlama (abtr_state key / cədvəl)
+--   ─────────────────────────────────────────────────────────────────────
+--   Questions               →  abtr_qbank[] (mərkəzi/admin), abtr_teacher
+--                               [email].tQBank/qbList (müəllim öz bankı).
+--                               Sahələr: id, sourceType, authorId, subj,
+--                               topic, ver (current_version), status, createdAt,
+--                               modifiedAt — hər sual obyektində (Section 4).
+--   Question Versions       →  abtr_qversions[qid][] (qversions.js). Sahələr:
+--                               ver, qAz/qRu, opts, correct, ans, explanation,
+--                               diff, authorId, editorId, editorRole, changeType,
+--                               packageIds, recalc, at (Section 9 — tam).
+--   Central Question Bank   →  abtr_qbank[] + müəllim sualının mərkəzi kopyası
+--                               (TQ-/copyTeacherQ): centralOf, sourceId,
+--                               approvedBy, approvedAt, status (Section 5).
+--   Package Questions       →  abtr_admin.admPkgs[].qIds + müstəqil kopyalar
+--                               (GP-/QF-): sourceId, centralId, sourceVer,
+--                               pkgId, pkgOwnerId + snapshot məzmunu sualın
+--                               öz obyektində (Section 7). Müəllim: abtr_teacher
+--                               [email].tPkgs[].
+--   Examination Attempts    →  abtr_results (cədvəl: id,user_email,date,dim,
+--                               payload). payload.qa[]/qd[]: hər sual üçün
+--                               qid + ver (examkey.begin snapshot dondurur),
+--                               student answer, evaluation, score (Section 9 —
+--                               cəhd öz sual versiyasını saxlayır).
+--   Change/Recalc History   →  abtr_qversions (per-versiya recalc statusu) +
+--                               abtr_regrade (regrade.js: qid, affected count,
+--                               status, prevCorrect/newCorrect) + abtr_subAudit
+--                               (audit jurnalı — Section 12).
+--
+-- MODUL 11.1 — Sətir səviyyəli təhlükəsizlik (RLS) BU arxitekturada:
+-- -------------------------------------------------------------------------
+-- SQL RLS JSON blob-un İÇİNİ görə bilmir (sual/paket sətir deyil, `abtr_state`
+-- dəyərinin içindəki JSON-dur). Ona görə RLS iki qatdan ibarətdir:
+--   (1) DB qatı: bütün cədvəllərdə RLS aktiv, policy YOX → anon/publishable
+--       açar HEÇ NƏ oxuya/yaza bilmir. Yalnız service_role (backend) girir.
+--   (2) Backend qatı (əsl icazə motoru — "secure backend operations"):
+--       • keys.canWrite(key,role): abtr_qbank + abtr_admin YALNIZ admin
+--         (Teacher A mərkəzi bankı / admin suallarını / admin paketlərini
+--         redaktə edə BİLMİR) — server.js:896 rədd edir.
+--       • abtr_teacher yazısı məcburi öz xanaya: map[me.email]=slot
+--         (Teacher A Teacher B-nin suallarını/paketlərini redaktə edə BİLMİR).
+--       • regrade scope me.email-ə bağlı + not_your_request (müəllim yalnız
+--         öz tələbə-scope-unda yenidən hesablayır).
+--       • fork-on-edit (QF-/GP-): paket-spesifik sual redaktəsi mənbə sualı
+--         və ya başqa paketi DƏYİŞMİR.
+-- Bu qaydalar frontend disabled-düymələrə deyil, SERVER rədd məntiqinə əsaslanır
+-- (server/authz.test.js sübut edir, server/subjectscope.test.js dəstəkləyir).
+-- =========================================================================

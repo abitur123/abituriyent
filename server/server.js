@@ -938,20 +938,14 @@ async function api(req, res, url) {
            atlayıb aşağıdakı QLOBAL tam yazıya düşürdü: bir müəllim
            `abtr_teacher: "123"` göndərib BÜTÜN müəllimlərin sual bankını,
            paketlərini və tapşırıqlarını silə bilirdi. İndi açıq rədd edilir. */
-        if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
-          rejected.push({ key: k, why: 'bad_shape' });
-          continue;
-        }
-        if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
-          const em = String(me.email).toLowerCase();
-          const slot = (incoming[em] && typeof incoming[em] === 'object') ? incoming[em] : incoming;
-          const cur = store.readJSON('abtr_teacher', {}, null, false) || {};
-          const map = keys.isTeacherMapLike(cur) ? cur : {};
-          map[em] = slot;
-          store.writeKey(null, k, JSON.stringify(map), false);
-          applied.push(k);
-          continue;
-        }
+        /* Modul 11.1 — sətir-səviyyəli təhlükəsizlik (saf helper, test olunur):
+           yazıçı yalnız ÖZ xanasını dəyişir, başqa müəllimin datası qorunur. */
+        const cur = store.readJSON('abtr_teacher', {}, null, false) || {};
+        const dec = keys.teacherSlotWrite(cur, me.email, incoming);
+        if (!dec.ok) { rejected.push({ key: k, why: dec.why }); continue; }
+        store.writeKey(null, k, JSON.stringify(dec.map), false);
+        applied.push(k);
+        continue;
       }
       /* Ortaq siyahılar: tam əvəzləmə yalnız adminə. Başqasının yazısı
          qorunur — əvvəl boş massiv göndərib hamınınkını silmək olurdu. */
@@ -1017,10 +1011,23 @@ async function api(req, res, url) {
             /* captureQbank dəyişən sualların CANLI ver-ini bump edir (massivi
                yerində dəyişir); bump olunmuş massivi yazırıq ki, versiya
                nömrəsi davamlı olsun və snapshot onu dondursun. */
+            /* Section 12 — hər dəyişən sual üçün audit yazısı: açar/variant
+               dəyişsə 'key_correction', məzmun dəyişsə 'question_edit'. */
+            const _chg = [];
             const changed = qversions.captureQbank(oldArr, newArr, {
-              by: me ? me.email : '', role: me ? me.role : '', pkgs: pkgs
+              by: me ? me.email : '', role: me ? me.role : '', pkgs: pkgs,
+              onChange: (d) => _chg.push(d)
             });
             if (changed) patch[k] = JSON.stringify(newArr);
+            _chg.forEach((d) => {
+              try {
+                billing.audit(me ? me.email : 'system', d.qid,
+                  d.changeType === 'eval' ? 'key_correction' : 'question_edit',
+                  { ver: d.prevVer }, { ver: d.newVer },
+                  { module: 'questions', role: me ? me.role : null, targetType: 'question', targetId: d.qid,
+                    meta: { changeType: d.changeType, packageIds: d.packageIds, recalc: d.recalc } });
+              } catch (eA) {}
+            });
           }
         } catch (e) { /* versiyalaşdırma yazını bloklamır */ }
       }
@@ -1987,6 +1994,32 @@ async function api(req, res, url) {
     return json(res, 200, { ok: true, qid: qid, versions: qversions.history(qid) });
   }
 
+  /* Section 12 — Audit jurnalı oxuma. Admin PLATFORMA səviyyəsini görür;
+     müəllim YALNIZ öz hərəkətlərini (actorEmail===me.email) — başqa müəllim/
+     admin qeydlərinə sızma yoxdur. abtr_subAudit append-only, SERVER_ONLY. */
+  if (p === '/api/admin/audit' && method === 'GET') {
+    if (!me || me.role !== 'admin') return json(res, 403, { ok: false, err: 'forbidden' });
+    if (!adminperms.hasPerm(me, 'results.read')) return json(res, 403, { ok: false, err: 'forbidden_perm' });
+    const limit = Math.max(1, Math.min(5000, parseInt(url.searchParams.get('limit'), 10) || 1000));
+    let rows = store.readJSON('abtr_subAudit', [], null, false);
+    rows = Array.isArray(rows) ? rows : [];
+    const act = String(url.searchParams.get('action') || '').trim();
+    const mod = String(url.searchParams.get('module') || '').trim();
+    if (act) rows = rows.filter((r) => r && r.action === act);
+    if (mod) rows = rows.filter((r) => r && r.module === mod);
+    return json(res, 200, { ok: true, rows: rows.slice(0, limit), total: rows.length });
+  }
+  if (p === '/api/teacher/audit' && method === 'GET') {
+    if (!me || me.role !== 'teacher') return json(res, 403, { ok: false, err: 'teachers_only' });
+    const meEm = String(me.email).toLowerCase();
+    const limit = Math.max(1, Math.min(2000, parseInt(url.searchParams.get('limit'), 10) || 500));
+    let rows = store.readJSON('abtr_subAudit', [], null, false);
+    rows = Array.isArray(rows) ? rows : [];
+    /* SCOPE: yalnız müəllimin ÖZ hərəkətləri (icra edən = bu müəllim). */
+    rows = rows.filter((r) => r && String(r.actorEmail || (typeof r.admin === 'string' && r.admin.indexOf('@') > 0 ? r.admin : '')).toLowerCase() === meEm);
+    return json(res, 200, { ok: true, rows: rows.slice(0, limit), total: rows.length });
+  }
+
   /* PART 8 — DİM qrup FƏNN konfiqurasiyasını açmaq üçün admin re-auth.
      Təhlükəli redaktə (qrupun fənn dəstəyi) yalnız admin cari PAROLUNU təsdiq
      edəndən sonra açılır. Çəkilər (mainW) HƏR HALDA kilidlidir — bu endpoint
@@ -2024,7 +2057,7 @@ async function api(req, res, url) {
     const id = String((b && b.id) || '').trim();
     if (!id) return json(res, 400, { ok: false, err: 'bad_request' });
     /* PRODUKSİYA TƏSDİQİ: tarixi balları dəyişmək üçün ayrıca confirm:true. */
-    const r = await regrade.apply(id, me.email, b && b.confirm === true);
+    const r = await regrade.apply(id, me.email, b && b.confirm === true, me.role);
     if (!r.ok) return json(res, (r.err === 'confirm_required' ? 409 : 400), r);
     /* Section 9: sualın cari versiyasının recalc statusunu 'done' işarələ. */
     try { if (r.request && r.request.qid) qversions.markRecalc(r.request.qid, 'done', me.email); } catch (eRc) {}
@@ -2060,7 +2093,7 @@ async function api(req, res, url) {
     /* SAHİBLİK: müəllim yalnız ÖZ scope-undakı sorğunu tətbiq edə bilər. */
     const own = regrade.all().find((x) => x && x.id === id);
     if (!own || own.scopeTeacher !== String(me.email).toLowerCase()) return json(res, 403, { ok: false, err: 'not_your_request' });
-    const r = await regrade.apply(id, me.email, b && b.confirm === true);
+    const r = await regrade.apply(id, me.email, b && b.confirm === true, me.role);
     if (!r.ok) return json(res, (r.err === 'confirm_required' ? 409 : 400), r);
     /* Section 9: sualın cari versiyasının recalc statusunu 'done' işarələ. */
     try { if (r.request && r.request.qid) qversions.markRecalc(r.request.qid, 'done', me.email); } catch (eRc) {}

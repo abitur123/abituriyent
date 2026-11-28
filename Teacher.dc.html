@@ -11264,11 +11264,26 @@ class Component extends DCLogic {
   cycleTaskPrio = (id) => { const o=['low','mid','high']; this.setState(s=>({ tTasks:(s.tTasks||[]).map(t=>t.id===id?{...t, prio:o[(o.indexOf(t.prio)+1)%o.length]}:t) }), this._saveTeacher); };
   delTask = (id) => this.setState(s=>({ tTasks:(s.tTasks||[]).filter(t=>t.id!==id) }), this._saveTeacher);
   toggleTpk = (id) => this.setState(s => ({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, active:!p.active}:p) }), this._saveTeacher);
+  /* Modul 10 — paketin imtahan tarixçəsi varmı (nəticə pkgId və ya ad ilə bağlı). */
+  _pkgHasHistory = (p) => { if(!p) return false;
+    let res=[]; try { res = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){ return false; }
+    const id = p.id!=null?String(p.id):null; const nm = p.name?String(p.name).trim():'';
+    return (Array.isArray(res)?res:[]).some(r => r && ((id && r.pkgId!=null && String(r.pkgId)===id) || (nm && String(r.pkg||'').trim()===nm))); };
+  _pkgArchiveActive = (id) => this.setState(s=>({ tPkgs:(s.tPkgs||[]).map(p=>p.id===id?{...p, status:(p.status==='archived'?undefined:'archived'), published:(p.status==='archived'?p.published:false), active:(p.status==='archived'?p.active:false), archivedAt:(p.status==='archived'?p.archivedAt:new Date().toISOString())}:p) }), this._saveTeacher);
   delTpk = (id) => { const p = (this.state.tPkgs||[]).find(x=>x.id===id) || {};
-    this.askConfirm({ title:'Paketi silmək', msg:'Bu sınaq paketi silinəcək. Tələbələriniz onu daha görməyəcək, verilmiş imtahanların nəticələri qalır.',
-      targetLabel:'Paket', target:(p.name||'Paket'), meta:((p.questions||0)+' sual · '+(p.hours||0)+' saat'),
-      note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
-      onOk:()=>this.setState(s => ({ tPkgs:(s.tPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher) }); };
+    const qN = (p.qIds||[]).length || (p.questions||p.count||0);
+    const hasHist = this._pkgHasHistory(p);
+    /* BOŞ + tarixçəsiz → qalıcı silmək olar. Əks halda ARXİV (tarixi qoru). */
+    if (qN===0 && !hasHist) {
+      this.askConfirm({ title:'Boş paketi silmək', msg:'Bu paketdə sual və imtahan tarixçəsi yoxdur — qalıcı silinə bilər.',
+        targetLabel:'Paket', target:(p.name||'Paket'), note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
+        onOk:()=>this.setState(s => ({ tPkgs:(s.tPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher) });
+      return;
+    }
+    this.askConfirm({ title:'Paketi arxivləşdirmək', msg:(hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Ona görə paket SİLİNMİR, ARXİVƏ keçir: tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',
+      targetLabel:'Paket', target:(p.name||'Paket'), meta:(qN+' sual'+(hasHist?' · imtahan tarixçəsi var':'')),
+      note:'Sonradan yenidən aktivləşdirə bilərsiniz.', okLabel:'Bəli, arxivləşdir',
+      onOk:()=>this._pkgArchiveActive(id) }); };
   openTpkEdit = (id) => this.setState(s => { const p=(s.tPkgs||[]).find(x=>x.id===id); if(!p) return {};
     return { tpkEditId:id, tpkEditIds:(p.qIds||[]).slice(), tpkEditName:p.name||'', tpkEditQuery:'', tpkEditDiff:'all' }; });
   closeTpkEdit = () => this.setState({ tpkEditId:null, tpkEditIds:[], tpkEditQuery:'' });
@@ -14210,8 +14225,9 @@ class Component extends DCLogic {
           diffLabel:'Asan '+p.easy+'% · Orta '+p.med+'% · Çətin '+p.hard+'%',
           easyW:p.easy+'%', medW:p.med+'%', hardW:p.hard+'%',
           coverGrad:(this.EXAM_SUBJECTS.find(x=>x.id===p.subj)||{}).grad || 'linear-gradient(120deg,#0891b2,#6366f1)',
-          stLabel:p.active?'Aktiv':'Deaktiv', toggleLabel:p.active?'Deaktiv et':'Aktivləşdir', isActive:!!p.active,
-          toggle:()=>this.toggleTpk(p.id), remove:()=>this.delTpk(p.id), editComp:()=>this.openTpkEdit(p.id) }));
+          isArchived:p.status==='archived',
+          stLabel:(p.status==='archived'?'Arxiv':(p.active?'Aktiv':'Deaktiv')), toggleLabel:(p.status==='archived'?'Arxivdən çıxar':(p.active?'Deaktiv et':'Aktivləşdir')), isActive:(p.status!=='archived' && !!p.active),
+          toggle:()=>(p.status==='archived'?this._pkgArchiveActive(p.id):this.toggleTpk(p.id)), remove:()=>this.delTpk(p.id), editComp:()=>this.openTpkEdit(p.id) }));
         const openPkg = s.tpkEditId ? (s.tPkgs||[]).find(p=>p.id===s.tpkEditId) : null;
         const eIds = s.tpkEditIds||[];
         const eRows = openPkg ? eIds.map(qid=>bank.find(x=>x.id===qid)).filter(Boolean).map((x,i)=>({

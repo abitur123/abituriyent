@@ -12019,12 +12019,32 @@ class Component extends DCLogic {
     });
     return { list: removed ? kept : (list||[]), removed };
   };
-  delAdmPkg = (id) => { if (window.confirm('Paketi silmək istədiyinizə əminsiniz?')) this.setState(s => {
-    const _pkgs = s.admPkgs.filter(p=>p.id!==id);
-    const _pr = this._pruneOrphanForks(s.adminQList, _pkgs, s.pkgEditId ? s.pkgEditIds : null);
-    if (_pr.removed) { try { if (window.AbtrToast) window.AbtrToast(_pr.removed+' yetim sual kopyası təmizləndi.', true); } catch(e){} }
-    return { admPkgs:_pkgs, adminQList:_pr.list };
-  }); };
+  /* Modul 10 — paketin imtahan tarixçəsi varmı (nəticə pkgId və ya ad ilə bağlı). */
+  _pkgHasHistory = (p) => { if(!p) return false;
+    let res=[]; try { res = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){ return false; }
+    const id = p.id!=null?String(p.id):null; const nm = p.name?String(p.name).trim():'';
+    return (Array.isArray(res)?res:[]).some(r => r && ((id && r.pkgId!=null && String(r.pkgId)===id) || (nm && String(r.pkg||'').trim()===nm))); };
+  delAdmPkg = (id) => { const p = (this.state.admPkgs||[]).find(x=>x.id===id) || {};
+    const qN = (p.qIds||[]).length || (p.count||0);
+    const hasHist = this._pkgHasHistory(p);
+    /* BOŞ + tarixçəsiz → qalıcı silmək olar (yetim fork kopyaları da təmizlənir). */
+    if (qN===0 && !hasHist) {
+      if (!window.confirm('Bu paketdə sual və imtahan tarixçəsi yoxdur. Qalıcı silinsin?')) return;
+      this.setState(s => {
+        const _pkgs = s.admPkgs.filter(x=>x.id!==id);
+        const _pr = this._pruneOrphanForks(s.adminQList, _pkgs, s.pkgEditId ? s.pkgEditIds : null);
+        if (_pr.removed) { try { if (window.AbtrToast) window.AbtrToast(_pr.removed+' yetim sual kopyası təmizləndi.', true); } catch(e){} }
+        return { admPkgs:_pkgs, adminQList:_pr.list };
+      });
+      return;
+    }
+    /* Sualı və ya imtahan tarixçəsi olan paket SİLİNMİR → ARXİV. Suallar,
+       nəticələr, ödəniş/alış qeydləri, audit jurnalı TOXUNULMUR (kaskad yox). */
+    if (!window.confirm((hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Silmək əvəzinə ARXİVƏ keçirilsin? Keçmiş nəticələr və ödəniş qeydləri qalır, yeni cəhdlər bağlanır.')) return;
+    this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, status:'archived', published:false, active:false, archivedAt:new Date().toISOString()}:x) }));
+    try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_archive','exams',p.name,null,null); } catch(e){}
+    try { if (window.AbtrToast) window.AbtrToast('Paket arxivləşdirildi — tarixçə qorunur.', true); } catch(e){}
+  };
 
   /* ===== VAHİD SINAQLAR (Buraxılış 300 + Blok 400 = 700) ===== */
   setVsDraft = (k, v) => this.setState(s => ({ vsDraft: { ...s.vsDraft, [k]: v } }));

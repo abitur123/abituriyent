@@ -57,6 +57,42 @@ store.runInContext(() => {
   /* bump tarixi məzmunu POZMUR — köhnə versiyalar qalır */
   ok('bump köhnə versiyaları silmir (tarixi bütövlük)', qv.history('BUMP').length === 3);
 
+  /* ====================== SECTION 9 — tam tarixçə sahələri ====================== */
+  store.writeJSON('abtr_qversions', {}, null, false);
+  const Q9 = (over) => Object.assign({ id:'S9', subj:'chem', type:'closed', qAz:'HF nədir?', correct:1, ans:'', opts:['A','B'],
+    explanation:'izah v1', authorId:'u:author@x.az', topic:'Turşular' }, over || {});
+
+  /* (a) açar dəyişikliyi = EVAL → recalc 'pending', changeType 'eval' */
+  qv.captureQbank([Q9()], [Q9({ correct:2 })], { by:'u:editor@x.az', role:'admin', pkgs:[{ id:'PKG-A', qIds:['S9'] }, { id:'PKG-B', qIds:['other'] }] });
+  let h9 = qv.history('S9');
+  ok('S9: V1(original)+V2 yaranır', h9.length === 2 && h9[0].changeType==='original' && h9[1].ver===2, h9.map(x=>x.ver+':'+x.changeType));
+  ok('S9: köhnə açar (1) V1-də, yeni açar (2) V2-də', h9[0].correct===1 && h9[1].correct===2);
+  ok('S9: EVAL dəyişikliyi → changeType=eval', h9[1].changeType==='eval', h9[1].changeType);
+  ok('S9: EVAL → recalc=pending', h9[1].recalc==='pending', h9[1].recalc);
+  ok('S9: redaktor ID + rol saxlanır', h9[1].editorId==='u:editor@x.az' && h9[1].editorRole==='admin', [h9[1].editorId,h9[1].editorRole]);
+  ok('S9: orijinal müəllif ID saxlanır', h9[0].authorId==='u:author@x.az', h9[0].authorId);
+  ok('S9: yalnız ƏLAQƏLİ paket ID (PKG-A, PKG-B yox)', JSON.stringify(h9[1].packageIds)===JSON.stringify(['PKG-A']), h9[1].packageIds);
+  ok('S9: izah hər versiyada saxlanır', h9[0].explanation==='izah v1' && h9[1].explanation==='izah v1');
+
+  /* (b) yalnız izah dəyişikliyi = CONTENT → recalc 'none', versiya yaranır */
+  qv.captureQbank([Q9({ correct:2 })], [Q9({ correct:2, explanation:'izah v2 düzəldildi' })], { by:'u:editor@x.az', role:'admin' });
+  h9 = qv.history('S9');
+  ok('S9: izah dəyişikliyi → V3 (mənalı dəyişiklik)', h9.length===3 && h9[2].ver===3, h9.length);
+  ok('S9: CONTENT dəyişikliyi → changeType=content', h9[2].changeType==='content', h9[2].changeType);
+  ok('S9: CONTENT → recalc=none (yenidən hesablama lazım deyil)', h9[2].recalc==='none', h9[2].recalc);
+  ok('S9: köhnə+yeni izah ardıcıl saxlanır', h9[1].explanation==='izah v1' && h9[2].explanation==='izah v2 düzəldildi');
+
+  /* (c) markRecalc → cari versiyanın statusu done */
+  qv.captureQbank([Q9({ correct:2 })], [Q9({ correct:3 })], { by:'u:editor@x.az', role:'admin' });
+  qv.markRecalc('S9', 'done', 'u:editor@x.az');
+  h9 = qv.history('S9');
+  ok('S9: markRecalc → cari versiya recalc=done', h9[h9.length-1].recalc==='done', h9[h9.length-1].recalc);
+  ok('S9: markRecalc TARİXİ versiyaları dəyişmir', h9[1].recalc==='pending' && h9[2].recalc==='none');
+
+  /* (d) çoxlu dəyişiklik → heç bir versiya SİLİNMİR (erase yoxdur) */
+  for (let i=0;i<60;i++) qv.captureQbank([Q9({ correct:(i%4) })], [Q9({ correct:((i+1)%4) })], {});
+  ok('S9: 60+ dəyişiklikdən sonra bütün versiyalar qalır (erase yox)', qv.history('S9').length >= 60, qv.history('S9').length);
+
   console.log('──────────────────────────────────────────────────');
   console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
   if (fail) process.exit(1);

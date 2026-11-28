@@ -448,7 +448,8 @@ function isTeacherMap(o) {
 function _visSlot(slot, email) {
   if (!slot || !Array.isArray(slot.tPkgs)) return slot;
   const me = low(email);
-  const vis = (p) => !!(p && p.published === true &&
+  /* Modul 10 — ARXİV paket yeni cəhd üçün əlçatan deyil (status/published). */
+  const vis = (p) => !!(p && p.published === true && p.status !== 'archived' &&
     (p.assignAll === true || !Array.isArray(p.assignedTo) ||
      p.assignedTo.map((x) => low(x)).indexOf(me) >= 0));
   return Object.assign({}, slot, { tPkgs: slot.tPkgs.filter(vis) });

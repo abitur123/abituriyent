@@ -1001,10 +1001,25 @@ async function api(req, res, url) {
           const oldArr = store.readJSON('abtr_qbank', [], null, false);
           let newArr = null; try { newArr = JSON.parse(patch[k]); } catch (e2) { newArr = null; }
           if (Array.isArray(oldArr) && Array.isArray(newArr)) {
+            /* Əlaqəli paketlər (Section 9): bu sualı işlədən admin + müəllim
+               paketlərini topla ki, versiya qeydi hansı paketlərə aid
+               olduğunu saxlasın. Oxuma xətası versiyalaşdırmanı bloklamır. */
+            let pkgs = [];
+            try {
+              const adm = store.readJSON('abtr_admin', {}, null, false) || {};
+              if (Array.isArray(adm.admPkgs)) pkgs = pkgs.concat(adm.admPkgs);
+              const tmap = store.readJSON('abtr_teacher', {}, null, false) || {};
+              const slots = (tmap && typeof tmap === 'object')
+                ? (Object.keys(tmap).every((kk) => kk.indexOf('@') > 0) ? Object.keys(tmap).map((kk) => tmap[kk]) : [tmap])
+                : [];
+              slots.forEach((sl) => { if (sl && Array.isArray(sl.tPkgs)) pkgs = pkgs.concat(sl.tPkgs); });
+            } catch (ePk) { pkgs = []; }
             /* captureQbank dəyişən sualların CANLI ver-ini bump edir (massivi
                yerində dəyişir); bump olunmuş massivi yazırıq ki, versiya
                nömrəsi davamlı olsun və snapshot onu dondursun. */
-            const changed = qversions.captureQbank(oldArr, newArr);
+            const changed = qversions.captureQbank(oldArr, newArr, {
+              by: me ? me.email : '', role: me ? me.role : '', pkgs: pkgs
+            });
             if (changed) patch[k] = JSON.stringify(newArr);
           }
         } catch (e) { /* versiyalaşdırma yazını bloklamır */ }
@@ -2011,8 +2026,10 @@ async function api(req, res, url) {
     /* PRODUKSİYA TƏSDİQİ: tarixi balları dəyişmək üçün ayrıca confirm:true. */
     const r = await regrade.apply(id, me.email, b && b.confirm === true);
     if (!r.ok) return json(res, (r.err === 'confirm_required' ? 409 : 400), r);
+    /* Section 9: sualın cari versiyasının recalc statusunu 'done' işarələ. */
+    try { if (r.request && r.request.qid) qversions.markRecalc(r.request.qid, 'done', me.email); } catch (eRc) {}
     if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
-    broadcast('state', { keys: ['abtr_results', 'abtr_regrade'] });
+    broadcast('state', { keys: ['abtr_results', 'abtr_regrade', 'abtr_qversions'] });
     return json(res, 200, r);
   }
   /* ===== MÜƏLLİM regrade (6.2): yalnız ÖZ paketləri + ÖZ tələbələri =====
@@ -2045,8 +2062,10 @@ async function api(req, res, url) {
     if (!own || own.scopeTeacher !== String(me.email).toLowerCase()) return json(res, 403, { ok: false, err: 'not_your_request' });
     const r = await regrade.apply(id, me.email, b && b.confirm === true);
     if (!r.ok) return json(res, (r.err === 'confirm_required' ? 409 : 400), r);
+    /* Section 9: sualın cari versiyasının recalc statusunu 'done' işarələ. */
+    try { if (r.request && r.request.qid) qversions.markRecalc(r.request.qid, 'done', me.email); } catch (eRc) {}
     if (!(await settle())) return json(res, 503, { ok: false, err: 'db_write_failed' });
-    broadcast('state', { keys: ['abtr_results', 'abtr_regrade'] });
+    broadcast('state', { keys: ['abtr_results', 'abtr_regrade', 'abtr_qversions'] });
     return json(res, 200, r);
   }
   if (p === '/api/admin/regrade/rollback' && method === 'POST') {

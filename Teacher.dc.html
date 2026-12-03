@@ -5910,6 +5910,95 @@
                 </div>
               </div>
             </sc-if>
+
+            <!-- ===== MÜƏLLİM PAKET REDAKTORU (tək-fənn, sahiblik nəzarəti) ===== -->
+            <sc-if value="{{ tpkEditOpen }}" hint-placeholder-val="{{ false }}">
+              <div onClick="{{ closeTpkEdit }}" style="position:fixed; inset:0; z-index:260; background:rgba(0,0,0,.55); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:24px;">
+                <div onClick="{{ stopProp }}" style="width:100%; max-width:1060px; max-height:86vh; display:flex; flex-direction:column; border-radius:20px; background:var(--surface); border:1px solid var(--border); overflow:hidden;">
+                  <div style="flex-shrink:0; padding:18px 22px; border-bottom:1px solid var(--border-soft); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:11px; min-width:0;">
+                      <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:linear-gradient(135deg,#0891b2,#6366f1); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"></use></svg></span>
+                      <div style="min-width:0;">
+                        <h3 style="font-size:16px; font-weight:800; margin:0; color:var(--ink);">Paketi redaktə et</h3>
+                        <span style="font-size:11.5px; color:var(--muted);">{{ tpkEditTitle }} · {{ tpkEditCount }} sual</span>
+                      </div>
+                    </div>
+                    <div onClick="{{ closeTpkEdit }}" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"></use></svg></div>
+                  </div>
+                  <div style="flex:1; overflow-y:auto; padding:20px 22px;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:16px;">
+                      <div>
+                        <label style="display:block; font-size:11px; font-weight:800; color:var(--muted); margin-bottom:7px;">PAKET ADI</label>
+                        <input value="{{ tpkEditName }}" onInput="{{ setTpkEditName }}" onChange="{{ setTpkEditName }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
+                      </div>
+                      <div>
+                        <label style="display:block; font-size:11px; font-weight:800; color:var(--muted); margin-bottom:7px;">ÇƏTİNLİK BÖLGÜSÜ</label>
+                        <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                          <sc-for list="{{ tpkEditDist }}" as="d" hint-placeholder-count="3">
+                            <span style="font-size:11px; font-weight:800; padding:7px 11px; border-radius:9999px; color:{{ d.color }}; background:var(--surface-2); border:1px solid var(--border-soft);">{{ d.label }} {{ d.value }} · {{ d.pct }}</span>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">Paketdəki suallar</div>
+                    <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:20px;">
+                      <sc-for list="{{ tpkEditRows }}" as="r" hint-placeholder-count="5">
+                        <div style="display:flex; align-items:center; gap:10px; padding:11px 13px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                          <span style="width:24px; height:24px; flex-shrink:0; border-radius:7px; background:linear-gradient(135deg,#0891b2,#6366f1); color:#fff; font-size:10.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">{{ r.n }}</span>
+                          <div style="flex:1; min-width:0;">
+                            <div style="font-size:12.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.text }}</div>
+                            <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">{{ r.id }} · {{ r.topic }}</div>
+                          </div>
+                          <span style="{{ r.provStyle }}">{{ r.provLabel }}</span>
+                          <span style="flex-shrink:0; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:{{ r.diffColor }}; background:{{ r.diffBg }};">{{ r.diffLabel }}</span>
+                          <span style="flex-shrink:0; font-size:11.5px; font-weight:800; color:#059669; width:20px; text-align:center;">{{ r.answer }}</span>
+                          <span style="display:flex; gap:4px; flex-shrink:0;">
+                            <sc-if value="{{ r.canEdit }}" hint-placeholder-val="{{ true }}">
+                              <button onClick="{{ r.edit }}" title="Sualı redaktə et" style="width:24px; height:24px; border-radius:7px; border:1px solid rgba(124,58,237,.3); background:rgba(124,58,237,.1); color:#7c3aed; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></button>
+                            </sc-if>
+                            <button onClick="{{ r.up }}" title="Yuxarı" style="width:24px; height:24px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; padding:0; font-size:10px;">↑</button>
+                            <button onClick="{{ r.down }}" title="Aşağı" style="width:24px; height:24px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; padding:0; font-size:10px;">↓</button>
+                            <button onClick="{{ r.remove }}" title="Çıxar" style="width:24px; height:24px; border-radius:7px; border:1px solid rgba(244,63,94,.3); background:rgba(244,63,94,.1); color:#e11d48; cursor:pointer; padding:0; font-size:12px;">×</button>
+                          </span>
+                        </div>
+                      </sc-for>
+                      <sc-if value="{{ tpkEditEmpty }}" hint-placeholder-val="{{ false }}">
+                        <div style="padding:22px; text-align:center; font-size:12.5px; color:var(--muted); border-radius:12px; border:1px dashed var(--border); background:var(--surface-2);">Paketdə sual yoxdur — aşağıdan öz fənninizin bankından sual əlavə edin</div>
+                      </sc-if>
+                    </div>
+
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                      <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);">Öz bankınızdan sual əlavə edin</div>
+                      <span style="font-size:11px; font-weight:800; color:var(--muted);">{{ tpkEditBankLabel }}</span>
+                    </div>
+                    <input value="{{ tpkEditQuery }}" onInput="{{ setTpkEditQuery }}" onChange="{{ setTpkEditQuery }}" placeholder="Sual ID, mətn və ya mövzu üzrə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; margin-bottom:9px;">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+                      <sc-for list="{{ tpkEditDiffChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:7px; max-height:280px; overflow-y:auto; padding-right:4px;">
+                      <sc-for list="{{ tpkEditBank }}" as="b" hint-placeholder-count="6">
+                        <div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:11px; background:var(--surface); border:1px solid var(--border-soft);">
+                          <div style="flex:1; min-width:0;">
+                            <div style="font-size:12px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ b.text }}</div>
+                            <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">{{ b.id }} · {{ b.topic }}</div>
+                          </div>
+                          <span style="flex-shrink:0; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:{{ b.diffColor }}; background:{{ b.diffBg }};">{{ b.diffLabel }}</span>
+                          <button onClick="{{ b.add }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:9999px; border:1px solid rgba(8,145,178,.28); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Əlavə et</button>
+                        </div>
+                      </sc-for>
+                      <sc-if value="{{ tpkEditBankEmpty }}" hint-placeholder-val="{{ false }}">
+                        <div style="padding:20px; text-align:center; font-size:12px; color:var(--muted); border-radius:12px; border:1px dashed var(--border); background:var(--surface-2);">Uyğun sual tapılmadı</div>
+                      </sc-if>
+                    </div>
+                  </div>
+                  <div style="flex-shrink:0; padding:16px 22px; border-top:1px solid var(--border-soft); display:flex; gap:10px; justify-content:flex-end;">
+                    <button onClick="{{ closeTpkEdit }}" style="padding:12px 18px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;">Ləğv et</button>
+                    <button onClick="{{ saveTpkEdit }}" style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Yadda saxla</button>
+                  </div>
+                </div>
+              </div>
+            </sc-if>
           </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px;">
               <sc-for list="{{ admPkgStats }}" as="s" hint-placeholder-count="4">

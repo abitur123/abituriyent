@@ -12104,6 +12104,11 @@ class Component extends DCLogic {
   saveVSinaq = (publish) => this.setState(s => { const d=s.vsDraft||{}; const nm=(d.name||'').trim();
     if (!nm) { try{ if(window.AbtrToast) window.AbtrToast('Sınağın adını yazın.', false); }catch(e){} return {}; }
     if (publish && (!d.buraxilisPkgId || !d.blokPkgId)) { try{ if(window.AbtrToast) window.AbtrToast('Yayım üçün Buraxılış və Blok paketi seçilməlidir.', false); }catch(e){} return {}; }
+    /* QRUP UYĞUNLUĞU: hər iki alt-paket seçilmiş DİM qrupuna aid olmalıdır
+       (qrup redaktədə dəyişdirilsə, köhnə qrupun paketi qalmamalıdır). */
+    const _allPk = s.admPkgs || [];
+    const _badGrp = [d.buraxilisPkgId, d.blokPkgId].filter(Boolean).some(pid => { const p=_allPk.find(x=>x.id===pid); return p && p.group && p.group!==(d.group||'I'); });
+    if (_badGrp) { try{ if(window.AbtrToast) window.AbtrToast('Seçilmiş paketlər bu DİM qrupuna aid deyil. Paketləri yenidən seçin.', false); }catch(e){} return {}; }
     const price = d.isFree ? 0 : (parseInt(d.price)||0);
     const list=(s.vSinaqs||[]).slice();
     if (s.vsEditId) { const i=list.findIndex(x=>x.id===s.vsEditId); if(i<0) return {};
@@ -12142,16 +12147,23 @@ class Component extends DCLogic {
     /* orijinal tx id → vsId (refund-u düzgün vahid sınağa bağlamaq üçün) */
     const txVs = {};
     pays.forEach(t => { if (t && t.id) txVs[String(t.id)] = t.vsId || (t.meta && t.meta.vsId) || null; });
-    const vsOfPkg = {};
-    (vsList||[]).forEach(v => { if (v.buraxilisPkgId) vsOfPkg[String(v.buraxilisPkgId)] = { id:v.id, part:'buraxilis' };
-      if (v.blokPkgId) vsOfPkg[String(v.blokPkgId)] = { id:v.id, part:'blok' }; });
+    /* pkgId → onu işlədən vahid sınaq(lar). Tarixi qeydlər YALNIZ paket TƏK bir
+       vahid sınağa aiddirsə bağlanır (ambiguity → bağlama, Section 10.4). */
+    const pkgOwners = {};
+    (vsList||[]).forEach(v => { [['buraxilis', v.buraxilisPkgId], ['blok', v.blokPkgId]].forEach(pr => {
+      if (pr[1]) { const k=String(pr[1]); (pkgOwners[k] || (pkgOwners[k]=[])).push({ id:v.id, part:pr[0] }); } }); });
+    const uPkg = (pid) => { const a = pkgOwners[String(pid)]; return (a && a.length===1) ? a[0] : null; };
     const byId = {};
     (vsList||[]).forEach(v => { byId[v.id] = { buyers:new Set(), purchases:0, gross:0, collected:0, refunded:0,
       pending:0, pendingAmt:0, failed:0, _pay:{}, _part:{}, _pd:{}, students:{} }; });
     /* === ödənişlər === */
     pays.forEach(t => {
       if (!t || t.type!=='exam') return;
-      const vid = t.vsId || (t.meta && t.meta.vsId) || (t.refundOf ? txVs[String(t.refundOf)] : null);
+      /* 1) açıq vsId ştampı; 2) refund→orijinal tx-in vsId-i; 3) tarixi qeyd üçün
+         TƏK sahibli pkgId. Heç biri yoxdursa qeyd atfolunmur (maliyyə jurnalında
+         qalır — Section 10: uydurma əlaqə yaradılmır). */
+      const vid = t.vsId || (t.meta && t.meta.vsId) || (t.refundOf ? txVs[String(t.refundOf)] : null)
+        || (t.pkgId ? (uPkg(t.pkgId)||{}).id : null) || null;
       if (!vid || !byId[vid]) return;
       const S = byId[vid]; const u = low(t.user);
       const st = low(t.status);
@@ -12167,7 +12179,7 @@ class Component extends DCLogic {
     results.forEach(r => {
       if (!r || r.role!=='student') return;
       const hit = r.vsId && byId[r.vsId] ? { id:r.vsId, part:(/-blok-/.test(String(r.pkgId||''))?'blok':'buraxilis') }
-        : (r.pkgId && vsOfPkg[String(r.pkgId)] ? vsOfPkg[String(r.pkgId)] : null);
+        : (r.pkgId ? uPkg(r.pkgId) : null);
       if (!hit || !byId[hit.id]) return;
       const S = byId[hit.id]; const u = low(r.user);
       const P = S._part[u] || (S._part[u] = { parts:{}, incomplete:false, start:'', done:'', dim:0 });

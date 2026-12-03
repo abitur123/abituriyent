@@ -6002,94 +6002,6 @@
               </div>
             </sc-if>
 
-            <!-- ===== MÜƏLLİM PAKET REDAKTORU (tək-fənn, sahiblik nəzarəti) ===== -->
-            <sc-if value="{{ tpkEditOpen }}" hint-placeholder-val="{{ false }}">
-              <div onClick="{{ closeTpkEdit }}" style="position:fixed; inset:0; z-index:260; background:rgba(0,0,0,.55); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:24px;">
-                <div onClick="{{ stopProp }}" style="width:100%; max-width:1060px; max-height:86vh; display:flex; flex-direction:column; border-radius:20px; background:var(--surface); border:1px solid var(--border); overflow:hidden;">
-                  <div style="flex-shrink:0; padding:18px 22px; border-bottom:1px solid var(--border-soft); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                    <div style="display:flex; align-items:center; gap:11px; min-width:0;">
-                      <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:linear-gradient(135deg,#0891b2,#6366f1); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"></use></svg></span>
-                      <div style="min-width:0;">
-                        <h3 style="font-size:16px; font-weight:800; margin:0; color:var(--ink);">Paketi redaktə et</h3>
-                        <span style="font-size:11.5px; color:var(--muted);">{{ tpkEditTitle }} · {{ tpkEditCount }} sual</span>
-                      </div>
-                    </div>
-                    <div onClick="{{ closeTpkEdit }}" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"></use></svg></div>
-                  </div>
-                  <div style="flex:1; overflow-y:auto; padding:20px 22px;">
-                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:16px;">
-                      <div>
-                        <label style="display:block; font-size:11px; font-weight:800; color:var(--muted); margin-bottom:7px;">PAKET ADI</label>
-                        <input value="{{ tpkEditName }}" onInput="{{ setTpkEditName }}" onChange="{{ setTpkEditName }}" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:13px; outline:none;">
-                      </div>
-                      <div>
-                        <label style="display:block; font-size:11px; font-weight:800; color:var(--muted); margin-bottom:7px;">ÇƏTİNLİK BÖLGÜSÜ</label>
-                        <div style="display:flex; gap:7px; flex-wrap:wrap;">
-                          <sc-for list="{{ tpkEditDist }}" as="d" hint-placeholder-count="3">
-                            <span style="font-size:11px; font-weight:800; padding:7px 11px; border-radius:9999px; color:{{ d.color }}; background:var(--surface-2); border:1px solid var(--border-soft);">{{ d.label }} {{ d.value }} · {{ d.pct }}</span>
-                          </sc-for>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin-bottom:9px;">Paketdəki suallar</div>
-                    <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:20px;">
-                      <sc-for list="{{ tpkEditRows }}" as="r" hint-placeholder-count="5">
-                        <div style="display:flex; align-items:center; gap:10px; padding:11px 13px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                          <span style="width:24px; height:24px; flex-shrink:0; border-radius:7px; background:linear-gradient(135deg,#0891b2,#6366f1); color:#fff; font-size:10.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">{{ r.n }}</span>
-                          <div style="flex:1; min-width:0;">
-                            <div style="font-size:12.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.text }}</div>
-                            <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">{{ r.id }} · {{ r.topic }}</div>
-                          </div>
-                          <span style="{{ r.provStyle }}">{{ r.provLabel }}</span>
-                          <span style="flex-shrink:0; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:{{ r.diffColor }}; background:{{ r.diffBg }};">{{ r.diffLabel }}</span>
-                          <span style="flex-shrink:0; font-size:11.5px; font-weight:800; color:#059669; width:20px; text-align:center;">{{ r.answer }}</span>
-                          <span style="display:flex; gap:4px; flex-shrink:0;">
-                            <sc-if value="{{ r.canEdit }}" hint-placeholder-val="{{ true }}">
-                              <button onClick="{{ r.edit }}" title="Sualı redaktə et" style="width:24px; height:24px; border-radius:7px; border:1px solid rgba(124,58,237,.3); background:rgba(124,58,237,.1); color:#7c3aed; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></button>
-                            </sc-if>
-                            <button onClick="{{ r.up }}" title="Yuxarı" style="width:24px; height:24px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; padding:0; font-size:10px;">↑</button>
-                            <button onClick="{{ r.down }}" title="Aşağı" style="width:24px; height:24px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; padding:0; font-size:10px;">↓</button>
-                            <button onClick="{{ r.remove }}" title="Çıxar" style="width:24px; height:24px; border-radius:7px; border:1px solid rgba(244,63,94,.3); background:rgba(244,63,94,.1); color:#e11d48; cursor:pointer; padding:0; font-size:12px;">×</button>
-                          </span>
-                        </div>
-                      </sc-for>
-                      <sc-if value="{{ tpkEditEmpty }}" hint-placeholder-val="{{ false }}">
-                        <div style="padding:22px; text-align:center; font-size:12.5px; color:var(--muted); border-radius:12px; border:1px dashed var(--border); background:var(--surface-2);">Paketdə sual yoxdur — aşağıdan öz fənninizin bankından sual əlavə edin</div>
-                      </sc-if>
-                    </div>
-
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-                      <div style="font-size:11px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);">Öz bankınızdan sual əlavə edin</div>
-                      <span style="font-size:11px; font-weight:800; color:var(--muted);">{{ tpkEditBankLabel }}</span>
-                    </div>
-                    <input value="{{ tpkEditQuery }}" onInput="{{ setTpkEditQuery }}" onChange="{{ setTpkEditQuery }}" placeholder="Sual ID, mətn və ya mövzu üzrə axtar…" style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); font-family:inherit; font-size:12.5px; outline:none; margin-bottom:9px;">
-                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
-                      <sc-for list="{{ tpkEditDiffChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:7px; max-height:280px; overflow-y:auto; padding-right:4px;">
-                      <sc-for list="{{ tpkEditBank }}" as="b" hint-placeholder-count="6">
-                        <div style="display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:11px; background:var(--surface); border:1px solid var(--border-soft);">
-                          <div style="flex:1; min-width:0;">
-                            <div style="font-size:12px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ b.text }}</div>
-                            <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">{{ b.id }} · {{ b.topic }}</div>
-                          </div>
-                          <span style="flex-shrink:0; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; color:{{ b.diffColor }}; background:{{ b.diffBg }};">{{ b.diffLabel }}</span>
-                          <button onClick="{{ b.add }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:9999px; border:1px solid rgba(8,145,178,.28); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:10.5px; font-weight:800;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Əlavə et</button>
-                        </div>
-                      </sc-for>
-                      <sc-if value="{{ tpkEditBankEmpty }}" hint-placeholder-val="{{ false }}">
-                        <div style="padding:20px; text-align:center; font-size:12px; color:var(--muted); border-radius:12px; border:1px dashed var(--border); background:var(--surface-2);">Uyğun sual tapılmadı</div>
-                      </sc-if>
-                    </div>
-                  </div>
-                  <div style="flex-shrink:0; padding:16px 22px; border-top:1px solid var(--border-soft); display:flex; gap:10px; justify-content:flex-end;">
-                    <button onClick="{{ closeTpkEdit }}" style="padding:12px 18px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;">Ləğv et</button>
-                    <button onClick="{{ saveTpkEdit }}" style="display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:11px; border:0; background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff; font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Yadda saxla</button>
-                  </div>
-                </div>
-              </div>
-            </sc-if>
           </div>
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px;">
               <sc-for list="{{ admPkgStats }}" as="s" hint-placeholder-count="4">
@@ -9133,7 +9045,6 @@ class Component extends DCLogic {
     tPkgs:[], tpkMode:'auto',
     tpkDraft:{ name:'', subj:'chem', count:30, hours:1, price:0, free:true, easy:30, med:45, hard:25, desc:'', tClosed:0, tCoded:0, tWritten:0 },
     tpkSel:[], tpkFilt:{ q:'', topic:'all', diff:'all' },
-    tpkEditId:null, tpkEditIds:[], tpkEditName:'', tpkEditQuery:'', tpkEditDiff:'all',
     rpQuery: '', rpSendMode: 'single', rpChannel: 'sms', rpStudent: '', rpGroup: 'I', rpContact: '', rpReport: 'student', rpSent: false,
     qbEditId: null, qbEditDraft: null,
     tRemoved: [], tBanned: [], tAiPage: null, tResPkg: null, tResStu: null, tResQaFilter: 'all', pdHwOpen: false, pkgSubjSel: null, pdHwPick: null, pdPkgPick: null,
@@ -11477,13 +11388,6 @@ class Component extends DCLogic {
       targetLabel:'Paket', target:(p.name||'Paket'), meta:(qN+' sual'+(hasHist?' · imtahan tarixçəsi var':'')),
       note:'Sonradan yenidən aktivləşdirə bilərsiniz.', okLabel:'Bəli, arxivləşdir',
       onOk:()=>this._pkgArchiveActive(id) }); };
-  openTpkEdit = (id) => this.setState(s => { const p=(s.tPkgs||[]).find(x=>x.id===id); if(!p) return {};
-    return { tpkEditId:id, tpkEditIds:(p.qIds||[]).slice(), tpkEditName:p.name||'', tpkEditQuery:'', tpkEditDiff:'all' }; });
-  closeTpkEdit = () => this.setState({ tpkEditId:null, tpkEditIds:[], tpkEditQuery:'' });
-  tpkEditRemove = (qid) => this.setState(s => ({ tpkEditIds:s.tpkEditIds.filter(x=>x!==qid) }));
-  tpkEditAdd = (qid) => this.setState(s => s.tpkEditIds.includes(qid) ? {} : ({ tpkEditIds:[...s.tpkEditIds, qid] }));
-  tpkEditMove = (qid, dir) => this.setState(s => { const a=s.tpkEditIds.slice(); const i=a.indexOf(qid); const j=i+dir;
-    if(i<0||j<0||j>=a.length) return {}; const tmp=a[i]; a[i]=a[j]; a[j]=tmp; return { tpkEditIds:a }; });
   editTpkQuestion = (qid) => { const i=(this.state.adminQList||[]).findIndex(x=>x.id===qid);
     if(i<0) return; const q=(this.state.adminQList||[])[i]||{};
     /* Modul 13 — yalnız SAHİB olduğu qeydin redaktə nəzarəti açılır. Mərkəzi/
@@ -11503,15 +11407,6 @@ class Component extends DCLogic {
     if(isCentral) return { kind:'central', label:'Mərkəzi bank', color:'#d97706', bg:'rgba(217,119,6,.13)', owned:false };
     return { kind:'other', label:'Mərkəzi bank', color:'#d97706', bg:'rgba(217,119,6,.13)', owned:false };
   };
-  saveTpkEdit = () => this.setState(s => { const id=s.tpkEditId; if(!id) return {};
-    const bank=s.adminQList||[];
-    const rows=s.tpkEditIds.map(q=>bank.find(x=>x.id===q)).filter(Boolean);
-    const cnt={easy:0,medium:0,hard:0}; rows.forEach(r=>{ cnt[r.diff||'medium']=(cnt[r.diff||'medium']||0)+1; });
-    const tot=rows.length||1;
-    return { tPkgs:(s.tPkgs||[]).map(p => p.id!==id?p:({ ...p, name:(s.tpkEditName||'').trim()||p.name,
-      qIds:s.tpkEditIds.slice(), questions:rows.length, points:rows.length*5,
-      easy:Math.round(cnt.easy/tot*100), med:Math.round(cnt.medium/tot*100), hard:Math.round(cnt.hard/tot*100) })),
-      tpkEditId:null, tpkEditIds:[], tpkEditQuery:'' }; }, this._saveTeacher);
   saveQbSingle = () => this.setState(s => {
     const txt = (s.qbMText||'').trim(); if (!txt) return {};
     let opts = (s.qbMOpts||[]).map(x=>String(x));
@@ -14438,24 +14333,7 @@ class Component extends DCLogic {
           coverGrad:(this.EXAM_SUBJECTS.find(x=>x.id===p.subj)||{}).grad || 'linear-gradient(120deg,#0891b2,#6366f1)',
           isArchived:p.status==='archived',
           stLabel:(p.status==='archived'?'Arxiv':(p.active?'Aktiv':'Deaktiv')), toggleLabel:(p.status==='archived'?'Arxivdən çıxar':(p.active?'Deaktiv et':'Aktivləşdir')), isActive:(p.status!=='archived' && !!p.active),
-          toggle:()=>(p.status==='archived'?this._pkgArchiveActive(p.id):this.toggleTpk(p.id)), remove:()=>this.delTpk(p.id), editComp:()=>this.openTpkEdit(p.id) }));
-        const openPkg = s.tpkEditId ? (s.tPkgs||[]).find(p=>p.id===s.tpkEditId) : null;
-        const eIds = s.tpkEditIds||[];
-        const eRows = openPkg ? eIds.map(qid=>bank.find(x=>x.id===qid)).filter(Boolean).map((x,i)=>{ const pr=this._qProvenance(x); return {
-          n:String(i+1), id:x.id, topic:x.topic||'—',
-          text:String(x.qAz||'').replace(/\s*\[[^\]]*\]\s*$/,'').slice(0,90),
-          diffLabel:dOf(x).l, diffColor:dOf(x).c, diffBg:dOf(x).b,
-          provLabel:pr.label, provStyle:'flex-shrink:0; font-size:9.5px; font-weight:800; padding:3px 8px; border-radius:9999px; color:'+pr.color+'; background:'+pr.bg+';', canEdit:pr.owned,
-          answer:(x.opts&&x.opts.length)?String.fromCharCode(65+(x.correct||0)):(x.ans||'—'),
-          up:()=>this.tpkEditMove(x.id,-1), down:()=>this.tpkEditMove(x.id,1),
-          remove:()=>this.tpkEditRemove(x.id), edit:()=>this.editTpkQuestion(x.id) }; }) : [];
-        const eq = (s.tpkEditQuery||'').trim().toLowerCase();
-        const ePool = openPkg ? bank.filter(x=>x.id && x.subj===openPkg.subj && !eIds.includes(x.id))
-          .filter(x => (s.tpkEditDiff==='all'||!s.tpkEditDiff||(x.diff||'medium')===s.tpkEditDiff))
-          .filter(x => !eq || ((x.id+' '+(x.qAz||'')+' '+(x.topic||'')).toLowerCase().includes(eq))) : [];
-        const eCnt={easy:0,medium:0,hard:0};
-        eIds.forEach(qid=>{ const x=bank.find(y=>y.id===qid); if(x) eCnt[x.diff||'medium']=(eCnt[x.diff||'medium']||0)+1; });
-        const eTot = eRows.length||1;
+          toggle:()=>(p.status==='archived'?this._pkgArchiveActive(p.id):this.toggleTpk(p.id)), remove:()=>this.delTpk(p.id), editComp:()=>{} }));
         return {
           tpkModeAuto:(s.tpkMode||'auto')==='auto', tpkModeManual:s.tpkMode==='manual',
           tpkTabAuto:'flex:1; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:13px 18px; border-radius:13px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:800; border:1px solid '+((s.tpkMode||'auto')==='auto'?'transparent':'var(--border)')+'; '+((s.tpkMode||'auto')==='auto'?'background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);'),
@@ -14515,22 +14393,7 @@ class Component extends DCLogic {
             name:x.az, grad:x.grad, iconHref:x.icon,
             metaLabel:pkgs.filter(p=>p.subjId===x.id).length+' paket',
             pkgs:pkgs.filter(p=>p.subjId===x.id) })),
-          tpkGroupsEmpty: pkgs.length===0,
-          tpkEditOpen:!!openPkg,
-          tpkEditTitle: openPkg ? (openPkg.no+' · '+openPkg.subjName) : '',
-          tpkEditName:s.tpkEditName||'', setTpkEditName:(e)=>this.setState({ tpkEditName:e.target.value }),
-          tpkEditCount:String(eRows.length),
-          tpkEditDist:['easy','medium','hard'].map(k=>({ label:D[k].l, color:D[k].c, value:String(eCnt[k]||0), pct:Math.round((eCnt[k]||0)/eTot*100)+'%' })),
-          tpkEditRows:eRows, tpkEditEmpty:eRows.length===0,
-          tpkEditQuery:s.tpkEditQuery||'', setTpkEditQuery:(e)=>this.setState({ tpkEditQuery:e.target.value }),
-          tpkEditDiffChips:[{id:'all',l:'Hamısı'},{id:'easy',l:'Asan'},{id:'medium',l:'Orta'},{id:'hard',l:'Çətin'}]
-            .map(x=>({ label:x.l, style:chip((s.tpkEditDiff||'all')===x.id,'linear-gradient(90deg,#0891b2,#6366f1)'), pick:()=>this.setState({ tpkEditDiff:x.id }) })),
-          tpkEditBank:ePool.slice(0,40).map(x=>({ id:x.id, topic:x.topic||'—',
-            text:String(x.qAz||'').replace(/\s*\[[^\]]*\]\s*$/,'').slice(0,80),
-            diffLabel:dOf(x).l, diffColor:dOf(x).c, diffBg:dOf(x).b, add:()=>this.tpkEditAdd(x.id) })),
-          tpkEditBankLabel:Math.min(40, ePool.length)+' / '+ePool.length+' sual',
-          tpkEditBankEmpty:ePool.length===0,
-          saveTpkEdit:this.saveTpkEdit, closeTpkEdit:this.closeTpkEdit
+          tpkGroupsEmpty: pkgs.length===0
         };
       })(),
       saveQbSingle:this.saveQbSingle,

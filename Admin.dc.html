@@ -4263,41 +4263,6 @@
         </sc-if>
 
         <sc-if value="{{ showAdmPkgs }}" hint-placeholder-val="{{ false }}">
-          <sc-if value="{{ pkgSalesOpen }}" hint-placeholder-val="{{ false }}">
-            <div onClick="{{ closePkgSales }}" style="position:fixed; inset:0; z-index:90; background:rgba(2,6,23,.55); backdrop-filter:blur(3px); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow:auto;">
-              <div onClick="{{ stopProp }}" style="width:100%; max-width:560px; border-radius:20px; background:var(--popover); border:1px solid var(--border); box-shadow:0 30px 70px -30px rgba(0,0,0,.6); overflow:hidden;">
-                <div style="display:flex; align-items:center; gap:12px; padding:18px 22px; border-bottom:1px solid var(--border-soft); background:linear-gradient(120deg,#0e7490,#0891b2);">
-                  <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bar"></use></svg></span>
-                  <div style="flex:1; min-width:0;">
-                    <div style="font-size:16px; font-weight:800; color:#fff;">{{ pkgSalesName }} — satış</div>
-                    <div style="font-size:11.5px; font-weight:700; color:rgba(255,255,255,.85);">{{ pkgSalesTotalLabel }}</div>
-                  </div>
-                  <button onClick="{{ closePkgSales }}" title="Bağla" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.14); color:#fff; cursor:pointer; display:flex; align-items:center; justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"></use></svg></button>
-                </div>
-                <div style="padding:16px 18px; max-height:62vh; overflow:auto;">
-                  <sc-if value="{{ pkgSalesEmpty }}" hint-placeholder-val="{{ true }}">
-                    <div style="text-align:center; padding:28px 10px; color:var(--muted); font-size:13px;">Bu qrupda hələ satış yoxdur.</div>
-                  </sc-if>
-                  <div style="display:flex; flex-direction:column; gap:10px;">
-                    <sc-for list="{{ pkgSalesRows }}" as="r" hint-placeholder-count="3">
-                      <div style="border-radius:13px; padding:13px 15px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px;">
-                          <div style="font-size:13.5px; font-weight:800; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.name }}</div>
-                          <div style="flex-shrink:0; font-size:13px; font-weight:800; color:#0891b2;">{{ r.revenueLabel }}</div>
-                        </div>
-                        <div style="height:7px; border-radius:9999px; background:var(--surface-3); overflow:hidden; margin-bottom:9px;"><div style="height:100%; width:{{ r.barW }}; border-radius:9999px; background:linear-gradient(90deg,#06b6d4,#6366f1);"></div></div>
-                        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; font-size:11px; font-weight:700; color:var(--muted);">
-                          <span style="display:inline-flex; align-items:center; gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-award"></use></svg>{{ r.countLabel }} satış</span>
-                          <span style="display:inline-flex; align-items:center; gap:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"></use></svg>{{ r.buyersLabel }} alıcı</span>
-                          <span>Son: {{ r.lastLabel }}</span>
-                        </div>
-                      </div>
-                    </sc-for>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </sc-if>
           <div style="display:flex; flex-direction:column; gap:18px; width:100%;">
             <div style="position:relative; overflow:hidden; border-radius:22px; padding:26px 28px; background:linear-gradient(120deg,#0e7490,#0891b2 46%,#6366f1); box-shadow:0 26px 60px -30px rgba(8,145,178,.75);">
               <div style="position:absolute; top:-70px; right:-30px; width:260px; height:260px; border-radius:9999px; background:radial-gradient(circle,rgba(255,255,255,.2),transparent 68%); pointer-events:none;"></div>
@@ -4324,11 +4289,6 @@
                         <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-top:2px;">{{ c.metaLabel }}</div>
                       </div>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="#i-arrowright"></use></svg>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:9px; padding:10px 12px; border-radius:12px; background:rgba(2,132,199,.08); border:1px solid rgba(2,132,199,.2); margin-bottom:12px;">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0369a1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="#i-bar"></use></svg>
-                      <span style="flex:1; min-width:0; font-size:12px; font-weight:800; color:#0369a1;">{{ c.grpSoldLabel }} · {{ c.grpRevenueLabel }}</span>
-                      <button onClick="{{ c.openSales }}" title="Satış analitikası" style="flex-shrink:0; display:inline-flex; align-items:center; gap:5px; height:28px; padding:0 11px; border-radius:9999px; border:1px solid rgba(2,132,199,.4); background:rgba(2,132,199,.14); color:#0369a1; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"></use></svg>Detallı</button>
                     </div>
                     <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:9px;">Tərkibindəki fənlər</div>
                     <div style="display:flex; flex-direction:column; gap:7px;">
@@ -4357,7 +4317,6 @@
                     </div>
                   </div>
                   <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                    <button onClick="{{ g.openSales }}" title="Satış analitikası" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 13px; border-radius:9999px; border:1px solid rgba(2,132,199,.35); background:rgba(2,132,199,.1); color:#0369a1; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-info"></use></svg>Satış</button>
                     <span style="font-size:11px; font-weight:800; padding:6px 12px; border-radius:14px; color:#0369a1; background:rgba(2,132,199,.12); border:1px solid rgba(2,132,199,.22); white-space:normal; overflow-wrap:anywhere; max-width:100%;">{{ g.subjLabel }}</span>
                   </div>
                 </div>
@@ -4597,41 +4556,128 @@
               </div>
             </div>
 
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
-              <div style="font-size:19px; font-weight:800;">Yaradılmış vahid sınaqlar</div>
-              <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ vsFilters }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
-            </div>
-            <sc-if value="{{ vsNoCards }}" hint-placeholder-val="{{ true }}"><div style="padding:44px; text-align:center; color:var(--muted); border-radius:16px; background:var(--surface); border:1px dashed var(--border); font-size:13.5px;">Hələ bu filtrdə vahid sınaq yoxdur. Yuxarıdakı forma ilə yaradın.</div></sc-if>
-            <div data-vs-cards="" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;">
-              <sc-for list="{{ vsCards }}" as="v" hint-placeholder-count="2">
-                <div style="border-radius:18px; overflow:hidden; background:var(--surface); border:1px solid var(--border);">
-                  <div style="position:relative; padding:17px 20px; background:{{ v.headGrad }};">
-                    <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,.85); margin-bottom:4px;">{{ v.noLabel }}</div>
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><div style="font-size:19px; font-weight:800; color:#fff;">{{ v.name }}</div><span style="{{ v.badgeStyle }}">{{ v.badgeLabel }}</span></div>
-                  </div>
-                  <div style="padding:16px 18px;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:7px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#06b6d4; flex-shrink:0;"></span>{{ v.buraxilisLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.buraxilisPts }}</span></div>
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:15px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#a855f7; flex-shrink:0;"></span>{{ v.blokLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.blokPts }}</span></div>
-                    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:15px;">
-                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.startN }}</div><div style="font-size:9.5px; color:var(--muted);">Başlayan</div></div>
-                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.progN }}</div><div style="font-size:9.5px; color:var(--muted);">Davam edir</div></div>
-                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.doneN }}</div><div style="font-size:9.5px; color:var(--muted);">Tamamlayan</div></div>
-                      <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.avgLabel }}</div><div style="font-size:9.5px; color:var(--muted);">Orta</div></div>
+            <!-- QRUP KARTLARI (grid) -->
+            <sc-if value="{{ vsGrpGridOpen }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                <div style="font-size:19px; font-weight:800;">İxtisas qrupları üzrə vahid sınaqlar</div>
+                <span style="font-size:12px; font-weight:800; color:var(--muted);">{{ vsTotalLabel }}</span>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px;">
+                <sc-for list="{{ vsGrpCards }}" as="g" hint-placeholder-count="6">
+                  <button onClick="{{ g.pick }}" style="{{ g.cardStyle }}">
+                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;"><span style="width:44px; height:44px; border-radius:13px; background:{{ g.grad }}; display:flex; align-items:center; justify-content:center; flex-shrink:0;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-link"></use></svg></span><div style="min-width:0;"><div style="font-size:16px; font-weight:800; color:var(--ink);">{{ g.name }}</div><div style="font-size:11.5px; color:var(--muted);">{{ g.totalLabel }} · {{ g.publishedLabel }}</div></div></div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                      <div style="padding:10px 12px; border-radius:11px; background:var(--surface-2);"><div style="font-size:17px; font-weight:900; color:var(--ink);">{{ g.purchasesLabel }}</div><div style="font-size:9.5px; color:var(--muted);">uğurlu alış</div></div>
+                      <div style="padding:10px 12px; border-radius:11px; background:var(--surface-2);"><div style="font-size:17px; font-weight:900; color:#0891b2;">{{ g.revenueLabel }}</div><div style="font-size:9.5px; color:var(--muted);">toplanmış gəlir</div></div>
                     </div>
-                    <div style="font-size:12px; color:var(--muted); margin-bottom:13px;">Qiymət <span style="font-weight:800; color:var(--ink);">{{ v.priceLabel }}</span></div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                      <sc-if value="{{ v.notArchived }}" hint-placeholder-val="{{ true }}">
-                        <button onClick="{{ v.publish }}" style="padding:9px 15px; border-radius:9px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">{{ v.publishLabel }}</button>
-                        <button onClick="{{ v.edit }}" style="padding:9px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Redaktə</button>
-                        <button onClick="{{ v.archive }}" style="padding:9px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Arxivlə</button>
-                      </sc-if>
-                      <sc-if value="{{ v.isArchived }}" hint-placeholder-val="{{ false }}"><button onClick="{{ v.restore }}" style="padding:9px 15px; border-radius:9px; border:1px solid rgba(16,185,129,.4); background:rgba(16,185,129,.1); color:#16a34a; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Bərpa et</button></sc-if>
-                      <button onClick="{{ v.remove }}" style="padding:9px 15px; border-radius:9px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Sil</button>
+                  </button>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <!-- SEÇİLMİŞ QRUPUN SİYAHISI -->
+            <sc-if value="{{ vsGrpOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:12px;"><button onClick="{{ vsGrpBack }}" style="display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>Qruplar</button><div style="font-size:19px; font-weight:800;">{{ vsGrpSelName }}</div></div>
+                <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ vsFilters }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+              </div>
+              <sc-if value="{{ vsNoCards }}" hint-placeholder-val="{{ true }}"><div style="padding:44px; text-align:center; color:var(--muted); border-radius:16px; background:var(--surface); border:1px dashed var(--border); font-size:13.5px;">Hələ bu filtrdə vahid sınaq yoxdur. Yuxarıdakı forma ilə yaradın.</div></sc-if>
+              <div data-vs-cards="" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;">
+                <sc-for list="{{ vsCards }}" as="v" hint-placeholder-count="2">
+                  <div style="border-radius:18px; overflow:hidden; background:var(--surface); border:1px solid var(--border);">
+                    <div style="position:relative; padding:17px 20px; background:{{ v.headGrad }};">
+                      <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,.85); margin-bottom:4px;">{{ v.noLabel }}</div>
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><div style="font-size:19px; font-weight:800; color:#fff;">{{ v.name }}</div><span style="{{ v.badgeStyle }}">{{ v.badgeLabel }}</span></div>
+                    </div>
+                    <div style="padding:16px 18px;">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:7px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#06b6d4; flex-shrink:0;"></span>{{ v.buraxilisLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.buraxilisPts }}</span></div>
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:15px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#a855f7; flex-shrink:0;"></span>{{ v.blokLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.blokPts }}</span></div>
+                      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;">
+                        <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.buyersN }}</div><div style="font-size:9.5px; color:var(--muted);">Alıcı</div></div>
+                        <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.progN }}</div><div style="font-size:9.5px; color:var(--muted);">Davam edir</div></div>
+                        <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.doneN }}</div><div style="font-size:9.5px; color:var(--muted);">Tamamlayan</div></div>
+                        <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.avgLabel }}</div><div style="font-size:9.5px; color:var(--muted);">Orta</div></div>
+                      </div>
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:13px; padding:10px 13px; border-radius:11px; background:linear-gradient(120deg,rgba(6,182,212,.1),rgba(99,102,241,.1)); border:1px solid var(--border-soft);">
+                        <span style="font-size:12px; color:var(--muted);">Gəlir <span style="font-weight:800; color:#0891b2;">{{ v.revenueLabel }}</span></span>
+                        <button onClick="{{ v.openStats }}" style="display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:9px; border:0; background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bar"></use></svg>Satış & iştirak</button>
+                      </div>
+                      <div style="font-size:12px; color:var(--muted); margin-bottom:13px;">Qiymət <span style="font-weight:800; color:var(--ink);">{{ v.priceLabel }}</span></div>
+                      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <sc-if value="{{ v.notArchived }}" hint-placeholder-val="{{ true }}">
+                          <button onClick="{{ v.publish }}" style="padding:9px 15px; border-radius:9px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">{{ v.publishLabel }}</button>
+                          <button onClick="{{ v.edit }}" style="padding:9px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Redaktə</button>
+                          <button onClick="{{ v.archive }}" style="padding:9px 15px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Arxivlə</button>
+                        </sc-if>
+                        <sc-if value="{{ v.isArchived }}" hint-placeholder-val="{{ false }}"><button onClick="{{ v.restore }}" style="padding:9px 15px; border-radius:9px; border:1px solid rgba(16,185,129,.4); background:rgba(16,185,129,.1); color:#16a34a; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Bərpa et</button></sc-if>
+                        <button onClick="{{ v.remove }}" style="padding:9px 15px; border-radius:9px; border:1px solid rgba(239,68,68,.4); background:rgba(239,68,68,.08); color:#ef4444; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer;">Sil</button>
+                      </div>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <!-- STATİSTİKA PƏNCƏRƏSİ (6.1–6.4) -->
+            <sc-if value="{{ vsStatsOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; overflow-y:auto;">
+                <div onClick="{{ vsStatsDetail.close }}" style="position:fixed; inset:0; background:rgba(2,6,23,.55); backdrop-filter:blur(3px);"></div>
+                <div style="position:relative; z-index:1; width:100%; max-width:760px; border-radius:18px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 80px -30px rgba(0,0,0,.6);">
+                  <div style="display:flex; align-items:flex-start; gap:12px; padding:20px 22px; border-bottom:1px solid var(--border-soft);">
+                    <div style="flex:1; min-width:0;">
+                      <div style="font-size:17px; font-weight:800; color:var(--ink);">{{ vsStatsDetail.name }}</div>
+                      <div style="font-size:12px; color:var(--muted); margin-top:2px;">{{ vsStatsDetail.id }} · {{ vsStatsDetail.group }}</div>
+                    </div>
+                    <span style="{{ vsStatsDetail.statusStyle }}">{{ vsStatsDetail.statusLabel }}</span>
+                    <button onClick="{{ vsStatsDetail.close }}" style="padding:6px 11px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13px; font-weight:800;">✕</button>
+                  </div>
+                  <div style="padding:20px 22px;">
+                    <!-- 6.1 Ümumi məlumat -->
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:18px;">
+                      <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Buraxılış paketi</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ vsStatsDetail.buraxilis }}</div></div>
+                      <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Blok paketi</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ vsStatsDetail.blok }}</div></div>
+                      <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Yayım tarixi</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ vsStatsDetail.pubDate }}</div></div>
+                      <div><div style="font-size:9.5px; font-weight:800; text-transform:uppercase; color:var(--muted);">Qiymət</div><div style="font-size:12.5px; font-weight:700; color:var(--ink);">{{ vsStatsDetail.priceLabel }}</div></div>
+                    </div>
+                    <!-- 6.2 Satış & gəlir -->
+                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:9px;">Satış & gəlir</div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:9px; margin-bottom:18px;">
+                      <div style="padding:11px 13px; border-radius:11px; background:var(--surface-2);"><div style="font-size:18px; font-weight:900; color:var(--ink);">{{ vsStatsDetail.buyers }}</div><div style="font-size:9.5px; color:var(--muted);">Alıcı</div></div>
+                      <div style="padding:11px 13px; border-radius:11px; background:var(--surface-2);"><div style="font-size:18px; font-weight:900; color:var(--ink);">{{ vsStatsDetail.purchases }}</div><div style="font-size:9.5px; color:var(--muted);">Uğurlu alış</div></div>
+                      <div style="padding:11px 13px; border-radius:11px; background:var(--surface-2);"><div style="font-size:18px; font-weight:900; color:#0891b2;">{{ vsStatsDetail.collected }}</div><div style="font-size:9.5px; color:var(--muted);">Toplanmış gəlir</div></div>
+                      <div style="padding:11px 13px; border-radius:11px; background:var(--surface-2);"><div style="font-size:18px; font-weight:900; color:#d97706;">{{ vsStatsDetail.pendingAmt }}</div><div style="font-size:9.5px; color:var(--muted);">Gözləyən ({{ vsStatsDetail.pending }})</div></div>
+                      <div style="padding:11px 13px; border-radius:11px; background:var(--surface-2);"><div style="font-size:18px; font-weight:900; color:var(--muted);">{{ vsStatsDetail.refunded }}</div><div style="font-size:9.5px; color:var(--muted);">Refund</div></div>
+                      <div style="padding:11px 13px; border-radius:11px; background:var(--surface-2);"><div style="font-size:18px; font-weight:900; color:#dc2626;">{{ vsStatsDetail.failed }}</div><div style="font-size:9.5px; color:var(--muted);">Uğursuz/ləğv</div></div>
+                    </div>
+                    <!-- 6.3 İştirak -->
+                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:9px;">İştirak</div>
+                    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin-bottom:18px;">
+                      <div style="padding:11px 10px; border-radius:11px; background:var(--surface-2); text-align:center;"><div style="font-size:18px; font-weight:900; color:var(--muted);">{{ vsStatsDetail.pNotStarted }}</div><div style="font-size:9.5px; color:var(--muted);">Başlanmayıb</div></div>
+                      <div style="padding:11px 10px; border-radius:11px; background:var(--surface-2); text-align:center;"><div style="font-size:18px; font-weight:900; color:#0891b2;">{{ vsStatsDetail.pInProgress }}</div><div style="font-size:9.5px; color:var(--muted);">Davam edir</div></div>
+                      <div style="padding:11px 10px; border-radius:11px; background:var(--surface-2); text-align:center;"><div style="font-size:18px; font-weight:900; color:#059669;">{{ vsStatsDetail.pCompleted }}</div><div style="font-size:9.5px; color:var(--muted);">Tamamlandı</div></div>
+                      <div style="padding:11px 10px; border-radius:11px; background:var(--surface-2); text-align:center;"><div style="font-size:18px; font-weight:900; color:#d97706;">{{ vsStatsDetail.pAbandoned }}</div><div style="font-size:9.5px; color:var(--muted);">Yarımçıq</div></div>
+                    </div>
+                    <!-- 6.4 Tələbə siyahısı -->
+                    <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:9px;">Tələbə detalları ({{ vsStatsDetail.rowCount }})</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"><sc-for list="{{ vsStatsDetail.payFilters }}" as="f" hint-placeholder-count="5"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for></div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"><sc-for list="{{ vsStatsDetail.examFilters }}" as="f" hint-placeholder-count="5"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for></div>
+                    <sc-if value="{{ vsStatsDetail.rowsEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:28px; text-align:center; color:var(--muted); border-radius:13px; background:var(--surface-2); font-size:12.5px;">Bu filtrdə tələbə yoxdur.</div></sc-if>
+                    <div style="display:flex; flex-direction:column; gap:7px;">
+                      <sc-for list="{{ vsStatsDetail.rows }}" as="r" hint-placeholder-count="3">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                          <div style="flex:1; min-width:150px;"><div style="font-size:13px; font-weight:700; color:var(--ink);">{{ r.name }}</div><div style="font-size:10.5px; color:var(--muted);">{{ r.sid }}</div></div>
+                          <span style="{{ r.payStyle }}">{{ r.payLabel }}</span>
+                          <span style="{{ r.examStyle }}">{{ r.examLabel }}</span>
+                          <div style="font-size:11px; color:var(--muted); min-width:84px;">alış: {{ r.purchaseDate }}</div>
+                          <div style="font-size:11px; color:var(--muted); min-width:84px;">bitmə: {{ r.doneLabel }}</div>
+                          <div style="font-size:12px; font-weight:800; color:var(--ink); min-width:70px; text-align:right;">{{ r.resultLabel }}</div>
+                        </div>
+                      </sc-for>
                     </div>
                   </div>
                 </div>
-              </sc-for>
-            </div>
+              </div>
+            </sc-if>
           </div>
         </sc-if>
 
@@ -8702,7 +8748,7 @@ class Component extends DCLogic {
     qIndex: 0, answers: {}, marked: {}, timer: 0, examNotes: {}, lbTab: 'global', resultView: 'cats',
     adminTab: 'dash', planTab: 'monthly', mistakeSubject: null, mistakeExam: null, resultSubject: null, theme: 'light',
     /* Vahid sınaqlar (Buraxılış+Blok birləşmiş 700 ballıq sınaq) — ayrıca abtr_vahidSinaq açarı */
-    vSinaqs: [], vsFilter: 'all', vsEditId: null,
+    vSinaqs: [], vsFilter: 'all', vsEditId: null, vsGrpSel: null, vsStatsId: null, vsStatsPay: 'all', vsStatsExam: 'all',
     vsDraft: { name:'', group:'I', buraxilisPkgId:'', blokPkgId:'', isFree:true, price:9 },
     aiSubject: null, aiSubjName: '', aiLoading: false, aiResult: null, aiError: false,
     taskSubject: null, readerId: null, readerFrom: 'learning', taskDone: (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_taskDone')||'{}'); } catch(e){ return {}; } })(),
@@ -12078,6 +12124,92 @@ class Component extends DCLogic {
   archiveVS = (id) => this.askConfirm({ title:'Vahid sınağı arxivlə', msg:'Arxivlənən sınaq tələbələrdə görünməyəcək.', okLabel:'Arxivlə', onOk:()=>this.setState(s=>({ vSinaqs:(s.vSinaqs||[]).map(x=>x.id!==id?x:({...x,status:'archived'})) })) });
   restoreVS = (id) => this.setState(s=>({ vSinaqs:(s.vSinaqs||[]).map(x=>x.id!==id?x:({...x,status:'draft'})) }));
   delVS = (id) => this.askConfirm({ title:'Vahid sınağı sil', msg:'Bu əməliyyat geri qaytarılmır.', danger:true, okLabel:'Sil', onOk:()=>this.setState(s=>({ vSinaqs:(s.vSinaqs||[]).filter(x=>x.id!==id) })) });
+  openVsStats = (id) => this.setState({ vsStatsId:id, vsStatsPay:'all', vsStatsExam:'all' }, () => window.scrollTo({top:0}));
+  closeVsStats = () => this.setState({ vsStatsId:null });
+  setVsStatsPay = (v) => () => this.setState({ vsStatsPay:v });
+  setVsStatsExam = (v) => () => this.setState({ vsStatsExam:v });
+  /* === Vahid sınaq SATIŞ + İŞTİRAK statistikası (REAL əməliyyatlardan) ===
+     Mənbə: abtr_payTx (alış/gəlir — vsId ştampı ilə) + abtr_results (iştirak —
+     vsId və ya alt-paket pkgId ilə). Gəlir = yalnız uğurlu 'ok' alışlar; refund
+     ('refunded', refundOf) toplanmış gəlirdən ÇIXILIR; pending/failed ayrıca.
+     İştirak ≠ alış: tələbə yalnız iki hissənin NƏTİCƏSİ ilə iştirakçı sayılır. */
+  _vsStatsMap = (vsList) => {
+    let pays = [], results = [];
+    try { pays = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_payTx')||'[]') || []; } catch(e){}
+    try { results = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]') || []; } catch(e){}
+    const num = (x) => Number(x)||0;
+    const low = (x) => String(x||'').toLowerCase();
+    /* orijinal tx id → vsId (refund-u düzgün vahid sınağa bağlamaq üçün) */
+    const txVs = {};
+    pays.forEach(t => { if (t && t.id) txVs[String(t.id)] = t.vsId || (t.meta && t.meta.vsId) || null; });
+    const vsOfPkg = {};
+    (vsList||[]).forEach(v => { if (v.buraxilisPkgId) vsOfPkg[String(v.buraxilisPkgId)] = { id:v.id, part:'buraxilis' };
+      if (v.blokPkgId) vsOfPkg[String(v.blokPkgId)] = { id:v.id, part:'blok' }; });
+    const byId = {};
+    (vsList||[]).forEach(v => { byId[v.id] = { buyers:new Set(), purchases:0, gross:0, collected:0, refunded:0,
+      pending:0, pendingAmt:0, failed:0, _pay:{}, _part:{}, _pd:{}, students:{} }; });
+    /* === ödənişlər === */
+    pays.forEach(t => {
+      if (!t || t.type!=='exam') return;
+      const vid = t.vsId || (t.meta && t.meta.vsId) || (t.refundOf ? txVs[String(t.refundOf)] : null);
+      if (!vid || !byId[vid]) return;
+      const S = byId[vid]; const u = low(t.user);
+      const st = low(t.status);
+      if (st==='refunded' || num(t.amount)<0) { S.refunded += Math.abs(num(t.amount)); return; }
+      if (st==='pending') { S.pending++; S.pendingAmt += num(t.amount); if(u) S._pay[u]='pending'; return; }
+      if (st==='failed' || st==='cancelled') { S.failed++; if(u && !S._pay[u]) S._pay[u]='failed'; return; }
+      /* uğurlu alış (ok) */
+      S.purchases++; S.gross += num(t.amount); S.collected += num(t.amount);
+      if (u) { S.buyers.add(u); S._pay[u] = t.free ? 'free' : 'paid';
+        if (!S._pd[u] || String(t.date)<String(S._pd[u])) S._pd[u] = t.date; }
+    });
+    /* === iştirak (results) === */
+    results.forEach(r => {
+      if (!r || r.role!=='student') return;
+      const hit = r.vsId && byId[r.vsId] ? { id:r.vsId, part:(/-blok-/.test(String(r.pkgId||''))?'blok':'buraxilis') }
+        : (r.pkgId && vsOfPkg[String(r.pkgId)] ? vsOfPkg[String(r.pkgId)] : null);
+      if (!hit || !byId[hit.id]) return;
+      const S = byId[hit.id]; const u = low(r.user);
+      const P = S._part[u] || (S._part[u] = { parts:{}, incomplete:false, start:'', done:'', dim:0 });
+      P.parts[hit.part] = true;
+      if (num(r.answered) < num(r.total)) P.incomplete = true;
+      P.dim += num(r.dim);
+      if (!P.start || String(r.date)<P.start) P.start = r.date;
+      if (!P.done || String(r.date)>P.done) P.done = r.date;
+      if (!S.students[u]) S.students[u] = { name:r.name||u, sid:r.sid||u };
+      else if (!S.students[u].name && r.name) S.students[u].name = r.name;
+    });
+    return { byId, raw:{ pays, results } };
+  };
+  /* Xam aqreqatı → təqdim oluna bilən statistika (iştirak qrupları + tələbə sətirləri). */
+  _vsStatView = (S) => {
+    if (!S) return { buyers:0, purchases:0, gross:0, collected:0, refunded:0, pending:0, pendingAmt:0, failed:0,
+      notStarted:0, inProgress:0, completed:0, abandoned:0, students:[] };
+    const users = new Set();
+    S.buyers.forEach(u => users.add(u));
+    Object.keys(S._part||{}).forEach(u => users.add(u));
+    let notStarted=0, inProgress=0, completed=0, abandoned=0;
+    const students = [];
+    users.forEach(u => {
+      const P = (S._part||{})[u] || null;
+      const partsDone = P ? Object.keys(P.parts).length : 0;
+      const isBuyer = S.buyers.has(u);
+      let status;
+      if (partsDone>=2) { status='completed'; completed++; }
+      else if (P && P.incomplete) { status='abandoned'; abandoned++; }
+      else if (partsDone>=1) { status='inProgress'; inProgress++; }
+      else { status='notStarted'; if (isBuyer) notStarted++; }
+      const meta = (S.students||{})[u] || {};
+      students.push({ email:u, name:meta.name||u, sid:meta.sid||u,
+        purchaseDate:(S._pd||{})[u]||'', payStatus:(S._pay||{})[u]||(isBuyer?'paid':'none'),
+        attemptStatus:status, startDate:(P&&P.start)||'', doneDate:(status==='completed'?(P&&P.done):'')||'',
+        dim700:(P? Math.round((P.dim||0)*10)/10 : 0), partsDone:partsDone });
+    });
+    return { buyers:S.buyers.size, purchases:S.purchases, gross:Math.round(S.gross*100)/100,
+      collected:Math.round((S.collected - S.refunded)*100)/100, refunded:Math.round(S.refunded*100)/100,
+      pending:S.pending, pendingAmt:Math.round(S.pendingAmt*100)/100, failed:S.failed,
+      notStarted, inProgress, completed, abandoned, students };
+  };
   deleteMat = (id) => this.setState(s => ({ adminMats: s.adminMats.filter(m => m.id!==id) }));
   openCreateMat = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:false, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
   openCreateMatFromLearn = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:true, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
@@ -17063,6 +17195,60 @@ class Component extends DCLogic {
         const stStyle = { published:'color:#059669; background:rgba(16,185,129,.16); border:1px solid rgba(16,185,129,.3);',
           draft:'color:#d97706; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.3);',
           archived:'color:var(--muted); background:var(--surface-2); border:1px solid var(--border-soft);' };
+        /* === QRUP ƏSASLI TƏŞKİL + REAL SATIŞ/İŞTİRAK STATİSTİKASI === */
+        const money = (x) => Math.round((Number(x)||0)*100)/100;
+        const SM = this._vsStatsMap(vs);
+        const statOf = (id) => this._vsStatView(SM.byId[id]);
+        const grpCardStyle = 'text-align:left; width:100%; font-family:inherit; cursor:pointer; border-radius:18px; padding:20px 22px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); transition:transform .2s, border-color .2s;';
+        const vsGrpCards = GALL.map(gid => { const list = vs.filter(x=>x.group===gid);
+          let pur=0, rev=0, pub=0; list.forEach(x=>{ const st=statOf(x.id); pur+=st.purchases; rev+=st.collected; if(x.status==='published')pub++; });
+          return { id:gid, name:grpName(gid), grad:grpGrad(gid), cardStyle:grpCardStyle,
+            totalLabel:list.length+' vahid sınaq', publishedLabel:pub+' yayımda',
+            purchasesLabel:String(pur), revenueLabel:money(rev)+' ₼', count:list.length,
+            pick:()=>this.setState({ vsGrpSel:gid, vsFilter:'all' }, ()=>window.scrollTo({top:0})) }; });
+        const selG = this.state.vsGrpSel;
+        const inGroup = selG ? vs.filter(x=>x.group===selG) : [];
+        const gcounts = { all:inGroup.length, published:inGroup.filter(x=>x.status==='published').length, draft:inGroup.filter(x=>x.status==='draft').length, archived:inGroup.filter(x=>x.status==='archived').length };
+        const gchip = (key, label) => ({ label: label+' · '+(gcounts[key===''?'all':key]||0),
+          style:'padding:7px 15px; border-radius:9999px; border:0; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; '+((f===(key||'all'))?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);'), pick:()=>this.setState({ vsFilter:(key||'all') }) });
+        const gFiltered = selG ? (f==='all' ? inGroup : inGroup.filter(x=>x.status===f)) : [];
+        /* === STATİSTİKA PƏNCƏRƏSİ (6.1–6.4) === */
+        const sStatsId = this.state.vsStatsId;
+        const sVs = sStatsId ? vs.find(x=>x.id===sStatsId) : null;
+        let vsStatsDetail = null;
+        if (sVs) {
+          const st = statOf(sVs.id); const payF=this.state.vsStatsPay||'all', exF=this.state.vsStatsExam||'all';
+          const payLbl = { paid:'Ödənilib', free:'Pulsuz', pending:'Gözləyir', failed:'Uğursuz', none:'Alış yoxdur' };
+          const exLbl = { completed:'Tamamlandı', inProgress:'Davam edir', abandoned:'Yarımçıq', notStarted:'Başlanmayıb' };
+          const exClr = { completed:'#059669', inProgress:'#0891b2', abandoned:'#d97706', notStarted:'var(--muted)' };
+          const rows = st.students.filter(r => (payF==='all'||r.payStatus===payF) && (exF==='all'||r.attemptStatus===exF))
+            .sort((a,b)=>String(b.purchaseDate||'').localeCompare(String(a.purchaseDate||'')))
+            .map(r => ({ name:r.name, sid:String(r.sid||'').slice(0,22),
+              purchaseDate:r.purchaseDate?String(r.purchaseDate).slice(0,10):'—',
+              payLabel:payLbl[r.payStatus]||r.payStatus,
+              payStyle:'font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:9999px; white-space:nowrap; '+(r.payStatus==='paid'?'color:#059669; background:rgba(16,185,129,.14);':r.payStatus==='pending'?'color:#d97706; background:rgba(245,158,11,.14);':r.payStatus==='failed'?'color:#dc2626; background:rgba(239,68,68,.12);':'color:var(--muted); background:var(--surface-2);'),
+              examLabel:exLbl[r.attemptStatus]||r.attemptStatus,
+              examStyle:'font-size:10.5px; font-weight:800; padding:3px 9px; border-radius:9999px; white-space:nowrap; color:'+(exClr[r.attemptStatus]||'var(--muted)')+'; background:rgba(14,165,233,.09);',
+              startLabel:r.startDate?String(r.startDate).slice(0,10):'—',
+              doneLabel:r.doneDate?String(r.doneDate).slice(0,10):'—',
+              resultLabel:(r.attemptStatus==='completed'?(r.dim700+' / 700'):'—') }));
+          const payChip=(k,l)=>({ label:l, style:'padding:6px 12px; border-radius:9999px; border:0; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; '+((payF===k)?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);'), pick:this.setVsStatsPay(k) });
+          const exChip=(k,l)=>({ label:l, style:'padding:6px 12px; border-radius:9999px; border:0; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; '+((exF===k)?'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff;':'background:var(--surface-2); color:var(--muted);'), pick:this.setVsStatsExam(k) });
+          vsStatsDetail = {
+            name:sVs.name||'Vahid sınaq', id:'#'+String(sVs.no||'').padStart(3,'0'),
+            group:grpName(sVs.group), buraxilis:pkName(sVs.buraxilisPkgId), blok:pkName(sVs.blokPkgId),
+            statusLabel:(stLabel[sVs.status]||sVs.status), statusStyle:'font-size:11px; font-weight:800; padding:5px 12px; border-radius:9999px; '+(stStyle[sVs.status]||stStyle.draft),
+            pubDate:(sVs.publishedAt?String(sVs.publishedAt).slice(0,10):'—'),
+            priceLabel:(sVs.isFree?'Pulsuz':('₼'+(sVs.price||0))),
+            buyers:String(st.buyers), purchases:String(st.purchases),
+            gross:money(st.gross)+' ₼', collected:money(st.collected)+' ₼', refunded:money(st.refunded)+' ₼',
+            pending:String(st.pending), pendingAmt:money(st.pendingAmt)+' ₼', failed:String(st.failed),
+            pNotStarted:String(st.notStarted), pInProgress:String(st.inProgress), pCompleted:String(st.completed), pAbandoned:String(st.abandoned),
+            payFilters:[payChip('all','Hamısı'),payChip('paid','Ödənilib'),payChip('free','Pulsuz'),payChip('pending','Gözləyir'),payChip('failed','Uğursuz')],
+            examFilters:[exChip('all','Hamısı'),exChip('completed','Tamamlandı'),exChip('inProgress','Davam edir'),exChip('abandoned','Yarımçıq'),exChip('notStarted','Başlanmayıb')],
+            rows:rows, rowsEmpty:rows.length===0, rowCount:String(rows.length),
+            close:this.closeVsStats };
+        }
         return {
           /* FORMA */
           vsEditMode: !!this.state.vsEditId,
@@ -17082,11 +17268,16 @@ class Component extends DCLogic {
           vsPrev_group: grpName(d.group),
           vsPrev_buraxilis: d.buraxilisPkgId ? pkName(d.buraxilisPkgId) : 'Seçilməyib',
           vsPrev_blok: d.blokPkgId ? pkName(d.blokPkgId) : 'Seçilməyib',
-          /* FİLTR + SİYAHI */
+          /* QRUP NAVİQASİYASI (Paketlər bölməsi ilə eyni pattern) */
           vsTotalLabel: counts.all + ' sınaq',
-          vsFilters: [chip('', 'Hamısı'), chip('published','Yayımda'), chip('draft','Qaralama'), chip('archived','Arxiv')],
-          vsHasCards: filtered.length>0, vsNoCards: filtered.length===0,
-          vsCards: filtered.map(v => { const isPub=v.status==='published', isArch=v.status==='archived';
+          vsGrpGridOpen: !selG, vsGrpOpen: !!selG, vsGrpSelName: (selG ? grpName(selG) : ''),
+          vsGrpBack: () => this.setState({ vsGrpSel:null, vsFilter:'all' }, () => window.scrollTo({top:0})),
+          vsGrpCards: vsGrpCards,
+          /* QRUP İÇİ FİLTR + SİYAHI (real stat ilə) */
+          vsFilters: [gchip('', 'Hamısı'), gchip('published','Yayımda'), gchip('draft','Qaralama'), gchip('archived','Arxiv')],
+          vsHasCards: gFiltered.length>0, vsNoCards: selG && gFiltered.length===0,
+          vsCards: gFiltered.map(v => { const isPub=v.status==='published', isArch=v.status==='archived'; const st=statOf(v.id);
+            const avg = st.completed>0 ? (Math.round((st.students.filter(r=>r.attemptStatus==='completed').reduce((a,r)=>a+(r.dim700||0),0)/st.completed)*10)/10) : null;
             return {
               headGrad:'linear-gradient(120deg,#0e7490,#0891b2 46%,#6366f1)',
               noLabel:'#'+String(v.no||'').padStart(3,'0')+' · '+grpName(v.group),
@@ -17094,13 +17285,17 @@ class Component extends DCLogic {
               badgeLabel: stLabel[v.status]||v.status, badgeStyle:'font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; white-space:nowrap; '+(stStyle[v.status]||stStyle.draft),
               buraxilisLabel:'#'+(allPk.find(x=>x.id===v.buraxilisPkgId)||{}).no+' · '+pkName(v.buraxilisPkgId), buraxilisPts:'300',
               blokLabel:'#'+(allPk.find(x=>x.id===v.blokPkgId)||{}).no+' · '+pkName(v.blokPkgId), blokPts:'400',
-              startN:'0', progN:'0', doneN:'0', avgLabel:'— / 700',
+              startN:String(st.inProgress), progN:String(st.inProgress), doneN:String(st.completed), avgLabel:(avg!=null?(avg+' / 700'):'— / 700'),
+              buyersN:String(st.buyers), revenueLabel:money(st.collected)+' ₼',
               priceLabel: v.isFree ? 'Pulsuz' : ('₼'+(v.price||0)),
               isPublished:isPub, notArchived:!isArch, isArchived:isArch,
+              openStats:()=>this.openVsStats(v.id),
               publishLabel: isPub ? 'Yayımdan çıxar' : 'Yayımla', publish:()=>this.togglePublishVS(v.id),
               edit:()=>this.openVsEdit(v.id), archive:()=>this.archiveVS(v.id), restore:()=>this.restoreVS(v.id), remove:()=>this.delVS(v.id)
             };
-          })
+          }),
+          /* STATİSTİKA PƏNCƏRƏSİ */
+          vsStatsOpen: !!vsStatsDetail, vsStatsDetail: vsStatsDetail || {}
         };
       })(),
       admDashStats, admActivity, admPayments, admNewUsers, admStudents, admTeachers, admPendingTeachers,
@@ -17276,51 +17471,27 @@ class Component extends DCLogic {
           })(),
           admPkgTotalLabel: pkgs.length + ' paket · ' + (this.state.admPkgs||[]).filter(p=>(p.status===undefined ? p.active!==false : p.published===true)).length + ' platformada',
           ...(() => {
-            /* Satış analitikası — abtr_payTx-dan paket üzrə (type:exam, status:ok). */
-            let _payTx = [];
-            try { _payTx = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_payTx')||'[]') || []; } catch(e){}
-            const _salesByPkg = {};
-            _payTx.forEach(t => { if (t && t.type==='exam' && t.status==='ok' && t.pkgId!=null) {
-              const k=String(t.pkgId); const m=_salesByPkg[k]||(_salesByPkg[k]={count:0,revenue:0,buyers:{},last:''});
-              m.count++; m.revenue+=(Number(t.amount)||0); if(t.user)m.buyers[String(t.user).toLowerCase()]=1;
-              if(t.date&&String(t.date)>m.last)m.last=String(t.date); } });
-            const money = (x) => (Math.round((Number(x)||0)*100)/100);
+            /* Satış/iştirak statistikası alt-paketlərdən ÇIXARILDI — kommersiya
+               vahidi yalnız Vahid Sınaqdır (bax: Vahid sınaqlar bölməsi). Burada
+               paket qrupları yalnız tərkib/fənn məlumatı göstərir. Mövcud alış,
+               ödəniş və nəticə qeydləri (abtr_payTx/abtr_results) TOXUNULMUR. */
             const all = this.EXAM_GROUPS.map(g => {
               const own = pkgs.filter(p => p.groupId===g.id);
-              const salesRows = own.map(p => { const m=_salesByPkg[String(p.id)]||{count:0,revenue:0,buyers:{},last:''};
-                const nb=Object.keys(m.buyers).length;
-                return { id:p.id, name:(p.name||p.title||'Paket'), countLabel:String(m.count), count:m.count,
-                  revenue:m.revenue, revenueLabel:money(m.revenue)+' ₼', buyersLabel:String(nb),
-                  lastLabel:(m.last?String(m.last).slice(0,10):'—'), hasSales:m.count>0,
-                  barW:'0%' }; });
-              const _maxC = Math.max(1, ...salesRows.map(r=>r.count));
-              salesRows.forEach(r => { r.barW = Math.round((r.count/_maxC)*100)+'%'; });
-              const grpSold = salesRows.reduce((a,r)=>a+r.count,0);
-              const grpRevenue = salesRows.reduce((a,r)=>a+r.revenue,0);
               return { id:g.id, name:(lang==='az'?g.az:g.ru), grad:g.grad,
                 metaLabel: own.length + ' paket · ' + own.filter(p=>p.isPublished || (p.isLegacy && p.isActive)).length + ' platformada',
                 subjLabel: (g.subs||[]).map(nmS).join(' • '),
                 subjList: (g.subs||[]).map(id => { const s=this.EXAM_SUBJECTS.find(x=>x.id===id)||{};
                   return { name:nmS(id), grad:(s.grad||'linear-gradient(135deg,#0891b2,#6366f1)'), iconHref:(s.icon||'#i-book') }; }),
-                hasPkgs: own.length>0, noPkgs: own.length===0, pkgs:own, count:own.length,
-                salesRows, grpSold, grpRevenue, grpSoldLabel:(grpSold+' satış'), grpRevenueLabel:(money(grpRevenue)+' ₼'),
-                hasSales: grpSold>0,
-                openSales: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ pkgSalesOpen:g.id }); } };
+                hasPkgs: own.length>0, noPkgs: own.length===0, pkgs:own, count:own.length };
             });
             const sel = all.find(g => g.id===this.state.pkgGrpSel) || null;
-            const salesGrp = all.find(g => g.id===this.state.pkgSalesOpen) || null;
             return {
               admPkgGroups: sel ? [sel] : [],
               admPkgGrpCards: all.map(g => ({ ...g,
                 pick: () => this.setState({ pkgGrpSel:g.id }, () => window.scrollTo({top:0})),
                 cardStyle:'text-align:left; width:100%; font-family:inherit; cursor:pointer; border-radius:18px; padding:18px 20px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); transition:transform .2s, border-color .2s;' })),
               pkgGrpGridOpen: !sel, pkgGrpOpen: !!sel, pkgGrpSelName: (sel ? sel.name : ''),
-              pkgGrpBack: () => this.setState({ pkgGrpSel:null }, () => window.scrollTo({top:0})),
-              pkgSalesOpen: !!salesGrp, pkgSalesName:(salesGrp?salesGrp.name:''),
-              pkgSalesRows:(salesGrp?salesGrp.salesRows:[]),
-              pkgSalesTotalLabel:(salesGrp?(salesGrp.grpSoldLabel+' · '+salesGrp.grpRevenueLabel):''),
-              pkgSalesEmpty:(salesGrp? salesGrp.salesRows.every(r=>!r.hasSales) : true),
-              closePkgSales: () => this.setState({ pkgSalesOpen:null })
+              pkgGrpBack: () => this.setState({ pkgGrpSel:null }, () => window.scrollTo({top:0}))
             };
           })(),
           ...(() => {

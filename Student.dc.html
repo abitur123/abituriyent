@@ -8848,7 +8848,10 @@ class Component extends DCLogic {
   buyVs = (vsId) => this.setState(s => { const v=(s.vSinaqs||[]).find(x=>x.id===vsId); if(!v) return {};
     const ids=[v.buraxilisPkgId, v.blokPkgId].filter(Boolean);
     if (ids.length && ids.every(id=>(s.ownedPkgs||[]).includes(id))) return {};
-    try { if (Number(v.price)>0 && window.AbtrSub) window.AbtrSub.pay(String(this.USER.email||'').toLowerCase(), { type:'exam', label:(v.name||'Vahid sınaq')+' (700)', amount:Number(v.price), status:'ok' }); } catch(e){}
+    /* Vahid sınaq = yeganə kommersiya vahidi. Alış qeydi HƏMİŞƏ vsId ştampı ilə
+       yazılır (pulsuzda amount:0, free:true) ki, admin alıcı/gəlir statistikasını
+       məhz vahid sınaq səviyyəsində, real əməliyyatlardan hesablaya bilsin. */
+    try { if (window.AbtrSub && window.AbtrSub.pay) window.AbtrSub.pay(String(this.USER.email||'').toLowerCase(), { type:'exam', label:(v.name||'Vahid sınaq')+' (700)', amount:(Number(v.price)>0?Number(v.price):0), status:'ok', free:!(Number(v.price)>0), vsId:v.id, meta:{ vsId:v.id, vsName:(v.name||''), group:(v.group||null), buraxilisPkgId:v.buraxilisPkgId||null, blokPkgId:v.blokPkgId||null } }); } catch(e){}
     const owned=(s.ownedPkgs||[]).slice(); ids.forEach(id=>{ if(!owned.includes(id)) owned.push(id); });
     try { if(window.AbtrToast) window.AbtrToast('Vahid sınaq əldə edildi ✓', true); } catch(e){}
     return { ownedPkgs: owned }; }, () => this.openVsHub(vsId));

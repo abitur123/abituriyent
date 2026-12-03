@@ -5727,7 +5727,11 @@
               </div>
             </sc-if>
             <sc-if value="{{ pkgSubjOpen }}" hint-placeholder-val="{{ false }}">
-              <button onClick="{{ pkgSubjBack }}" style="align-self:flex-start; display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>Fənlər</button>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <button onClick="{{ pkgSubjBack }}" style="align-self:flex-start; display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>Fənlər</button>
+                <span style="width:1px; height:22px; background:var(--border);"></span>
+                <sc-for list="{{ admPkgArchChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+              </div>
             </sc-if>
             <sc-for list="{{ admPkgGroups }}" as="g" hint-placeholder-count="4">
               <div style="border-radius:20px; padding:22px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
@@ -5805,6 +5809,12 @@
                             <sc-if value="{{ p.isLegacy }}" hint-placeholder-val="{{ false }}">
                               <button onClick="{{ p.toggle }}" style="padding:9px 13px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">{{ p.toggleLabel }}</button>
                             </sc-if>
+                            <sc-if value="{{ p.isArchived }}" hint-placeholder-val="{{ false }}">
+                              <button onClick="{{ p.restore }}" style="padding:9px 13px; border-radius:10px; border:1px solid rgba(16,185,129,.4); background:rgba(16,185,129,.1); color:#16a34a; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Bərpa et</button>
+                            </sc-if>
+                            <sc-if value="{{ p.notArchived }}" hint-placeholder-val="{{ true }}">
+                              <button onClick="{{ p.archive }}" style="padding:9px 13px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Arxivlə</button>
+                            </sc-if>
                             <button onClick="{{ p.remove }}" style="padding:9px 11px; border-radius:10px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#dc2626; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Sil</button>
                           </div>
                         </div>
@@ -5814,7 +5824,7 @@
                 </sc-if>
                 <sc-if value="{{ g.noPkgs }}" hint-placeholder-val="{{ false }}">
                   <div style="padding:26px; text-align:center; border-radius:14px; border:1px dashed var(--border); background:var(--surface-2);">
-                    <div style="font-size:13px; font-weight:800; color:var(--ink); margin-bottom:4px;">Bu fənn üzrə paket yoxdur</div>
+                    <div style="font-size:13px; font-weight:800; color:var(--ink); margin-bottom:4px;">{{ g.noPkgsMsg }}</div>
                     <div style="font-size:11.5px; color:var(--muted);">«İmtahan yarat» bölməsindən bu fənn üzrə paket yaradın</div>
                   </div>
                 </sc-if>
@@ -9004,7 +9014,7 @@ class Component extends DCLogic {
     aqHelpAsk:'', aqHelpImg:'', aqHelpImgName:'', aqHelpBusy:false, aqHelpNote:'', aqHelpErr:'',
     pkgEditId:null, pkgEditIds:[], pkgEditQuery:'', pkgEditSubj:'all', pkgEditDiff:'all', pkgEditName:'',
     shellDraft:{ name:'', group:'chem', part:'single', hours:1, price:0, free:true, perSubj:{} },
-    qTargetPkg:'bank', admPkgs: [],
+    qTargetPkg:'bank', admPkgs: [], pkgArchFilter:'active',
     pkgDraft: { name:'', subj:'chem', group:'single', part:'single', count:20, hours:1, price:0, free:true, easy:30, med:45, hard:25, tClosed:0, tCoded:0, tWritten:0 },
     pkgMode: 'auto',
     mpDraft: { name:'', group:'I', part:'blok', hours:3, price:59, free:false, premium:false, desc:'' },
@@ -15089,12 +15099,33 @@ _aiPlain = (s) => String(s||'')
         if (p.status==='cancelled'||p.status==='archived') return { status:p.status };
         return full ? { status:'ready' } : { status:'draft', published:false, active:false }; })() })),
       pkgEditId:null, pkgEditIds:[], pkgEditQuery:'' }; });
-  toggleAdmPkg = (id) => this.setState(s => ({ admPkgs: s.admPkgs.map(p => p.id===id ? {...p, active:!p.active} : p) }));
+  toggleAdmPkg = (id) => this.setState(s => ({ admPkgs: s.admPkgs.map(p => p.id===id ? {...p, active:!p.active} : p) }), this._saveTeacher);
+  /* Modul 10 — paketi ARXİVƏ keç (soft): qeyd silinmir, yalnız işarələnir.
+     Tələbələr yeni cəhd verə bilmir; nəticə/cavab/ödəniş qeydləri QALIR. */
+  _archiveAdmPkgNow = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
+    this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, status:'archived', published:false, active:false, archivedAt:new Date().toISOString()}:x) }), this._saveTeacher);
+    this._pkgAudit('package_archive', p, { qCount:(p.qIds||[]).length }); };
+  archiveAdmPkg = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
+    this.askConfirm({ title:'Paketi arxivləşdirmək', msg:'Paket arxivə keçir — platformada görünmür, tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',
+      targetLabel:'Paket', target:(p.name||'Paket'), meta:((p.questions||0)+' sual'),
+      note:'Sonradan «Bərpa et» ilə geri qaytara bilərsiniz.', okLabel:'Bəli, arxivləşdir',
+      onOk:()=>this._archiveAdmPkgNow(id) }); };
+  /* Arxivdən bərpa — tərkib dolu isə «Hazır», əks halda «Qaralama». Dublikat yox. */
+  restoreAdmPkg = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
+    this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, status:(((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0))?'ready':'draft')}:x) }), this._saveTeacher);
+    this._pkgAudit('package_unarchive', p, { qCount:(p.qIds||[]).length }); };
   delAdmPkg = (id) => { const p = (this.state.admPkgs||[]).find(x=>x.id===id) || {};
-    this.askConfirm({ title:'Paketi silmək', msg:'İmtahan paketi silinəcək. Tələbələr bu paketi daha görməyəcək, lakin verilmiş imtahanların nəticələri qalır.',
-      targetLabel:'Paket', target:(p.name||'Paket'), meta:((p.questions||0)+' sual · '+(p.hours||0)+' saat'),
-      note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
-      onOk:()=>this.setState(s => ({ admPkgs: s.admPkgs.filter(x=>x.id!==id) })) }); };
+    const qN=(p.qIds||[]).length || (p.questions||p.count||0); const hasHist=this._pkgHasHistory(p);
+    /* BOŞ + tarixçəsiz → qalıcı silmək olar. Əks halda ARXİV (tarixi qoru — kaskad silmə yox). */
+    if (qN===0 && !hasHist) {
+      this.askConfirm({ title:'Boş paketi silmək', msg:'Bu paketdə sual və imtahan tarixçəsi yoxdur — qalıcı silinə bilər.',
+        targetLabel:'Paket', target:(p.name||'Paket'), note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
+        onOk:()=>{ this._pkgAudit('package_delete', p, { empty:true }); this.setState(s => ({ admPkgs:(s.admPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher); } });
+      return; }
+    this.askConfirm({ title:'Paketi arxivləşdirmək', msg:(hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Ona görə paket SİLİNMİR, ARXİVƏ keçir: keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',
+      targetLabel:'Paket', target:(p.name||'Paket'), meta:(qN+' sual'+(hasHist?' · imtahan tarixçəsi var':'')),
+      note:'Sonradan «Bərpa et» ilə geri qaytara bilərsiniz.', okLabel:'Bəli, arxivləşdir',
+      onOk:()=>this._archiveAdmPkgNow(id) }); };
   deleteMat = (id) => this.setState(s => ({ adminMats: s.adminMats.filter(m => m.id!==id) }));
   setAqHelpAsk = (e) => this.setState({ aqHelpAsk:e.target.value });
   setAqHelpImage = (e) => { const fl = e.target.files && e.target.files[0];
@@ -17236,8 +17267,10 @@ _aiPlain = (s) => String(s||'')
           isReady: p.status==='ready' && !p.published,
           isPublished: !!p.published,
           fillLabel: (p.targetTotal ? ((p.qIds||[]).length+' / '+p.targetTotal+' sual') : ''),
-          stateLabel: p.status==='draft' ? 'Suallar doldurulur' : (p.published ? ('Platformada · ' + (p.assignAll ? 'Hamı' : ((Array.isArray(p.assignedTo)?p.assignedTo.length:0)+' tələbə'))) : 'Hazır — yerləşdirilməyib'),
-          stateStyle: 'font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; white-space:nowrap; '+(p.status==='draft'
+          stateLabel: p.status==='archived' ? 'Arxivdə' : (p.status==='draft' ? 'Suallar doldurulur' : (p.published ? ('Platformada · ' + (p.assignAll ? 'Hamı' : ((Array.isArray(p.assignedTo)?p.assignedTo.length:0)+' tələbə'))) : 'Hazır — yerləşdirilməyib')),
+          stateStyle: 'font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; white-space:nowrap; '+(p.status==='archived'
+            ? 'color:#92400e; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.3);'
+            : p.status==='draft'
             ? 'color:#d97706; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.3);'
             : p.published ? 'color:#059669; background:rgba(16,185,129,.16); border:1px solid rgba(16,185,129,.3);'
             : 'color:#0891b2; background:rgba(8,145,178,.14); border:1px solid rgba(8,145,178,.28);'),
@@ -17245,6 +17278,8 @@ _aiPlain = (s) => String(s||'')
           publish: () => this.openAssignPkg(p.id),
           qCount: String(p.questions), hoursLabel: p.hours+' saat', pointsLabel: String(p.points),
           subjChips: (p.subjIds||[]).map(nmS),
+          isArchived: p.status==='archived', notArchived: p.status!=='archived',
+          archive: () => this.archiveAdmPkg(p.id), restore: () => this.restoreAdmPkg(p.id),
           toggle: () => this.toggleAdmPkg(p.id), remove: () => this.delAdmPkg(p.id),
           editComp: () => this.openPkgEdit(p.id) }));
         /* Tələbələrə təyinat popup-u */
@@ -17367,17 +17402,30 @@ _aiPlain = (s) => String(s||'')
           admPkgTotalLabel: pkgs.length + ' paket · ' + (this.state.admPkgs||[]).filter(p=>(p.status===undefined ? p.active!==false : p.published===true)).length + ' platformada',
           ...(() => {
             const mine = this.TSUBJ_ID();
+            /* Arxiv süzgəci — Admin paneli ilə eyni naxış (status-filtr). Default 'active':
+               arxivlənmiş paketlər gizlidir, yalnız 'Arxiv' seçiləndə görünür. */
+            const flt = this.state.pkgArchFilter || 'active';
+            const matchFlt = (p) => flt==='all' ? true : (flt==='archived' ? p.isArchived : !p.isArchived);
+            const achip = (on) => 'font-family:inherit; font-size:11.5px; font-weight:800; padding:8px 14px; border-radius:9999px; cursor:pointer; white-space:nowrap; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);');
             const ids = [...new Set([mine].concat(this.EXAM_SUBJECTS.map(x=>x.id)).concat(pkgs.map(p => p.subj || (p.subjIds||[])[0]).filter(Boolean)))];
             const all = ids.map(id => { const sj = this.EXAM_SUBJECTS.find(x=>x.id===id) || { az:id, ru:id, grad:'linear-gradient(135deg,#0891b2,#6366f1)' };
               const own = pkgs.filter(p => (p.subj || (p.subjIds||[])[0]) === id);
+              const archN = own.filter(p=>p.isArchived).length;
+              const shown = own.filter(matchFlt);
               return { id, name:(lang==='az'?sj.az:sj.ru), grad:sj.grad, iconHref:(sj.icon||'#i-book'),
-                metaLabel: own.length + ' paket · ' + own.filter(p=>p.isPublished || (p.isLegacy && p.isActive)).length + ' platformada',
+                metaLabel: own.length + ' paket · ' + own.filter(p=>p.isPublished || (p.isLegacy && p.isActive)).length + ' platformada' + (archN? (' · '+archN+' arxiv'):''),
                 subjLabel: (id===mine ? 'Sizin fənniniz' : 'Digər fənn'),
-                hasPkgs: own.length>0, noPkgs: own.length===0, pkgs:own, count:own.length };
+                hasPkgs: shown.length>0, noPkgs: shown.length===0,
+                noPkgsMsg: (flt==='archived' ? 'Bu fənn üzrə arxivlənmiş paket yoxdur' : (own.length>0 ? 'Bu süzgəcə uyğun paket yoxdur' : 'Bu fənn üzrə paket yoxdur')),
+                pkgs:shown, count:own.length };
             });
             const sel = all.find(g => g.id===this.state.pkgSubjSel) || null;
+            const archTotal = pkgs.filter(p=>p.isArchived).length;
             return {
               admPkgGroups: sel ? [sel] : [],
+              pkgArchFilter: flt,
+              admPkgArchChips: [{k:'active',l:'Aktiv'},{k:'archived',l:'Arxiv'+(archTotal?(' · '+archTotal):'')},{k:'all',l:'Hamısı'}]
+                .map(c=>({ label:c.l, style:achip(flt===c.k), pick:()=>this.setState({ pkgArchFilter:c.k }) })),
               admPkgSubjCards: all.map(g => ({ ...g,
                 countLabel: g.count + ' paket',
                 pick: () => this.setState({ pkgSubjSel:g.id }, () => window.scrollTo({top:0})),

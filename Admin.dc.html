@@ -4279,6 +4279,12 @@
               </div>
             </div>
 
+            <sc-if value="{{ pkgBrowseOpen }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; justify-content:flex-end;">
+                <button onClick="{{ openPkgArchive }}" style="display:inline-flex; align-items:center; gap:8px; padding:9px 15px; border:1px solid rgba(245,158,11,.4); border-radius:11px; background:rgba(245,158,11,.1); color:#d97706; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"></path><line x1="10" y1="12" x2="14" y2="12"></line></svg>{{ pkgArchOpenLabel }}</button>
+              </div>
+            </sc-if>
+
             <sc-if value="{{ pkgGrpGridOpen }}" hint-placeholder-val="{{ true }}">
               <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px;">
                 <sc-for list="{{ admPkgGrpCards }}" as="c" hint-placeholder-count="4">
@@ -4412,6 +4418,77 @@
                 </sc-if>
               </div>
             </sc-for>
+
+            <sc-if value="{{ pkgArchiveOpen }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex; flex-direction:column; gap:16px;">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                  <button onClick="{{ closePkgArchive }}" style="display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border:1px solid var(--border); border-radius:11px; background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>Paketlərə qayıt</button>
+                </div>
+                <div style="border-radius:18px; padding:18px 20px; background:linear-gradient(120deg,#78350f,#b45309 60%,#d97706); position:relative; overflow:hidden;">
+                  <div style="position:absolute; top:-60px; right:-20px; width:200px; height:200px; border-radius:9999px; background:radial-gradient(circle,rgba(255,255,255,.18),transparent 68%); pointer-events:none;"></div>
+                  <div style="position:relative; display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                    <span style="width:46px; height:46px; flex-shrink:0; border-radius:13px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center;"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"></path><line x1="10" y1="12" x2="14" y2="12"></line></svg></span>
+                    <div style="flex:1; min-width:200px;">
+                      <h2 style="font-size:clamp(19px,2.4vw,24px); font-weight:800; margin:0; color:#fff; letter-spacing:-.01em;">Arxivlənmiş paketlər</h2>
+                      <p style="font-size:12.5px; color:rgba(255,255,255,.85); margin:4px 0 0;">{{ pkgArchHint }}</p>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div style="flex:1; min-width:200px; display:flex; align-items:center; gap:9px; padding:10px 14px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input value="{{ pkgArchSearch }}" onChange="{{ setPkgArchSearch }}" placeholder="Paket adı və ya qrup üzrə axtar…" style="flex:1; min-width:0; border:0; outline:0; background:transparent; font-family:inherit; font-size:13px; color:var(--ink);" />
+                  </div>
+                  <button onClick="{{ togglePkgArchSort }}" style="display:inline-flex; align-items:center; gap:7px; padding:10px 15px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800; white-space:nowrap;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M7 12h10"></path><path d="M11 18h2"></path></svg>{{ pkgArchSortLabel }}</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <sc-for list="{{ pkgArchGrpChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+                </div>
+                <sc-if value="{{ pkgArchEmpty }}" hint-placeholder-val="{{ true }}">
+                  <div style="padding:34px 26px; text-align:center; border-radius:16px; border:1px dashed var(--border); background:var(--surface-2);">
+                    <div style="font-size:14px; font-weight:800; color:var(--ink); margin-bottom:5px;">{{ pkgArchEmptyMsg }}</div>
+                    <div style="font-size:12px; color:var(--muted);">Paketi arxivləmək üçün kartdakı «Arxivlə» düyməsindən istifadə edin</div>
+                  </div>
+                </sc-if>
+                <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px;">
+                  <sc-for list="{{ pkgArchList }}" as="p" hint-placeholder-count="2">
+                    <div style="position:relative; overflow:hidden; display:flex; flex-direction:column; border-radius:20px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid rgba(245,158,11,.28); box-shadow:0 16px 36px -30px rgba(15,23,42,.5);">
+                      <div style="position:relative; overflow:hidden; padding:15px 18px; background:{{ p.coverGrad }}; opacity:.92;">
+                        <div style="position:absolute; inset:0; background:rgba(120,53,15,.28); pointer-events:none;"></div>
+                        <div style="position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+                          <div style="min-width:0;">
+                            <div style="font-size:10px; font-weight:800; letter-spacing:.14em; color:rgba(255,255,255,.78);">{{ p.no }}</div>
+                            <div style="font-size:16px; font-weight:800; color:#fff; letter-spacing:-.01em;">{{ p.name }}</div>
+                            <div style="font-size:10.5px; font-weight:700; color:rgba(255,255,255,.82); margin-top:3px;">{{ p.partLabel }}</div>
+                          </div>
+                          <span style="flex-shrink:0; font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#fff; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.3);">Arxivdə</span>
+                        </div>
+                      </div>
+                      <div style="padding:14px 18px 16px; display:flex; flex-direction:column; flex:1;">
+                        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:10px;">{{ p.metaLabel }}</div>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:11px;">
+                          <sc-for list="{{ p.subjChips }}" as="sc" hint-placeholder-count="2">
+                            <span style="font-size:10px; font-weight:700; padding:4px 9px; border-radius:8px; color:var(--ink); background:var(--surface-2); border:1px solid var(--border-soft);">{{ sc }}</span>
+                          </sc-for>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:4px; padding:10px 12px; border-radius:12px; background:rgba(245,158,11,.08); border:1px solid rgba(245,158,11,.2); margin-bottom:13px;">
+                          <div style="font-size:11px; font-weight:800; color:#b45309;">{{ p.archivedAtLabel }}</div>
+                          <sc-if value="{{ p.hasArchivedBy }}" hint-placeholder-val="{{ true }}">
+                            <div style="font-size:10.5px; font-weight:700; color:var(--muted);">{{ p.archivedByLabel }}</div>
+                          </sc-if>
+                          <div style="font-size:10.5px; font-weight:700; color:var(--muted);">{{ p.prevStatusLabel }}</div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-top:auto;">
+                          <span style="flex:1; font-size:15px; font-weight:800; color:var(--ink);">{{ p.priceLabel }}</span>
+                          <button onClick="{{ p.editComp }}" style="padding:9px 13px; border-radius:10px; border:1px solid rgba(8,145,178,.3); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Təfərrüat</button>
+                          <button onClick="{{ p.restore }}" style="padding:9px 15px; border-radius:10px; border:0; background:linear-gradient(90deg,#10b981,#0891b2); color:#fff; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Bərpa et</button>
+                        </div>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
 
             <sc-if value="{{ pkgEditOpen }}" hint-placeholder-val="{{ false }}">
               <div onClick="{{ closePkgEdit }}" style="position:fixed; inset:0; z-index:260; background:rgba(0,0,0,.55); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:24px;">
@@ -8806,7 +8883,7 @@ class Component extends DCLogic {
     aqMode:'manual', aqAiTopic:'', aqAiCount:'10', aqAiDiff:'medium', aqAiGroup:'all', aqAiLang:'az', aqAiImageName:'', aqAiImageData:'', aqAiLoading:false,
     aqChat:[], aqChatInput:'', aqChatImg:'', aqChatImgName:'', aqChatBusy:false,
     aqHelpAsk:'', aqHelpBusy:false, aqHelpErr:'', aqHelpNote:'', aqHelpImg:'', aqHelpImgName:'',
-    pkgGrpSel:null, pkgEditId:null, pkgEditIds:[], pkgEditQuery:'', pkgEditSubj:'all', pkgEditDiff:'all', pkgEditName:'',
+    pkgGrpSel:null, pkgArchiveOpen:false, pkgArchSearch:'', pkgArchGrp:'all', pkgArchSort:'recent', pkgEditId:null, pkgEditIds:[], pkgEditQuery:'', pkgEditSubj:'all', pkgEditDiff:'all', pkgEditName:'',
     shellDraft:{ name:'', group:'I', part:'blok', hours:3, price:0, free:true, perSubj:{} },
     qTargetPkg:'bank',
     aqFillImg:'', aqFillName:'', aqFillLoading:false, aqFillErr:'',
@@ -12161,7 +12238,8 @@ class Component extends DCLogic {
     /* Sualı və ya imtahan tarixçəsi olan paket SİLİNMİR → ARXİV. Suallar,
        nəticələr, ödəniş/alış qeydləri, audit jurnalı TOXUNULMUR (kaskad yox). */
     if (!window.confirm((hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Silmək əvəzinə ARXİVƏ keçirilsin? Keçmiş nəticələr və ödəniş qeydləri qalır, yeni cəhdlər bağlanır.')) return;
-    this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, status:'archived', published:false, active:false, archivedAt:new Date().toISOString()}:x) }));
+    { const _by=(this.USER&&this.USER.email)||'admin';
+      this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.status||'ready'), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) })); }
     try { window.AbtrAudit && window.AbtrAudit.log('admin','package_archive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ hasHistory:hasHist, qCount:qN } }); } catch(e){}
     try { if (window.AbtrToast) window.AbtrToast('Paket arxivləşdirildi — tarixçə qorunur.', true); } catch(e){}
   };
@@ -17374,17 +17452,26 @@ class Component extends DCLogic {
           toggle: () => this.toggleAdmPkg(p.id), remove: () => this.delAdmPkg(p.id),
           isCancelled: p.status==='cancelled', isArchived: p.status==='archived',
           isLive: p.status!=='cancelled' && p.status!=='archived',
+          archivedAtRaw: p.archivedAt||'',
+          archivedAtLabel: p.archivedAt ? ('Arxivləndi: '+String(p.archivedAt).slice(0,10)) : 'Arxivləndi: —',
+          archivedByLabel: p.archivedBy ? ('Arxivləyən: '+p.archivedBy) : '',
+          hasArchivedBy: !!p.archivedBy,
+          prevStatusLabel: 'Əvvəlki status: '+({ready:'Hazır',draft:'Qaralama',published:'Platformada',cancelled:'Ləğv'}[p.prevStatus]||'Hazır'),
           cancel: () => this.askConfirm({ title:'İmtahanı ləğv etmək',
             msg:'Paket platformadan çıxarılacaq və «Ləğv edilib» statusu alacaq. Verilmiş nəticələr qalır; paket sonradan bərpa edilə bilər.',
             targetLabel:'Paket', target:p.name, meta:p.questions+' sual', okLabel:'Bəli, ləğv et',
             onOk: () => { this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id?x:({ ...x, status:'cancelled', published:false, active:false })) }));
               try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_cancel','exams',p.name,null,null); } catch(e){} } }),
-          archive: () => this.askConfirm({ title:'Arxivə köçürmək', danger:false,
-            msg:'Paket arxivə köçürüləcək — platformada görünmür, siyahıda qalır.',
-            targetLabel:'Paket', target:p.name, okLabel:'Arxivlə',
-            onOk: () => { this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id?x:({ ...x, status:'archived', published:false, active:false })) }));
-              try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_archive','exams',p.name,null,null); } catch(e){} } }),
-          restore: () => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id?x:({ ...x, status:((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0))?'ready':'draft' })) })),
+          archive: () => this.askConfirm({ title:'Paketi arxivləşdirmək', danger:false,
+            msg:'Paket arxivə köçürülür — platformada görünmür, tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR. Paket SİLİNMİR; «Arxivlənmiş paketlər» bölməsinə keçir və sonradan bərpa edilə bilər.',
+            targetLabel:'Paket', target:p.name, meta:(p.questions||0)+' sual',
+            note:'Sonradan «Bərpa et» ilə geri qaytara bilərsiniz.', okLabel:'Bəli, arxivləşdir',
+            onOk: () => { const _by=(this.USER&&this.USER.email)||'admin';
+              this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id?x:({ ...x, prevStatus:(x.status||'ready'), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by })) }));
+              try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_archive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name }); } catch(e){} } }),
+          restore: () => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id ? x : (() => {
+            const y={ ...x, status:((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0))?'ready':'draft' };
+            delete y.prevStatus; return y; })()) })),
           editComp: () => this.openPkgEdit(p.id) }));
         return {
           pkgD_name: d.name||'', pkgD_setName:(e)=>this.setPkgD('name', e.target.value),
@@ -17486,8 +17573,13 @@ class Component extends DCLogic {
                vahidi yalnız Vahid Sınaqdır (bax: Vahid sınaqlar bölməsi). Burada
                paket qrupları yalnız tərkib/fənn məlumatı göstərir. Mövcud alış,
                ödəniş və nəticə qeydləri (abtr_payTx/abtr_results) TOXUNULMUR. */
+            const archiveOpen = !!this.state.pkgArchiveOpen;
+            /* Aktiv qrup brauzeri arxivlənmişləri gizlədir — arxiv üçün ayrıca
+               «Arxivlənmiş paketlər» bölməsi var (spec 3.1). Ləğv edilmiş paketlər
+               bu axının hissəsi deyil, siyahıda qalır. */
+            const activeP = pkgs.filter(p => !p.isArchived);
             const all = this.EXAM_GROUPS.map(g => {
-              const own = pkgs.filter(p => p.groupId===g.id);
+              const own = activeP.filter(p => p.groupId===g.id);
               return { id:g.id, name:(lang==='az'?g.az:g.ru), grad:g.grad,
                 metaLabel: own.length + ' paket · ' + own.filter(p=>p.isPublished || (p.isLegacy && p.isActive)).length + ' platformada',
                 subjLabel: (g.subs||[]).map(nmS).join(' • '),
@@ -17496,13 +17588,47 @@ class Component extends DCLogic {
                 hasPkgs: own.length>0, noPkgs: own.length===0, pkgs:own, count:own.length };
             });
             const sel = all.find(g => g.id===this.state.pkgGrpSel) || null;
+            /* ---- Xüsusi arxiv bölməsi: yalnız admin-sahibli arxiv paketləri.
+               Axtarış + imtahan qrupu + arxiv tarixinə görə sıralama (spec 3.1).
+               Admin icazələri genişləndirilmir — yalnız admPkgs üzərində. ---- */
+            const gName2 = (id) => { const g=this.EXAM_GROUPS.find(x=>x.id===id); return g?(lang==='az'?g.az:g.ru):('Qrup '+id); };
+            const arch = pkgs.filter(p => p.isArchived);
+            const aq = (this.state.pkgArchSearch||'').trim().toLowerCase();
+            const agrp = this.state.pkgArchGrp || 'all';
+            const asort = this.state.pkgArchSort || 'recent';
+            let archShown = arch.filter(p => {
+              if (agrp!=='all' && p.groupId!==agrp) return false;
+              if (!aq) return true;
+              const hay = ((p.name||'')+' '+gName2(p.groupId)+' '+((p.subjChips||[]).join(' '))).toLowerCase();
+              return hay.indexOf(aq)>=0; });
+            archShown = archShown.slice().sort((a,b)=> asort==='name'
+              ? String(a.name||'').localeCompare(String(b.name||''))
+              : String(b.archivedAtRaw||'').localeCompare(String(a.archivedAtRaw||'')));
+            const archGrpIds = [...new Set(arch.map(p => p.groupId).filter(Boolean))];
+            const achip = (on) => 'font-family:inherit; font-size:11.5px; font-weight:800; padding:8px 14px; border-radius:9999px; cursor:pointer; white-space:nowrap; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#d97706,#f59e0b); color:#fff;':'background:var(--surface-2); color:var(--muted);');
             return {
-              admPkgGroups: sel ? [sel] : [],
+              admPkgGroups: (sel && !archiveOpen) ? [sel] : [],
               admPkgGrpCards: all.map(g => ({ ...g,
                 pick: () => this.setState({ pkgGrpSel:g.id }, () => window.scrollTo({top:0})),
                 cardStyle:'text-align:left; width:100%; font-family:inherit; cursor:pointer; border-radius:18px; padding:18px 20px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); transition:transform .2s, border-color .2s;' })),
-              pkgGrpGridOpen: !sel, pkgGrpOpen: !!sel, pkgGrpSelName: (sel ? sel.name : ''),
-              pkgGrpBack: () => this.setState({ pkgGrpSel:null }, () => window.scrollTo({top:0}))
+              pkgGrpGridOpen: !sel && !archiveOpen, pkgGrpOpen: (!!sel && !archiveOpen), pkgGrpSelName: (sel ? sel.name : ''),
+              pkgGrpBack: () => this.setState({ pkgGrpSel:null }, () => window.scrollTo({top:0})),
+              /* Arxiv bölməsi VM */
+              pkgBrowseOpen: !archiveOpen, pkgArchiveOpen: archiveOpen,
+              pkgArchCount: arch.length,
+              pkgArchOpenLabel: 'Arxiv' + (arch.length ? (' · '+arch.length) : ''),
+              openPkgArchive: () => this.setState({ pkgArchiveOpen:true, pkgGrpSel:null }, () => window.scrollTo({top:0})),
+              closePkgArchive: () => this.setState({ pkgArchiveOpen:false }, () => window.scrollTo({top:0})),
+              pkgArchSearch: this.state.pkgArchSearch||'',
+              setPkgArchSearch: (e) => this.setState({ pkgArchSearch:e.target.value }),
+              pkgArchSortLabel: (asort==='name' ? 'Ada görə' : 'Ən son arxivlənən'),
+              togglePkgArchSort: () => this.setState(s => ({ pkgArchSort:(s.pkgArchSort==='name'?'recent':'name') })),
+              pkgArchGrpChips: [{id:'all',name:'Bütün qruplar'}].concat(archGrpIds.map(id=>({id,name:gName2(id)})))
+                .map(c=>({ label:c.name, style:achip(agrp===c.id), pick:()=>this.setState({ pkgArchGrp:c.id }) })),
+              pkgArchList: archShown,
+              pkgArchEmpty: archShown.length===0,
+              pkgArchEmptyMsg: (arch.length===0 ? 'Hələ arxivlənmiş paket yoxdur' : 'Bu süzgəcə uyğun arxiv paketi yoxdur'),
+              pkgArchHint: arch.length + ' arxivlənmiş paket · nəticələr, cavablar və ödəniş qeydləri qorunur'
             };
           })(),
           ...(() => {

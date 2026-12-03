@@ -12250,7 +12250,7 @@ class Component extends DCLogic {
        nəticələr, ödəniş/alış qeydləri, audit jurnalı TOXUNULMUR (kaskad yox). */
     if (!window.confirm((hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Silmək əvəzinə ARXİVƏ keçirilsin? Keçmiş nəticələr və ödəniş qeydləri qalır, yeni cəhdlər bağlanır.')) return;
     { const _by=(this.USER&&this.USER.email)||'admin';
-      this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.status||'ready'), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) })); }
+      this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.published?'published':(x.status||'ready')), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) })); }
     try { window.AbtrAudit && window.AbtrAudit.log('admin','package_archive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ hasHistory:hasHist, qCount:qN } }); } catch(e){}
     try { if (window.AbtrToast) window.AbtrToast('Paket arxivləşdirildi — tarixçə qorunur.', true); } catch(e){}
   };
@@ -17483,14 +17483,17 @@ class Component extends DCLogic {
             targetLabel:'Paket', target:p.name, meta:(p.questions||0)+' sual',
             note:'Sonradan «Bərpa et» ilə geri qaytara bilərsiniz.', okLabel:'Bəli, arxivləşdir',
             onOk: () => { const _by=(this.USER&&this.USER.email)||'admin';
-              this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id?x:({ ...x, prevStatus:(x.status||'ready'), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by })) }));
+              this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id?x:({ ...x, prevStatus:(x.published?'published':(x.status||'ready')), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by })) }));
               try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_archive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name }); } catch(e){} } }),
           restore: () => this.askConfirm({ title:'Paketi bərpa etmək',
-            msg:'Paket arxivdən çıxıb aktiv paket idarəetməsinə qayıdır — eyni paket (eyni ID, sahib, suallar, versiyalar, nəticələr və ödəniş əlaqələri qorunur), yeni paket yaradılmır. Tamamlanıbsa «Hazır», yarımçıqdırsa «Qaralama» statusu alır; platformaya yenidən siz yerləşdirəcəksiniz.',
+            msg:'Paket arxivdən çıxıb aktiv paket idarəetməsinə qayıdır — eyni paket (eyni ID, sahib, suallar, versiyalar, nəticələr və ödəniş əlaqələri qorunur), yeni paket yaradılmır. Tamamlanıbsa «Hazır», yarımçıqdırsa «Qaralama» statusu alır'+(p.prevStatus==='published'?' (əvvəl DƏRC idi — platformaya avtomatik qaytarılmır, imtahan yenidən açılmır; yenidən yerləşdirmək lazımdır)':'; platformaya yenidən siz yerləşdirəcəksiniz')+'.',
             targetLabel:'Paket', target:p.name, meta:(p.questions||0)+' sual', okLabel:'Bəli, bərpa et',
-            onOk: () => this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id ? x : (() => {
-              const y={ ...x, status:((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0))?'ready':'draft' };
-              delete y.prevStatus; return y; })()) })) }),
+            onOk: () => { const wasPub=p.prevStatus==='published'; const _by=(this.USER&&this.USER.email)||'admin';
+              this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id ? x : (() => {
+                const y={ ...x, status:((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0))?'ready':'draft', published:false, active:false, restoredAt:new Date().toISOString(), restoredBy:_by };
+                delete y.prevStatus; return y; })()) }));
+              try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_unarchive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ wasPublished:wasPub } }); } catch(e){}
+              if (wasPub) { try{ if(window.AbtrToast) window.AbtrToast('Paket bərpa olundu — platformaya qaytarmaq üçün yenidən «yerləşdirin». İmtahan avtomatik açılmır.', true); }catch(e){} } } }),
           editComp: () => this.openPkgEdit(p.id) }));
         return {
           pkgD_name: d.name||'', pkgD_setName:(e)=>this.setPkgD('name', e.target.value),
@@ -18100,7 +18103,7 @@ class Component extends DCLogic {
           admin_sub_grant:'Abunəlik verildi', admin_sub_cancel:'Abunəlik ləğvi', exam_score_corrected:'Bal düzəldildi',
           admin_wipe_questions:'Suallar silindi', join_approved:'Qoşulma təsdiqi', join_rejected:'Qoşulma rədd',
           template_update:'Şablon yeniləndi', vsinaq_publish:'Sınaq yayımlandı', vsinaq_save:'Sınaq saxlanıldı',
-          dup_decision:'Dublikat qərarı', exam_cancel:'İmtahan ləğvi', exam_archive:'İmtahan arxivi' };
+          dup_decision:'Dublikat qərarı', exam_cancel:'İmtahan ləğvi', exam_archive:'İmtahan arxivi', exam_unarchive:'İmtahan bərpası' };
         const humanAction = (a) => ACTL[a] || (a ? a.replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase()) : '—');
         const isFail = (r) => r && r.status==='failed';
         const CLR = (r) => isFail(r) ? '#ef4444' : /delete|refund|denied|blocked|wipe/.test(r.action||'') ? '#ef4444'

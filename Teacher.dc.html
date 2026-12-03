@@ -15189,23 +15189,29 @@ _aiPlain = (s) => String(s||'')
      Tələbələr yeni cəhd verə bilmir; nəticə/cavab/ödəniş qeydləri QALIR. */
   _archiveAdmPkgNow = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     const _by=((this.state.ts&&this.state.ts.email)||(this.USER&&this.USER.email)||'teacher');
-    this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.status||'ready'), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) }), this._saveTeacher);
+    this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.published?'published':(x.status||'ready')), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) }), this._saveTeacher);
     this._pkgAudit('package_archive', p, { qCount:(p.qIds||[]).length }); };
   archiveAdmPkg = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     this.askConfirm({ title:'Paketi arxivləşdirmək', msg:'Paket arxivə keçir — platformada görünmür, tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',
       targetLabel:'Paket', target:(p.name||'Paket'), meta:((p.questions||0)+' sual'),
       note:'Sonradan «Bərpa et» ilə geri qaytara bilərsiniz.', okLabel:'Bəli, arxivləşdir',
       onOk:()=>this._archiveAdmPkgNow(id) }); };
-  /* Arxivdən bərpa — tərkib dolu isə «Hazır», əks halda «Qaralama». Dublikat yox. */
+  /* Arxivdən bərpa — tərkib dolu isə «Hazır», əks halda «Qaralama». Dublikat yox.
+     ⚠ Əvvəl DƏRC olunmuş olsa belə published:true QAYTARILMIR — imtahan avtomatik
+     yenidən AÇILMIR; istifadəçi mövcud dərc axını ilə yenidən yerləşdirməlidir
+     (spec 7: bərpa ≠ imtahanın yenidən açılması). restoredAt/restoredBy yazılır. */
   _restoreAdmPkgNow = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
+    const wasPub = p.prevStatus==='published'; const _by=((this.state.ts&&this.state.ts.email)||(this.USER&&this.USER.email)||'teacher');
     this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>{ if(x.id!==id) return x;
       const full=((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0));
-      const y={...x, status:(full?'ready':'draft')}; delete y.prevStatus; return y; }) }), this._saveTeacher);
-    this._pkgAudit('package_unarchive', p, { qCount:(p.qIds||[]).length }); };
+      const y={...x, status:(full?'ready':'draft'), published:false, active:false, restoredAt:new Date().toISOString(), restoredBy:_by}; delete y.prevStatus; return y; }) }), this._saveTeacher);
+    this._pkgAudit('package_unarchive', p, { qCount:(p.qIds||[]).length, wasPublished:wasPub });
+    if (wasPub) { try{ if(window.AbtrToast) window.AbtrToast('Paket bərpa olundu — platformaya qaytarmaq üçün yenidən «yerləşdirin». İmtahan avtomatik açılmır.', true); }catch(e){} } };
   restoreAdmPkg = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     const full=((p.targetTotal||0)>0 && (p.qIds||[]).length>=(p.targetTotal||0));
+    const wasPub = p.prevStatus==='published';
     this.askConfirm({ title:'Paketi bərpa etmək',
-      msg:'Paket arxivdən çıxıb aktiv paket idarəetməsinə qayıdır — eyni paket (eyni ID, suallar, nəticələr və ödəniş qeydləri qorunur), yeni paket yaradılmır. Status '+(full?'«Hazır»':'«Qaralama»')+' olacaq; platformaya yenidən siz yerləşdirəcəksiniz.',
+      msg:'Paket arxivdən çıxıb aktiv paket idarəetməsinə qayıdır — eyni paket (eyni ID, suallar, nəticələr və ödəniş qeydləri qorunur), yeni paket yaradılmır. Status '+(full?'«Hazır»':'«Qaralama»')+' olacaq'+(wasPub?' (əvvəl DƏRC idi — platformaya avtomatik qaytarılmır, imtahan yenidən açılmır; yenidən yerləşdirmək lazımdır)':'; platformaya yenidən siz yerləşdirəcəksiniz')+'.',
       targetLabel:'Paket', target:(p.name||'Paket'), meta:((p.qIds||[]).length+' sual'),
       okLabel:'Bəli, bərpa et', onOk:()=>this._restoreAdmPkgNow(id) }); };
   delAdmPkg = (id) => { const p = (this.state.admPkgs||[]).find(x=>x.id===id) || {};

@@ -4749,6 +4749,21 @@
           </sc-if>
         </sc-if>
 
+        <!-- ===== TƏDRİS MƏRKƏZİ — 10 bölməni birləşdirən üfüqi tab paneli ===== -->
+        <sc-if value="{{ tIsTMerkez }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-bottom:20px;">
+            <div style="display:flex; align-items:center; gap:11px; margin-bottom:12px;">
+              <span style="width:34px; height:34px; flex-shrink:0; border-radius:10px; background:linear-gradient(135deg,#06b6d4,#a855f7); display:flex; align-items:center; justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><use href="#i-layers"></use></svg></span>
+              <h2 style="font-size:20px; font-weight:800; margin:0;">Tədris Mərkəzi</h2>
+            </div>
+            <div class="app-scroll" role="tablist" style="display:flex; gap:2px; overflow-x:auto; border-bottom:1px solid var(--border); -webkit-overflow-scrolling:touch;">
+              <sc-for list="{{ tmerkezTabs }}" as="t" hint-placeholder-count="10">
+                <button onClick="{{ t.go }}" style="{{ t.style }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{ t.iconColor }}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
         <!-- ===== ŞƏXSİ İŞ SAHƏSİ (Phase 12) ===== -->
         <sc-if value="{{ tIsWorkspace }}" hint-placeholder-val="{{ false }}">
           <div style="max-width:900px; margin:0 auto;">
@@ -10823,6 +10838,20 @@ class Component extends DCLogic {
     {id:'qreports', label:'Bildirişlər', ru:'Уведомления', icon:'#i-alert'},
     {id:'lead', label:'Liderlik', ru:'Лидерство', icon:'#i-trophy'}
   ];
+  /* «Tədris Mərkəzi» — sidebar-da tək menyuda birləşdirilən 10 bölmə (sıra = tab sırası).
+     Bölmələrin daxili kodu DƏYİŞMİR — yalnız naviqasiya birləşdirilir. */
+  TMERKEZ_IDS = ['groups','curriculum','lessons','lesspkg','matassign','parents','comms','business','workspace','perf'];
+  /* Sidebar/mobil naviqasiya üçün TSUB_DEFS — 10 bölmə tək «tmerkez» girişi ilə əvəzlənir
+     (ilk bölmənin — Qruplar — mövqeyində). Top tab paneli üçün TSUB_DEFS-in özü işlənir. */
+  tsubNavDefs() {
+    const ids = this.TMERKEZ_IDS; const out = []; let inserted = false;
+    this.TSUB_DEFS.forEach(d => {
+      if (ids.indexOf(d.id) !== -1) {
+        if (!inserted) { out.push({ id:'tmerkez', label:'Tədris Mərkəzi', ru:'Учебный центр', icon:'#i-layers' }); inserted = true; }
+      } else out.push(d);
+    });
+    return out;
+  }
   teacherHomeVals() {
     const t = this.state.ts||this.TS_DEF; const name=(t.name||'Müəllim').trim(); const parts=name.split(/\s+/);
     const initials=(parts[0][0]+((parts[1]||'')[0]||'')).toUpperCase();
@@ -12839,6 +12868,15 @@ class Component extends DCLogic {
         apply:()=>this.applyTeacherRegrade(rq.id) }; });
     const regradeEmpty = regradeRows.length===0;
 
+    // ===== Tədris Mərkəzi — 10 bölməni birləşdirən üfüqi tab paneli =====
+    const _TMK = this.TMERKEZ_IDS;
+    const tIsTMerkez = _TMK.indexOf(sub) !== -1;
+    const _tmkDef = (id) => this.TSUB_DEFS.find(d => d.id===id) || { id:id, label:id };
+    const tmerkezTabs = _TMK.map(id => { const d=_tmkDef(id); const act = (sub===id);
+      return { id:id, label:(lang==='ru'&&d.ru)?d.ru:d.label, go:()=>this.setTSub(id),
+        style:'flex-shrink:0; display:inline-flex; align-items:center; gap:7px; padding:12px 18px 11px; border:0; border-bottom:3px solid '+(act?'#a855f7':'transparent')+'; background:transparent; cursor:pointer; font-family:inherit; font-size:14px; font-weight:'+(act?'800':'600')+'; white-space:nowrap; transition:color .18s, border-color .18s; color:'+(act?'var(--ink)':'var(--muted)')+';',
+        iconColor:(act?'#a855f7':'var(--muted)'), iconHref:d.icon }; });
+
     // dashboard widgets — canlı nəticələrdən
     const myRes = students.reduce((a,s)=>a.concat(_sMatch(s)),[]);
     const _todayISO = new Date().toISOString().slice(0,10);
@@ -13843,6 +13881,7 @@ class Component extends DCLogic {
       tIsDash:sub==='dash', tIsStudents:sub==='students', tIsGroups:sub==='groups', tIsHomework:sub==='homework',
       tIsExams:sub==='exams', tIsPkgCreate:sub==='pkgcreate', tIsPkgs:sub==='pkgs', tIsQbank:sub==='qbank', tIsRegrade:sub==='regrade', tIsAi:sub==='ai', tIsReports:sub==='reports', tIsLead:sub==='lead', tIsSettings:sub==='settings', tIsPayments:sub==='payments',
       regradeRows, regradeEmpty,
+      tIsTMerkez, tmerkezTabs,
       ...this.paymentVals(lang, tr),
       tIsEarnings: sub==='earnings',
       tIsQReports: sub==='qreports',
@@ -15422,9 +15461,10 @@ _aiPlain = (s) => String(s||'')
       {id:'contact', label:tr.contact, icon:'#i-mail', color:'#14b8a6'},
       {id:'admin', label:tr.adminPanel, icon:'#i-settings', color:'#94a3b8', adminOnly:true}
     ].filter(n => !n.adminOnly || isAdminUser).filter(n => !(n.hideForTeacher && isTeacherUser));
-    const _subNavColors = { thome:'#8b5cf6', mypanel:'#22d3ee', students:'#a855f7', homework:'#f97316', exams:'#3b82f6', qbank:'#06b6d4', reports:'#6366f1', lead:'#facc15', settings:'#94a3b8', payments:'#10b981' };
+    const _subNavColors = { thome:'#8b5cf6', mypanel:'#22d3ee', students:'#a855f7', homework:'#f97316', exams:'#3b82f6', qbank:'#06b6d4', reports:'#6366f1', lead:'#facc15', settings:'#94a3b8', payments:'#10b981', tmerkez:'#a855f7' };
     const _tCurSub = this.state.tSub || 'thome';
-    const _teacherSubNav = isTeacherUser ? this.TSUB_DEFS.map(d => ({ id:'teacher', sub:d.id, label:(lang==='ru'&&d.ru)?d.ru:d.label, icon:d.icon, color:_subNavColors[d.id]||'#94a3b8' })) : [];
+    const _inTMerkez = this.TMERKEZ_IDS.indexOf(_tCurSub) !== -1;
+    const _teacherSubNav = isTeacherUser ? this.tsubNavDefs().map(d => ({ id:'teacher', sub:d.id, label:(lang==='ru'&&d.ru)?d.ru:d.label, icon:d.icon, color:_subNavColors[d.id]||'#94a3b8' })) : [];
     const _navAll = isTeacherUser
       ? (() => {
           const rest = navDefs.slice(1);
@@ -15440,10 +15480,10 @@ _aiPlain = (s) => String(s||'')
         })()
       : navDefs;
     const navItems = _navAll.map(n => {
-      const on = n.sub ? (scr==='teacher' && _tCurSub===n.sub) : (n.id==='teacher' ? false : scr===n.id);
+      const on = n.sub ? (scr==='teacher' && (n.sub==='tmerkez' ? _inTMerkez : _tCurSub===n.sub)) : (n.id==='teacher' ? false : scr===n.id);
       return {
         label:n.label, iconHref:n.icon, iconColor:n.color,
-        go:() => { if (n.sub) { this.go('teacher'); this.setTSub(n.sub); } else this.go(n.id); },
+        go:() => { if (n.sub) { this.go('teacher'); this.setTSub(n.sub==='tmerkez' ? 'groups' : n.sub); } else this.go(n.id); },
         style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + (on ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
       };
     });
@@ -17163,8 +17203,9 @@ _aiPlain = (s) => String(s||'')
     const _mTStyle = (on) => 'display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:3px; min-width:0; min-height:52px; padding:4px 2px; border:0; background:transparent; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; color:' + (on ? '#22d3ee' : 'var(--muted)') + ';';
     const _mIconWrap = (c) => c ? 'width:50px; height:50px; margin-top:-24px; border-radius:16px; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#06b6d4,#3b82f6 55%,#a855f7); box-shadow:0 10px 24px -8px rgba(59,130,246,.7); border:3px solid var(--page-bg);' : 'width:28px; height:28px; display:flex; align-items:center; justify-content:center;';
     const _mSheetStyle = (on) => 'display:flex; align-items:center; gap:10px; min-width:0; min-height:52px; padding:10px 12px; border-radius:13px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:600; text-align:left; color:var(--ink); ' + (on ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); border:1px solid rgba(34,211,238,.45);' : 'background:var(--surface-2); border:1px solid var(--border-soft);');
-    const _tOnM = (s) => scr==='teacher' && _tCurSub===s;
-    const _tSubGo = (s) => () => { this.go('teacher'); this.setTSub(s); };
+    const _inTMerkezM = this.TMERKEZ_IDS.indexOf(_tCurSub) !== -1;
+    const _tOnM = (s) => scr==='teacher' && (s==='tmerkez' ? _inTMerkezM : _tCurSub===s);
+    const _tSubGo = (s) => () => { this.go('teacher'); this.setTSub(s==='tmerkez' ? 'groups' : s); };
     const mTabs = [
       {label:(lang==='az'?'Ana səhifə':'Главная'), icon:'#i-home', on:_tOnM('thome'), go:_tSubGo('thome')},
       {label:(lang==='az'?'Tələbələr':'Ученики'), icon:'#i-users', on:_tOnM('students'), go:_tSubGo('students')},
@@ -17174,11 +17215,11 @@ _aiPlain = (s) => String(s||'')
     ].map(t => { const on = t.menu ? !!this.state.mMenuOpen : t.on;
       return { label:t.label, icon:t.icon, cur:(on && !t.menu) ? 'page' : 'false', style:_mTStyle(on), iconWrap:_mIconWrap(t.center),
         go: t.menu ? () => this.setState(s => ({ mMenuOpen:!s.mMenuOpen })) : () => { this.setState({ mMenuOpen:false }); t.go(); } }; });
-    const mMenuItems = this.TSUB_DEFS.map(d => ({ label:(lang==='ru'&&d.ru)?d.ru:d.label, iconHref:d.icon, iconColor:'#22d3ee', style:_mSheetStyle(_tOnM(d.id)),
-      go:() => { this.setState({ mMenuOpen:false }); this.go('teacher'); this.setTSub(d.id); } }));
+    const mMenuItems = this.tsubNavDefs().map(d => ({ label:(lang==='ru'&&d.ru)?d.ru:d.label, iconHref:d.icon, iconColor:'#22d3ee', style:_mSheetStyle(_tOnM(d.id)),
+      go:() => { this.setState({ mMenuOpen:false }); this.go('teacher'); this.setTSub(d.id==='tmerkez' ? 'groups' : d.id); } }));
     const _mVw = this.state.mVw || 1024;
     const _mFit = Math.max(4, Math.floor((_mVw - 20) / 96) - 1);
-    const _mAll = this.TSUB_DEFS.map(d => ({ label:(lang==='ru'&&d.ru)?d.ru:d.label, icon:d.icon, on:_tOnM(d.id), go:_tSubGo(d.id) }));
+    const _mAll = this.tsubNavDefs().map(d => ({ label:(lang==='ru'&&d.ru)?d.ru:d.label, icon:d.icon, on:_tOnM(d.id), go:_tSubGo(d.id) }));
     const _mWideStyle = (on) => 'flex:1 1 0; min-width:0; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:4px 2px; border-radius:12px; border:0; cursor:pointer; font-family:inherit; -webkit-tap-highlight-color:transparent; ' + (on ? 'background:linear-gradient(180deg,rgba(6,182,212,.16),rgba(168,85,247,.12)); color:#22d3ee;' : 'background:transparent; color:var(--muted);');
     const _mHidOn = _mAll.slice(_mFit).some(x => x.on);
     const mTabsWide = _mAll.slice(0, _mFit).map(x => ({ label:x.label, icon:x.icon, cur:x.on?'page':'false', style:_mWideStyle(x.on), go:() => { this.setState({ mMenuOpen:false }); x.go(); } }))

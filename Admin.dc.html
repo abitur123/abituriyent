@@ -13,6 +13,7 @@
 <helmet>
   <script src="./abtr-backend.js"></script>
   <script src="./data-layer.js"></script>
+  <script src="./vsstats.js"></script>
   <script src="./symbol-keyboard.js"></script>
   <script src="./abtr-sync.js"></script>
   <script src="./abtr-i18n-ru.js"></script>
@@ -12142,86 +12143,13 @@ class Component extends DCLogic {
     let pays = [], results = [];
     try { pays = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_payTx')||'[]') || []; } catch(e){}
     try { results = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]') || []; } catch(e){}
-    const num = (x) => Number(x)||0;
-    const low = (x) => String(x||'').toLowerCase();
-    /* orijinal tx id → vsId (refund-u düzgün vahid sınağa bağlamaq üçün) */
-    const txVs = {};
-    pays.forEach(t => { if (t && t.id) txVs[String(t.id)] = t.vsId || (t.meta && t.meta.vsId) || null; });
-    /* pkgId → onu işlədən vahid sınaq(lar). Tarixi qeydlər YALNIZ paket TƏK bir
-       vahid sınağa aiddirsə bağlanır (ambiguity → bağlama, Section 10.4). */
-    const pkgOwners = {};
-    (vsList||[]).forEach(v => { [['buraxilis', v.buraxilisPkgId], ['blok', v.blokPkgId]].forEach(pr => {
-      if (pr[1]) { const k=String(pr[1]); (pkgOwners[k] || (pkgOwners[k]=[])).push({ id:v.id, part:pr[0] }); } }); });
-    const uPkg = (pid) => { const a = pkgOwners[String(pid)]; return (a && a.length===1) ? a[0] : null; };
-    const byId = {};
-    (vsList||[]).forEach(v => { byId[v.id] = { buyers:new Set(), purchases:0, gross:0, collected:0, refunded:0,
-      pending:0, pendingAmt:0, failed:0, _pay:{}, _part:{}, _pd:{}, students:{} }; });
-    /* === ödənişlər === */
-    pays.forEach(t => {
-      if (!t || t.type!=='exam') return;
-      /* 1) açıq vsId ştampı; 2) refund→orijinal tx-in vsId-i; 3) tarixi qeyd üçün
-         TƏK sahibli pkgId. Heç biri yoxdursa qeyd atfolunmur (maliyyə jurnalında
-         qalır — Section 10: uydurma əlaqə yaradılmır). */
-      const vid = t.vsId || (t.meta && t.meta.vsId) || (t.refundOf ? txVs[String(t.refundOf)] : null)
-        || (t.pkgId ? (uPkg(t.pkgId)||{}).id : null) || null;
-      if (!vid || !byId[vid]) return;
-      const S = byId[vid]; const u = low(t.user);
-      const st = low(t.status);
-      if (st==='refunded' || num(t.amount)<0) { S.refunded += Math.abs(num(t.amount)); return; }
-      if (st==='pending') { S.pending++; S.pendingAmt += num(t.amount); if(u) S._pay[u]='pending'; return; }
-      if (st==='failed' || st==='cancelled') { S.failed++; if(u && !S._pay[u]) S._pay[u]='failed'; return; }
-      /* uğurlu alış (ok) */
-      S.purchases++; S.gross += num(t.amount); S.collected += num(t.amount);
-      if (u) { S.buyers.add(u); S._pay[u] = t.free ? 'free' : 'paid';
-        if (!S._pd[u] || String(t.date)<String(S._pd[u])) S._pd[u] = t.date; }
-    });
-    /* === iştirak (results) === */
-    results.forEach(r => {
-      if (!r || r.role!=='student') return;
-      const hit = r.vsId && byId[r.vsId] ? { id:r.vsId, part:(/-blok-/.test(String(r.pkgId||''))?'blok':'buraxilis') }
-        : (r.pkgId ? uPkg(r.pkgId) : null);
-      if (!hit || !byId[hit.id]) return;
-      const S = byId[hit.id]; const u = low(r.user);
-      const P = S._part[u] || (S._part[u] = { parts:{}, incomplete:false, start:'', done:'', dim:0 });
-      P.parts[hit.part] = true;
-      if (num(r.answered) < num(r.total)) P.incomplete = true;
-      P.dim += num(r.dim);
-      if (!P.start || String(r.date)<P.start) P.start = r.date;
-      if (!P.done || String(r.date)>P.done) P.done = r.date;
-      if (!S.students[u]) S.students[u] = { name:r.name||u, sid:r.sid||u };
-      else if (!S.students[u].name && r.name) S.students[u].name = r.name;
-    });
-    return { byId, raw:{ pays, results } };
+    /* Alqoritm vsstats.js-də (TƏK MƏNBƏ, Node-da test olunur). */
+    if (window.AbtrVsStats) return window.AbtrVsStats.statsMap(vsList||[], pays, results);
+    const empty = {}; (vsList||[]).forEach(v => { empty[v.id] = { buyers:new Set(), purchases:0, gross:0, collected:0, refunded:0, pending:0, pendingAmt:0, failed:0, _pay:{}, _part:{}, _pd:{}, students:{} }; });
+    return { byId:empty, raw:{ pays, results } };
   };
-  /* Xam aqreqatı → təqdim oluna bilən statistika (iştirak qrupları + tələbə sətirləri). */
-  _vsStatView = (S) => {
-    if (!S) return { buyers:0, purchases:0, gross:0, collected:0, refunded:0, pending:0, pendingAmt:0, failed:0,
-      notStarted:0, inProgress:0, completed:0, abandoned:0, students:[] };
-    const users = new Set();
-    S.buyers.forEach(u => users.add(u));
-    Object.keys(S._part||{}).forEach(u => users.add(u));
-    let notStarted=0, inProgress=0, completed=0, abandoned=0;
-    const students = [];
-    users.forEach(u => {
-      const P = (S._part||{})[u] || null;
-      const partsDone = P ? Object.keys(P.parts).length : 0;
-      const isBuyer = S.buyers.has(u);
-      let status;
-      if (partsDone>=2) { status='completed'; completed++; }
-      else if (P && P.incomplete) { status='abandoned'; abandoned++; }
-      else if (partsDone>=1) { status='inProgress'; inProgress++; }
-      else { status='notStarted'; if (isBuyer) notStarted++; }
-      const meta = (S.students||{})[u] || {};
-      students.push({ email:u, name:meta.name||u, sid:meta.sid||u,
-        purchaseDate:(S._pd||{})[u]||'', payStatus:(S._pay||{})[u]||(isBuyer?'paid':'none'),
-        attemptStatus:status, startDate:(P&&P.start)||'', doneDate:(status==='completed'?(P&&P.done):'')||'',
-        dim700:(P? Math.round((P.dim||0)*10)/10 : 0), partsDone:partsDone });
-    });
-    return { buyers:S.buyers.size, purchases:S.purchases, gross:Math.round(S.gross*100)/100,
-      collected:Math.round((S.collected - S.refunded)*100)/100, refunded:Math.round(S.refunded*100)/100,
-      pending:S.pending, pendingAmt:Math.round(S.pendingAmt*100)/100, failed:S.failed,
-      notStarted, inProgress, completed, abandoned, students };
-  };
+  _vsStatView = (S) => (window.AbtrVsStats ? window.AbtrVsStats.view(S)
+    : { buyers:0, purchases:0, gross:0, collected:0, refunded:0, pending:0, pendingAmt:0, failed:0, notStarted:0, inProgress:0, completed:0, abandoned:0, students:[] });
   deleteMat = (id) => this.setState(s => ({ adminMats: s.adminMats.filter(m => m.id!==id) }));
   openCreateMat = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:false, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });
   openCreateMatFromLearn = () => this.setState({ matModalOpen:true, editMatId:null, matFromLearn:true, matDraft:{ type:'video', subj:'math', titleAz:'', titleRu:'', topic:'', min:15, diff:'medium', fileName:'', fileData:'' } });

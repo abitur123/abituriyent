@@ -7346,6 +7346,53 @@
 
 
 
+        <sc-if value="{{ tIsRegrade }}" hint-placeholder-val="{{ false }}">
+          <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
+              <span style="width:38px; height:38px; flex-shrink:0; border-radius:11px; background:linear-gradient(135deg,#f59e0b,#ef4444); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><use href="#i-history"></use></svg></span>
+              <h3 style="font-size:18px; font-weight:700; margin:0;">Yenidən qiymətləndirmə</h3>
+            </div>
+            <div style="font-size:12.5px; color:var(--muted); margin-bottom:16px;">Öz paketinizdə sualın açarını düzəldəndə təsirlənən tamamlanmış nəticələr burada görünür. Tələbənin ORİJİNAL cavabı dəyişmir — yalnız qiymət sizin təsdiqinizlə yeni açarla yenidən hesablanır. Yalnız SİZİN paketləriniz və tələbələriniz. (Scan: Sual bankında sualı redaktə edib «Nəticələri yenidən hesabla».)</div>
+            <sc-if value="{{ regradeEmpty }}" hint-placeholder-val="{{ true }}">
+              <div style="text-align:center; padding:34px 10px; color:var(--muted); font-size:13px;">Hələ yenidən-qiymətləndirmə sorğusu yoxdur.</div>
+            </sc-if>
+            <div style="display:flex; flex-direction:column; gap:11px;">
+              <sc-for list="{{ regradeRows }}" as="r" hint-placeholder-count="3">
+                <div style="border-radius:14px; padding:15px 17px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-size:14px; font-weight:800; color:var(--ink); line-height:1.4;">{{ r.qText }}</div>
+                      <div style="font-size:11.5px; font-weight:700; color:#d97706; margin-top:4px;">{{ r.estCount }} nəticə təsirlənir · yekun <span style="{{ r.totalDeltaStyle }}">{{ r.totalDeltaLabel }}</span></div>
+                      <div style="font-size:11px; color:var(--muted); margin-top:3px;">{{ r.createdAt }} · {{ r.createdBy }} · {{ r.changedLabel }}</div>
+                      <sc-if value="{{ r.verShow }}" hint-placeholder-val="{{ false }}"><div style="font-size:10.5px; color:var(--muted); margin-top:2px;">Hesablama: {{ r.verLabel }}</div></sc-if>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:9px; flex-shrink:0; flex-wrap:wrap;">
+                      <span style="{{ r.statusStyle }}">{{ r.statusLabel }}</span>
+                      <sc-if value="{{ r.isPending }}" hint-placeholder-val="{{ true }}">
+                        <button onClick="{{ r.apply }}" style="display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 14px; border-radius:9px; border:0; background:linear-gradient(90deg,#22c55e,#10b981); color:#fff; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Təsdiqlə və hesabla</button>
+                      </sc-if>
+                    </div>
+                  </div>
+                  <sc-if value="{{ r.prevShow }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin-top:11px; padding-top:11px; border-top:1px solid var(--border-soft);">
+                      <div style="font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:7px;">Önizləmə — köhnə → təklif (ilk 6)</div>
+                      <sc-for list="{{ r.prevRows }}" as="p" hint-placeholder-count="3">
+                        <div style="display:flex; align-items:center; gap:8px; font-size:12px; padding:4px 0;">
+                          <span style="flex:1; min-width:0; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ p.user }}</span>
+                          <span style="color:var(--muted);">{{ p.oldDim }}</span>
+                          <span style="color:var(--muted);">→</span>
+                          <span style="font-weight:800; color:var(--ink);">{{ p.newDim }}</span>
+                          <span style="{{ p.deltaStyle }}">{{ p.delta }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ tIsQbank }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border);">
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap;">
@@ -9020,6 +9067,7 @@ class Component extends DCLogic {
     liveQ: [], examStage: 'single', examGroupId: null, examResult: null, resultExam: null, resultCat: null,
     qIndex: 0, answers: {}, marked: {}, timer: 0, examNotes: {}, lbTab: 'global', resultView: 'cats',
     adminTab: 'questions', planTab: 'monthly', mistakeSubject: null, mistakeExam: null, resultSubject: null, theme: 'light',
+    regradeReqs: [],
     aiSubject: null, aiSubjName: '', aiLoading: false, aiResult: null, aiError: false,
     taskSubject: null, readerId: null, readerFrom: 'learning', taskDone: (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_taskDone')||'{}'); } catch(e){ return {}; } })(),
     userSearch: '', subUserId: null, subDraft: null, createQOpen: false,
@@ -10769,6 +10817,7 @@ class Component extends DCLogic {
     {id:'homework', label:'Ev tapşırığı', ru:'Домашнее задание', icon:'#i-file'},
     {id:'pkgcreate', label:'İmtahan yarat', ru:'Создать экзамен', icon:'#i-file'},
     {id:'qbank', label:'Sual bankı', ru:'Банк вопросов', icon:'#i-book'},
+    {id:'regrade', label:'Yenidən qiymətləndirmə', ru:'Переоценка', icon:'#i-history'},
     {id:'teachai', label:'Tədris intellekti', ru:'Интеллект', icon:'#i-sparkles'},
     {id:'reports', label:'Hesabatlar', ru:'Отчёты', icon:'#i-bar'},
     {id:'qreports', label:'Bildirişlər', ru:'Уведомления', icon:'#i-alert'},
@@ -10866,7 +10915,7 @@ class Component extends DCLogic {
     try { (window.AbtrDB||localStorage).setItem('abtr_annSeen', JSON.stringify(seen)); } catch(e){}
     this.setState({ annSeenTick:(this.state.annSeenTick||0)+1 });
   };
-  setTSub = (id) => this.setState({ tSub:id, tStudentId:null, tAiPage:null, tResPkg:null, tResStu:null, pkgSubjSel:null }, () => window.scrollTo({top:0}));
+  setTSub = (id) => this.setState({ tSub:id, tStudentId:null, tAiPage:null, tResPkg:null, tResStu:null, pkgSubjSel:null }, () => { window.scrollTo({top:0}); if (id==='regrade') this._loadTeacherRegrade(); });
   openTStudent = (id) => this.setState({ tStudentId:id, tAiPage:null, tResPkg:null, tResStu:null }, () => window.scrollTo({top:0}));
   _emOf = (id) => { try { const s=(this.TEACHER_STUDENTS||[]).find(x=>x.id===id); return String((s&&s.email)||'').toLowerCase(); } catch(e){ return ''; } };
   _revokeAccepted = (em) => { try { const K='abtr_joinReqs'; const arr=JSON.parse((window.AbtrDB||localStorage).getItem(K)||'[]');
@@ -11287,6 +11336,20 @@ class Component extends DCLogic {
     if ((ct||nt) && String(ct).trim() !== String(nt).trim()) return true;
     return false;
   };
+  /* ===== MÜƏLLİM regrade — admin «Yenidən qiymətləndirmə» bölməsinin eyni məntiqi:
+     scan PENDING sorğu yaradır → «Yenidən qiymətləndirmə» bölməsində təsirlənən
+     tələbələr önizlənir → müəllim təsdiqləyib tətbiq edir. Scope serverdə məcburi
+     (yalnız ÖZ paketləri + ÖZ tələbələri). Admindən fərq: reject/rollback YALNIZ
+     admindədir (server teacher endpoint-ləri yoxdur). ===== */
+  _loadTeacherRegrade = () => {
+    const B = window.AbtrBackend;
+    if (!B || B.mode!=='remote') return;
+    try { fetch('/api/teacher/regrade/list', { credentials:'same-origin' })
+      .then(r=>r.json()).then(r=>{ if (r && r.ok) this.setState({ regradeReqs:(r.requests||[]) }); })
+      ['catch'](()=>{}); } catch(e){}
+  };
+  /* Scan — sualın açarı dəyişəndə təsirlənən nəticələri yoxla, PENDING sorğu
+     yarat və müəllimi bölməyə yönləndir (admin scanRegrade ilə eyni axın). */
   regradeMyResults = (qidArg) => {
     const B = window.AbtrBackend;
     if (!B || B.mode!=='remote' || !B.post) { try{if(window.AbtrToast)window.AbtrToast('Bu funksiya yalnız server rejimində işləyir.',false);}catch(e){} return; }
@@ -11299,16 +11362,23 @@ class Component extends DCLogic {
       if (!r || !r.ok) { try{if(window.AbtrToast)window.AbtrToast('Yoxlama alınmadı.',false);}catch(e){} return; }
       const req=r.request||{}; const n=req.estCount||0;
       if (!n) { try{if(window.AbtrToast)window.AbtrToast('Təsirlənən tamamlanmış cəhd yoxdur.',true);}catch(e){} return; }
-      /* 8.3: təsdiq xülasəsi — Sual ID, əvvəlki→yeni düzgün cavab, paket/cəhd/tələbə sayı. */
-      const _fmtKey=(v)=> (v===null||v===undefined)?'—':(typeof v==='number'?('№'+(v+1)):String(v));
-      this.askConfirm({ title:'Nəticələri yenidən hesabla',
-        msg:'Sual ID: '+(req.qid||q.id)+'\nDüzgün cavab: '+_fmtKey(req.prevCorrect)+' → '+_fmtKey(req.newCorrect)+'\n\n'+(req.packageCount||1)+' paket · '+n+' tamamlanmış cəhd · '+(req.studentCount||0)+' tələbə yeni açarla yenidən hesablanacaq. Tələbələrin ORİJİNAL cavabları qorunur. Yalnız SİZİN paketlərinizə təsir edir.',
-        targetLabel:'Cəhd', target:n+' cəhd', note:'Admin tərəfindən geri qaytarıla bilər.', okLabel:'Bəli, hesabla',
-        onOk:() => { B.post('/teacher/regrade/apply', { id:req.id, confirm:true }).then((a) => {
-          if (a && a.ok) { try{if(window.AbtrToast)window.AbtrToast('Yenidən hesablandı: '+(a.changed||0)+' nəticə ✓',true);}catch(e){} if (B.refresh) B.refresh(['abtr_results','abtr_regrade']); }
-          else { try{if(window.AbtrToast)window.AbtrToast('Tətbiq alınmadı.',false);}catch(e){} }
-        })['catch'](()=>{ try{if(window.AbtrToast)window.AbtrToast('Şəbəkə xətası.',false);}catch(e){} }); } });
+      try{if(window.AbtrToast)window.AbtrToast(n+' nəticə təsirlənir — təsdiq gözləyir',true);}catch(e){}
+      this.setState({ screen:'teacher', tSub:'regrade', tStudentId:null, tAiPage:null }, ()=>{ this._loadTeacherRegrade(); window.scrollTo({top:0}); });
     })['catch'](()=>{ try{if(window.AbtrToast)window.AbtrToast('Şəbəkə xətası.',false);}catch(e){} });
+  };
+  /* Apply — askConfirm (produksiya təsdiqi) → serverdə yeni açarla yenidən hesabla.
+     Orijinal cavablar toxunulmur; köhnə bal audit/regrade tarixçəsində saxlanılır. */
+  applyTeacherRegrade = (id) => {
+    const B = window.AbtrBackend; if (!B || !B.post) return;
+    const req = (this.state.regradeReqs||[]).find(x => x && x.id===id) || {};
+    const n = req.estCount||0;
+    this.askConfirm({ title:'Nəticələri yenidən hesabla', danger:false,
+      msg:'Təsirlənən '+n+' tamamlanmış cəhd tələbələrin ORİJİNAL cavablarından yeni açarla yenidən hesablanacaq. Köhnə bal audit-də saxlanılır, orijinal cavablar toxunulmur. Yalnız SİZİN paketlərinizə təsir edir.',
+      targetLabel:'Cəhd', target:n+' cəhd', note:'Admin tərəfindən geri qaytarıla bilər.', okLabel:'Təsdiqlə və hesabla',
+      onOk:() => { B.post('/teacher/regrade/apply', { id:id, confirm:true }).then((a) => {
+        if (a && a.ok) { try{if(window.AbtrToast)window.AbtrToast('Yenidən hesablandı: '+(a.changed||0)+' nəticə ✓',true);}catch(e){} if (B.refresh) B.refresh(['abtr_results','abtr_regrade']); this._loadTeacherRegrade(); }
+        else { try{if(window.AbtrToast)window.AbtrToast(a&&a.err==='confirm_required'?'Təsdiq tələb olunur.':'Tətbiq alınmadı.',false);}catch(e){} }
+      })['catch'](()=>{ try{if(window.AbtrToast)window.AbtrToast('Şəbəkə xətası.',false);}catch(e){} }); } });
   };
   /* ===== PHASE 8 — Material təyinatı (mövcud adminMats kitabxanasından; dublikat yox) ===== */
   setMaStudent = (e) => this.setState({ maStudent:e.target.value });
@@ -12746,6 +12816,29 @@ class Component extends DCLogic {
     const tSubnav = subDefs.map(d => ({ id:d.id, label:d.label, iconHref:d.icon, pick:() => this.setTSub(d.id),
       style:'flex-shrink:0; display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:all .18s; white-space:nowrap; '+(sub===d.id?'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff; border:0; box-shadow:0 10px 26px -8px rgba(139,92,246,.6);':'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }));
 
+    // ===== Regrade sorğuları (müəllim scope) — admin regradeRows VM ilə eyni forma =====
+    const _RGST = { pending:{l:'Təsdiq gözləyir',c:'#d97706'}, done:{l:'Tətbiq edildi',c:'#059669'}, rejected:{l:'Rədd edildi',c:'#6b7280'}, failed:{l:'Xəta',c:'#dc2626'} };
+    const _rg1 = (x)=>Math.round((Number(x)||0)*10)/10;
+    const regradeRows = (this.state.regradeReqs||[]).map(rq => { const st=_RGST[rq.status]||_RGST.pending;
+      const td = _rg1(rq.totalDelta||0);
+      const verLabel = (rq.calcVer!=null?('v'+rq.calcVer):'') + (rq.scoreVer?(' · '+rq.scoreVer):'');
+      const prevRows = (rq.affected||[]).slice(0,6).map(a => ({
+        user:(a.user||'—'), oldDim:String(a.oldDim!=null?a.oldDim:'—'), newDim:String(a.newDim!=null?a.newDim:'—'),
+        delta:(a.delta>0?'+':'')+_rg1(a.delta||0),
+        deltaStyle:'font-size:11px; font-weight:800; color:'+((a.delta||0)>0?'#059669':(a.delta||0)<0?'#dc2626':'var(--muted)')+';' }));
+      return { id:rq.id, qText:(rq.qText||rq.qid||'—'), estCount:(rq.estCount||0),
+        statusLabel:st.l, statusStyle:'font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; white-space:nowrap; color:'+st.c+'; background:'+st.c+'1f;',
+        reason:(rq.reason||''), createdAt:String(rq.createdAt||'').slice(0,16).replace('T',' '),
+        createdBy:(rq.createdBy||''),
+        verLabel:verLabel, verShow:!!verLabel.trim(),
+        totalDeltaLabel:(td>0?'+':'')+td+' bal', totalDeltaStyle:'font-size:11px; font-weight:800; color:'+(td>0?'#059669':td<0?'#dc2626':'var(--muted)')+';',
+        prevRows:prevRows, prevShow:prevRows.length>0,
+        isPending:rq.status==='pending',
+        isDone:rq.status==='done',
+        changedLabel:(rq.status==='done'?(((rq.results||[]).length)+' nəticə yeniləndi'+(rq.failed?(' · '+rq.failed+' xəta'):'')):''),
+        apply:()=>this.applyTeacherRegrade(rq.id) }; });
+    const regradeEmpty = regradeRows.length===0;
+
     // dashboard widgets — canlı nəticələrdən
     const myRes = students.reduce((a,s)=>a.concat(_sMatch(s)),[]);
     const _todayISO = new Date().toISOString().slice(0,10);
@@ -13748,7 +13841,8 @@ class Component extends DCLogic {
       ...this.tdwVals(),
       tIsHome:sub==='thome', th:this.teacherHomeVals(),
       tIsDash:sub==='dash', tIsStudents:sub==='students', tIsGroups:sub==='groups', tIsHomework:sub==='homework',
-      tIsExams:sub==='exams', tIsPkgCreate:sub==='pkgcreate', tIsPkgs:sub==='pkgs', tIsQbank:sub==='qbank', tIsAi:sub==='ai', tIsReports:sub==='reports', tIsLead:sub==='lead', tIsSettings:sub==='settings', tIsPayments:sub==='payments',
+      tIsExams:sub==='exams', tIsPkgCreate:sub==='pkgcreate', tIsPkgs:sub==='pkgs', tIsQbank:sub==='qbank', tIsRegrade:sub==='regrade', tIsAi:sub==='ai', tIsReports:sub==='reports', tIsLead:sub==='lead', tIsSettings:sub==='settings', tIsPayments:sub==='payments',
+      regradeRows, regradeEmpty,
       ...this.paymentVals(lang, tr),
       tIsEarnings: sub==='earnings',
       tIsQReports: sub==='qreports',

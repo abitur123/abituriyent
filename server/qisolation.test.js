@@ -186,7 +186,12 @@ function isEvalChange(cur, d) {
   const tchf = read('Teacher.dc.html');
   ok('8.2 FIX: saveQ eval dəyişikliyini aşkarlayır (_isEvalChange)', /_isEvalChange = \(cur, d\)/.test(tchf) && /if \(_cur0 && this\._isEvalChange\(_cur0, _d0\)\) _evalQid = _cur0\.id;/.test(tchf));
   ok('8.2 FIX: eval dəyişikliyində regrade axını təklif olunur', /this\.regradeMyResults\(_evalQid\)/.test(tchf));
-  ok('8.3 FIX: təsdiq Sual ID + əvvəlki→yeni açar göstərir', /Sual ID: '\+\(req\.qid\|\|q\.id\)/.test(tchf) && /_fmtKey\(req\.prevCorrect\)\+' → '\+_fmtKey\(req\.newCorrect\)/.test(tchf));
+  /* 8.3 (admin-parity): scan PENDING sorğu yaradır və müəllimi «regrade» bölməsinə
+     yönləndirir; təsdiq + apply ayrıca bölmədə (applyTeacherRegrade). */
+  ok('8.3 FIX: scan /teacher/regrade/scan çağırır və bölməyə yönləndirir', /\/teacher\/regrade\/scan/.test(tchf) && /tSub:\s*'regrade'/.test(tchf) && /this\._loadTeacherRegrade\(\)/.test(tchf));
+  ok('8.3 FIX: apply askConfirm + /teacher/regrade/apply (confirm:true)', /applyTeacherRegrade = \(id\)/.test(tchf) && /\/teacher\/regrade\/apply.*confirm:\s*true/s.test(tchf) && /this\.askConfirm/.test(tchf.slice(tchf.indexOf('applyTeacherRegrade'), tchf.indexOf('applyTeacherRegrade')+900)));
+  ok('8.3 FIX: list GET /api/teacher/regrade/list (scope serverdə)', /\/api\/teacher\/regrade\/list/.test(tchf) && /regradeReqs:/.test(tchf));
+  ok('8.3 FIX: regrade bölməsi şablonu (tIsRegrade + regradeRows)', /tIsRegrade:sub==='regrade'/.test(tchf) && /list="\{\{ regradeRows \}\}"/.test(tchf));
 }
 
 /* === Section 7 — avtomatik generator: mərkəzi bankdan seçim + müstəqil kopya === */

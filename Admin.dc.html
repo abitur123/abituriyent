@@ -9105,6 +9105,7 @@ class Component extends DCLogic {
         approvedBy:(this.USER&&this.USER.email)||'admin', approvedAt:new Date().toISOString(),
         created:new Date().toISOString().slice(0,10), modifiedAt:new Date().toISOString(), diff:q.diff||'med' };
       try{ if(window.AbtrToast) window.AbtrToast('Sual əsas banka köçürüldü ✓', true); }catch(e){}
+      try{ if(window.AbtrAudit) window.AbtrAudit.log((this.USER&&this.USER.email)||'admin', 'central_approve', 'questions', nq.id, null, { ver:nq.ver||1 }, { role:'admin', targetType:'question', targetId:nq.id, targetName:(q.qAz||'').slice(0,80), meta:{ sourceTeacher:String(email).toLowerCase(), sourceQid:q.id, subject:q.subj } }); }catch(e){}
       return { adminQList:[nq, ...(s.adminQList||[])] };
     });
   };
@@ -9119,6 +9120,7 @@ class Component extends DCLogic {
           if (slot && Array.isArray(slot.tQBank)) m[k] = { ...slot, tQBank: slot.tQBank.filter(x => String(x && x.id)!==String(qid)) };
           return { teacherAllMap:m }; });
         try{ if(window.AbtrToast) window.AbtrToast('Müəllim sualı silindi ✓', true); }catch(e){}
+        try{ if(window.AbtrAudit) window.AbtrAudit.log((this.USER&&this.USER.email)||'admin', 'central_reject', 'questions', qid, null, null, { role:'admin', targetType:'question', targetId:qid, meta:{ teacher:String(email).toLowerCase() } }); }catch(e){}
         const B = window.AbtrBackend; if (B && B.refresh) B.refresh(['abtr_teacher']);
       } else { try{ if(window.AbtrToast) window.AbtrToast('Alınmadı.', false); }catch(e){} }
     });

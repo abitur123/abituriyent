@@ -45,6 +45,15 @@ store.runInContext(() => {
   qv.captureQbank([Q({ correct: 2 })], [Q({ correct: 2 })], { onChange: (d) => chg3.push(d) });
   ok('dəyişiklik yoxdursa onChange çağırılmır', chg3.length === 0);
 
+  /* === Admin mərkəzi-bank təsdiq/rədd audit emissiyası (mənbədə təsbit) === */
+  const fs = require('fs');
+  const path = require('path');
+  const adm = fs.readFileSync(path.join(__dirname, '..', 'Admin.dc.html'), 'utf8');
+  ok('copyTeacherQ → central_approve audit (role:admin)',
+    /'central_approve',\s*'questions'[^\n]*role:\s*'admin'/.test(adm));
+  ok('delTeacherQ → central_reject audit (role:admin)',
+    /'central_reject',\s*'questions'[^\n]*role:\s*'admin'/.test(adm));
+
   console.log('──────────────────────────────────────────────────');
   console.log('  ' + pass + ' keçdi, ' + fail + ' uğursuz');
   process.exit(fail ? 1 : 0);

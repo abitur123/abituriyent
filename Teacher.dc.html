@@ -11459,7 +11459,7 @@ class Component extends DCLogic {
     let res=[]; try { res = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){ return 0; }
     const id = p.id!=null?String(p.id):null; const nm = p.name?String(p.name).trim():'';
     return (Array.isArray(res)?res:[]).filter(r => r && ((id && r.pkgId!=null && String(r.pkgId)===id) || (nm && String(r.pkg||'').trim()===nm))).length; };
-  _pkgAudit = (action, p, meta) => { try { const em=(this.state.ts&&this.state.ts.email)||this.USER&&this.USER.email||''; window.AbtrAudit && window.AbtrAudit.log(em||'teacher', action, 'exams', (p&&p.name)||'', null, null, { role:'teacher', targetType:'package', targetId:(p&&p.id)||null, targetName:(p&&p.name)||null, meta:meta||null }); } catch(e){} };
+  _pkgAudit = (action, p, meta, oldStatus, newStatus) => { try { const em=(this.state.ts&&this.state.ts.email)||this.USER&&this.USER.email||''; window.AbtrAudit && window.AbtrAudit.log(em||'teacher', action, 'exams', (p&&p.name)||'', oldStatus||null, newStatus||null, { role:'teacher', targetType:'package', targetId:(p&&p.id)||null, targetName:(p&&p.name)||null, meta:Object.assign({ ownerId:(p&&p.pkgOwnerId)||null }, meta||{}) }); } catch(e){} };
   _pkgArchiveActive = (id) => { const p=(this.state.tPkgs||[]).find(x=>x.id===id)||{}; const willArch=p.status!=='archived';
     this._pkgAudit(willArch?'package_archive':'package_unarchive', p, { qCount:(p.qIds||[]).length });
     this.setState(s=>({ tPkgs:(s.tPkgs||[]).map(x=>x.id===id?{...x, status:(x.status==='archived'?undefined:'archived'), published:(x.status==='archived'?x.published:false), active:(x.status==='archived'?x.active:false), archivedAt:(x.status==='archived'?x.archivedAt:new Date().toISOString())}:x) }), this._saveTeacher); };
@@ -15189,8 +15189,9 @@ _aiPlain = (s) => String(s||'')
      Tələbələr yeni cəhd verə bilmir; nəticə/cavab/ödəniş qeydləri QALIR. */
   _archiveAdmPkgNow = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     const _by=((this.state.ts&&this.state.ts.email)||(this.USER&&this.USER.email)||'teacher');
+    const _prev=(p.published?'published':(p.status||'ready'));
     this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.published?'published':(x.status||'ready')), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) }), this._saveTeacher);
-    this._pkgAudit('package_archive', p, { qCount:(p.qIds||[]).length }); };
+    this._pkgAudit('package_archive', p, { qCount:(p.qIds||[]).length }, _prev, 'archived'); };
   archiveAdmPkg = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     this.askConfirm({ title:'Paketi arxivləşdirmək', msg:'Paket arxivə keçir — platformada görünmür, tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',
       targetLabel:'Paket', target:(p.name||'Paket'), meta:((p.questions||0)+' sual'),
@@ -15202,10 +15203,11 @@ _aiPlain = (s) => String(s||'')
      (spec 7: bərpa ≠ imtahanın yenidən açılması). restoredAt/restoredBy yazılır. */
   _restoreAdmPkgNow = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     const wasPub = p.prevStatus==='published'; const _by=((this.state.ts&&this.state.ts.email)||(this.USER&&this.USER.email)||'teacher');
+    const _newSt=(((p.targetTotal||0)>0 && (p.qIds||[]).length>=(p.targetTotal||0))?'ready':'draft');
     this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>{ if(x.id!==id) return x;
       const full=((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0));
       const y={...x, status:(full?'ready':'draft'), published:false, active:false, restoredAt:new Date().toISOString(), restoredBy:_by}; delete y.prevStatus; return y; }) }), this._saveTeacher);
-    this._pkgAudit('package_unarchive', p, { qCount:(p.qIds||[]).length, wasPublished:wasPub });
+    this._pkgAudit('package_unarchive', p, { qCount:(p.qIds||[]).length, wasPublished:wasPub }, 'archived', _newSt);
     if (wasPub) { try{ if(window.AbtrToast) window.AbtrToast('Paket bərpa olundu — platformaya qaytarmaq üçün yenidən «yerləşdirin». İmtahan avtomatik açılmır.', true); }catch(e){} } };
   restoreAdmPkg = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     const full=((p.targetTotal||0)>0 && (p.qIds||[]).length>=(p.targetTotal||0));

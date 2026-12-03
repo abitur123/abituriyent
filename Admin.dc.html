@@ -12249,9 +12249,10 @@ class Component extends DCLogic {
     /* Sualı və ya imtahan tarixçəsi olan paket SİLİNMİR → ARXİV. Suallar,
        nəticələr, ödəniş/alış qeydləri, audit jurnalı TOXUNULMUR (kaskad yox). */
     if (!window.confirm((hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Silmək əvəzinə ARXİVƏ keçirilsin? Keçmiş nəticələr və ödəniş qeydləri qalır, yeni cəhdlər bağlanır.')) return;
+    const _prev=(p.published?'published':(p.status||'ready'));
     { const _by=(this.USER&&this.USER.email)||'admin';
       this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.published?'published':(x.status||'ready')), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) })); }
-    try { window.AbtrAudit && window.AbtrAudit.log('admin','package_archive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ hasHistory:hasHist, qCount:qN } }); } catch(e){}
+    try { window.AbtrAudit && window.AbtrAudit.log('admin','package_archive','exams',p.name,_prev,'archived',{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ ownerId:p.pkgOwnerId||'admin', hasHistory:hasHist, qCount:qN } }); } catch(e){}
     try { if (window.AbtrToast) window.AbtrToast('Paket arxivləşdirildi — tarixçə qorunur.', true); } catch(e){}
   };
 
@@ -17482,17 +17483,18 @@ class Component extends DCLogic {
             msg:'Paket arxivə köçürülür — platformada görünmür, tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR. Paket SİLİNMİR; «Arxivlənmiş paketlər» bölməsinə keçir və sonradan bərpa edilə bilər.',
             targetLabel:'Paket', target:p.name, meta:(p.questions||0)+' sual',
             note:'Sonradan «Bərpa et» ilə geri qaytara bilərsiniz.', okLabel:'Bəli, arxivləşdir',
-            onOk: () => { const _by=(this.USER&&this.USER.email)||'admin';
+            onOk: () => { const _by=(this.USER&&this.USER.email)||'admin'; const _prev=(p.published?'published':(p.status||'ready'));
               this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id?x:({ ...x, prevStatus:(x.published?'published':(x.status||'ready')), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by })) }));
-              try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_archive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name }); } catch(e){} } }),
+              try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_archive','exams',p.name,_prev,'archived',{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ ownerId:p.pkgOwnerId||'admin' } }); } catch(e){} } }),
           restore: () => this.askConfirm({ title:'Paketi bərpa etmək',
             msg:'Paket arxivdən çıxıb aktiv paket idarəetməsinə qayıdır — eyni paket (eyni ID, sahib, suallar, versiyalar, nəticələr və ödəniş əlaqələri qorunur), yeni paket yaradılmır. Tamamlanıbsa «Hazır», yarımçıqdırsa «Qaralama» statusu alır'+(p.prevStatus==='published'?' (əvvəl DƏRC idi — platformaya avtomatik qaytarılmır, imtahan yenidən açılmır; yenidən yerləşdirmək lazımdır)':'; platformaya yenidən siz yerləşdirəcəksiniz')+'.',
             targetLabel:'Paket', target:p.name, meta:(p.questions||0)+' sual', okLabel:'Bəli, bərpa et',
             onOk: () => { const wasPub=p.prevStatus==='published'; const _by=(this.USER&&this.USER.email)||'admin';
+              const _newSt=(((p.targetTotal||0)>0 && (p.qIds||[]).length>=(p.targetTotal||0))?'ready':'draft');
               this.setState(s => ({ admPkgs:(s.admPkgs||[]).map(x => x.id!==p.id ? x : (() => {
                 const y={ ...x, status:((x.targetTotal||0)>0 && (x.qIds||[]).length>=(x.targetTotal||0))?'ready':'draft', published:false, active:false, restoredAt:new Date().toISOString(), restoredBy:_by };
                 delete y.prevStatus; return y; })()) }));
-              try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_unarchive','exams',p.name,null,null,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ wasPublished:wasPub } }); } catch(e){}
+              try { window.AbtrAudit && window.AbtrAudit.log('admin','exam_unarchive','exams',p.name,'archived',_newSt,{ role:'admin', targetType:'package', targetId:p.id, targetName:p.name, meta:{ ownerId:p.pkgOwnerId||'admin', wasPublished:wasPub } }); } catch(e){}
               if (wasPub) { try{ if(window.AbtrToast) window.AbtrToast('Paket bərpa olundu — platformaya qaytarmaq üçün yenidən «yerləşdirin». İmtahan avtomatik açılmır.', true); }catch(e){} } } }),
           editComp: () => this.openPkgEdit(p.id) }));
         return {

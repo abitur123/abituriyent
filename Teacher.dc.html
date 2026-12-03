@@ -7284,9 +7284,15 @@
                       <div style="font-size:13px; font-weight:700; color:var(--ink); line-height:1.45; text-wrap:pretty;">{{ q.q }}</div>
                       <div style="font-size:10.5px; color:var(--muted); margin-top:3px;">{{ q.subject }} · {{ q.author }}</div>
                     </div>
+                    <span style="{{ q.provStyle }}">{{ q.provLabel }}</span>
                     <span style="{{ q.statusStyle }}">{{ q.statusText }}</span>
+                    <sc-if value="{{ q.canEdit }}">
                     <button onClick="{{ q.edit }}" title="Redaktə" style="flex-shrink:0; width:28px; height:28px; border-radius:8px; border:1px solid rgba(124,58,237,.3); background:rgba(124,58,237,.1); color:#7c3aed; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></button>
                     <button onClick="{{ q.remove }}" title="Sil" style="flex-shrink:0; width:28px; height:28px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.1); color:#dc2626; cursor:pointer; padding:0; display:flex; align-items:center; justify-content:center; font-size:14px;">×</button>
+                    </sc-if>
+                    <sc-if value="{{ q.readOnly }}">
+                    <span title="Mərkəzi bank sualı — redaktə yalnız admin və ya paket kopyasında" style="flex-shrink:0; display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span>
+                    </sc-if>
                   </div>
                 </sc-for>
               </div>
@@ -11294,7 +11300,25 @@ class Component extends DCLogic {
   tpkEditAdd = (qid) => this.setState(s => s.tpkEditIds.includes(qid) ? {} : ({ tpkEditIds:[...s.tpkEditIds, qid] }));
   tpkEditMove = (qid, dir) => this.setState(s => { const a=s.tpkEditIds.slice(); const i=a.indexOf(qid); const j=i+dir;
     if(i<0||j<0||j>=a.length) return {}; const tmp=a[i]; a[i]=a[j]; a[j]=tmp; return { tpkEditIds:a }; });
-  editTpkQuestion = (qid) => { const i=(this.state.adminQList||[]).findIndex(x=>x.id===qid); if(i>=0) this.openEditQ(i); };
+  editTpkQuestion = (qid) => { const i=(this.state.adminQList||[]).findIndex(x=>x.id===qid);
+    if(i<0) return; const q=(this.state.adminQList||[])[i]||{};
+    /* Modul 13 — yalnız SAHİB olduğu qeydin redaktə nəzarəti açılır. Mərkəzi/
+       admin sualı birbaşa redaktə olunmur (shared mənbə) — səssizcə qaytar. */
+    if(!this._qProvenance(q).owned){ try{if(window.AbtrToast)window.AbtrToast('Bu mərkəzi bank sualıdır — birbaşa redaktə olunmur. Paketə əlavə edildikdə öz kopyanız yaranır.',false);}catch(e){} return; }
+    this.openEditQ(i); };
+  /* Modul 13 — sualın mənşəyi (provenance): Mənim sualım / Mərkəzi bank /
+     Paketimdəki kopya. owned=true yalnız müəllimin dəyişə biləcəyi qeydlər. */
+  _qProvenance = (q) => { q=q||{};
+    const em=String((this.state.ts&&this.state.ts.email)||(this.USER&&this.USER.email)||'').toLowerCase();
+    const id=String(q.id||'');
+    const isCopy = /^(GP|QF)-/.test(id) || !!q.forkedFrom || (q.pkgOwnerId && String(q.pkgOwnerId).toLowerCase()===em);
+    const isCentral = !isCopy && (q.sourceType==='central' || !!q.centralId || !!q.centralOf || q.sourceType==='admin');
+    const mineOrig = !isCopy && !isCentral && (q.sourceType==='teacher' || !q.sourceType) && (!q.authorId || String(q.authorId).toLowerCase()===em);
+    if(isCopy) return { kind:'copy', label:'Paketimdəki kopya', color:'#7c3aed', bg:'rgba(124,58,237,.12)', owned:true };
+    if(mineOrig) return { kind:'mine', label:'Mənim sualım', color:'#0891b2', bg:'rgba(8,145,178,.12)', owned:true };
+    if(isCentral) return { kind:'central', label:'Mərkəzi bank', color:'#d97706', bg:'rgba(217,119,6,.13)', owned:false };
+    return { kind:'other', label:'Mərkəzi bank', color:'#d97706', bg:'rgba(217,119,6,.13)', owned:false };
+  };
   saveTpkEdit = () => this.setState(s => { const id=s.tpkEditId; if(!id) return {};
     const bank=s.adminQList||[];
     const rows=s.tpkEditIds.map(q=>bank.find(x=>x.id===q)).filter(Boolean);
@@ -14233,13 +14257,14 @@ class Component extends DCLogic {
           toggle:()=>(p.status==='archived'?this._pkgArchiveActive(p.id):this.toggleTpk(p.id)), remove:()=>this.delTpk(p.id), editComp:()=>this.openTpkEdit(p.id) }));
         const openPkg = s.tpkEditId ? (s.tPkgs||[]).find(p=>p.id===s.tpkEditId) : null;
         const eIds = s.tpkEditIds||[];
-        const eRows = openPkg ? eIds.map(qid=>bank.find(x=>x.id===qid)).filter(Boolean).map((x,i)=>({
+        const eRows = openPkg ? eIds.map(qid=>bank.find(x=>x.id===qid)).filter(Boolean).map((x,i)=>{ const pr=this._qProvenance(x); return {
           n:String(i+1), id:x.id, topic:x.topic||'—',
           text:String(x.qAz||'').replace(/\s*\[[^\]]*\]\s*$/,'').slice(0,90),
           diffLabel:dOf(x).l, diffColor:dOf(x).c, diffBg:dOf(x).b,
+          provLabel:pr.label, provStyle:'flex-shrink:0; font-size:9.5px; font-weight:800; padding:3px 8px; border-radius:9999px; color:'+pr.color+'; background:'+pr.bg+';', canEdit:pr.owned,
           answer:(x.opts&&x.opts.length)?String.fromCharCode(65+(x.correct||0)):(x.ans||'—'),
           up:()=>this.tpkEditMove(x.id,-1), down:()=>this.tpkEditMove(x.id,1),
-          remove:()=>this.tpkEditRemove(x.id), edit:()=>this.editTpkQuestion(x.id) })) : [];
+          remove:()=>this.tpkEditRemove(x.id), edit:()=>this.editTpkQuestion(x.id) }; }) : [];
         const eq = (s.tpkEditQuery||'').trim().toLowerCase();
         const ePool = openPkg ? bank.filter(x=>x.id && x.subj===openPkg.subj && !eIds.includes(x.id))
           .filter(x => (s.tpkEditDiff==='all'||!s.tpkEditDiff||(x.diff||'medium')===s.tpkEditDiff))
@@ -14282,10 +14307,11 @@ class Component extends DCLogic {
           tpkTopicOpts:[{id:'all',label:'Bütün mövzular'}].concat(topics.map(x=>({id:x,label:x}))),
           tpkDiffChips:[{id:'all',l:'Hamısı'},{id:'easy',l:'Asan'},{id:'medium',l:'Orta'},{id:'hard',l:'Çətin'}]
             .map(x=>({ label:x.l, style:chip((f.diff||'all')===x.id,'linear-gradient(90deg,#0891b2,#6366f1)'), pick:()=>this.setTpkFilt('diff', x.id) })),
-          tpkRows: rows.slice(0,50).map(x => { const on = sel.includes(x.id);
+          tpkRows: rows.slice(0,50).map(x => { const on = sel.includes(x.id); const pr=this._qProvenance(x);
             return { id:x.id, topic:x.topic||'—',
               text:String(x.qAz||'').replace(/\s*\[[^\]]*\]\s*$/,'').slice(0,80),
               diffLabel:dOf(x).l, diffColor:dOf(x).c, diffBg:dOf(x).b,
+              provLabel:pr.label, provStyle:'flex-shrink:0; font-size:9.5px; font-weight:800; padding:3px 8px; border-radius:9999px; color:'+pr.color+'; background:'+pr.bg+';', canEdit:pr.owned,
               answer:(x.opts&&x.opts.length)?String.fromCharCode(65+(x.correct||0)):(x.ans||'—'),
               selected:on,
               rowStyle:'display:flex; align-items:center; gap:10px; padding:11px 13px; border-radius:12px; background:'+(on?'rgba(124,58,237,.09)':'var(--surface)')+'; border:1px solid '+(on?'rgba(124,58,237,.34)':'var(--border-soft)')+';',
@@ -16770,10 +16796,13 @@ _aiPlain = (s) => String(s||'')
 
     // questions grouped by subject (approved)
     const qStatusStyle = (st) => 'font-size:11px; font-weight:600; padding:3px 10px; border-radius:9999px; ' + (st==='approved' ? 'background:rgba(34,197,94,.2); color:#4ade80; border:1px solid rgba(34,197,94,.3);' : 'background:rgba(234,179,8,.2); color:#facc15; border:1px solid rgba(234,179,8,.3);');
-    const adminQuestions = this.state.adminQList.map((qq,i) => ({ idx:i, subj:qq.subj, subject:subjName(qq.subj), q: lang==='az'?qq.qAz:qq.qRu, author:qq.author, image: qq.image||'', imgRef:((v)=>(el)=>{ if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); })(qq.image||''), hasImage: !!qq.image,
+    const adminQuestions = this.state.adminQList.map((qq,i) => { const _pr=this._qProvenance(qq); return { idx:i, subj:qq.subj, subject:subjName(qq.subj), q: lang==='az'?qq.qAz:qq.qRu, author:qq.author, image: qq.image||'', imgRef:((v)=>(el)=>{ if(el&&v&&el.getAttribute('src')!==v) el.setAttribute('src',v); })(qq.image||''), hasImage: !!qq.image,
       approved:qq.status==='approved', statusStyle:qStatusStyle(qq.status),
       statusText: qq.status==='approved' ? (lang==='az'?'Təsdiqlənib':'Утверждено') : (lang==='az'?'Gözləyir':'Ожидает'),
-      del:() => this.deleteQ(i), edit:() => this.openEditQ(i) }));
+      /* Modul 13 — mənşə etiketi + sahiblik: yalnız sahib olduğu qeyddə
+         redaktə/sil nəzarəti açıqdır (mərkəzi bank sualı read-only). */
+      provLabel:_pr.label, provStyle:'flex-shrink:0; font-size:9.5px; font-weight:800; padding:3px 9px; border-radius:9999px; color:'+_pr.color+'; background:'+_pr.bg+';', canEdit:_pr.owned, readOnly:!_pr.owned,
+      del:() => this.deleteQ(i), remove:() => this.deleteQ(i), edit:() => this.openEditQ(i) }; });
     const approvedQuestions = adminQuestions.filter(x => x.approved);
     // subject folders for questions admin
     const qCountBySubj = {};

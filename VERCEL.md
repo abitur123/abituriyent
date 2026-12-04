@@ -213,3 +213,36 @@ olmalıdır.
 
 **Env dəyişənini dəyişdim, təsir etmir** → Vercel-də env dəyişikliyi yeni
 deploy tələb edir: Deployments → ⋯ → **Redeploy**.
+
+---
+
+## 7 · Deploy Hook — komanda ilə redeploy
+
+Git auto-deploy dayandısa, redeploy-u bir komanda ilə başlatmaq üçün Deploy Hook qurun.
+
+1. Vercel → Project → **Settings → Git → Deploy Hooks**
+2. **Create Hook**:
+   - Hook Name: `redeploy`
+   - Git Branch: `main`
+3. **Create** → yaranan URL-i kopyalayın:
+   `https://api.vercel.com/v1/integrations/deploy/prj_.../...`
+
+   > ⚠ Bu URL-in özü gizli tokendir — onu bilən hər kəs deploy başlada bilər.
+   > Repoya yazmayın; yalnız `.env`-ə (o, `.gitignore`-dadır).
+
+4. Repodakı `.env` faylına əlavə edin:
+
+   ```bash
+   VERCEL_DEPLOY_HOOK=https://api.vercel.com/v1/integrations/deploy/prj_.../...
+   ```
+
+5. Redeploy:
+
+   ```bash
+   npm run redeploy
+   ```
+
+   Son `main` commit-indən yeni deploy başlayır. Gedişat: Deployments bölməsində.
+
+> Hook URL-i olmadan `npm run redeploy` nə edəcəyini addım-addım göstərir və
+> heç nə başlatmır. URL `.env`-dədir deyə parol/açar tələb olunmur.

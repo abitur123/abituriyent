@@ -15225,7 +15225,8 @@ _aiPlain = (s) => String(s||'')
     const _by=((this.state.ts&&this.state.ts.email)||(this.USER&&this.USER.email)||'teacher');
     const _prev=(p.published?'published':(p.status||'ready'));
     this.setState(s=>({ admPkgs:(s.admPkgs||[]).map(x=>x.id===id?{...x, prevStatus:(x.published?'published':(x.status||'ready')), status:'archived', published:false, active:false, archivedAt:new Date().toISOString(), archivedBy:_by}:x) }), this._saveTeacher);
-    this._pkgAudit('package_archive', p, { qCount:(p.qIds||[]).length }, _prev, 'archived'); };
+    this._pkgAudit('package_archive', p, { qCount:(p.qIds||[]).length }, _prev, 'archived');
+    try{ if(window.AbtrToast) window.AbtrToast('Paket arxivə köçürüldü ✓', true); }catch(e){} };
   archiveAdmPkg = (id) => { const p=(this.state.admPkgs||[]).find(x=>x.id===id)||{};
     this.askConfirm({ title:'Paketi arxivləşdirmək', msg:'Paket arxivə keçir — platformada görünmür, tələbələr yeni cəhd verə bilməz, amma keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',
       targetLabel:'Paket', target:(p.name||'Paket'), meta:((p.questions||0)+' sual'),
@@ -15256,7 +15257,9 @@ _aiPlain = (s) => String(s||'')
     if (qN===0 && !hasHist) {
       this.askConfirm({ title:'Boş paketi silmək', msg:'Bu paketdə sual və imtahan tarixçəsi yoxdur — qalıcı silinə bilər.',
         targetLabel:'Paket', target:(p.name||'Paket'), note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
-        onOk:()=>{ this._pkgAudit('package_delete', p, { empty:true }); this.setState(s => ({ admPkgs:(s.admPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher); } });
+        onOk:()=>{ this._pkgAudit('package_delete', p, { empty:true });
+          this.setState(s => ({ admPkgs:(s.admPkgs||[]).filter(x=>x.id!==id) }), this._saveTeacher);
+          try{ if(window.AbtrToast) window.AbtrToast('Boş paket silindi ✓', true); }catch(e){} } });
       return; }
     this.askConfirm({ title:'Paketi arxivləşdirmək', msg:(hasHist?'Bu paketin imtahan tarixçəsi var.':'Bu paketdə suallar var.')+' Ona görə paket SİLİNMİR, ARXİVƏ keçir: keçmiş nəticələr, cavablar və ödəniş qeydləri QALIR.',
       targetLabel:'Paket', target:(p.name||'Paket'), meta:(qN+' sual'+(hasHist?' · imtahan tarixçəsi var':'')),

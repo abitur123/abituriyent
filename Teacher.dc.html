@@ -7576,8 +7576,15 @@
                 <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px;">
                   <sc-for list="{{ qdSubjects }}" as="s" hint-placeholder-count="9"><button onClick="{{ s.pick }}" style="{{ s.style }}">{{ s.name }}</button></sc-for>
                 </div>
-                <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="opacity:.7;">— könüllü</span></label>
-                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="color:#e11d48;">*</span> <span style="opacity:.7;">— qlobal və ya şəxsi (məcburi)</span></label>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                  <sc-for list="{{ qdTopicChips }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+                  <sc-if value="{{ qdTopicsEmpty }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px; color:var(--muted); font-weight:600; align-self:center;">Bu fənn üçün hələ mövzu yoxdur — aşağıda şəxsi mövzu yaradın</span></sc-if>
+                </div>
+                <div style="display:flex; gap:8px; margin-bottom:16px;">
+                  <input value="{{ qTopicNew }}" onInput="{{ setQTopicNew }}" onChange="{{ setQTopicNew }}" placeholder="Yeni şəxsi mövzu yarat — məs. Kvadrat tənliklər" style="flex:1; min-width:0; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                  <button onClick="{{ addQTopicInline }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:11px 16px; border-radius:11px; border:1px solid rgba(8,145,178,.3); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Əlavə et</button>
+                </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual növü</label>
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
@@ -7850,8 +7857,15 @@
                     <span style="display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; color:var(--muted); margin-top:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Mövcud sualın fənni dəyişdirilə bilməz</span>
                   </sc-if>
                 </div>
-                <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="opacity:.7;">— könüllü</span></label>
-                <input value="{{ qdTopic }}" onInput="{{ setQTopic }}" onChange="{{ setQTopic }}" placeholder="məs. Kvadrat tənliklər" style="width:100%; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px; margin-bottom:16px;">
+                <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Mövzu <span style="color:#e11d48;">*</span> <span style="opacity:.7;">— qlobal və ya şəxsi (məcburi)</span></label>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                  <sc-for list="{{ qdTopicChips }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+                  <sc-if value="{{ qdTopicsEmpty }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px; color:var(--muted); font-weight:600; align-self:center;">Bu fənn üçün hələ mövzu yoxdur — aşağıda şəxsi mövzu yaradın</span></sc-if>
+                </div>
+                <div style="display:flex; gap:8px; margin-bottom:16px;">
+                  <input value="{{ qTopicNew }}" onInput="{{ setQTopicNew }}" onChange="{{ setQTopicNew }}" placeholder="Yeni şəxsi mövzu yarat — məs. Kvadrat tənliklər" style="flex:1; min-width:0; box-sizing:border-box; padding:11px 14px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:14px;">
+                  <button onClick="{{ addQTopicInline }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:11px 16px; border-radius:11px; border:1px solid rgba(8,145,178,.3); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:12.5px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Əlavə et</button>
+                </div>
                 <label style="display:block; font-size:13px; color:var(--muted); margin-bottom:8px;">Sual növü</label>
                 <div style="display:flex; gap:8px; margin-bottom:16px;">
                   <sc-for list="{{ qdTypeOpts }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ t.iconHref }}"></use></svg>{{ t.label }}</button></sc-for>
@@ -9146,6 +9160,7 @@ class Component extends DCLogic {
     userSearch: '', subUserId: null, subDraft: null, createQOpen: false,
     qkOpen: false, qkMode: null, qkSubj: null, qkSubjFor: null, qkCat: null, qkQ: '', qkTarget: null,
     qDraft: { subj:'math', topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', imageName:'', videoName:'', explain:'', group:'all', points:1 },
+    tTopics: {}, qTopicNew: '',
     aqMode:'manual', aqAiTopic:'', aqAiCount:'10', aqAiDiff:'medium', aqAiGroup:'all', aqAiLang:'az', aqAiImageName:'', aqAiImageData:'', aqAiLoading:false,
     aqFillImg:'', aqFillName:'', aqFillLoading:false, aqFillErr:'',
     supportSel: 'me', supportReply: '', supportSearch: '', stChatOpen: false, stChatMsg: '',
@@ -9259,7 +9274,7 @@ class Component extends DCLogic {
     this._et = setInterval(() => { if (this.state.screen === 'exam') this.setState(s => ({ timer: s.timer + 1 })); }, 1000);
     try { const saved = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_admin')||'null'); if (saved && typeof saved==='object') { const patch={}; this.ADMIN_KEYS.forEach(k=>{ if(saved[k]!==undefined && saved[k]!==null) patch[k]=saved[k]; }); if(Object.keys(patch).length) this.setState(patch); } } catch(e){}
     this._mergeFaculty();
-    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Array.isArray(t.tMessages)) p.tMessages=t.tMessages; if(Array.isArray(t.tExpenses)) p.tExpenses=t.tExpenses; if(Array.isArray(t.tProspects)) p.tProspects=t.tProspects; if(Array.isArray(t.tTasks)) p.tTasks=t.tTasks; if(Object.keys(p).length) this.setState(p); } } catch(e){}
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'null'); if (t && typeof t==='object') { const p={}; if(Array.isArray(t.tQBank)) p.adminQList=t.tQBank; if(Array.isArray(t.tPkgs)) { p.admPkgs=t.tPkgs; this._tPkgsLoaded=true; } if(Array.isArray(t.qbList)) p.qbList=t.qbList; if(Array.isArray(t.hwList)) p.hwList=t.hwList; if(Array.isArray(t.tRemoved)) p.tRemoved=t.tRemoved; if(Array.isArray(t.tBanned)) p.tBanned=t.tBanned; if(Array.isArray(t.tRemovedEm)) p.tRemovedEm=t.tRemovedEm; if(Array.isArray(t.tBannedEm)) p.tBannedEm=t.tBannedEm; if(t.payExtra && typeof t.payExtra==='object') p.payExtra=t.payExtra; if(t.payTx && typeof t.payTx==='object') p.payTx=t.payTx; if(Array.isArray(t.payManual)) p.payManual=t.payManual; if(Array.isArray(t.paySavedF)) p.paySavedF=t.paySavedF; if(t.payClosed && typeof t.payClosed==='object') p.payClosed=t.payClosed; if(t.pf && typeof t.pf==='object') p.pf=t.pf; if(Array.isArray(t.tCurricula)) p.tCurricula=t.tCurricula; if(Array.isArray(t.tLessons)) p.tLessons=t.tLessons; if(Array.isArray(t.tGroupsMgmt)) p.tGroupsMgmt=t.tGroupsMgmt; if(Array.isArray(t.tLessonPkgs)) p.tLessonPkgs=t.tLessonPkgs; if(Array.isArray(t.tPkgAssign)) p.tPkgAssign=t.tPkgAssign; if(Array.isArray(t.tMatAssign)) p.tMatAssign=t.tMatAssign; if(Array.isArray(t.tParentLinks)) p.tParentLinks=t.tParentLinks; if(Array.isArray(t.tMessages)) p.tMessages=t.tMessages; if(Array.isArray(t.tExpenses)) p.tExpenses=t.tExpenses; if(Array.isArray(t.tProspects)) p.tProspects=t.tProspects; if(Array.isArray(t.tTasks)) p.tTasks=t.tTasks; if(t.tTopics && typeof t.tTopics==='object' && !Array.isArray(t.tTopics)) p.tTopics=t.tTopics; if(Object.keys(p).length) this.setState(p); } } catch(e){}
     /* Demo bank YALNIZ boş bankda və yalnız lokal (demo) rejimdə qurulur.
        Əvvəl bankda «DIM bankı v3» müəllifli sual yoxdursa BÜTÜN bank demo
        ilə ƏVƏZLƏNİRDİ və panel onu geri yazırdı — canlıda idxal olunmuş
@@ -9333,10 +9348,50 @@ class Component extends DCLogic {
   _saveTeacher = () => { if (this.state.adminView) return;
     try {
       this._ensureQIds(this.state.adminQList);
-      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[], tMessages:this.state.tMessages||[], tExpenses:this.state.tExpenses||[], tProspects:this.state.tProspects||[], tTasks:this.state.tTasks||[] });
+      const str = JSON.stringify({ tQBank:this.state.adminQList||[], tPkgs:this.state.admPkgs||[], qbList:this.state.qbList||[], hwList:this.state.hwList||[], tRemoved:this.state.tRemoved||[], tBanned:this.state.tBanned||[], tRemovedEm:this.state.tRemovedEm||[], tBannedEm:this.state.tBannedEm||[], payExtra:this.state.payExtra||{}, payTx:this.state.payTx||{}, payManual:this.state.payManual||[], paySavedF:this.state.paySavedF||[], payClosed:this.state.payClosed||{}, pf:this.state.pf||null, tCurricula:this.state.tCurricula||[], tLessons:this.state.tLessons||[], tGroupsMgmt:this.state.tGroupsMgmt||[], tLessonPkgs:this.state.tLessonPkgs||[], tPkgAssign:this.state.tPkgAssign||[], tMatAssign:this.state.tMatAssign||[], tParentLinks:this.state.tParentLinks||[], tMessages:this.state.tMessages||[], tExpenses:this.state.tExpenses||[], tProspects:this.state.tProspects||[], tTasks:this.state.tTasks||[], tTopics:this.state.tTopics||{} });
       if (str !== this._teacherCache) { this._teacherCache = str; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_teacher', str); }
     } catch(e){}
   }
+  /* ===== MÖVZU İDARƏETMƏSİ (Section: topic management) =====================
+     QLOBAL mövzular: abtr_topics (admin sahibidir, müəllim üçün YALNIZ-OXUMA).
+     ŞƏXSİ mövzular: abtr_teacher.tTopics = { [subjId]: [{id,name,active,order,
+     owner,createdAt}] } — hər müəllimin öz store-unda, owner-ştamplı, təcrid
+     olunmuş. Mənbə dəyəri açıq: source:'global' | 'private'. Birləşmədə ad üzrə
+     dedupe (qlobal üstünlük tutur). */
+  _ttopicsMap = () => { const m = this.state.tTopics; return (m && typeof m==='object' && !Array.isArray(m)) ? m : {}; };
+  _globalTopics = (sid) => { try {
+      const g = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_topics')||'null');
+      const arr = (g && typeof g==='object' && Array.isArray(g[sid])) ? g[sid] : [];
+      return arr.filter(t => t && t.name && t.active!==false)
+        .sort((a,b)=>(a.order||0)-(b.order||0))
+        .map(t => ({ id:t.id, name:String(t.name), source:'global' }));
+    } catch(e){ return []; } };
+  _privateTopics = (sid) => { const arr = this._ttopicsMap()[sid]; if (!Array.isArray(arr)) return [];
+    return arr.filter(t => t && t.name && t.active!==false)
+      .sort((a,b)=>(a.order||0)-(b.order||0))
+      .map(t => ({ id:t.id, name:String(t.name), source:'private', owner:t.owner||'' })); };
+  _topicsForSubject = (sid) => { const seen={}, out=[];
+    this._globalTopics(sid).concat(this._privateTopics(sid)).forEach(t => {
+      const k = String(t.name||'').trim().toLowerCase(); if (!k || seen[k]) return; seen[k]=1; out.push(t); });
+    return out; };
+  setQTopicNew = (e) => { const v = e.target.value; this.setState({ qTopicNew:v }); };
+  pickQTopic = (name) => this.setQDraft({ topic:String(name||'') });
+  addQTopicInline = () => this.setState(s => {
+    const nm = String(s.qTopicNew||'').trim(); if (!nm) return {};
+    const sid = (s.qDraft||{}).subj || this.TSUBJ_ID();
+    const low = nm.toLowerCase();
+    const existsGlobal = this._globalTopics(sid).some(t => String(t.name||'').trim().toLowerCase()===low);
+    const map = (s.tTopics && typeof s.tTopics==='object' && !Array.isArray(s.tTopics)) ? {...s.tTopics} : {};
+    const arr = Array.isArray(map[sid]) ? map[sid].slice() : [];
+    const existsPriv = arr.some(t => String(t.name||'').trim().toLowerCase()===low);
+    if (!existsGlobal && !existsPriv) {
+      const em = ((this.state.ts||this.TS_DEF).email||'').toLowerCase();
+      arr.push({ id:'tpv-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), name:nm, active:true, order:arr.length, owner:em, createdAt:new Date().toISOString() });
+      map[sid] = arr;
+    }
+    try { if (window.AbtrToast) window.AbtrToast(existsGlobal ? 'Bu mövzu artıq qlobal siyahıdadır — seçildi' : (existsPriv ? 'Bu mövzu artıq var — seçildi' : 'Şəxsi mövzu əlavə olundu ✓'), true); } catch(e){}
+    return { tTopics:map, qTopicNew:'', qDraft:{...s.qDraft, topic:nm} };
+  }, this._saveTeacher);
   startConfetti() {
     this._confettiOn = true;
     const spawnBurst = () => {
@@ -10696,6 +10751,10 @@ class Component extends DCLogic {
       .catch(() => this.setState({ aqAiLoading:false, aqAiErr:'AI ilə əlaqə alınmadı — yenidən cəhd edin.' }));
   };
   saveQ = () => {
+    /* MÖVZU MƏCBURİDİR: hər sual bir mövzuya bağlanmalıdır (qlobal və ya şəxsi).
+       Boşdursa — saxlama dayandırılır, istifadəçi mövzu seçir/yaradır. */
+    const _topChk = String(((this.state.qDraft||{}).topic)||'').trim();
+    if (!_topChk) { try { if (window.AbtrToast) window.AbtrToast('Mövzu seçin və ya yeni mövzu yaradın — mövzu məcburidir.', false); } catch(e){} return; }
     /* 8.2: qiymətləndirməyə təsir edən redaktə aşkarlanır (save-dən ƏVVƏL,
        cari sual vs qaralama). Belədirsə, save-dən sonra yenidən-hesablama
        axını təklif olunur. Məzmun-yönümlü dəyişiklik (izah/mövzu/mətn) YOX. */
@@ -17481,6 +17540,16 @@ _aiPlain = (s) => String(s||'')
               + (on ? 'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; border:1px solid transparent;'
                     : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }; }); })(),
       setQTopic:(e) => this.setQDraft({topic:e.target.value}), setQText:(e) => this.setQDraft({qAz:e.target.value}),
+      qTopicNew: this.state.qTopicNew || '', setQTopicNew: this.setQTopicNew, addQTopicInline: this.addQTopicInline,
+      qdTopicChips: (() => { const d = this.state.qDraft || {}; const sid = d.subj || this.TSUBJ_ID();
+        const cur = String(d.topic||'').trim().toLowerCase();
+        return this._topicsForSubject(sid).map(t => { const on = String(t.name||'').trim().toLowerCase()===cur; const priv = t.source==='private';
+          return { label: t.name + (priv ? ' ·şəxsi' : ''), pick: () => this.pickQTopic(t.name),
+            style:'font-family:inherit; font-size:11.5px; font-weight:700; padding:7px 12px; border-radius:9999px; white-space:nowrap; cursor:pointer; transition:all .18s; '
+              + (on ? 'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; border:1px solid transparent;'
+                    : (priv ? 'background:rgba(139,92,246,.08); color:#8b5cf6; border:1px solid rgba(139,92,246,.28);'
+                            : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);')) }; }); })(),
+      qdTopicsEmpty: (() => { const d = this.state.qDraft || {}; const sid = d.subj || this.TSUBJ_ID(); return this._topicsForSubject(sid).length===0; })(),
       ...(() => {
         const d = this.state.pkgDraft || {};
         const _mySubj = d.subj || this.TSUBJ_ID();
@@ -18436,6 +18505,16 @@ _aiPlain = (s) => String(s||'')
               + (on ? 'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; border:1px solid transparent;'
                     : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }; }); })(),
       setQTopic:(e) => this.setQDraft({topic:e.target.value}), setQText:(e) => this.setQDraft({qAz:e.target.value}),
+      qTopicNew: this.state.qTopicNew || '', setQTopicNew: this.setQTopicNew, addQTopicInline: this.addQTopicInline,
+      qdTopicChips: (() => { const d = this.state.qDraft || {}; const sid = d.subj || this.TSUBJ_ID();
+        const cur = String(d.topic||'').trim().toLowerCase();
+        return this._topicsForSubject(sid).map(t => { const on = String(t.name||'').trim().toLowerCase()===cur; const priv = t.source==='private';
+          return { label: t.name + (priv ? ' ·şəxsi' : ''), pick: () => this.pickQTopic(t.name),
+            style:'font-family:inherit; font-size:11.5px; font-weight:700; padding:7px 12px; border-radius:9999px; white-space:nowrap; cursor:pointer; transition:all .18s; '
+              + (on ? 'background:linear-gradient(90deg,#06b6d4,#3b82f6); color:#fff; border:1px solid transparent;'
+                    : (priv ? 'background:rgba(139,92,246,.08); color:#8b5cf6; border:1px solid rgba(139,92,246,.28);'
+                            : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);')) }; }); })(),
+      qdTopicsEmpty: (() => { const d = this.state.qDraft || {}; const sid = d.subj || this.TSUBJ_ID(); return this._topicsForSubject(sid).length===0; })(),
       adminMaterials, analytics, analyticsWeak,
       matModalOpen:this.state.matModalOpen, openCreateMat:this.openCreateMat, closeMat:this.closeMat, saveMat:this.saveMat,
       stopProp:(e) => { if (e && e.stopPropagation) e.stopPropagation(); },

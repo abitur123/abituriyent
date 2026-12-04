@@ -40,7 +40,7 @@ ok('4: _studentNotifs müəllim mesajlarını əlavə edir', /_unseenTeacherMsgs
 ok('4: bildirişə basmaq openTMsg çağırır', /go:\s*\(\)\s*=>\s*this\.openTMsg\(m\)/.test(S));
 
 /* 5 — Basanda ORTADA pop-up açılır; oxundu kimi işarələnir. */
-ok('5: openTMsg tMsgPopup qurur', /openTMsg\s*=[\s\S]{0,420}setState\(\{ notifsOpen:false, notifPrefsView:false, tMsgPopup:m \}\)/.test(S));
+ok('5: openTMsg tMsgPopup qurur', /openTMsg\s*=[\s\S]{0,420}setState\(\{ notifsOpen:false, notifPrefsView:false, tMsgPopup:\{ \.\.\.m, _kind:'teacher' \} \}\)/.test(S));
 ok('5: openTMsg abtr_tmsgSeen-ə yazır', /openTMsg\s*=[\s\S]{0,420}setItem\(k,v\)\)\)\('abtr_tmsgSeen'/.test(S));
 ok('5: closeTMsg pop-up-ı bağlayır', /closeTMsg\s*=\s*\(\)\s*=>\s*this\.setState\(\{ tMsgPopup:null \}\)/.test(S));
 
@@ -52,6 +52,15 @@ ok('6: pop-up mesaj mətni və mövzunu göstərir',
   /\{\{ tMsgPopupTitle \}\}/.test(S) && /\{\{ tMsgPopupBody \}\}/.test(S));
 ok('6: VM tMsgPopupOpen/başlıq/mətn təqdim edir',
   /tMsgPopupOpen:true, tMsgPopupTitle:/.test(S));
+
+/* 6b — Admin elanı da eyni pop-up-da açılır (xüsusi səhifəsi yoxdur). */
+ok('6b: elan bildirişi openAnnounce çağırır', /go:\s*\(\)\s*=>\s*this\.openAnnounce\(a\)/.test(S));
+ok('6b: openAnnounce pop-up qurur (_kind:admin)', /openAnnounce\s*=[\s\S]{0,420}tMsgPopup:\{ id:a\.id, subject:\(a\.title/.test(S));
+ok('6b: openAnnounce elanı oxundu kimi (abtr_annSeen)', /openAnnounce\s*=[\s\S]{0,320}setItem\(k,v\)\)\)\('abtr_annSeen'/.test(S));
+ok('6b: pop-up başlığı _kind ilə dəyişir (teacher/admin)',
+  /isAdmin \? 'Admin elanı' : 'Müəllimdən mesaj'/.test(S));
+ok('6b: şablon dinamik kicker/ikon işlədir',
+  /\{\{ tMsgPopupKicker \}\}/.test(S) && /href="\{\{ tMsgPopupIcon \}\}"/.test(S));
 
 /* 7 — DC balansı qorunur. */
 const c = (re, s) => ((s.match(re)||[]).length);

@@ -7432,9 +7432,9 @@
       <div onClick="{{ closeTMsg }}" style="position:fixed; inset:0; z-index:130; background:rgba(2,6,23,.6); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:20px;">
         <div onClick="{{ stopProp }}" style="width:100%; max-width:460px; border-radius:20px; padding:26px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 70px -20px rgba(0,0,0,.55);">
           <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:14px;">
-            <div style="width:40px; height:40px; flex-shrink:0; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></div>
+            <div style="width:40px; height:40px; flex-shrink:0; border-radius:12px; background:{{ tMsgPopupIconBg }}; display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="{{ tMsgPopupIcon }}"></use></svg></div>
             <div style="flex:1; min-width:0;">
-              <div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);">Müəllimdən mesaj</div>
+              <div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);">{{ tMsgPopupKicker }}</div>
               <h3 style="font-size:17px; font-weight:800; margin:2px 0 0; color:var(--ink); word-break:break-word;">{{ tMsgPopupTitle }}</h3>
             </div>
             <button onClick="{{ closeTMsg }}" aria-label="Bağla" style="width:34px; height:34px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); color:var(--muted);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
@@ -10225,7 +10225,15 @@ class Component extends DCLogic {
   openTMsg = (m) => { if (!m || !m.id) return;
     const seen = this._tMsgSeen();
     if (!seen[m.id]) { seen[m.id] = true; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_tmsgSeen', JSON.stringify(seen)); } catch(e){} }
-    this.setState({ notifsOpen:false, notifPrefsView:false, tMsgPopup:m });
+    this.setState({ notifsOpen:false, notifPrefsView:false, tMsgPopup:{ ...m, _kind:'teacher' } });
+  };
+  /* Admin elanı da eyni ortadakı pop-up-da açılır (xüsusi səhifəsi yoxdur —
+     məzmunu özü «aid olduğu məlumatdır»). Basanda oxundu kimi işarələnir. */
+  openAnnounce = (a) => { if (!a) return;
+    try { const seen = this._annSeen();
+      if (a.id && !seen[a.id]) { seen[a.id] = true; (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_annSeen', JSON.stringify(seen)); } } catch(e){}
+    this.setState({ notifsOpen:false, notifPrefsView:false,
+      tMsgPopup:{ id:a.id, subject:(a.title||'Elan'), body:(a.body||''), category:'announcement', sentAt:a.createdAt, _kind:'admin' } });
   };
   closeTMsg = () => this.setState({ tMsgPopup:null });
   _studentNotifs = () => {
@@ -10233,7 +10241,7 @@ class Component extends DCLogic {
     /* Admin elanları — mənə aid, oxunmamış (ən yuxarıda). */
     try {
       this._unseenAnnounces().slice(0, 8).forEach((a, k) =>
-        out.push({ key:'an'+k, title:(a.title||'Elan'), sub:(a.body||''), color:'#6366f1', icon:'#i-bell', go:() => this._notifGo(this.closeNotifs||(()=>{})) }));
+        out.push({ key:'an'+k, title:(a.title||'Elan'), sub:(a.body||''), color:'#6366f1', icon:'#i-bell', go:() => this.openAnnounce(a) }));
     } catch (e) {}
     /* Müəllimin şəxsi mesajları — mənə ünvanlanmış, oxunmamış. Basanda pop-up. */
     try {
@@ -14743,12 +14751,16 @@ _aiPlain = (s) => String(s||'')
           notifModalTitle: this.state.notifPrefsView ? 'Bildiriş tənzimləmələri' : 'Bildirişlər',
           toggleNotifView:() => this.setState(s => ({ notifPrefsView: !s.notifPrefsView })) }; })(),
       ...(() => { const m = this.state.tMsgPopup;
-        if (!m) return { tMsgPopupOpen:false, tMsgPopupTitle:'', tMsgPopupBody:'', tMsgPopupCat:'', tMsgPopupCatStyle:'', tMsgPopupWhen:'' };
+        if (!m) return { tMsgPopupOpen:false, tMsgPopupTitle:'', tMsgPopupBody:'', tMsgPopupCat:'', tMsgPopupCatStyle:'', tMsgPopupWhen:'', tMsgPopupKicker:'', tMsgPopupIcon:'#i-send', tMsgPopupIconBg:'' };
         const CAT = { message:{l:'Mesaj',c:'#06b6d4'}, announcement:{l:'Elan',c:'#8b5cf6'}, reminder:{l:'Xatırlatma',c:'#f59e0b'} };
         const cm = CAT[m.category] || CAT.message;
+        const isAdmin = (m._kind === 'admin');
         return { tMsgPopupOpen:true, tMsgPopupTitle:((m.subject||'').trim()||cm.l), tMsgPopupBody:(m.body||''), tMsgPopupCat:cm.l,
           tMsgPopupCatStyle:'font-size:10px; font-weight:800; padding:3px 10px; border-radius:9999px; color:'+cm.c+'; background:'+cm.c+'1f;',
-          tMsgPopupWhen:(m.sentAt||'').slice(0,16).replace('T',' ') }; })(),
+          tMsgPopupWhen:(m.sentAt||'').slice(0,16).replace('T',' '),
+          tMsgPopupKicker:(isAdmin ? 'Admin elanı' : 'Müəllimdən mesaj'),
+          tMsgPopupIcon:(isAdmin ? '#i-bell' : '#i-send'),
+          tMsgPopupIconBg:(isAdmin ? 'linear-gradient(135deg,#6366f1,#a855f7)' : 'linear-gradient(135deg,#06b6d4,#3b82f6)') }; })(),
       closeTMsg:this.closeTMsg,
       stopProp:(e) => e.stopPropagation(),
       goDashboard:() => this.go('dashboard'), goHome:() => this.go('home'), goResults:() => this.go('results'), goMistakes:() => this.go('mistakes'),

@@ -5570,7 +5570,7 @@
                   <div style="font-size:12px; color:var(--ink); line-height:1.55; text-wrap:pretty;">{{ hwSummary }}</div>
                 </div>
                 <div style="grid-column:1/-1; display:flex; gap:9px;">
-                  <button onClick="{{ createHomework }}" style="flex:1; display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:14px; border-radius:12px; border:0; background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800; box-shadow:0 14px 34px -12px rgba(139,92,246,.6);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>Tapşırığı yarat</button>
+                  <button onClick="{{ createHomework }}" style="flex:1; display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:14px; border-radius:12px; border:0; background:linear-gradient(90deg,#22d3ee,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:15px; font-weight:800; box-shadow:0 14px 34px -12px rgba(139,92,246,.6);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"></use></svg>{{ hwSubmitLabel }}</button>
                   <button onClick="{{ resetHwForm }}" title="Formanı təmizlə" style="flex-shrink:0; width:50px; border-radius:12px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"></use></svg></button>
                 </div>
               </div>
@@ -5653,6 +5653,10 @@
                           <div style="display:flex; align-items:center; gap:12px; margin-top:9px; flex-wrap:wrap;">
                             <span style="display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--muted);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-calendar"></use></svg>{{ h.created }}</span>
                             <span style="display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--muted);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-clock"></use></svg>Son tarix {{ h.due }}</span>
+                          </div>
+                          <div style="display:flex; gap:8px; margin-top:12px;">
+                            <button onClick="{{ h.edit }}" style="flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-edit"></use></svg>Redaktə et</button>
+                            <button onClick="{{ h.del }}" style="flex:1; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 12px; border-radius:10px; border:1px solid rgba(244,63,94,.35); background:rgba(244,63,94,.08); color:#e11d48; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"></use></svg>Sil</button>
                           </div>
                         </div>
                       </div>
@@ -11916,7 +11920,24 @@ class Component extends DCLogic {
   toggleHwRemind = () => this.setState(s => ({ hwRemind: !(s.hwRemind===undefined ? true : s.hwRemind) }));
   setHwDueDays = (n) => { const d=new Date(); d.setDate(d.getDate()+n);
     this.setState({ hwDue: d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') }); };
-  resetHwForm = () => this.setState({ hwTitle:'', hwDesc:'', hwDue:'', hwPrio:'mid', hwStudentId:null, hwStudentQuery:'' });
+  resetHwForm = () => this.setState({ hwTitle:'', hwDesc:'', hwDue:'', hwPrio:'mid', hwStudentId:null, hwStudentQuery:'', hwEditId:null });
+  /* Ev tapşırığını SİL — təsdiqlə, hwList-dən çıxar, paylaşılan abtr_teacher-i yenilə. */
+  delHw = (id) => { const h=(this.state.hwList||[]).find(x=>x.id===id)||{};
+    this.askConfirm({ title:'Ev tapşırığını sil', msg:'Bu ev tapşırığı silinəcək — tələbələrin panelindən də yox olacaq.',
+      targetLabel:'Tapşırıq', target:(h.title||'Tapşırıq'), note:'Bu əməliyyat geri qaytarıla bilməz.', okLabel:'Bəli, sil',
+      onOk:()=>{ this.setState(s=>({ hwList:(s.hwList||[]).filter(x=>x.id!==id), hwEditId:(s.hwEditId===id?null:s.hwEditId), hwOpenId:(s.hwOpenId===id?null:s.hwOpenId) }), this._saveTeacher);
+        try{if(window.AbtrToast)window.AbtrToast('Ev tapşırığı silindi',true);}catch(e){} } });
+  };
+  /* Ev tapşırığını REDAKTƏ ET — mövcud dəyərləri yuxarıdakı formaya yüklə,
+     hwEditId təyin et (createHomework edit rejimində yeniləyir), yuxarı sürüş. */
+  editHw = (id) => { const h=(this.state.hwList||[]).find(x=>x.id===id); if(!h) return;
+    const st = { hwEditId:id, hwTitle:(h.title||''), hwType:(h.typeKey||'read'), hwDesc:(h.desc==='—'?'':(h.desc||'')),
+      hwSubj:(h.subj||this.HW_SUBJECTS[0]), hwPrio:(h.prio||'mid'), hwRemind:(h.remind===undefined?true:h.remind), hwDue:'', hwOpenId:null };
+    if (h.targetType==='student') { st.hwTarget='student'; st.hwStudentId=(h.studentId||null); st.hwStudentQuery=''; }
+    else { st.hwTarget='group'; st.hwGroup=(h.groupId||'all'); st.hwStudentId=null; }
+    this.setState(st, ()=>window.scrollTo({top:0}));
+    try{if(window.AbtrToast)window.AbtrToast('Redaktə rejimi — dəyişikliyi yadda saxlayın',true);}catch(e){}
+  };
   setTHwQuery = (e) => this.setState({ tHwQuery:e.target.value });
   setTHwStatus = (v) => this.setState({ tHwStatus:v });
   setTHwGroupBy = (v) => this.setState({ tHwGroupBy:v });
@@ -11933,15 +11954,29 @@ class Component extends DCLogic {
       desc:(this.state.hwDesc||'').trim()||'—', created:fmt(now), due:dueStr, done:'',
       subj:(this.state.hwSubj||this.HW_SUBJECTS[0]), prio:(this.state.hwPrio||'mid'),
       remind:(this.state.hwRemind===undefined?true:this.state.hwRemind) };
-    let item;
+    let tgt;
     if (this.state.hwTarget==='student') {
       const st = this.TEACHER_STUDENTS.find(s => s.id===this.state.hwStudentId);
       if (!st) return;
-      item = { ...base, targetType:'student', studentId:st.id, studentEmail:String(st.email||'').toLowerCase(), studentName:st.first+' '+st.last, group:st.first+' '+st.last };
+      tgt = { targetType:'student', studentId:st.id, studentEmail:String(st.email||'').toLowerCase(), studentName:st.first+' '+st.last, group:st.first+' '+st.last, groupId:undefined };
     } else {
       const grpMap = {all:'Bütün qruplar', I:'Qrup I', II:'Qrup II', III:'Qrup III', IV:'Qrup IV'};
-      item = { ...base, targetType:'group', groupId:this.state.hwGroup, group:grpMap[this.state.hwGroup]||'Bütün qruplar' };
+      tgt = { targetType:'group', groupId:this.state.hwGroup, group:grpMap[this.state.hwGroup]||'Bütün qruplar', studentId:undefined, studentEmail:undefined, studentName:undefined };
     }
+    const editId = this.state.hwEditId;
+    if (editId) {
+      /* REDAKTƏ — mövcud tapşırığı yenilə (id/created/done/işarələmələr qorunur).
+         Yeni tarix seçilməyibsə köhnə «due» saxlanır. */
+      this.setState(s => ({ hwList:(s.hwList||[]).map(x => x.id!==editId ? x : {
+          ...x, title, typeKey:tp.id, typeLabel:tp.label, icon:tp.icon, grad:tp.grad,
+          desc:(this.state.hwDesc||'').trim()||'—', subj:(this.state.hwSubj||this.HW_SUBJECTS[0]),
+          prio:(this.state.hwPrio||'mid'), remind:(this.state.hwRemind===undefined?true:this.state.hwRemind),
+          due:(this.state.hwDue ? dueStr : (x.due||'Təyin edilməyib')), ...tgt }),
+        hwEditId:null, hwTitle:'', hwDesc:'', hwDue:'', hwStudentId:null }), this._saveTeacher);
+      try{if(window.AbtrToast)window.AbtrToast('Ev tapşırığı yeniləndi',true);}catch(e){}
+      return;
+    }
+    const item = { ...base, ...tgt };
     this.setState(s => ({ hwList:[item, ...s.hwList], hwTitle:'', hwDesc:'', hwDue:'', hwStudentId:null }), this._saveTeacher);
   };
 
@@ -13162,6 +13197,8 @@ class Component extends DCLogic {
       const overdue = !complete && days!==null && days<0;
       const soon = !complete && !overdue && days!==null && days<=3;
       return { ...h, _days:days, _pct:pct, _complete:complete, _overdue:overdue, _soon:soon,
+        edit:(e)=>{ try{e&&e.stopPropagation&&e.stopPropagation();}catch(_){} this.editHw(h.id); },
+        del:(e)=>{ try{e&&e.stopPropagation&&e.stopPropagation();}catch(_){} this.delHw(h.id); },
         subjLabel: h.subj || 'Ümumi',
         pctLabel: pct+'%',
         pctColor: pct>=80?'#059669':pct>=50?'#0891b2':pct>=25?'#d97706':'#e11d48',
@@ -14354,6 +14391,7 @@ class Component extends DCLogic {
       setHwStudentId:this.setHwStudentId,
       hwTitle:this.state.hwTitle, hwDesc:this.state.hwDesc, hwDue:this.state.hwDue,
       setHwTitle:this.setHwTitle, setHwDesc:this.setHwDesc, setHwDue:this.setHwDue, createHomework:this.createHomework,
+      hwSubmitLabel:(this.state.hwEditId ? 'Dəyişikliyi yadda saxla' : 'Tapşırığı yarat'),
       openHwTask:this.openHwTask, closeHwTask:this.closeHwTask,
       tExams, tExamPkgCount, tExamHeadStats, tExamTotal, tExamsFiltered, tExamsEmpty, tExamFilterChips,
       tExamSearch:this.state.tExamSearch||'', setTExamSearch:(e)=>this.setState({tExamSearch:e.target.value}),

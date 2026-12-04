@@ -5849,9 +5849,9 @@
                               <div style="flex:1; text-align:center; padding:7px 3px; border-radius:9px; background:rgba(124,58,237,.08); border:1px solid rgba(124,58,237,.2);"><div style="font-size:15px; font-weight:800; color:#7c3aed; line-height:1;">{{ p.partRate }}</div><div style="font-size:8.5px; font-weight:700; color:var(--muted); margin-top:3px;">Tamamlanma</div></div>
                             </div>
                           </div>
-                          <div style="display:flex; align-items:center; gap:8px; margin-top:auto;">
-                            <span style="flex:1; font-size:17px; font-weight:800; color:var(--ink);">{{ p.priceLabel }}</span>
-                            <button onClick="{{ p.editComp }}" style="padding:9px 13px; border-radius:10px; border:1px solid rgba(8,145,178,.3); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Tərkib</button>
+                          <div style="display:flex; align-items:center; gap:8px; row-gap:9px; flex-wrap:wrap; margin-top:auto;">
+                            <span style="flex:1; min-width:56px; font-size:17px; font-weight:800; color:var(--ink);">{{ p.priceLabel }}</span>
+                            <button onClick="{{ p.editComp }}" style="padding:9px 13px; border-radius:10px; border:1px solid rgba(8,145,178,.3); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800; white-space:nowrap;">Tərkib</button>
                             <sc-if value="{{ p.isDraft }}" hint-placeholder-val="{{ false }}">
                               <span style="padding:9px 13px; border-radius:10px; border:1px dashed var(--border); color:var(--muted); font-size:11.5px; font-weight:800; white-space:nowrap;">Sual bankında doldurun</span>
                             </sc-if>

@@ -4285,6 +4285,29 @@
               </div>
             </sc-if>
 
+            <sc-if value="{{ pkgBrowseOpen }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:2px;">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                  <div style="position:relative; flex:1; min-width:210px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; top:50%; transform:translateY(-50%);"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input value="{{ pkgFltQuery }}" onInput="{{ setPkgFltQuery }}" onChange="{{ setPkgFltQuery }}" placeholder="Paket adı, ID, kateqoriya və ya fənn üzrə axtar…" style="width:100%; box-sizing:border-box; padding:10px 14px 10px 34px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px; font-family:inherit;">
+                  </div>
+                  <button onClick="{{ cyclePkgFltSort }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:7px; padding:10px 14px; border-radius:11px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink); cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M6 12h12M9 18h6"></path></svg>{{ pkgFltSortLabel }}</button>
+                  <sc-if value="{{ pkgFltResetShow }}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{ resetPkgFlt }}" style="flex-shrink:0; padding:10px 14px; border-radius:11px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;">Sıfırla</button>
+                  </sc-if>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <sc-for list="{{ pkgFltStatusChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+                  <span style="width:1px; height:20px; background:var(--border); margin:0 5px;"></span>
+                  <sc-for list="{{ pkgFltGrpChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <sc-for list="{{ pkgFltPubChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for>
+                </div>
+              </div>
+            </sc-if>
+
             <sc-if value="{{ pkgGrpGridOpen }}" hint-placeholder-val="{{ true }}">
               <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px;">
                 <sc-for list="{{ admPkgGrpCards }}" as="c" hint-placeholder-count="4">
@@ -8891,6 +8914,7 @@ class Component extends DCLogic {
     aqChat:[], aqChatInput:'', aqChatImg:'', aqChatImgName:'', aqChatBusy:false,
     aqHelpAsk:'', aqHelpBusy:false, aqHelpErr:'', aqHelpNote:'', aqHelpImg:'', aqHelpImgName:'',
     pkgGrpSel:null, pkgArchiveOpen:false, pkgArchSearch:'', pkgArchGrp:'all', pkgArchSort:'recent', pkgEditId:null, pkgEditIds:[], pkgEditQuery:'', pkgEditSubj:'all', pkgEditDiff:'all', pkgEditName:'',
+    pkgFltQuery:'', pkgFltStatus:'active', pkgFltSort:'new', pkgFltPub:'all', pkgFltGrp:'all',
     shellDraft:{ name:'', group:'I', part:'blok', hours:3, price:0, free:true, perSubj:{} },
     qTargetPkg:'bank',
     aqFillImg:'', aqFillName:'', aqFillLoading:false, aqFillErr:'',
@@ -17630,12 +17654,59 @@ class Component extends DCLogic {
               : String(b.archivedAtRaw||'').localeCompare(String(a.archivedAtRaw||'')));
             const archGrpIds = [...new Set(arch.map(p => p.groupId).filter(Boolean))];
             const achip = (on) => 'font-family:inherit; font-size:11.5px; font-weight:800; padding:8px 14px; border-radius:9999px; cursor:pointer; white-space:nowrap; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#d97706,#f59e0b); color:#fff;':'background:var(--surface-2); color:var(--muted);');
+            /* ---- AKTİV SİYAHI ALƏT PANELİ (spec 4): axtarış + status(Aktiv/Arxiv/
+               Hamısı) + kateqoriya(Blok/Buraxılış/Vahid) + nəşr statusu + sıralama.
+               Mövcud qrup grid-i qorunur; filtr aktiv olanda düz nəticə siyahısı
+               mövcud paket kartları ilə render olunur (sintetik «Nəticələr» qrupu).
+               Admin icazələri genişləndirilmir; yalnız oxuma/süzgəc. ---- */
+            const fltQ = (this.state.pkgFltQuery||'').trim().toLowerCase();
+            const fltStatus = this.state.pkgFltStatus || 'active';
+            const fltSort = this.state.pkgFltSort || 'new';
+            const fltPub = this.state.pkgFltPub || 'all';
+            const fltGrp = this.state.pkgFltGrp || 'all';
+            const fltOn = (fltQ!=='' || fltStatus!=='active' || fltPub!=='all' || fltGrp!=='all');
+            const pubOf = (p) => p.status==='archived' ? 'archived' : (p.status==='draft' ? 'draft' : (p.published===true ? 'published' : 'unpublished'));
+            const scopeArr = fltStatus==='arch' ? arch : (fltStatus==='all' ? pkgs : activeP);
+            const _qn = (p) => (p.questions || (p.qIds||[]).length || 0);
+            const _dt = (p) => String(p.created||'');
+            let fltList = scopeArr.filter(p => {
+              if (fltGrp!=='all' && p.groupId!==fltGrp) return false;
+              if (fltPub!=='all' && pubOf(p)!==fltPub) return false;
+              if (!fltQ) return true;
+              const hay = ((p.name||'')+' '+String(p.id||'')+' '+gName2(p.groupId)+' '+((p.subjChips||[]).join(' '))).toLowerCase();
+              return hay.indexOf(fltQ)>=0;
+            });
+            fltList = fltList.slice().sort((a,b) => {
+              switch(fltSort){
+                case 'old': return _dt(a).localeCompare(_dt(b));
+                case 'az': return String(a.name||'').localeCompare(String(b.name||''));
+                case 'za': return String(b.name||'').localeCompare(String(a.name||''));
+                case 'updated': return String(b.updatedAt||b.modifiedAt||b.created||'').localeCompare(String(a.updatedAt||a.modifiedAt||a.created||''));
+                case 'qmore': return _qn(b)-_qn(a);
+                case 'qless': return _qn(a)-_qn(b);
+                default: return _dt(b).localeCompare(_dt(a));
+              }
+            });
+            const fltGroup = { id:'__flt', name:'Nəticələr', grad:'linear-gradient(135deg,#0891b2,#6366f1)',
+              metaLabel: fltList.length+' paket', subjLabel:'Filtr nəticəsi',
+              subjList: [], hasPkgs:fltList.length>0, noPkgs:fltList.length===0, pkgs:fltList, count:fltList.length };
+            const segStyle = (on) => 'font-family:inherit; font-size:11.5px; font-weight:800; padding:7px 13px; border-radius:9999px; cursor:pointer; white-space:nowrap; border:1px solid '+(on?'transparent':'var(--border)')+'; '+(on?'background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff;':'background:var(--surface-2); color:var(--muted);');
             return {
-              admPkgGroups: (sel && !archiveOpen) ? [sel] : [],
+              admPkgGroups: archiveOpen ? [] : (fltOn ? [fltGroup] : ((sel) ? [sel] : [])),
+              pkgFltOn: fltOn,
+              pkgFltQuery: this.state.pkgFltQuery||'', setPkgFltQuery:(e)=>this.setState({ pkgFltQuery:e.target.value }),
+              pkgFltStatusChips: [['active','Aktiv'],['arch','Arxiv'],['all','Hamısı']].map(([v,l])=>({ label:l, pick:()=>this.setState({ pkgFltStatus:v }), style:segStyle(fltStatus===v) })),
+              pkgFltGrpChips: [{id:'all',name:'Bütün kateqoriyalar'}].concat(this.EXAM_GROUPS.map(g=>({id:g.id,name:(lang==='az'?g.az:g.ru)})))
+                .map(c=>({ label:c.name, pick:()=>this.setState({ pkgFltGrp:c.id }), style:segStyle(fltGrp===c.id) })),
+              pkgFltPubChips: [['all','Nəşr: hamısı'],['published','Platformada'],['unpublished','Yerləşdirilməyib'],['draft','Qaralama']].map(([v,l])=>({ label:l, pick:()=>this.setState({ pkgFltPub:v }), style:segStyle(fltPub===v) })),
+              pkgFltSortLabel: ({new:'Ən yeni',old:'Ən köhnə',az:'Ad A–Z',za:'Ad Z–A',updated:'Son yenilənən',qmore:'Ən çox sual',qless:'Ən az sual'}[fltSort]||'Ən yeni'),
+              cyclePkgFltSort: ()=>this.setState(s=>{ const order=['new','old','az','za','updated','qmore','qless']; const i=order.indexOf(s.pkgFltSort||'new'); return { pkgFltSort: order[(i+1)%order.length] }; }),
+              pkgFltResetShow: fltOn,
+              resetPkgFlt: ()=>this.setState({ pkgFltQuery:'', pkgFltStatus:'active', pkgFltPub:'all', pkgFltGrp:'all', pkgFltSort:'new' }),
               admPkgGrpCards: all.map(g => ({ ...g,
                 pick: () => this.setState({ pkgGrpSel:g.id }, () => window.scrollTo({top:0})),
                 cardStyle:'text-align:left; width:100%; font-family:inherit; cursor:pointer; border-radius:18px; padding:18px 20px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); transition:transform .2s, border-color .2s;' })),
-              pkgGrpGridOpen: !sel && !archiveOpen, pkgGrpOpen: (!!sel && !archiveOpen), pkgGrpSelName: (sel ? sel.name : ''),
+              pkgGrpGridOpen: !sel && !archiveOpen && !fltOn, pkgGrpOpen: (!!sel && !archiveOpen && !fltOn), pkgGrpSelName: (sel ? sel.name : ''),
               pkgGrpBack: () => this.setState({ pkgGrpSel:null }, () => window.scrollTo({top:0})),
               /* Arxiv bölməsi VM */
               pkgBrowseOpen: !archiveOpen, pkgArchiveOpen: archiveOpen,

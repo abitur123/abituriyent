@@ -7427,6 +7427,28 @@
       </div>
     </sc-if>
 
+    <!-- ===== Müəllim mesajı — ortada pop-up (bildirişə basanda) ===== -->
+    <sc-if value="{{ tMsgPopupOpen }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closeTMsg }}" style="position:fixed; inset:0; z-index:130; background:rgba(2,6,23,.6); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:20px;">
+        <div onClick="{{ stopProp }}" style="width:100%; max-width:460px; border-radius:20px; padding:26px; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 70px -20px rgba(0,0,0,.55);">
+          <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:14px;">
+            <div style="width:40px; height:40px; flex-shrink:0; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#3b82f6); display:flex; align-items:center; justify-content:center;"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-send"></use></svg></div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:10.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted);">Müəllimdən mesaj</div>
+              <h3 style="font-size:17px; font-weight:800; margin:2px 0 0; color:var(--ink); word-break:break-word;">{{ tMsgPopupTitle }}</h3>
+            </div>
+            <button onClick="{{ closeTMsg }}" aria-label="Bağla" style="width:34px; height:34px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:10px; cursor:pointer; background:var(--surface-2); border:1px solid var(--border); color:var(--muted);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+          </div>
+          <div style="display:flex; align-items:center; gap:9px; margin-bottom:12px;">
+            <span style="{{ tMsgPopupCatStyle }}">{{ tMsgPopupCat }}</span>
+            <span style="font-size:11px; color:var(--muted);">{{ tMsgPopupWhen }}</span>
+          </div>
+          <div style="font-size:13.5px; line-height:1.6; color:var(--ink); white-space:pre-wrap; word-break:break-word; max-height:50vh; overflow-y:auto;">{{ tMsgPopupBody }}</div>
+          <button onClick="{{ closeTMsg }}" style="width:100%; margin-top:20px; padding:12px; border-radius:12px; border:0; background:linear-gradient(90deg,#06b6d4,#3b82f6,#a855f7); color:#fff; cursor:pointer; font-family:inherit; font-size:14.5px; font-weight:700;">Bağla</button>
+        </div>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ qZoomOpen }}" hint-placeholder-val="{{ false }}">
       <div onClick="{{ closeQZoom }}" style="position:fixed; inset:0; z-index:400; background:rgba(0,0,0,.75); backdrop-filter:blur(5px); display:flex; align-items:center; justify-content:center; padding:32px; cursor:zoom-out;">
         <div onClick="{{ stopProp }}" style="position:relative; max-width:min(92vw,1000px); max-height:88vh; overflow:auto; border-radius:16px; background:#fff; padding:20px; box-shadow:0 40px 90px -30px rgba(0,0,0,.7);">
@@ -7478,6 +7500,7 @@ class Component extends DCLogic {
     stExamDone: (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_examDone')||'{}'); } catch(e){ return {}; } })(),
     singleTab: 'active',
     stHwSeen: (() => { try { return JSON.parse((window.AbtrDB||localStorage).getItem('abtr_hwSeen')||'{}'); } catch(e){ return {}; } })(),
+    tMsgPopup: null,
     profExamOpen: false, profHwOpen: false,
     qbMode: 'ai',
     qbAiTopic: '', qbAiSubject: 'chem', qbAiDiff: 'orta', qbAiCount: '20', qbAiGroup: 'all', qbAiDue: '',
@@ -10167,12 +10190,56 @@ class Component extends DCLogic {
     try { (window.AbtrDB||localStorage).setItem('abtr_annSeen', JSON.stringify(seen)); } catch(e){}
     this.setState({ annSeenTick:(this.state.annSeenTick||0)+1 });
   };
+  /* ===== Müəllim mesajları → tələbənin bildirişlər zəngi ===== */
+  /* Müəllim «Mesajlar» bölməsindən göndərdiyi hər mesaj paylaşılan
+     abtr_teacher.tMessages-ə yazılır. Tələbə yalnız ÖZÜNƏ ünvanlananları görür:
+     hamıya / şəxsən mənə (roster id) / üzvü olduğum qrupa. Bildirişə basanda
+     mesaj panelin ORTASINDA pop-up kimi açılır (openTMsg → tMsgPopup). */
+  _myRosterId = () => {
+    try { const em = String((this.USER&&this.USER.email)||(this.state.pf&&this.state.pf.email)||'').toLowerCase().trim();
+      if (!em) return null;
+      const r = (this.TEACHER_STUDENTS||[]).find(s => String(s.email||'').toLowerCase().trim()===em);
+      return r ? r.id : null; } catch(e){ return null; }
+  };
+  _msgForMe = (m) => {
+    if (!m) return false;
+    const to = m.to || 'all';
+    if (to === 'all') return true;
+    const rid = this._myRosterId();
+    if (to === 'student') return !!rid && String(m.targetId) === String(rid);
+    if (to === 'group') {
+      try { const gs = (JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'{}').tGroupsMgmt) || [];
+        const g = gs.find(x => String(x.id) === String(m.targetId));
+        return !!(g && rid && (g.studentIds||[]).map(String).indexOf(String(rid)) !== -1);
+      } catch(e){ return false; }
+    }
+    return false;
+  };
+  _teacherMsgs = () => {
+    try { const t = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_teacher')||'{}');
+      const list = Array.isArray(t.tMessages) ? t.tMessages : [];
+      return list.filter(m => m && m.id && this._msgForMe(m)); } catch(e){ return []; }
+  };
+  _tMsgSeen = () => { try { const v=JSON.parse((window.AbtrDB||localStorage).getItem('abtr_tmsgSeen')||'{}'); return (v&&typeof v==='object')?v:{}; } catch(e){ return {}; } };
+  _unseenTeacherMsgs = () => { const seen=this._tMsgSeen(); return this._teacherMsgs().filter(m => !seen[m.id]); };
+  openTMsg = (m) => { if (!m || !m.id) return;
+    const seen = this._tMsgSeen();
+    if (!seen[m.id]) { seen[m.id] = true; try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_tmsgSeen', JSON.stringify(seen)); } catch(e){} }
+    this.setState({ notifsOpen:false, notifPrefsView:false, tMsgPopup:m });
+  };
+  closeTMsg = () => this.setState({ tMsgPopup:null });
   _studentNotifs = () => {
     const out = [];
     /* Admin elanları — mənə aid, oxunmamış (ən yuxarıda). */
     try {
       this._unseenAnnounces().slice(0, 8).forEach((a, k) =>
         out.push({ key:'an'+k, title:(a.title||'Elan'), sub:(a.body||''), color:'#6366f1', icon:'#i-bell', go:() => this._notifGo(this.closeNotifs||(()=>{})) }));
+    } catch (e) {}
+    /* Müəllimin şəxsi mesajları — mənə ünvanlanmış, oxunmamış. Basanda pop-up. */
+    try {
+      const CAT = { message:{l:'Mesaj',c:'#06b6d4',i:'#i-send'}, announcement:{l:'Elan',c:'#8b5cf6',i:'#i-bell'}, reminder:{l:'Xatırlatma',c:'#f59e0b',i:'#i-clock'} };
+      this._unseenTeacherMsgs().slice(0, 8).forEach((m, k) => { const cm = CAT[m.category] || CAT.message;
+        out.push({ key:'tm'+k, title:'Müəllim: '+((m.subject||'').trim()||cm.l), sub:(m.body||'').slice(0,80), color:cm.c, icon:cm.i, go:() => this.openTMsg(m) }); });
     } catch (e) {}
     try {
       const hw = this.state.hwList || [], seen = this.state.stHwSeen || {}, done = this.state.stHwDone || {};
@@ -14675,6 +14742,14 @@ _aiPlain = (s) => String(s||'')
           notifPrefsView: !!this.state.notifPrefsView, notifListView: !this.state.notifPrefsView,
           notifModalTitle: this.state.notifPrefsView ? 'Bildiriş tənzimləmələri' : 'Bildirişlər',
           toggleNotifView:() => this.setState(s => ({ notifPrefsView: !s.notifPrefsView })) }; })(),
+      ...(() => { const m = this.state.tMsgPopup;
+        if (!m) return { tMsgPopupOpen:false, tMsgPopupTitle:'', tMsgPopupBody:'', tMsgPopupCat:'', tMsgPopupCatStyle:'', tMsgPopupWhen:'' };
+        const CAT = { message:{l:'Mesaj',c:'#06b6d4'}, announcement:{l:'Elan',c:'#8b5cf6'}, reminder:{l:'Xatırlatma',c:'#f59e0b'} };
+        const cm = CAT[m.category] || CAT.message;
+        return { tMsgPopupOpen:true, tMsgPopupTitle:((m.subject||'').trim()||cm.l), tMsgPopupBody:(m.body||''), tMsgPopupCat:cm.l,
+          tMsgPopupCatStyle:'font-size:10px; font-weight:800; padding:3px 10px; border-radius:9999px; color:'+cm.c+'; background:'+cm.c+'1f;',
+          tMsgPopupWhen:(m.sentAt||'').slice(0,16).replace('T',' ') }; })(),
+      closeTMsg:this.closeTMsg,
       stopProp:(e) => e.stopPropagation(),
       goDashboard:() => this.go('dashboard'), goHome:() => this.go('home'), goResults:() => this.go('results'), goMistakes:() => this.go('mistakes'),
       goLearning:() => this.go('learning'), goLeaderboard:() => this.go('leaderboard'),

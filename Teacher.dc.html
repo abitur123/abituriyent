@@ -6086,6 +6086,24 @@
                     <div style="display:flex; gap:6px; flex-wrap:wrap;"><sc-for list="{{ pkgD_groups }}" as="g" hint-placeholder-count="4"><button onClick="{{ g.pick }}" style="{{ g.style }}">{{ g.label }}</button></sc-for></div>
                   </div>
                 </div>
+                <div style="margin-bottom:14px;">
+                  <label style="display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:7px;">MÖVZULAR <span style="color:var(--muted); font-weight:600;">— könüllü; seçsəniz suallar yalnız həmin mövzulardan götürülür</span></label>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:9px;">
+                    <sc-for list="{{ pkgD_topicChips }}" as="t" hint-placeholder-count="6"><button onClick="{{ t.toggle }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+                    <sc-if value="{{ pkgD_topicsEmpty }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px; color:var(--muted); font-weight:600; align-self:center;">Bu fənn üçün hələ mövzu yoxdur — bütün bankdan seçiləcək</span></sc-if>
+                  </div>
+                  <sc-if value="{{ pkgD_hasTopicSel }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:11px 13px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                      <div style="font-size:11.5px; font-weight:800; color:var(--ink); margin-bottom:8px;">{{ pkgD_topicAvailLabel }}</div>
+                      <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                        <sc-for list="{{ pkgD_topicAvailRows }}" as="r" hint-placeholder-count="3"><span style="{{ r.style }}">{{ r.name }} · {{ r.have }}</span></sc-for>
+                      </div>
+                      <sc-if value="{{ pkgD_topicShortage }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex; align-items:center; gap:7px; margin-top:9px; font-size:11px; font-weight:800; color:#dc2626;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="#i-alert"></use></svg>{{ pkgD_topicShortLabel }}</div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                </div>
                 <div style="display:flex; align-items:center; gap:8px; margin-bottom:14px; padding:10px 13px; border-radius:11px; background:rgba(2,132,199,.08); border:1px solid rgba(2,132,199,.22);">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0369a1" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><use href="#i-info"></use></svg>
                   <span style="font-size:11.5px; font-weight:700; color:#0369a1;">Fənlər: {{ pkgD_subjLabel }} · {{ pkgD_pointsLabel }} · {{ pkgD_perSubj }}</span>
@@ -7447,6 +7465,39 @@
               </div>
             </sc-if>
             <sc-if value="{{ qActiveSubj }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:14px; padding:16px 18px; background:var(--surface); border:1px solid var(--border); margin-bottom:16px;">
+                <div style="font-size:13.5px; font-weight:800; color:var(--ink); margin-bottom:3px;">Bu fənnin mövzuları</div>
+                <div style="font-size:11px; color:var(--muted); margin-bottom:13px; line-height:1.5;">Qlobal mövzular admin tərəfindən idarə olunur (yalnız-oxuma). Şəxsi mövzular yalnız sizə məxsusdur və sual/paket yaradarkən istifadə olunur.</div>
+                <div style="display:flex; gap:8px; margin-bottom:13px;">
+                  <input value="{{ tpNew }}" onInput="{{ setTpNew }}" onChange="{{ setTpNew }}" placeholder="Yeni şəxsi mövzu adı" style="flex:1; min-width:0; box-sizing:border-box; padding:10px 13px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
+                  <button onClick="{{ addTpMgmt }}" style="flex-shrink:0; display:inline-flex; align-items:center; gap:6px; padding:10px 15px; border-radius:10px; border:1px solid rgba(8,145,178,.3); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><use href="#i-plus"></use></svg>Əlavə et</button>
+                </div>
+                <sc-if value="{{ topicMgmtEditing }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex; gap:8px; margin-bottom:13px; padding:10px 12px; border-radius:10px; background:rgba(99,102,241,.07); border:1px solid rgba(99,102,241,.25);">
+                    <input value="{{ topicEditName }}" onInput="{{ setTopicEditName }}" onChange="{{ setTopicEditName }}" placeholder="Yeni ad" style="flex:1; min-width:0; box-sizing:border-box; padding:9px 12px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border); color:var(--ink); outline:none; font-size:13px;">
+                    <button onClick="{{ saveRenameTopic }}" style="flex-shrink:0; padding:9px 14px; border-radius:9px; border:0; background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff; cursor:pointer; font-family:inherit; font-size:12px; font-weight:800;">Yadda saxla</button>
+                    <button onClick="{{ cancelRenameTopic }}" style="flex-shrink:0; padding:9px 13px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--muted); cursor:pointer; font-family:inherit; font-size:12px; font-weight:700;">Ləğv</button>
+                  </div>
+                </sc-if>
+                <div style="font-size:10.5px; font-weight:800; color:var(--muted); letter-spacing:.3px; margin-bottom:8px;">ŞƏXSİ MÖVZULAR</div>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:15px;">
+                  <sc-for list="{{ topicMgmtPrivate }}" as="t" hint-placeholder-count="3">
+                    <div style="{{ t.rowStyle }}">
+                      <span style="{{ t.nameStyle }}">{{ t.name }}</span>
+                      <span style="{{ t.statusStyle }}">{{ t.activeLabel }}</span>
+                      <button onClick="{{ t.startRename }}" style="flex-shrink:0; padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11px; font-weight:700;">Adını dəyiş</button>
+                      <button onClick="{{ t.toggleActive }}" style="flex-shrink:0; padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; font-family:inherit; font-size:11px; font-weight:700;">{{ t.toggleLabel }}</button>
+                      <button onClick="{{ t.remove }}" style="flex-shrink:0; padding:6px 10px; border-radius:8px; border:1px solid rgba(239,68,68,.3); background:rgba(239,68,68,.08); color:#dc2626; cursor:pointer; font-family:inherit; font-size:11px; font-weight:700;">Sil</button>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{ topicMgmtPrivateEmpty }}" hint-placeholder-val="{{ true }}"><span style="font-size:11px; color:var(--muted); font-weight:600;">Hələ şəxsi mövzu yoxdur — yuxarıdan əlavə edin.</span></sc-if>
+                </div>
+                <div style="font-size:10.5px; font-weight:800; color:var(--muted); letter-spacing:.3px; margin-bottom:8px;">QLOBAL MÖVZULAR <span style="font-weight:600;">— admin · yalnız-oxuma</span></div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <sc-for list="{{ topicMgmtGlobal }}" as="g" hint-placeholder-count="4"><span style="font-size:11px; font-weight:700; padding:5px 11px; border-radius:9999px; background:var(--surface-2); color:var(--muted); border:1px solid var(--border);">{{ g.name }}</span></sc-for>
+                  <sc-if value="{{ topicMgmtGlobalEmpty }}" hint-placeholder-val="{{ true }}"><span style="font-size:11px; color:var(--muted); font-weight:600;">Bu fənn üçün qlobal mövzu yoxdur.</span></sc-if>
+                </div>
+              </div>
               <div style="display:flex; flex-direction:column; gap:9px;">
                 <sc-for list="{{ adminQuestionsFiltered }}" as="q" hint-placeholder-count="5">
                   <div style="display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
@@ -9142,7 +9193,7 @@ class Component extends DCLogic {
     pkgEditId:null, pkgEditIds:[], pkgEditQuery:'', pkgEditSubj:'all', pkgEditDiff:'all', pkgEditName:'',
     shellDraft:{ name:'', group:'chem', part:'single', hours:1, price:0, free:true, perSubj:{} },
     qTargetPkg:'bank', admPkgs: [], pkgArchiveOpen:false, pkgArchSearch:'', pkgArchSubj:'all', pkgArchSort:'recent',
-    pkgDraft: { name:'', subj:'chem', group:'single', part:'single', count:20, hours:1, price:0, free:true, easy:30, med:45, hard:25, tClosed:0, tCoded:0, tWritten:0 },
+    pkgDraft: { name:'', subj:'chem', group:'single', part:'single', count:20, hours:1, price:0, free:true, easy:30, med:45, hard:25, tClosed:0, tCoded:0, tWritten:0, topics:[] },
     pkgMode: 'auto',
     mpDraft: { name:'', group:'I', part:'blok', hours:3, price:59, free:false, premium:false, desc:'' },
     mpSel: [],
@@ -9160,7 +9211,7 @@ class Component extends DCLogic {
     userSearch: '', subUserId: null, subDraft: null, createQOpen: false,
     qkOpen: false, qkMode: null, qkSubj: null, qkSubjFor: null, qkCat: null, qkQ: '', qkTarget: null,
     qDraft: { subj:'math', topic:'', diff:'medium', qAz:'', opts:['','','','',''], correct:0, type:'theory', imageName:'', videoName:'', explain:'', group:'all', points:1 },
-    tTopics: {}, qTopicNew: '',
+    tTopics: {}, qTopicNew: '', tpNew: '', topicEditId: null, topicEditName: '',
     aqMode:'manual', aqAiTopic:'', aqAiCount:'10', aqAiDiff:'medium', aqAiGroup:'all', aqAiLang:'az', aqAiImageName:'', aqAiImageData:'', aqAiLoading:false,
     aqFillImg:'', aqFillName:'', aqFillLoading:false, aqFillErr:'',
     supportSel: 'me', supportReply: '', supportSearch: '', stChatOpen: false, stChatMsg: '',
@@ -9392,6 +9443,53 @@ class Component extends DCLogic {
     try { if (window.AbtrToast) window.AbtrToast(existsGlobal ? 'Bu mövzu artıq qlobal siyahıdadır — seçildi' : (existsPriv ? 'Bu mövzu artıq var — seçildi' : 'Şəxsi mövzu əlavə olundu ✓'), true); } catch(e){}
     return { tTopics:map, qTopicNew:'', qDraft:{...s.qDraft, topic:nm} };
   }, this._saveTeacher);
+  /* ŞƏXSİ MÖVZU İDARƏETMƏ əməliyyatları (Mövzular paneli — Sual bankı → fənn).
+     Hamısı yalnız şəxsi (tTopics) üzərindədir; qlobal (abtr_topics) yalnız-oxuma.
+     Mövzu silinsə belə, o mövzu ilə yaradılmış suallar TOXUNULMUR (data itkisi yox). */
+  setTpNew = (e) => { const v = e.target.value; this.setState({ tpNew:v }); };
+  addPrivateTopicMgmt = (sid) => { if(!sid) return; this.setState(s => {
+    const nm = String(s.tpNew||'').trim(); if (!nm) return {};
+    const low = nm.toLowerCase();
+    const existsGlobal = this._globalTopics(sid).some(t => String(t.name||'').trim().toLowerCase()===low);
+    const map = (s.tTopics && typeof s.tTopics==='object' && !Array.isArray(s.tTopics)) ? {...s.tTopics} : {};
+    const arr = Array.isArray(map[sid]) ? map[sid].slice() : [];
+    const existsPriv = arr.some(t => String(t.name||'').trim().toLowerCase()===low);
+    if (existsGlobal || existsPriv) { try{ if(window.AbtrToast) window.AbtrToast('Bu mövzu artıq var', false); }catch(e){} return { tpNew:'' }; }
+    const em = ((this.state.ts||this.TS_DEF).email||'').toLowerCase();
+    arr.push({ id:'tpv-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), name:nm, active:true, order:arr.length, owner:em, createdAt:new Date().toISOString() });
+    map[sid] = arr;
+    try{ if(window.AbtrToast) window.AbtrToast('Şəxsi mövzu əlavə olundu ✓', true); }catch(e){}
+    return { tTopics:map, tpNew:'' };
+  }, this._saveTeacher); };
+  startRenameTopic = (id, name) => this.setState({ topicEditId:id, topicEditName:String(name||'') });
+  setTopicEditName = (e) => { const v = e.target.value; this.setState({ topicEditName:v }); };
+  cancelRenameTopic = () => this.setState({ topicEditId:null, topicEditName:'' });
+  saveRenameTopic = (sid) => { if(!sid) return; this.setState(s => {
+    const id = s.topicEditId; const nm = String(s.topicEditName||'').trim(); if (!id || !nm) return {};
+    const low = nm.toLowerCase();
+    const map = (s.tTopics && typeof s.tTopics==='object' && !Array.isArray(s.tTopics)) ? {...s.tTopics} : {};
+    const arr = Array.isArray(map[sid]) ? map[sid].slice() : [];
+    const clashGlobal = this._globalTopics(sid).some(t => String(t.name||'').trim().toLowerCase()===low);
+    const clashPriv = arr.some(t => t.id!==id && String(t.name||'').trim().toLowerCase()===low);
+    if (clashGlobal || clashPriv) { try{ if(window.AbtrToast) window.AbtrToast('Bu ad artıq istifadədədir', false); }catch(e){} return {}; }
+    map[sid] = arr.map(t => t.id===id ? {...t, name:nm} : t);
+    return { tTopics:map, topicEditId:null, topicEditName:'' };
+  }, this._saveTeacher); };
+  togglePrivTopicActive = (sid, id) => { if(!sid) return; this.setState(s => {
+    const map = (s.tTopics && typeof s.tTopics==='object' && !Array.isArray(s.tTopics)) ? {...s.tTopics} : {};
+    const arr = Array.isArray(map[sid]) ? map[sid].slice() : [];
+    map[sid] = arr.map(t => t.id===id ? {...t, active:(t.active===false)} : t);
+    return { tTopics:map };
+  }, this._saveTeacher); };
+  delPrivateTopic = (sid, id) => { if(!sid) return;
+    const arr = this._ttopicsMap()[sid] || []; const t = arr.find(x => x.id===id); if (!t) return;
+    this.askConfirm({ title:'Şəxsi mövzunu sil',
+      msg:'«'+t.name+'» mövzusu siyahıdan silinsin? Bu mövzu ilə yaradılmış suallar SİLİNMİR — yalnız mövzu seçimlərdən çıxır.',
+      okLabel:'Sil', onOk:()=>this.setState(s => {
+        const map = (s.tTopics && typeof s.tTopics==='object' && !Array.isArray(s.tTopics)) ? {...s.tTopics} : {};
+        map[sid] = (map[sid]||[]).filter(x => x.id!==id);
+        return { tTopics:map, topicEditId:(s.topicEditId===id?null:s.topicEditId) };
+      }, this._saveTeacher) }); };
   startConfetti() {
     this._confettiOn = true;
     const spawnBurst = () => {
@@ -15247,7 +15345,29 @@ _aiPlain = (s) => String(s||'')
       created:new Date().toISOString().slice(0,10), source:'Əl ilə seçilmiş' };
     return { admPkgs:[pkg, ...s.admPkgs], mpSel:[], mpDraft:{ ...d, name:'', desc:'' } };
   });
-  setPkgD = (k, v) => this.setState(s => ({ pkgDraft: { ...s.pkgDraft, [k]:v } }));
+  setPkgD = (k, v) => this.setState(s => ({ pkgDraft: { ...s.pkgDraft, [k]:v, ...(k==='subj' ? { topics:[] } : {}) } }));
+  /* Avto-paket mövzu seçimi: cari fənnin birləşmiş (qlobal+şəxsi) mövzularından
+     çox-seçim. Seçilmiş mövzu adları pkgDraft.topics-də (ada görə, case-insensitive). */
+  togglePkgTopic = (name) => this.setState(s => { const nm = String(name||'').trim(); if(!nm) return {};
+    const cur = Array.isArray(s.pkgDraft.topics) ? s.pkgDraft.topics.slice() : [];
+    const low = nm.toLowerCase(); const i = cur.findIndex(x=>String(x||'').trim().toLowerCase()===low);
+    if (i>=0) cur.splice(i,1); else cur.push(nm);
+    return { pkgDraft: { ...s.pkgDraft, topics:cur } }; });
+  /* Generasiya bankı: müəllimin öz bankı + MƏRKƏZİ (admin+təsdiqli) bank, fənnə
+     süzülmüş. Mövcudluq hesablaması və generasiya eyni mənbədən oxuyur. */
+  _genBank = (sid) => { const own = this.state.adminQList || [];
+    let central = [];
+    try { const cb = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_qbank')||'null');
+      if (Array.isArray(cb)) { const ownTxt = {}; own.forEach(x=>{ if(x&&x.qAz) ownTxt[String(x.qAz).trim()]=1; });
+        central = cb.filter(x => x && x.id && (x.status==='approved'||!x.status) && !ownTxt[String(x.qAz||'').trim()]); } } catch(e){}
+    return own.concat(central).filter(x => x && x.id && x.subj===sid); };
+  _qTopicLow = (q) => String((q && q.topic) || '').trim().toLowerCase();
+  /* Seçilmiş mövzular üzrə mövcud sual sayı (fənn daxilində). */
+  _pkgTopicAvail = (sid, topics) => { const bank = this._genBank(sid);
+    const sel = (topics||[]).map(t=>String(t||'').trim().toLowerCase()).filter(Boolean);
+    const rows = sel.map(low => ({ low, have: bank.filter(q=>this._qTopicLow(q)===low).length }));
+    const availNamed = rows.reduce((a,r)=>a+r.have,0);
+    return { rows, availNamed, bankTotal: bank.length }; };
   setPkgDiff = (k, v) => this.setState(s => {
     const d = { ...s.pkgDraft, [k]: Math.max(0, Math.min(100, parseInt(v)||0)) };
     const others = ['easy','med','hard'].filter(x => x!==k);
@@ -15257,7 +15377,26 @@ _aiPlain = (s) => String(s||'')
     d[others[1]] = 100 - d[k] - d[others[0]];
     return { pkgDraft: d };
   });
-  genAdmPkg = () => this.setState(s => {
+  /* Avto-paket generasiyası — mövzu seçimi ilə ön-yoxlama. Seçilmiş mövzularda
+     sual tələbdən azdırsa, istifadəçiyə təsdiq (yarımçıq qaralama) təklif olunur;
+     yoxsa birbaşa yaradılır (çatışmazlıq davranışı dəyişmir — yarımçıq=shell/draft). */
+  genAdmPkg = () => { const s = this.state; const d = s.pkgDraft || {};
+    const sid = d.subj || this.TSUBJ_ID();
+    const sel = Array.isArray(d.topics) ? d.topics : [];
+    if (sel.length) {
+      const av = this._pkgTopicAvail(sid, sel);
+      const byTypeN = Math.max(0,parseInt(d.tClosed)||0)+Math.max(0,parseInt(d.tCoded)||0)+Math.max(0,parseInt(d.tWritten)||0);
+      const total = byTypeN>0 ? byTypeN : (parseInt(d.count)||20);
+      if (av.availNamed < total) {
+        const brk = av.rows.map(r => (sel.find(x=>String(x).trim().toLowerCase()===r.low)||r.low)+': '+r.have).join(' · ');
+        return this.askConfirm({ title:'Seçilmiş mövzularda sual çatışmır',
+          msg:'Tələb olunan '+total+' sualdan seçilmiş mövzularda yalnız '+av.availNamed+' mövcuddur. Yarımçıq (qaralama) paket yaradılsın? Qalan sualları sonra əl ilə əlavə edə bilərsiniz.',
+          note:'Mövzu üzrə: '+brk, danger:false, okLabel:'Yenə də yarat', onOk:()=>this._doGenAdmPkg() });
+      }
+    }
+    return this._doGenAdmPkg();
+  };
+  _doGenAdmPkg = () => this.setState(s => {
     const _sj = (s.pkgDraft && s.pkgDraft.subj) || this.TSUBJ_ID();
     const d = s.pkgDraft;
     const subs = [_sj];
@@ -15276,7 +15415,11 @@ _aiPlain = (s) => String(s||'')
       if (Array.isArray(cb)) { const _ownTxt = {}; _ownBank.forEach(x=>{ if(x&&x.qAz) _ownTxt[String(x.qAz).trim()]=1; });
         _central = cb.filter(x => x && x.id && (x.status==='approved'||!x.status) && !_ownTxt[String(x.qAz||'').trim()])
           .map(x => Object.assign({}, x, { _src:'central' })); } } catch(e){}
-    const bank = _ownBank.concat(_central);
+    const _bankAll = _ownBank.concat(_central);
+    /* MÖVZU SÜZGƏCİ: pkgDraft.topics seçilibsə, yalnız o mövzuların sualları
+       (ada görə, case-insensitive). Seçim yoxdursa — bütün fənn bankı. */
+    const _selT = (Array.isArray(d.topics)?d.topics:[]).map(t=>String(t||'').trim().toLowerCase()).filter(Boolean);
+    const bank = _selT.length ? _bankAll.filter(x => _selT.includes(String((x&&x.topic)||'').trim().toLowerCase())) : _bankAll;
     const _byId = {}; bank.forEach(x => { if (x && x.id!=null) _byId[String(x.id)] = x; });
     const picked = [];
     const used = {};
@@ -15324,11 +15467,12 @@ _aiPlain = (s) => String(s||'')
     const pkg = { id:'ap-'+_sj+'-'+Date.now(), no:'#'+no, name:nm, subj:_sj, group:'single', part:'single',
       questions: _qIds.length, targetTotal: total, mode: (_qIds.length>=total) ? 'auto' : 'shell', slots: { [_sj]: total },
       qIds: _qIds, pkgOwnerId: _em, hours: parseInt(d.hours)||3, points: 100,
+      topics: _selT.length ? (d.topics||[]).slice() : [],
       easy:d.easy, med:d.med, hard:d.hard, subjIds:subs,
       price: d.free ? 0 : (parseInt(d.price)||0), isFree: !!d.free,
       status: (_qIds.length>=total) ? 'ready' : 'draft', published:false, active:false,
       created: new Date().toISOString().slice(0,10), source: (_qIds.length>=total) ? 'Sual bankı (avtomatik)' : 'Bankda kifayət qədər sual yoxdur — əl ilə doldurun' };
-    return { admPkgs: [pkg, ...s.admPkgs], adminQList: (_newCopies.length ? _newCopies.concat(s.adminQList||[]) : s.adminQList), pkgDraft: { ...d, name:'' } };
+    return { admPkgs: [pkg, ...s.admPkgs], adminQList: (_newCopies.length ? _newCopies.concat(s.adminQList||[]) : s.adminQList), pkgDraft: { ...d, name:'', topics:[] } };
   }, this._saveTeacher);
   editPkgQuestion = (qid) => { const i = (this.state.adminQList||[]).findIndex(x=>x.id===qid); if (i<0) return;
     const pkg = (this.state.admPkgs||[]).find(p => p.id===this.state.pkgEditId);
@@ -17674,6 +17818,24 @@ _aiPlain = (s) => String(s||'')
           pkgD_freeStyle:'width:44px; height:24px; border-radius:9999px; cursor:pointer; position:relative; transition:all .2s; background:'+(d.free?'linear-gradient(90deg,#10b981,#0891b2)':'var(--surface-2)')+'; border:1px solid '+(d.free?'transparent':'var(--border)')+';',
           pkgD_freeKnob:'position:absolute; top:2px; left:'+(d.free?'22px':'2px')+'; width:18px; height:18px; border-radius:9999px; background:#fff; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3);',
           pkgD_groups: this.EXAM_SUBJECTS.map(sj => ({ label:(lang==='az'?sj.az:sj.ru), style:pill(_mySubj===sj.id,'linear-gradient(90deg,#0891b2,#6366f1)'), pick:()=>this.setPkgD('subj', sj.id) })),
+          pkgD_topicChips: (() => { const cur = (d.topics||[]).map(t=>String(t||'').trim().toLowerCase());
+            return this._topicsForSubject(_mySubj).map(t => { const on = cur.includes(String(t.name||'').trim().toLowerCase()); const priv = t.source==='private';
+              return { label: t.name + (priv?' ·şəxsi':''), toggle:()=>this.togglePkgTopic(t.name),
+                style:'font-family:inherit; font-size:11.5px; font-weight:700; padding:7px 12px; border-radius:9999px; white-space:nowrap; cursor:pointer; transition:all .18s; '
+                  + (on ? 'background:linear-gradient(90deg,#0891b2,#6366f1); color:#fff; border:1px solid transparent;'
+                        : (priv ? 'background:rgba(139,92,246,.08); color:#8b5cf6; border:1px solid rgba(139,92,246,.28);'
+                                : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);')) }; }); })(),
+          pkgD_topicsEmpty: this._topicsForSubject(_mySubj).length===0,
+          pkgD_hasTopicSel: (d.topics||[]).length>0,
+          ...(() => { const sel=(d.topics||[]); const av=this._pkgTopicAvail(_mySubj, sel);
+            const byTypeN=(d.tClosed||0)+(d.tCoded||0)+(d.tWritten||0); const total=byTypeN>0?byTypeN:(parseInt(d.count)||20);
+            const rows=av.rows.map(r=>{ const nm=sel.find(x=>String(x).trim().toLowerCase()===r.low)||r.low; const ok=r.have>0;
+              return { name:nm, have:r.have+' sual', ok, notOk:!ok,
+                style:'display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:800; padding:5px 11px; border-radius:9999px; '+(ok?'color:#059669; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.26);':'color:#dc2626; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.26);') }; });
+            const short = sel.length>0 && av.availNamed<total;
+            return { pkgD_topicAvailRows: rows, pkgD_topicShortage: short,
+              pkgD_topicAvailLabel: sel.length ? ('Seçilmiş mövzularda '+av.availNamed+' / tələb '+total+' sual') : '',
+              pkgD_topicShortLabel: short ? ('Çatışmazlıq: '+Math.max(0,total-av.availNamed)+' sual əskik — yarımçıq (qaralama) paket yaradılacaq') : '' }; })(),
           pkgD_parts: [{id:'blok',label:'Buraxılış İmtahanı',grad:'linear-gradient(90deg,#0891b2,#3b82f6)'},{id:'main',label:'Blok İmtahanı',grad:'linear-gradient(90deg,#a855f7,#ec4899)'}].map(p => ({ label:p.label, style:pill(d.part===p.id,p.grad), pick:()=>this.setPkgD('part', p.id) })),
           pkgD_diffRows: [
             { key:'easy', label:'Asan', value:String(d.easy), pct:d.easy+'%', color:'#059669', onInput:(e)=>this.setPkgDiff('easy', e.target.value) },
@@ -18567,6 +18729,22 @@ _aiPlain = (s) => String(s||'')
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
       showAdminQuestions: at==='questions', showAdminPending: at==='pending',
       qShowSubjects, qSubjCards, qActiveSubj, qActiveSubjName, adminQuestionsFiltered, backQSubjects:this.backQSubjects,
+      topicMgmtActive: !!qActiveSubj,
+      topicMgmtGlobal: (qActiveSubj ? this._globalTopics(qActiveSubj) : []).map(t => ({ name:t.name })),
+      topicMgmtGlobalEmpty: (qActiveSubj ? this._globalTopics(qActiveSubj).length===0 : true),
+      topicMgmtPrivate: (qActiveSubj ? ((this._ttopicsMap()[qActiveSubj])||[]) : []).map(t => { const active = t.active!==false;
+        return { id:t.id, name:t.name, active, activeLabel:(active?'Aktiv':'Arxiv'), toggleLabel:(active?'Arxivlə':'Aktivləşdir'),
+          statusStyle:'flex-shrink:0; font-size:10px; font-weight:800; padding:3px 9px; border-radius:9999px; '+(active?'color:#059669; background:rgba(16,185,129,.13);':'color:var(--muted); background:var(--surface);'),
+          rowStyle:'display:flex; align-items:center; gap:9px; padding:9px 12px; border-radius:11px; background:var(--surface-2); border:1px solid var(--border-soft);'+(active?'':' opacity:.65;'),
+          nameStyle:'flex:1; min-width:0; font-size:12.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;'+(active?'':' text-decoration:line-through;'),
+          startRename:()=>this.startRenameTopic(t.id, t.name),
+          toggleActive:()=>this.togglePrivTopicActive(qActiveSubj, t.id),
+          remove:()=>this.delPrivateTopic(qActiveSubj, t.id) }; }),
+      topicMgmtPrivateEmpty: (qActiveSubj ? ((this._ttopicsMap()[qActiveSubj])||[]).length===0 : true),
+      topicMgmtEditing: !!this.state.topicEditId,
+      topicEditName: this.state.topicEditName||'', setTopicEditName:this.setTopicEditName,
+      saveRenameTopic:()=>this.saveRenameTopic(qActiveSubj), cancelRenameTopic:this.cancelRenameTopic,
+      tpNew: this.state.tpNew||'', setTpNew:this.setTpNew, addTpMgmt:()=>this.addPrivateTopicMgmt(qActiveSubj),
       showAdminUsers: at==='users', showAdminMaterials: at==='materials',
       showAdminAnalytics: at==='analytics', showAdminSupport: at==='support', showAdminVideo: at==='video',
       showAdminNews: at==='news',

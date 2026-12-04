@@ -80,6 +80,61 @@ ok('7: köhnə sərbəst-mətn mövzu inputu (qdTopic/setQTopic birbaşa) silind
 ok('8: Student.dc.html şəxsi-mövzu məntiqi daşımır (yalnız müəllim)',
   !/tTopics:\s*\{|qdTopicChips|addQTopicInline|_privateTopics/.test(read('Student.dc.html')));
 
+/* ===== FAZA B — AVTO-PAKET MÖVZU SEÇİMİ + MÖVCUDLUQ + ÇATIŞMAZLIQ ===== */
+
+/* 10 — Draft mövzu massivi + toggle + fənn dəyişəndə təmizlənir. */
+ok('10: pkgDraft.topics init', /pkgDraft:\s*\{[^}]*topics:\[\]\s*\}/.test(T));
+ok('10: fənn dəyişəndə topics təmizlənir', /setPkgD =[\s\S]{0,120}k==='subj' \? \{ topics:\[\] \}/.test(T));
+ok('10: togglePkgTopic əlavə/çıxarır', /togglePkgTopic = \(name\) => this\.setState\(/.test(T));
+
+/* 11 — Mövcudluq eyni bankdan (öz + mərkəzi), mövzu üzrə sayılır. */
+ok('11: _genBank öz + mərkəzi (abtr_qbank), fənnə süzülür',
+  /_genBank = \(sid\) =>[\s\S]{0,400}getItem\('abtr_qbank'\)[\s\S]{0,600}\.filter\(x => x && x\.id && x\.subj===sid\)/.test(T));
+ok('11: _pkgTopicAvail seçilmiş mövzular üzrə say verir',
+  /_pkgTopicAvail = \(sid, topics\) =>[\s\S]{0,260}have: bank\.filter\(q=>this\._qTopicLow\(q\)===low\)\.length/.test(T));
+
+/* 12 — Generasiya mövzuya süzülür; çatışmazlıqda təsdiq (yarımçıq). */
+ok('12: _doGenAdmPkg mövzuya görə bankı süzür',
+  /const bank = _selT\.length \? _bankAll\.filter\(x => _selT\.includes\(String\(\(x&&x\.topic\)\|\|''\)\.trim\(\)\.toLowerCase\(\)\)\) : _bankAll/.test(T));
+ok('12: paketə seçilmiş mövzular yazılır (şəffaflıq)', /topics: _selT\.length \? \(d\.topics\|\|\[\]\)\.slice\(\) : \[\]/.test(T));
+ok('12: genAdmPkg çatışmazlıqda askConfirm ilə təsdiq istəyir',
+  /genAdmPkg = \(\) => \{[\s\S]{0,520}av\.availNamed < total[\s\S]{0,260}this\.askConfirm\(/.test(T));
+ok('12: təsdiqdə yarımçıq paket yaradılır (onOk → _doGenAdmPkg)',
+  /genAdmPkg = \(\) => \{[\s\S]{0,1400}onOk:\(\)=>this\._doGenAdmPkg\(\)/.test(T));
+ok('12: çatışmazlıq davranışı dəyişmir (shell/draft mərhələsi qalır)',
+  /mode: \(_qIds\.length>=total\) \? 'auto' : 'shell'/.test(T));
+
+/* 13 — VM + şablon: mövzu çipləri (toggle) + mövcudluq paneli + xəbərdarlıq. */
+ok('13: pkgD_topicChips VM (qlobal+şəxsi, toggle)',
+  /pkgD_topicChips: \(\(\) => \{[\s\S]{0,260}_topicsForSubject\(_mySubj\)\.map[\s\S]{0,400}toggle:\(\)=>this\.togglePkgTopic/.test(T));
+ok('13: pkgD_topicAvailRows + pkgD_topicShortage VM', /pkgD_topicAvailRows: rows, pkgD_topicShortage: short/.test(T));
+ok('13: şablonda mövzu çipləri sc-for (toggle)', /<sc-for list="\{\{ pkgD_topicChips \}\}" as="t"[\s\S]{0,120}\{\{ t\.toggle \}\}/.test(T));
+ok('13: şablonda mövcudluq paneli (seçim olanda)', /<sc-if value="\{\{ pkgD_hasTopicSel \}\}"[\s\S]{0,400}\{\{ pkgD_topicAvailLabel \}\}/.test(T));
+ok('13: çatışmazlıq xəbərdarlığı şablonda', /<sc-if value="\{\{ pkgD_topicShortage \}\}"[\s\S]{0,600}\{\{ pkgD_topicShortLabel \}\}/.test(T));
+
+/* ===== FAZA A — ŞƏXSİ MÖVZU İDARƏETMƏ PANELİ (Sual bankı → fənn) ===== */
+
+/* 14 — İdarəetmə state + əməliyyatlar. */
+ok('14: state tpNew/topicEditId/topicEditName', /tpNew: '', topicEditId: null, topicEditName: ''/.test(T));
+ok('14: addPrivateTopicMgmt (owner-ştamp, dedupe)',
+  /addPrivateTopicMgmt = \(sid\) =>[\s\S]{0,1200}owner:em, createdAt:/.test(T));
+ok('14: startRenameTopic / setTopicEditName / cancelRenameTopic',
+  /startRenameTopic = \(id, name\) =>/.test(T) && /cancelRenameTopic = \(\) =>/.test(T));
+ok('14: saveRenameTopic (qlobal+şəxsi ad toqquşması yoxlanır)',
+  /saveRenameTopic = \(sid\) =>[\s\S]{0,520}clashGlobal[\s\S]{0,120}clashPriv/.test(T));
+ok('14: togglePrivTopicActive (arxiv/aktiv)', /togglePrivTopicActive = \(sid, id\) =>[\s\S]{0,320}active:\(t\.active===false\)/.test(T));
+ok('14: delPrivateTopic — askConfirm + SUALLAR SİLİNMİR',
+  /delPrivateTopic = \(sid, id\) =>[\s\S]{0,420}suallar SİLİNMİR/.test(T));
+
+/* 15 — VM + şablon: şəxsi (redaktə) + qlobal (yalnız-oxuma). */
+ok('15: topicMgmtPrivate VM (rename/toggle/sil ilə)',
+  /topicMgmtPrivate: \(qActiveSubj[\s\S]{0,1100}startRename:\(\)=>this\.startRenameTopic[\s\S]{0,160}remove:\(\)=>this\.delPrivateTopic/.test(T));
+ok('15: topicMgmtGlobal VM (yalnız-oxuma)', /topicMgmtGlobal: \(qActiveSubj \? this\._globalTopics/.test(T));
+ok('15: şablonda şəxsi mövzu sətirləri sc-for', /<sc-for list="\{\{ topicMgmtPrivate \}\}" as="t"[\s\S]{0,400}\{\{ t\.startRename \}\}/.test(T));
+ok('15: şablonda rename üçün tək paylaşılan input (nested deyil)',
+  /<sc-if value="\{\{ topicMgmtEditing \}\}"[\s\S]{0,400}value="\{\{ topicEditName \}\}" onInput="\{\{ setTopicEditName \}\}"/.test(T));
+ok('15: şablonda qlobal mövzular yalnız-oxuma sc-for', /<sc-for list="\{\{ topicMgmtGlobal \}\}" as="g"[\s\S]{0,200}\{\{ g\.name \}\}/.test(T));
+
 /* 9 — DC balansı qorunur. */
 const c = (re) => ((T.match(re)||[]).length);
 ok('9: Teacher.dc.html sc-if balanslı', c(/<sc-if\b/g) === c(/<\/sc-if>/g), [c(/<sc-if\b/g),c(/<\/sc-if>/g)]);

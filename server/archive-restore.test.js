@@ -124,7 +124,7 @@ function restore(pkg, by) {
   // Admin paketi abtr_admin-dədir; müəllim ora YAZA BİLMİR → admin arxivi müəllimə keçmir
   ok('S5: Admin paketləri (abtr_admin) müəllimə açıq deyil', keys.canWrite('abtr_admin', 'teacher') === false);
   ok('S5: Teacher arxiv siyahısı yalnız öz paketlərindən qurulur (pkgs=admPkgs map)',
-    /const pkgs = \(this\.state\.admPkgs\|\|\[\]\)\.map\(p => \(\{ \.\.\.p,/.test(T));
+    /const pkgs = \(this\.state\.admPkgs\|\|\[\]\)\.map\(p => \{[\s\S]{0,160}return \(\{ \.\.\.p,/.test(T));
 }
 
 /* ===== Ssenari 6 — Tarixi imtahan datası (arxivləmə saf əməliyyat) ===== */

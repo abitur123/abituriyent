@@ -5817,6 +5817,18 @@
                               <span style="font-size:10px; font-weight:700; padding:4px 9px; border-radius:8px; color:var(--ink); background:var(--surface-2); border:1px solid var(--border-soft);">{{ sc }}</span>
                             </sc-for>
                           </div>
+                          <div onClick="{{ p.openStat }}" role="button" style="margin-bottom:13px; padding:11px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft); cursor:pointer;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:9px;">
+                              <span style="display:inline-flex; align-items:center; gap:6px; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-users"></use></svg>İştirak statistikası</span>
+                              <span style="font-size:10.5px; font-weight:800; color:#7c3aed;">Detal →</span>
+                            </div>
+                            <div style="display:flex; gap:6px;">
+                              <div style="flex:1; text-align:center; padding:7px 3px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);"><div style="font-size:15px; font-weight:800; color:var(--ink); line-height:1;">{{ p.partAssigned }}</div><div style="font-size:8.5px; font-weight:700; color:var(--muted); margin-top:3px;">Təyin</div></div>
+                              <div style="flex:1; text-align:center; padding:7px 3px; border-radius:9px; background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.2);"><div style="font-size:15px; font-weight:800; color:#059669; line-height:1;">{{ p.partCompleted }}</div><div style="font-size:8.5px; font-weight:700; color:var(--muted); margin-top:3px;">Tamamlayıb</div></div>
+                              <div style="flex:1; text-align:center; padding:7px 3px; border-radius:9px; background:var(--surface); border:1px solid var(--border-soft);"><div style="font-size:15px; font-weight:800; color:#d97706; line-height:1;">{{ p.partNotStarted }}</div><div style="font-size:8.5px; font-weight:700; color:var(--muted); margin-top:3px;">Başlamayıb</div></div>
+                              <div style="flex:1; text-align:center; padding:7px 3px; border-radius:9px; background:rgba(124,58,237,.08); border:1px solid rgba(124,58,237,.2);"><div style="font-size:15px; font-weight:800; color:#7c3aed; line-height:1;">{{ p.partRate }}</div><div style="font-size:8.5px; font-weight:700; color:var(--muted); margin-top:3px;">Tamamlanma</div></div>
+                            </div>
+                          </div>
                           <div style="display:flex; align-items:center; gap:8px; margin-top:auto;">
                             <span style="flex:1; font-size:17px; font-weight:800; color:var(--ink);">{{ p.priceLabel }}</span>
                             <button onClick="{{ p.editComp }}" style="padding:9px 13px; border-radius:10px; border:1px solid rgba(8,145,178,.3); background:rgba(8,145,178,.1); color:#0891b2; cursor:pointer; font-family:inherit; font-size:11.5px; font-weight:800;">Tərkib</button>
@@ -9053,6 +9065,48 @@
       </div>
     </sc-if>
 
+    <!-- ===== İmtahan paketi — iştirak statistikası (tələbə səviyyəsində) ===== -->
+    <sc-if value="{{ pkgStatOpen }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closePkgStat }}" style="position:fixed; inset:0; z-index:340; background:rgba(0,0,0,.55); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:24px;">
+        <div onClick="{{ stopProp }}" role="dialog" aria-modal="true" style="width:100%; max-width:520px; max-height:86vh; display:flex; flex-direction:column; border-radius:20px; overflow:hidden; background:var(--surface); border:1px solid var(--border); box-shadow:0 30px 70px -30px rgba(0,0,0,.6);">
+          <div style="padding:18px 20px; border-bottom:1px solid var(--border-soft); display:flex; align-items:flex-start; justify-content:space-between; gap:12px;">
+            <div style="min-width:0;">
+              <div style="font-size:11px; font-weight:800; letter-spacing:.06em; color:#7c3aed;">İŞTİRAK STATİSTİKASI</div>
+              <h3 style="font-size:17px; font-weight:800; margin:4px 0 0; color:var(--ink); word-break:break-word;">{{ pkgStatName }}</h3>
+            </div>
+            <button onClick="{{ closePkgStat }}" aria-label="Bağla" style="width:32px; height:32px; flex-shrink:0; border-radius:9px; display:flex; align-items:center; justify-content:center; background:var(--surface-2); border:1px solid var(--border); color:var(--muted); cursor:pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"></use></svg></button>
+          </div>
+          <div style="padding:16px 20px; border-bottom:1px solid var(--border-soft);">
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
+              <sc-for list="{{ pkgStatSummary }}" as="m" hint-placeholder-count="6">
+                <div style="text-align:center; padding:11px 6px; border-radius:12px; background:{{ m.tint }}; border:1px solid var(--border-soft);">
+                  <div style="font-size:20px; font-weight:800; line-height:1; color:{{ m.color }};">{{ m.value }}</div>
+                  <div style="font-size:9.5px; font-weight:700; color:var(--muted); margin-top:5px;">{{ m.label }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="flex:1; overflow-y:auto; padding:14px 20px; display:flex; flex-direction:column; gap:8px;">
+            <sc-if value="{{ pkgStatEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:24px; text-align:center; font-size:13px; color:var(--muted); border:1px dashed var(--border); border-radius:14px;">Bu paket hələ heç bir tələbəyə təyin edilməyib — təyin etdikdən sonra iştirak burada görünəcək.</div></sc-if>
+            <sc-for list="{{ pkgStatRows }}" as="st" hint-placeholder-count="5">
+              <div style="display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                <span style="width:34px; height:34px; flex-shrink:0; border-radius:9999px; background:linear-gradient(135deg,#06b6d4,#a855f7); color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;">{{ st.init }}</span>
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:13.5px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ st.name }}</div>
+                  <div style="font-size:11px; color:var(--muted);">{{ st.scoreLabel }} · {{ st.attemptsLabel }} · {{ st.when }}</div>
+                </div>
+                <span style="{{ st.statusStyle }}">{{ st.statusLabel }}</span>
+              </div>
+            </sc-for>
+            <div style="font-size:10.5px; color:var(--muted); line-height:1.5; margin-top:4px;">{{ pkgStatNote }}</div>
+          </div>
+          <div style="padding:14px 20px; border-top:1px solid var(--border-soft); display:flex; justify-content:flex-end;">
+            <button onClick="{{ closePkgStat }}" style="padding:11px 18px; border-radius:11px; border:0; background:linear-gradient(90deg,#7c3aed,#a855f7); color:#fff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer;">Bağla</button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
     <sc-if value="{{ modLocked }}" hint-placeholder-val="{{ false }}">
       <div style="position:fixed; inset:0; z-index:1000; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:28px;">
         <div style="max-width:460px; text-align:center; padding:38px 34px; border-radius:22px; background:var(--card); border:1px solid var(--border); box-shadow:0 40px 90px -30px rgba(0,0,0,.55);">
@@ -9107,7 +9161,7 @@ class Component extends DCLogic {
     qbMTopic: '', qbMSubject: 'chem', qbMType: 'theory', qbMText: '', qbMOpts: ['','','','',''], qbMCorrect: 0, qbMDiff: 'orta', qbMDue: '',
     qbMPkgTitle: '', qbMDraft: [], qbListOpen: true,
     qbChat:[], qbChatInput:'', qbChatImg:'', qbChatImgName:'', qbChatBusy:false,
-    pkgAssignId:null, pkgAssignSel:[], pkgAssignAll:false,
+    pkgAssignId:null, pkgAssignSel:[], pkgAssignAll:false, pkgStatId:null,
     qbHelpAsk:'', qbHelpBusy:false, qbHelpErr:'', qbHelpNote:'', qbHelpImg:'', qbHelpImgName:'', qbExamBusy:false,
     tPkgs:[], tpkMode:'auto',
     tpkDraft:{ name:'', subj:'chem', count:30, hours:1, price:0, free:true, easy:30, med:45, hard:25, desc:'', tClosed:0, tCoded:0, tWritten:0 },
@@ -14983,6 +15037,55 @@ _aiPlain = (s) => String(s||'')
     this.setState({ pkgAssignId:id, pkgAssignAll:all, pkgAssignSel: hasList ? p.assignedTo.slice() : [] });
   };
   closeAssignPkg = () => this.setState({ pkgAssignId:null });
+  /* ===== İmtahan paketi — iştirak statistikası (tələbə səviyyəsində) =====
+     Yalnız REAL, müəllimə görünən paylaşılan data: paketin təyinatı
+     (assignAll / assignedTo) + abtr_results (təhvil verilmiş cəhdlər).
+     Davam edən (təhvil verilməmiş) sessiya abtr_examPaused-dədir — o, PER_USER
+     saxlanır, müəllim onu oxuya bilmir; ona görə «başladı» əlaməti = təhvil
+     verilmiş cəhd. Tələbə sayılır, cəhd yox (hər tələbə bir dəfə).
+     Düstur spec-ə uyğun: NotStarted=Assigned−Started, Incomplete=Started−Completed,
+     Rate=Completed/Assigned×100 (təyin yoxdursa 0%). */
+  _pkgParticipation = (p) => {
+    const EMPTY = { assigned:0, started:0, completed:0, notStarted:0, incomplete:0, rate:0, students:[] };
+    if (!p) return EMPTY;
+    const roster = (this.TEACHER_STUDENTS||[]).filter(s => !(this.state.tRemoved||[]).includes(s.id));
+    const hasList = Array.isArray(p.assignedTo) && p.assignedTo.length>0;
+    const assignAll = (p.assignAll===true) || (p.published===true && !hasList && p.assignAll!==false);
+    const want = new Set((assignAll ? roster.map(s=>s.email) : (p.assignedTo||[]))
+      .map(e => String(e||'').toLowerCase().trim()).filter(Boolean));
+    const assignedStudents = roster.filter(s => want.has(String(s.email||'').toLowerCase().trim()));
+    let results = [];
+    try { results = JSON.parse((window.AbtrDB||localStorage).getItem('abtr_results')||'[]'); } catch(e){ results = []; }
+    if (!Array.isArray(results)) results = [];
+    const pid = p.id!=null ? String(p.id) : null;
+    const nm = p.name ? String(p.name).trim().toLowerCase() : '';
+    const matchesPkg = (r) => !!r && r.role==='student' && (
+      (pid && r.pkgId!=null && String(r.pkgId)===pid) ||
+      (nm && String(r.pkg||'').trim().toLowerCase()===nm));
+    const MON = ['Yan','Fev','Mar','Apr','May','İyun','İyul','Avq','Sen','Okt','Noy','Dek'];
+    const rows = assignedStudents.map(s => {
+      const em = String(s.email||'').toLowerCase().trim();
+      const mine = results.filter(r => matchesPkg(r) && String(r.user||'').toLowerCase().trim()===em);
+      let best=null, lastD=null;
+      mine.forEach(r => { const d=new Date(r.date).getTime(); if (!isNaN(d) && (lastD===null || d>lastD)) lastD=d;
+        const sc=Number(r.dim); if (isFinite(sc) && (best===null || sc>best)) best=sc; });
+      const started = mine.length>0;
+      const completed = started;   /* təhvil verilmiş cəhd = tamamlanmış */
+      const d = lastD!=null ? new Date(lastD) : null;
+      return { id:s.id, name:s.name||((s.first||'')+' '+(s.last||'')).trim()||s.email, init:s.init||'?', email:s.email,
+        started, completed, attempts:mine.length, score:(best!=null?Math.round(best*10)/10:null),
+        when: d ? (d.getDate()+' '+MON[d.getMonth()]) : '—' };
+    });
+    const assigned = assignedStudents.length;
+    const started = rows.filter(r=>r.started).length;
+    const completed = rows.filter(r=>r.completed).length;
+    const notStarted = Math.max(0, assigned - started);
+    const incomplete = Math.max(0, started - completed);
+    const rate = assigned>0 ? Math.round(completed/assigned*100) : 0;
+    return { assigned, started, completed, notStarted, incomplete, rate, students:rows };
+  };
+  openPkgStat = (id) => this.setState({ pkgStatId:id });
+  closePkgStat = () => this.setState({ pkgStatId:null });
   toggleAssignAll = () => this.setState(s => ({ pkgAssignAll: !s.pkgAssignAll, pkgAssignSel: !s.pkgAssignAll ? [] : s.pkgAssignSel }));
   toggleAssignStu = (email) => this.setState(s => { const e=String(email||'').toLowerCase();
     const cur = (s.pkgAssignSel||[]).map(x=>String(x).toLowerCase());
@@ -17391,7 +17494,11 @@ _aiPlain = (s) => String(s||'')
           return { name:nmS(id), need:perSubj+' sual', have:have+' mövcud', ok, notOk:!ok,
             barW: Math.min(100, Math.round(have/perSubj*100))+'%',
             color: ok?'#059669':'#dc2626', bg: ok?'rgba(16,185,129,.1)':'rgba(239,68,68,.1)', border: ok?'rgba(16,185,129,.26)':'rgba(239,68,68,.26)' }; });
-        const pkgs = (this.state.admPkgs||[]).map(p => ({ ...p,
+        const pkgs = (this.state.admPkgs||[]).map(p => { const _part = this._pkgParticipation(p); return ({ ...p,
+          partAssigned: String(_part.assigned), partCompleted: String(_part.completed),
+          partStarted: String(_part.started), partNotStarted: String(_part.notStarted),
+          partIncomplete: String(_part.incomplete), partRate: _part.rate+'%',
+          openStat: () => this.openPkgStat(p.id),
           groupLabel: ((this.EXAM_SUBJECTS.find(x=>x.id===(p.subj||(p.subjIds||[])[0]))||{}).az) || 'Fənn',
           partLabel: 'Tək fənn sınağı',
           coverGrad: ((this.EXAM_SUBJECTS.find(x=>x.id===(p.subj||(p.subjIds||[])[0]))||{}).grad) || 'linear-gradient(120deg,#7c3aed,#a855f7 46%,#ec4899)',
@@ -17431,7 +17538,7 @@ _aiPlain = (s) => String(s||'')
           prevStatusLabel: 'Əvvəlki status: '+({ready:'Hazır',draft:'Qaralama',published:'Platformada',cancelled:'Ləğv',ARCHIVED:'Arxiv'}[p.prevStatus]||'Hazır'),
           archive: () => this.archiveAdmPkg(p.id), restore: () => this.restoreAdmPkg(p.id),
           toggle: () => this.toggleAdmPkg(p.id), remove: () => this.delAdmPkg(p.id),
-          editComp: () => this.openPkgEdit(p.id) }));
+          editComp: () => this.openPkgEdit(p.id) }); });
         /* Tələbələrə təyinat popup-u */
         const _paId = this.state.pkgAssignId;
         const _paPkg = _paId ? (this.state.admPkgs||[]).find(p=>p.id===_paId) : null;
@@ -17447,7 +17554,38 @@ _aiPlain = (s) => String(s||'')
             rowStyle:'display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px; cursor:pointer; border:1px solid '+(checked?'rgba(16,185,129,.4)':'var(--border)')+'; background:'+(checked?'rgba(16,185,129,.08)':'var(--surface-2)')+'; transition:all .12s;',
             boxStyle:'width:22px; height:22px; flex-shrink:0; border-radius:7px; display:flex; align-items:center; justify-content:center; border:2px solid '+(checked?'#10b981':'var(--border)')+'; background:'+(checked?'#10b981':'transparent')+';' }; });
         const _paCount = _paAll ? _paRoster.length : _paSel.length;
+        /* İştirak statistikası popup-u */
+        const _psId = this.state.pkgStatId;
+        const _psPkg = _psId ? (this.state.admPkgs||[]).find(p=>p.id===_psId) : null;
+        let pkgStatOpen=false, pkgStatName='', pkgStatSummary=[], pkgStatRows=[], pkgStatEmpty=true, pkgStatNote='';
+        if (_psPkg) {
+          pkgStatOpen = true; pkgStatName = _psPkg.name || 'Paket';
+          const _ps = this._pkgParticipation(_psPkg);
+          pkgStatSummary = [
+            { label:'Təyin edilib', value:String(_ps.assigned), color:'#0891b2' },
+            { label:'Başlayıb', value:String(_ps.started), color:'#6366f1' },
+            { label:'Tamamlayıb', value:String(_ps.completed), color:'#059669' },
+            { label:'Başlamayıb', value:String(_ps.notStarted), color:'#d97706' },
+            { label:'Yarımçıq', value:String(_ps.incomplete), color:'#e11d48' },
+            { label:'Tamamlanma', value:_ps.rate+'%', color:'#7c3aed' }
+          ].map(x => ({ ...x, tint:x.color+'14' }));
+          pkgStatRows = _ps.students.map(st => ({
+            id:st.id, name:st.name, init:st.init,
+            scoreLabel:(st.score!=null ? (st.score+' bal') : 'bal yoxdur'),
+            attemptsLabel:(st.attempts>0 ? (st.attempts+' cəhd') : 'cəhd yoxdur'),
+            when:st.when,
+            statusLabel:(st.completed ? 'Tamamlayıb' : (st.started ? 'Başlayıb' : 'Başlamayıb')),
+            statusStyle:'flex-shrink:0; font-size:10.5px; font-weight:800; padding:4px 11px; border-radius:9999px; white-space:nowrap; '+(st.completed
+              ? 'color:#059669; background:rgba(16,185,129,.14);'
+              : st.started ? 'color:#4f46e5; background:rgba(99,102,241,.14);'
+              : 'color:var(--muted); background:var(--surface);')
+          }));
+          pkgStatEmpty = pkgStatRows.length===0;
+          pkgStatNote = 'Statistika təhvil verilmiş imtahan cəhdlərinə əsaslanır. Davam edən (hələ təhvil verilməmiş) sessiyalar tələbənin cihazında saxlanır və buraya daxil deyil.';
+        }
         return {
+          pkgStatOpen, pkgStatName, pkgStatSummary, pkgStatRows, pkgStatEmpty, pkgStatNote,
+          closePkgStat: this.closePkgStat,
           pkgAssignOpen: !!_paId, pkgAssignName: _paPkg ? _paPkg.name : '',
           pkgAssignStudents: _paStudents, pkgAssignEmpty: _paRoster.length===0,
           pkgAssignAllOn: String(_paAll), pkgAssignToggleAll: this.toggleAssignAll,

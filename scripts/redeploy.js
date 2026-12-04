@@ -19,6 +19,23 @@
    gizli tokendir. Deploy son main commit-indən başlayır.
    ========================================================================= */
 
+/* .env varsa oxu (Node avtomatik yükləmir) — yoxdursa sistem env-indən götürür. */
+(() => {
+  try {
+    const fs = require('fs'), path = require('path');
+    const p = path.join(__dirname, '..', '.env');
+    if (!fs.existsSync(p)) return;
+    fs.readFileSync(p, 'utf8').split(/\r?\n/).forEach(line => {
+      const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
+      if (m && process.env[m[1]] === undefined) {
+        let v = m[2].trim();
+        if ((v[0] === '"' && v.slice(-1) === '"') || (v[0] === "'" && v.slice(-1) === "'")) v = v.slice(1, -1);
+        process.env[m[1]] = v;
+      }
+    });
+  } catch (e) {}
+})();
+
 const hook = (process.env.VERCEL_DEPLOY_HOOK || '').trim();
 
 if (!hook) {

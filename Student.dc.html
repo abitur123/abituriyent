@@ -1223,8 +1223,10 @@
               <div style="display:flex; align-items:center; gap:16px; margin:0 0 14px;">
                 <span style="font-size:13px; color:var(--muted);">{{ tr.scoreProgression }}</span>
                 <span style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);"><span style="width:16px; height:3px; border-radius:2px; background:linear-gradient(90deg,#06b6d4,#a855f7);"></span>{{ user.firstName }}</span>
-                <span style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);"><span style="width:16px; height:3px; border-radius:2px; background:#94a3b8;"></span>{{ tr.groupAvg }}</span>
+                <sc-if value="{{ trendHasGrp }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted);"><span style="width:16px; height:3px; border-radius:2px; background:#94a3b8;"></span>{{ tr.groupAvg }}</span></sc-if>
               </div>
+              <sc-if value="{{ trendEmpty }}" hint-placeholder-val="{{ false }}"><div style="margin:4px 0 2px; padding:30px 18px; text-align:center; border-radius:14px; border:1px dashed var(--border); background:var(--surface-2);"><div style="font-size:13.5px; font-weight:800; color:var(--ink); margin-bottom:5px;">{{ tr.trendEmptyTitle }}</div><div style="font-size:11.5px; color:var(--muted); line-height:1.55;">{{ tr.trendEmptyDesc }}</div></div></sc-if>
+              <sc-if value="{{ trendHasData }}" hint-placeholder-val="{{ true }}">
               <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:9px; margin:0 0 16px;">
                 <sc-for list="{{ trendChips }}" as="c" hint-placeholder-count="3">
                   <div style="padding:11px 13px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
@@ -1242,11 +1244,12 @@
                 <sc-for list="{{ chart.yTicks }}" as="t" hint-placeholder-count="5"><line x1="52" y1="{{ t.y }}" x2="500" y2="{{ t.y }}" stroke="var(--border-soft)"></line></sc-for>
                 {{ chart.lineLabels }}
                 <polygon points="{{ chart.areaPath }}" fill="url(#areaFill)"></polygon>
-                <polyline points="{{ chart.grpPoints }}" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 5"></polyline>
-                <sc-for list="{{ chart.grpDots }}" as="d" hint-placeholder-count="7"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="4" fill="#94a3b8" stroke="var(--page-bg)" stroke-width="2"></circle></sc-for>
+                <sc-if value="{{ trendHasGrp }}" hint-placeholder-val="{{ true }}"><polyline points="{{ chart.grpPoints }}" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 5"></polyline>
+                <sc-for list="{{ chart.grpDots }}" as="d" hint-placeholder-count="7"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="4" fill="#94a3b8" stroke="var(--page-bg)" stroke-width="2"></circle></sc-for></sc-if>
                 <polyline points="{{ chart.points }}" fill="none" stroke="url(#lineStroke)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#lineGlow)"></polyline>
                 <sc-for list="{{ chart.dots }}" as="d" hint-placeholder-count="7"><circle cx="{{ d.x }}" cy="{{ d.y }}" r="5" fill="url(#lineStroke)" stroke="var(--page-bg)" stroke-width="2.5" filter="url(#lineGlow)"></circle></sc-for>
               </svg>
+              </sc-if>
             </div>
           </div>
           </sc-if>
@@ -8247,6 +8250,7 @@ class Component extends DCLogic {
   T = {
     az: { dashboard:'İdarə paneli', results:'Nəticələr', mistakes:'Səhvlər', learning:'Materiallar', leaderboard:'Liderlik', teacher:'Müəllim', adminPanel:'Admin', team:'Komanda', contact:'Əlaqə', blog:'Bloq', blogDesc:'Qəbul, motivasiya və oxu texnikaları üzrə məqalələr', blogFeatured:'Seçilmiş məqalə', blogReadMore:'Oxu', blogMinRead:'dəq oxu', blogAll:'Bütün məqalələr',
       trendVsGroup:'Mənim Nəticə Trendim vs. Qrup Orta', last7mo:'son 7 ay', last1mo:'son 1 ay', groupAvg:'Qrup Orta', barBreakdown:'Sütunlu analiz (sən vs. qrup)', facultyGoal:'Maksimum bal 700', dayStreak:'günlük seriya',
+      trendEmptyTitle:'Hələ DİM sınaq nəticəniz yoxdur', trendEmptyDesc:'Tam Buraxılış (300) və ya Blok (400) sınağı verdikdən sonra 700 ballıq nəticə trendiniz burada görünəcək. Tək fənn sınaqları bu qrafikə daxil edilmir.',
       topicMastery:'Mövzu Mənimsəmə', peerHistogram:'Sınaq Statistikası & Müqayisə', allExams:'Bütün sınaqlar', classAvg:'Sinif ortası', errorMatrix:'Səhv Analizi & Zəif Sahə',
       subjectAccuracy:'Fənlər üzrə dəqiqlik', subjectAccuracyDesc:'Bütün imtahanların ümumi nəticələrinə əsasən', correctPct:'Düzgün %', wrongPct:'Səhv %', lastExamStats:'Son Sınaq İmtahanı', lastExamDesc:'Bal müqayisəsi (maks. 700)', lastExamSubjects:'Son Sınaq — Fənlər', lastExamSubjectsDesc:'Fənnə vurun — səhv suallar açılsın', totalQ:'sual', examRoadmap:'Sınaq İmtahan Yolu', examRoadmapDesc:'Son 5 sınaq imtahanının bal dinamikası', maxScoreNote:'Maks. 700 bal', rankTitle:'Reytinq müqayisəsi', topLabel:'reytinq', conceptError:'Anlayış səhvi', calcError:'Hesablama səhvi', recStrategy:'Tövsiyə & Nailiyyətlər', directLinks:'Birbaşa mövzu linkləri', narrowLinks:'Dar mövzu linkləri', badges:'Nailiyyət nişanları', unlocked:'Açıldı',
       supportChat:'Dəstək çatı', landingVideo:'Açılış videosu', stChatHint:'Canlı dəstək — sualını yaz',
@@ -8299,6 +8303,7 @@ class Component extends DCLogic {
       teacherTitle:'Müəllim paneli', teacherDesc:'Sual təqdim edin və tələbələrin nəticələrini izləyin', myStudents:'Tələbələrim', submitQuestion:'Sual təqdim et', pendingQuestionsLabel:'Gözləyən suallar' },
     ru: { dashboard:'Панель', results:'Результаты', mistakes:'Ошибки', learning:'Материалы', leaderboard:'Лидеры', teacher:'Учитель', adminPanel:'Админ', team:'Команда', contact:'Контакты', blog:'Блог', blogDesc:'Статьи о поступлении, мотивации и техниках чтения', blogFeatured:'Избранная статья', blogReadMore:'Читать', blogMinRead:'мин чтения', blogAll:'Все статьи',
       trendVsGroup:'Мой тренд vs. Средний по группе', last7mo:'7 мес', last1mo:'1 мес', groupAvg:'Ср. группы', barBreakdown:'Столбчатый анализ (вы vs. группа)', facultyGoal:'Для факультета Географии +15 баллов', dayStreak:'дн. серия',
+      trendEmptyTitle:'Пока нет результатов полной симуляции', trendEmptyDesc:'После прохождения полной симуляции (Buraxılış 300 или Blok 400) здесь появится тренд по 700-балльной шкале. Однопредметные тесты в этот график не входят.',
       topicMastery:'Освоение тем', peerHistogram:'Статистика & Сравнение', allExams:'Все экзамены', classAvg:'Ср. класса', errorMatrix:'Анализ ошибок & Слабые зоны',
       subjectAccuracy:'Точность по предметам', subjectAccuracyDesc:'По итогам всех экзаменов', correctPct:'Верно %', wrongPct:'Ошибки %', lastExamStats:'Последний пробный', lastExamDesc:'Сравнение баллов (макс. 700)', lastExamSubjects:'Последний пробный — Предметы', lastExamSubjectsDesc:'Нажмите на предмет — ошибки', totalQ:'вопр.', examRoadmap:'Путь пробных экзаменов', examRoadmapDesc:'Динамика баллов за 5 пробных', maxScoreNote:'Макс. 700 баллов', rankTitle:'Сравнение рейтинга', topLabel:'рейтинг', conceptError:'Ошибка понятия', calcError:'Ошибка расчёта', recStrategy:'Рекомендации & Достижения', directLinks:'Прямые ссылки на темы', narrowLinks:'Узкие ссылки на темы', badges:'Достижения', unlocked:'Открыто',
       supportChat:'Поддержка', landingVideo:'Видео', stChatHint:'Живая поддержка — напишите',
@@ -12036,6 +12041,15 @@ _aiPlain = (s) => String(s||'')
     // goal ring — DİM balı (max 700), hədəf 500
     /* Hədəf 700-lük şkaladadır, ona görə müqayisə də cəmlə aparılır. */
     const avgScore = (_lvTotal!==null?_lvTotal:0), targetScore = 500, maxScore = 700;
+    /* TREND KARTI «bol sıfırlar» düzəlişi: kart yalnız 700-lük DİM şkalasını
+       (ən yaxşı Buraxılış 300 + ən yaxşı Blok 400) göstərir. Tələbədə belə
+       nəticə yoxdursa (yalnız tək-fənn sınaqları və ya heç nə) əvvəl bütün
+       7 bucket + çiplər 0 çıxırdı. İndi boş-vəziyyət mesajı göstərilir.
+       Qrupda peer yoxdursa (demo: tək tələbə) qrup xətti də sıfır idi —
+       artıq qrup xətti/fərqi yalnız peer olduqda göstərilir. */
+    const trendEmpty = (_lvTotal === null);
+    const trendHasData = !trendEmpty;
+    const trendHasGrp = _trHasGrp;
     const goalPct = Math.round(avgScore/maxScore*100);
     const r230 = 60, c230 = 2*Math.PI*r230;
     const goalRing = { pct:goalPct, score:avgScore, target:targetScore, dash230:(c230*goalPct/100).toFixed(1), gap230:(c230*(1-goalPct/100)).toFixed(1) };
@@ -12372,7 +12386,7 @@ _aiPlain = (s) => String(s||'')
     };
     const trendChips = [
       { label:'Orta bal', value:String(avgScore), sub:'/ 700', accent:'#3b82f6' },
-      { label:'Qrupdan fərq', value:(() => { const d=(mySeries[mySeries.length-1]||0)-(grpSeries[grpSeries.length-1]||0); return (d>=0?'+':'')+d; })(), sub:'bal', accent:'#16a34a' },
+      ...(trendHasGrp ? [{ label:'Qrupdan fərq', value:(() => { const d=(mySeries[mySeries.length-1]||0)-(grpSeries[grpSeries.length-1]||0); return (d>=0?'+':'')+d; })(), sub:'bal', accent:'#16a34a' }] : []),
       { label:'Trend', value:(_lastDelta>=0?'+':'')+_lastDelta, sub:'son sınaq', accent:_lastDelta>=0?'#16a34a':'#e11d48' }
     ];
     const subjectAccuracy = subjAccData
@@ -14338,7 +14352,7 @@ _aiPlain = (s) => String(s||'')
       slotB: { title:'Kart 2', note:'Məzmun təyin olunacaq', accent:'#a855f7', icon:'#i-book' },
       slotC: { title:'Kart 3', note:'Məzmun təyin olunacaq', accent:'#22c55e', icon:'#i-zap' },
       slotD: { title:'Kart 4', note:'Məzmun təyin olunacaq', accent:'#f59e0b', icon:'#i-flag' },
-      statsCards, subjectRank, weakTopics, chart, goalRing, dashGoal, accSummary, trendChips, rankCards, examRoadmap, recentExams, todayStr, newsTicker,
+      statsCards, subjectRank, weakTopics, chart, goalRing, dashGoal, accSummary, trendChips, trendEmpty, trendHasData, trendHasGrp, rankCards, examRoadmap, recentExams, todayStr, newsTicker,
       weekStreak, examCountdown, adviceTopics,
       isAdvice: scr==='advice', goAdvice:() => this.go('advice'),
       ...(() => {

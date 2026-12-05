@@ -3645,7 +3645,7 @@
           </div>
 
           <div style="display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:20px; align-items:stretch; margin-bottom:20px;" class="dash-outer">
-            <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; min-width:0;">
+            <div class="dash-inner" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; min-width:0;">
               <div style="border-radius:18px; padding:20px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border); display:flex; flex-direction:column; min-width:0;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
                   <div style="display:flex; align-items:center; gap:10px;"><span style="width:32px; height:32px; flex-shrink:0; border-radius:10px; background:linear-gradient(135deg,#6366f1,#a855f7); box-shadow:0 8px 16px -7px rgba(99,102,241,.5); display:flex; align-items:center; justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-bar"></use></svg></span><div><h3 style="font-size:14.5px; font-weight:800; margin:0;">Gəlir dinamikası</h3><p style="font-size:10.5px; color:var(--muted); margin:2px 0 0;">{{ admRevSubtitle }}</p></div></div>
@@ -4639,7 +4639,7 @@
               </div>
             </div>
 
-            <div data-vs-form="" style="display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:20px; margin-bottom:26px;">
+            <div data-vs-form="" data-m-stack="" style="display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:20px; margin-bottom:26px;">
               <div style="border-radius:18px; padding:22px 24px; background:var(--surface); border:1px solid var(--border);">
                 <div style="font-size:17px; font-weight:800; margin-bottom:18px;">{{ vsFormTitle }}</div>
                 <div style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:7px;">Sınağın adı</div>
@@ -4698,17 +4698,17 @@
                 <div style="display:flex; gap:7px; flex-wrap:wrap;"><sc-for list="{{ vsFilters }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.pick }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
               </div>
               <sc-if value="{{ vsNoCards }}" hint-placeholder-val="{{ true }}"><div style="padding:44px; text-align:center; color:var(--muted); border-radius:16px; background:var(--surface); border:1px dashed var(--border); font-size:13.5px;">Hələ bu filtrdə vahid sınaq yoxdur. Yuxarıdakı forma ilə yaradın.</div></sc-if>
-              <div data-vs-cards="" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;">
+              <div data-vs-cards="" data-m-stack="" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px;">
                 <sc-for list="{{ vsCards }}" as="v" hint-placeholder-count="2">
                   <div style="border-radius:18px; overflow:hidden; background:var(--surface); border:1px solid var(--border);">
                     <div style="position:relative; padding:17px 20px; background:{{ v.headGrad }};">
                       <div style="font-size:11px; font-weight:800; color:rgba(255,255,255,.85); margin-bottom:4px;">{{ v.noLabel }}</div>
-                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><div style="font-size:19px; font-weight:800; color:#fff;">{{ v.name }}</div><span style="{{ v.badgeStyle }}">{{ v.badgeLabel }}</span></div>
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;"><div style="font-size:19px; font-weight:800; color:#fff; min-width:0; overflow:hidden; text-overflow:ellipsis;">{{ v.name }}</div><span style="flex-shrink:0; {{ v.badgeStyle }}">{{ v.badgeLabel }}</span></div>
                     </div>
                     <div style="padding:16px 18px;">
                       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:7px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#06b6d4; flex-shrink:0;"></span>{{ v.buraxilisLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.buraxilisPts }}</span></div>
                       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:12.5px; margin-bottom:15px;"><span style="display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><span style="width:7px; height:7px; border-radius:9999px; background:#a855f7; flex-shrink:0;"></span>{{ v.blokLabel }}</span><span style="font-weight:800; flex-shrink:0;">{{ v.blokPts }}</span></div>
-                      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;">
+                      <div data-m-2col="" style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;">
                         <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.buyersN }}</div><div style="font-size:9.5px; color:var(--muted);">Alıcı</div></div>
                         <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.progN }}</div><div style="font-size:9.5px; color:var(--muted);">Davam edir</div></div>
                         <div style="text-align:center; padding:10px 4px; border-radius:10px; background:var(--surface-2);"><div style="font-size:16px; font-weight:800;">{{ v.doneN }}</div><div style="font-size:9.5px; color:var(--muted);">Tamamlayan</div></div>
@@ -4959,7 +4959,7 @@
             </div>
           </sc-if>
 
-          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(430px,1fr)); gap:16px; align-items:stretch;">
+          <div data-m-stack="" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(430px,1fr)); gap:16px; align-items:stretch;">
             <div style="border-radius:18px; padding:24px; backdrop-filter:blur(16px); background:var(--surface); border:1px solid var(--border);">
               <div style="display:flex; align-items:center; gap:12px; margin-bottom:6px;">
                 <span style="width:40px; height:40px; flex-shrink:0; border-radius:12px; background:linear-gradient(135deg,#22c55e,#10b981); display:flex; align-items:center; justify-content:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-clock"></use></svg></span>
@@ -5925,8 +5925,8 @@
             <sc-if value="{{ qActiveSubj }}" hint-placeholder-val="{{ false }}">
               <div style="display:flex; flex-direction:column; gap:9px;">
                 <sc-for list="{{ adminQuestionsFiltered }}" as="q" hint-placeholder-count="5">
-                  <div style="display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
-                    <div style="flex:1; min-width:0;">
+                  <div data-m-acts="" style="display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border-soft);">
+                    <div style="flex:1 1 100%; min-width:0;">
                       <div style="font-size:13px; font-weight:700; color:var(--ink); line-height:1.45; text-wrap:pretty;">{{ q.q }}</div>
                       <div style="font-size:10.5px; color:var(--muted); margin-top:3px;">{{ q.subject }} · {{ q.author }}</div>
                     </div>
@@ -15897,7 +15897,7 @@ class Component extends DCLogic {
       const setP = (patch) => { _S.updatePlan(pl.code, patch, 'admin'); this.forceUpdate(); };
       const _featDraft = (this.state.admFeatDraft||{})[pl.code] || '';
       const _activeSubs = _sstats.rows.filter(r => r.code===pl.code && r.status==='active').length;
-      return { id:pl.code, name:pl.name, price:String(price), grad, per:'/ay', desc:pl.desc||'',
+      return { id:pl.code, name:pl.name, price:String(price), grad, per:'/ay', desc:(typeof pl.desc==='string'?pl.desc:((pl.desc&&(pl.desc.az||pl.desc.ru||pl.desc.en))||'')),
         setName:(e)=>setP({name:String(e.target.value||'').slice(0,60)}),
         setDesc:(e)=>setP({desc:String(e.target.value||'').slice(0,240)}),
         featDraft:_featDraft,
@@ -16001,13 +16001,13 @@ class Component extends DCLogic {
     const _pd = this.state.admPromoDraft || { code:'', pct:'20', days:'30', limit:'100' };
     const admPromoDraft = _pd;
     const setPromoField = (k) => (e) => this.setState(st => ({ admPromoDraft: {...(st.admPromoDraft||_pd), [k]: (k==='code'? e.target.value.toUpperCase() : e.target.value.replace(/[^0-9]/g,'')) } }));
-    const admPromoCodes = _promos.map(c => ({ ...c,
-      pctLabel: c.pct+'% endirim', daysLabel: c.days+' gün', usageLabel: c.used+' / '+c.limit,
-      barStyle:'height:100%; border-radius:9999px; width:'+Math.min(100, Math.round(c.used/c.limit*100))+'%; background:linear-gradient(90deg,#22d3ee,#3b82f6);',
+    const admPromoCodes = _promos.map(c => { const _used=Number(c.used)||0, _lim=Number(c.limit)||0; return ({ ...c,
+      pctLabel:(Number(c.pct)||0)+'% endirim', daysLabel:(Number(c.days)>0?(Number(c.days)+' gün'):'müddətsiz'), usageLabel:_used+' / '+(_lim>0?_lim:'∞'),
+      barStyle:'height:100%; border-radius:9999px; width:'+(_lim>0?Math.min(100, Math.round(_used/_lim*100)):0)+'%; background:linear-gradient(90deg,#22d3ee,#3b82f6);',
       statusLabel: c.active?'Aktiv':'Deaktiv',
       statusStyle:'font-size:10.5px; font-weight:800; padding:3px 10px; border-radius:9999px; '+(c.active?'color:#16a34a; background:rgba(34,197,94,.12);':'color:var(--muted); background:var(--surface-2);'),
       toggle: () => this.setState(st => ({ admPromos: (st.admPromos||this.ADM_PROMOS_DEF).map(x => x.id===c.id?{...x, active:!x.active}:x) })),
-      del: () => this.setState(st => ({ admPromos: (st.admPromos||this.ADM_PROMOS_DEF).filter(x => x.id!==c.id) })) }));
+      del: () => this.setState(st => ({ admPromos: (st.admPromos||this.ADM_PROMOS_DEF).filter(x => x.id!==c.id) })) }); });
     const addPromoCode = () => this.setState(st => { const d=st.admPromoDraft||_pd; if(!d.code) return {};
       return { admPromos: [{ id:'pc'+Date.now(), code:d.code, pct:Number(d.pct)||10, plan:'Premium', days:Number(d.days)||30, used:0, limit:Number(d.limit)||100, active:true }].concat(st.admPromos||this.ADM_PROMOS_DEF), admPromoDraft:{ code:'', pct:'20', days:'30', limit:'100' } }; });
 
@@ -17519,8 +17519,8 @@ class Component extends DCLogic {
               noLabel:'#'+String(v.no||'').padStart(3,'0')+' · '+grpName(v.group),
               name: v.name||'Vahid sınaq',
               badgeLabel: stLabel[v.status]||v.status, badgeStyle:'font-size:10.5px; font-weight:800; padding:5px 12px; border-radius:9999px; white-space:nowrap; '+(stStyle[v.status]||stStyle.draft),
-              buraxilisLabel:'#'+(allPk.find(x=>x.id===v.buraxilisPkgId)||{}).no+' · '+pkName(v.buraxilisPkgId), buraxilisPts:'300',
-              blokLabel:'#'+(allPk.find(x=>x.id===v.blokPkgId)||{}).no+' · '+pkName(v.blokPkgId), blokPts:'400',
+              buraxilisLabel: v.buraxilisPkgId ? pkName(v.buraxilisPkgId) : 'Seçilməyib', buraxilisPts:'300',
+              blokLabel: v.blokPkgId ? pkName(v.blokPkgId) : 'Seçilməyib', blokPts:'400',
               startN:String(st.inProgress), progN:String(st.inProgress), doneN:String(st.completed), avgLabel:(avg!=null?(avg+' / 700'):'— / 700'),
               buyersN:String(st.buyers), revenueLabel:money(st.collected)+' ₼',
               priceLabel: v.isFree ? 'Pulsuz' : ('₼'+(v.price||0)),

@@ -7664,7 +7664,12 @@ class Component extends DCLogic {
       if (raw) { const p = JSON.parse(raw);
         if (p && p.liveQ && p.liveQ.length) {
           if (this._pausedIsStale(p)) this._clearExamSave();
-          else this.setState({ pausedExam:p });
+          else { let _onExam=false; try { _onExam = sessionStorage.getItem('abtr_examOpen')==='1'; } catch(e){}
+            if (_onExam) {
+              /* İmtahan ekranında ikən yeniləndi — dashboarda getmə, imtahanı olduğu yerdən davam etdir. */
+              this._armExamSave();
+              this.setState({ ...p, at:undefined, screen:'exam', pausedExam:null }, () => { if ((this.state.liveQ||[]).length) this._examBegin(this.state.liveQ); });
+            } else this.setState({ pausedExam:p }); }
         } } } catch(e){}
     this.saveAdmin();
     this._loadUserState();
@@ -7858,8 +7863,10 @@ class Component extends DCLogic {
     examNotes:s.examNotes, selectedSubjects:s.selectedSubjects, activePkgId:s.activePkgId, at:Date.now() });
   _autosaveExam = () => { if (this.state.adminView || this._examFinished) return; const s = this.state;
     if (s.screen !== 'exam' || !s.liveQ || !s.liveQ.length) return;
-    try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examPaused', JSON.stringify(this._examSnapshot(s))); } catch(e){} };
-  _clearExamSave = () => { try { (window.AbtrDB||localStorage).removeItem('abtr_examPaused'); } catch(e){} };
+    try { (this.state.adminView?(()=>{}):((k,v)=>(window.AbtrDB||localStorage).setItem(k,v)))('abtr_examPaused', JSON.stringify(this._examSnapshot(s))); } catch(e){}
+    /* İmtahan ekranında olduğumuzu qeyd et — yeniləndikdə məhz bura (dashboarda yox) qayıdaq. */
+    try { sessionStorage.setItem('abtr_examOpen', '1'); } catch(e){} };
+  _clearExamSave = () => { try { (window.AbtrDB||localStorage).removeItem('abtr_examPaused'); } catch(e){} try { sessionStorage.removeItem('abtr_examOpen'); } catch(e){} };
   /* Yeni imtahan başlayanda bayraq sıfırlanır — yoxsa növbəti imtahan
      yarımçıq qalsa bərpa edilə bilməzdi. */
   _armExamSave = () => { this._examFinished = false; };
@@ -7885,7 +7892,7 @@ class Component extends DCLogic {
       mistakeSubject:null, mistakeExam:null, taskSubject:null, readerId:null,
       resultMode:'single', resultSubj:null, resultGroup:null,
       pkgDetailId:null, mktQuery:'', mktFilter:'all', mktPage:0 };
-  }, () => window.scrollTo({ top: 0 }));
+  }, () => { try { sessionStorage.removeItem('abtr_examOpen'); } catch(e){} window.scrollTo({ top: 0 }); });
   resumeExam = () => { this._armExamSave(); return this.setState(s => { const p = s.pausedExam; if (!p) return {};
     return { ...p, at:undefined, screen:'exam', pausedExam:null }; }, () => { window.scrollTo({ top: 0 }); if ((this.state.liveQ||[]).length) this._examBegin(this.state.liveQ); }); };
   discardPausedExam = () => { this._clearExamSave(); this.setState({ pausedExam:null }); };

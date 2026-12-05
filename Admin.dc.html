@@ -4117,6 +4117,14 @@
           </sc-if>
         </sc-if>
 
+        <sc-if value="{{ showExamMgmt }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+            <sc-for list="{{ examMgmtTabs }}" as="t" hint-placeholder-count="6">
+              <button onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdmExams }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex; flex-direction:column; gap:16px; width:100%;">
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px;">
@@ -5177,6 +5185,14 @@
             </div>
           </div>
         </sc-if>
+        <sc-if value="{{ showQMgmt }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; margin-bottom:18px; padding-bottom:4px;">
+            <sc-for list="{{ qMgmtTabs }}" as="t" hint-placeholder-count="7">
+              <button onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showAdmQReports }}" hint-placeholder-val="{{ false }}">
           <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:16px;">
             <sc-for list="{{ admQRepKpis }}" as="k" hint-placeholder-count="4">
@@ -14092,18 +14108,9 @@ class Component extends DCLogic {
       {id:'teachers', label:'Müəllimlər', icon:'#i-user', color:'#a855f7'},
       {id:'verify', label:'E-poçt təsdiqi', icon:'#i-mail', color:'#22c55e'},
       {id:'aiusage', label:'AI istifadəsi', icon:'#i-sparkles', color:'#a855f7'},
-      {id:'exams', label:'İmtahan yarat', icon:'#i-file', color:'#f97316'},
-      {id:'pkgs', label:'İmtahan paketləri', icon:'#i-layers', color:'#8b5cf6'},
-      {id:'dimgroups', label:'DİM qrupları', icon:'#i-grad', color:'#06b6d4'},
-      {id:'allexams', label:'Bütün imtahanlar', icon:'#i-layers', color:'#14b8a6'},
-      {id:'tqbank', label:'Müəllim sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
-      {id:'topics', label:'Fənn & Mövzular', icon:'#i-layers', color:'#8b5cf6'},
-      {id:'dups', label:'Dublikat suallar', icon:'#i-filequestion', color:'#ef4444'},
-      {id:'regrade', label:'Yenidən qiymətləndirmə', icon:'#i-history', color:'#f59e0b'},
+      {id:'exams', label:'İmtahan idarəetməsi', icon:'#i-file', color:'#f97316', examGroup:true},
+      {id:'questions', label:'Sualların idarə edilməsi', icon:'#i-filequestion', color:'#06b6d4', qGroup:true},
       {id:'health', label:'Sistem idarəetməsi', icon:'#i-settings', color:'#22c55e', sysGroup:true},
-      {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
-      {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
-      {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
       {id:'materials', label:'Materiallar', icon:'#i-file', color:'#38bdf8'},
       {id:'subs', label:'Abunəliklər', icon:'#i-award', color:'#facc15'},
       {id:'sales', label:'Maliyyə idarəetməsi', icon:'#i-dollar', color:'#10b981', finGroup:true},
@@ -14113,8 +14120,6 @@ class Component extends DCLogic {
       {id:'leaderboard', label:'Liderlik cədvəli', icon:'#i-trophy', color:'#eab308'},
       {id:'notifs', label:'Bildirişlər', icon:'#i-bell', color:'#f59e0b'},
       {id:'admins', label:'Adminlər və rollar', icon:'#i-lock', color:'#8b5cf6'},
-      {id:'qreports', label:'Sual reportları', icon:'#i-filequestion', color:'#ef4444'},
-      {id:'qanalytics', label:'Sual analitikası', icon:'#i-bar', color:'#06b6d4'},
       {id:'impexp', label:'İdxal / İxrac', icon:'#i-layers', color:'#0ea5e9'},
       {id:'backup', label:'Ehtiyat nüsxə & bərpa', icon:'#i-history', color:'#22c55e'},
       {id:'lifecycle', label:'Hesab lifecycle', icon:'#i-user', color:'#f59e0b'},
@@ -14136,7 +14141,7 @@ class Component extends DCLogic {
         this.setState({ screen:'admin', adminTab:n.id, menuOpen:false }, () => window.scrollTo({top:0}));
         /* Yenilənmədən sonra bu bölməyə qayıtmaq üçün (yalnız bu səkmədə). */
         try { sessionStorage.setItem('abtr_nav_admin', n.id); } catch(e){} },
-      style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + ((n.single ? scr==='examSetup' : (scr==='admin' && (n.sysGroup ? (this.state.adminTab==='health'||this.state.adminTab==='sysset'||this.state.adminTab==='monitoring') : n.finGroup ? (this.state.adminTab==='sales'||this.state.adminTab==='commission'||this.state.adminTab==='commpay'||this.state.adminTab==='reconcile'||this.state.adminTab==='analytics') : this.state.adminTab===n.id))) ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
+      style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + ((n.single ? scr==='examSetup' : (scr==='admin' && (n.sysGroup ? (this.state.adminTab==='health'||this.state.adminTab==='sysset'||this.state.adminTab==='monitoring') : n.finGroup ? (this.state.adminTab==='sales'||this.state.adminTab==='commission'||this.state.adminTab==='commpay'||this.state.adminTab==='reconcile'||this.state.adminTab==='analytics') : n.examGroup ? (this.state.adminTab==='exams'||this.state.adminTab==='pkgs'||this.state.adminTab==='dimgroups'||this.state.adminTab==='allexams'||this.state.adminTab==='vsinaq'||this.state.adminTab==='scoring') : n.qGroup ? (this.state.adminTab==='questions'||this.state.adminTab==='tqbank'||this.state.adminTab==='topics'||this.state.adminTab==='dups'||this.state.adminTab==='regrade'||this.state.adminTab==='qanalytics'||this.state.adminTab==='qreports') : this.state.adminTab===n.id))) ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
     }));
 
     // Dashboard data
@@ -17279,6 +17284,46 @@ class Component extends DCLogic {
           go:()=>{ this.setState({ screen:'admin', adminTab:t.id, menuOpen:false }, ()=>window.scrollTo({top:0}));
             try{ sessionStorage.setItem('abtr_nav_admin', t.id); }catch(e){} },
           style:'padding:9px 18px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; white-space:nowrap; transition:all .2s; '+((at===t.id) ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff; box-shadow:0 8px 20px -10px rgba(168,85,247,.6);' : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }));
+      })(),
+      /* NAVİQASİYA BİRLƏŞMƏSİ: «İmtahan idarəetməsi» tək valideyn menyusu — altı
+         mövcud bölmə (İmtahan yarat / İmtahan paketləri / DİM qrupları / Bütün
+         imtahanlar / Vahid sınaqlar / Bal sistemi) yuxarıda üfüqi tab kimi.
+         Məzmun/funksionallıq/route/API/data/icazə DƏYİŞMİR; yalnız eyni adminTab
+         dəyərləri arasında keçid (sysGroup/finGroup ilə eyni pattern). */
+      showExamMgmt: (at==='exams'||at==='pkgs'||at==='dimgroups'||at==='allexams'||at==='vsinaq'||at==='scoring'),
+      examMgmtTabs: (() => {
+        const defs = [ {id:'exams', label:'İmtahan yarat'},
+          {id:'pkgs', label:'İmtahan paketləri'},
+          {id:'dimgroups', label:'DİM qrupları'},
+          {id:'allexams', label:'Bütün imtahanlar'},
+          {id:'vsinaq', label:'Vahid sınaqlar'},
+          {id:'scoring', label:'Bal sistemi'} ];
+        return defs.filter(t => !t.need || this._hasPermUI(_myPerms, t.need)).map(t => ({
+          label:t.label,
+          go:()=>{ this.setState({ screen:'admin', adminTab:t.id, menuOpen:false }, ()=>window.scrollTo({top:0}));
+            try{ sessionStorage.setItem('abtr_nav_admin', t.id); }catch(e){} },
+          style:'padding:9px 18px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; white-space:nowrap; transition:all .2s; '+((at===t.id) ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff; box-shadow:0 8px 20px -10px rgba(168,85,247,.6);' : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }));
+      })(),
+      /* NAVİQASİYA BİRLƏŞMƏSİ: «Sualların idarə edilməsi» tək valideyn menyusu —
+         yeddi mövcud bölmə (Sual bankı / Müəllim sual bankı / Fənn & Mövzular /
+         Dublikat suallar / Yenidən qiymətləndirmə / Sual analitikası / Sual
+         reportları) yuxarıda üfüqi tab kimi. Məzmun/funksionallıq/route/API/data/
+         icazə DƏYİŞMİR; yalnız eyni adminTab dəyərləri arasında keçid. qanalytics
+         tabı icazə ilə qapalıdır (_navPerm.qanalytics=['results.read'] qorunur). */
+      showQMgmt: (at==='questions'||at==='tqbank'||at==='topics'||at==='dups'||at==='regrade'||at==='qanalytics'||at==='qreports'),
+      qMgmtTabs: (() => {
+        const defs = [ {id:'questions', label:'Sual bankı'},
+          {id:'tqbank', label:'Müəllim sual bankı'},
+          {id:'topics', label:'Fənn & Mövzular'},
+          {id:'dups', label:'Dublikat suallar'},
+          {id:'regrade', label:'Yenidən qiymətləndirmə'},
+          {id:'qanalytics', label:'Sual analitikası & keyfiyyət', need:['results.read']},
+          {id:'qreports', label:'Sual reportları'} ];
+        return defs.filter(t => !t.need || this._hasPermUI(_myPerms, t.need)).map(t => ({
+          label:t.label,
+          go:()=>{ this.setState({ screen:'admin', adminTab:t.id, menuOpen:false }, ()=>window.scrollTo({top:0}));
+            try{ sessionStorage.setItem('abtr_nav_admin', t.id); }catch(e){} },
+          style:'flex:0 0 auto; padding:9px 18px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; white-space:nowrap; transition:all .2s; '+((at===t.id) ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff; box-shadow:0 8px 20px -10px rgba(168,85,247,.6);' : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }));
       })(),
       showDimGroups: at==='dimgroups', ...this._dimGroupsVals(at),
       showAllExams: at==='allexams', ...this._allExamsVals(at),

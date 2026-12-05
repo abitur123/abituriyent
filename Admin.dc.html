@@ -6663,6 +6663,14 @@
           </div>
         </sc-if>
 
+        <sc-if value="{{ showFinMgmt }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+            <sc-for list="{{ finMgmtTabs }}" as="t" hint-placeholder-count="5">
+              <button onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
         <sc-if value="{{ showSales }}" hint-placeholder-val="{{ false }}">
           <div style="border-radius:18px; padding:24px; background:linear-gradient(180deg,var(--surface),var(--surface-2)); border:1px solid var(--border); margin-bottom:20px;">
             <h3 style="font-size:18px; font-weight:800; margin:0 0 3px;">Satışlar & ödənişlər</h3>
@@ -7000,6 +7008,14 @@
                 </div>
               </div>
             </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ showSysMgmt }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+            <sc-for list="{{ sysMgmtTabs }}" as="t" hint-placeholder-count="3">
+              <button onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button>
+            </sc-for>
           </div>
         </sc-if>
 
@@ -14084,17 +14100,13 @@ class Component extends DCLogic {
       {id:'topics', label:'Fənn & Mövzular', icon:'#i-layers', color:'#8b5cf6'},
       {id:'dups', label:'Dublikat suallar', icon:'#i-filequestion', color:'#ef4444'},
       {id:'regrade', label:'Yenidən qiymətləndirmə', icon:'#i-history', color:'#f59e0b'},
-      {id:'health', label:'Sistem sağlamlığı', icon:'#i-bar', color:'#22c55e'},
+      {id:'health', label:'Sistem idarəetməsi', icon:'#i-settings', color:'#22c55e', sysGroup:true},
       {id:'vsinaq', label:'Vahid sınaqlar', icon:'#i-link', color:'#0ea5e9'},
       {id:'questions', label:'Sual bankı', icon:'#i-filequestion', color:'#06b6d4'},
       {id:'scoring', label:'Bal sistemi', icon:'#i-calc', color:'#22c55e'},
       {id:'materials', label:'Materiallar', icon:'#i-file', color:'#38bdf8'},
       {id:'subs', label:'Abunəliklər', icon:'#i-award', color:'#facc15'},
-      {id:'sales', label:'Satışlar & ödənişlər', icon:'#i-dollar', color:'#10b981'},
-      {id:'commission', label:'Komissiya idarəetməsi', icon:'#i-dollar', color:'#f59e0b'},
-      {id:'commpay', label:'Komissiya ödənişləri', icon:'#i-dollar', color:'#10b981'},
-      {id:'reconcile', label:'Maliyyə uzlaşması', icon:'#i-dollar', color:'#10b981'},
-      {id:'analytics', label:'Hesabatlar', icon:'#i-bar', color:'#6366f1'},
+      {id:'sales', label:'Maliyyə idarəetməsi', icon:'#i-dollar', color:'#10b981', finGroup:true},
       {id:'support', label:'Dəstək növbəsi', icon:'#i-send', color:'#ef4444'},
       {id:'team', label:'Komanda', icon:'#i-users', color:'#0ea5e9'},
       {id:'attempts', label:'Nəticələr', icon:'#i-target', color:'#10b981'},
@@ -14103,11 +14115,9 @@ class Component extends DCLogic {
       {id:'admins', label:'Adminlər və rollar', icon:'#i-lock', color:'#8b5cf6'},
       {id:'qreports', label:'Sual reportları', icon:'#i-filequestion', color:'#ef4444'},
       {id:'qanalytics', label:'Sual analitikası', icon:'#i-bar', color:'#06b6d4'},
-      {id:'sysset', label:'Sistem tənzimləmələri', icon:'#i-lock', color:'#64748b'},
       {id:'impexp', label:'İdxal / İxrac', icon:'#i-layers', color:'#0ea5e9'},
       {id:'backup', label:'Ehtiyat nüsxə & bərpa', icon:'#i-history', color:'#22c55e'},
       {id:'lifecycle', label:'Hesab lifecycle', icon:'#i-user', color:'#f59e0b'},
-      {id:'monitoring', label:'Monitorinq', icon:'#i-bar', color:'#22d3ee'},
       {id:'templates', label:'Email/SMS şablonları', icon:'#i-mail', color:'#14b8a6'},
       {id:'auditlog', label:'Audit jurnalı', icon:'#i-clock', color:'#f472b6'},
       {id:'platset', label:'Platforma', icon:'#i-settings', color:'#94a3b8'}
@@ -14126,7 +14136,7 @@ class Component extends DCLogic {
         this.setState({ screen:'admin', adminTab:n.id, menuOpen:false }, () => window.scrollTo({top:0}));
         /* Yenilənmədən sonra bu bölməyə qayıtmaq üçün (yalnız bu səkmədə). */
         try { sessionStorage.setItem('abtr_nav_admin', n.id); } catch(e){} },
-      style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + ((n.single ? scr==='examSetup' : (scr==='admin' && this.state.adminTab===n.id)) ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
+      style: 'display:flex; align-items:center; gap:11px; width:100%; padding:8px 14px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:14px; font-weight:500; text-align:left; transition:all .2s; ' + ((n.single ? scr==='examSetup' : (scr==='admin' && (n.sysGroup ? (this.state.adminTab==='health'||this.state.adminTab==='sysset'||this.state.adminTab==='monitoring') : n.finGroup ? (this.state.adminTab==='sales'||this.state.adminTab==='commission'||this.state.adminTab==='commpay'||this.state.adminTab==='reconcile'||this.state.adminTab==='analytics') : this.state.adminTab===n.id))) ? 'background:linear-gradient(90deg,rgba(6,182,212,.18),rgba(168,85,247,.14)); color:var(--ink); box-shadow:inset 3px 0 0 #22d3ee;' : 'background:transparent; color:var(--muted);')
     }));
 
     // Dashboard data
@@ -17235,6 +17245,41 @@ class Component extends DCLogic {
       setSupportReply:(e) => this.setState({ supportReply: e.target.value }), sendReply:this.sendReply,
       landingVideo: lv, uploadVideo:this.uploadVideo, deleteVideo:this.deleteVideo,
       showAdminQuestions: at==='questions', showAdminPending: at==='pending', showTeacherBank: at==='tqbank', showTopics: at==='topics', showDups: at==='dups', showRegrade: at==='regrade', showHealth: at==='health',
+      /* NAVİQASİYA BİRLƏŞMƏSİ: «Sistem idarəetməsi» tək valideyn menyusu — üç
+         mövcud bölmə (Sistem sağlamlığı / Sistem tənzimləmələri / Monitorinq)
+         yuxarıda üfüqi tab kimi. Məzmun/funksionallıq DƏYİŞMİR; yalnız eyni
+         adminTab dəyərləri arasında keçid. sysset tabı icazə ilə qapalıdır
+         (əvvəlki sidebar davranışı ilə eyni — auth zəifləmir). */
+      showSysMgmt: (at==='health'||at==='sysset'||at==='monitoring'),
+      sysMgmtTabs: (() => {
+        const defs = [ {id:'health', label:'Sistem sağlamlığı'},
+          {id:'sysset', label:'Sistem tənzimləmələri', need:['settings.configure']},
+          {id:'monitoring', label:'Monitorinq'} ];
+        return defs.filter(t => !t.need || this._hasPermUI(_myPerms, t.need)).map(t => ({
+          label:t.label,
+          go:()=>{ this.setState({ screen:'admin', adminTab:t.id, menuOpen:false }, ()=>window.scrollTo({top:0}));
+            try{ sessionStorage.setItem('abtr_nav_admin', t.id); }catch(e){} },
+          style:'padding:9px 18px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; white-space:nowrap; transition:all .2s; '+((at===t.id) ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff; box-shadow:0 8px 20px -10px rgba(168,85,247,.6);' : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }));
+      })(),
+      /* NAVİQASİYA BİRLƏŞMƏSİ: «Maliyyə idarəetməsi» tək valideyn menyusu — beş
+         mövcud bölmə (Satışlar & ödənişlər / Müəllim komissiyası / Komissiya
+         ödənişləri / Maliyyə uzlaşması / Ödənişlər=Hesabatlar) yuxarıda üfüqi tab
+         kimi. Məzmun/funksionallıq/maliyyə qeydləri DƏYİŞMİR; yalnız eyni adminTab
+         dəyərləri arasında keçid. reconcile tabı icazə ilə qapalıdır (əvvəlki
+         sidebar davranışı — _navPerm.reconcile=['payments.read'] — qorunur). */
+      showFinMgmt: (at==='sales'||at==='commission'||at==='commpay'||at==='reconcile'||at==='analytics'),
+      finMgmtTabs: (() => {
+        const defs = [ {id:'sales', label:'Satışlar & ödənişlər'},
+          {id:'commission', label:'Müəllim komissiyası'},
+          {id:'commpay', label:'Komissiya ödənişləri'},
+          {id:'reconcile', label:'Maliyyə uzlaşması', need:['payments.read']},
+          {id:'analytics', label:'Ödənişlər'} ];
+        return defs.filter(t => !t.need || this._hasPermUI(_myPerms, t.need)).map(t => ({
+          label:t.label,
+          go:()=>{ this.setState({ screen:'admin', adminTab:t.id, menuOpen:false }, ()=>window.scrollTo({top:0}));
+            try{ sessionStorage.setItem('abtr_nav_admin', t.id); }catch(e){} },
+          style:'padding:9px 18px; border:0; border-radius:10px; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:700; white-space:nowrap; transition:all .2s; '+((at===t.id) ? 'background:linear-gradient(90deg,#06b6d4,#a855f7); color:#fff; box-shadow:0 8px 20px -10px rgba(168,85,247,.6);' : 'background:var(--surface-2); color:var(--muted); border:1px solid var(--border);') }));
+      })(),
       showDimGroups: at==='dimgroups', ...this._dimGroupsVals(at),
       showAllExams: at==='allexams', ...this._allExamsVals(at),
       showSales: at==='sales', ...this._salesVals(at),

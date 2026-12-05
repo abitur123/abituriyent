@@ -98,7 +98,7 @@ ok('12: _doGenAdmPkg mövzuya görə bankı süzür',
   /const bank = _selT\.length \? _bankAll\.filter\(x => _selT\.includes\(String\(\(x&&x\.topic\)\|\|''\)\.trim\(\)\.toLowerCase\(\)\)\) : _bankAll/.test(T));
 ok('12: paketə seçilmiş mövzular yazılır (şəffaflıq)', /topics: _selT\.length \? \(d\.topics\|\|\[\]\)\.slice\(\) : \[\]/.test(T));
 ok('12: genAdmPkg çatışmazlıqda askConfirm ilə təsdiq istəyir',
-  /genAdmPkg = \(\) => \{[\s\S]{0,520}av\.availNamed < total[\s\S]{0,260}this\.askConfirm\(/.test(T));
+  /genAdmPkg = \(\) => \{[\s\S]{0,520}this\._pkgAvailDetail\(sid, sel, d\)[\s\S]{0,260}if \(det\.short\)[\s\S]{0,520}this\.askConfirm\(/.test(T));
 ok('12: təsdiqdə yarımçıq paket yaradılır (onOk → _doGenAdmPkg)',
   /genAdmPkg = \(\) => \{[\s\S]{0,1400}onOk:\(\)=>this\._doGenAdmPkg\(\)/.test(T));
 ok('12: çatışmazlıq davranışı dəyişmir (shell/draft mərhələsi qalır)',

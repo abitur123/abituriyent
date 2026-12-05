@@ -5809,6 +5809,9 @@
                             <sc-if value="{{ p.isDraft }}" hint-placeholder-val="{{ false }}">
                               <span style="font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#fff; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.3); white-space:nowrap;">{{ p.fillLabel }}</span>
                             </sc-if>
+                            <sc-if value="{{ p.shortOn }}" hint-placeholder-val="{{ false }}">
+                              <span title="{{ p.shortTip }}" style="display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; color:#fff; background:rgba(239,68,68,.34); border:1px solid rgba(255,255,255,.42); white-space:nowrap; cursor:help;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"></use></svg>{{ p.shortBadge }}</span>
+                            </sc-if>
                           </div>
                         </div>
                         <div style="padding:15px 18px 17px; display:flex; flex-direction:column; flex:1;">
@@ -15389,6 +15392,68 @@ _aiPlain = (s) => String(s||'')
     const rows = sel.map(low => ({ low, have: bank.filter(q=>this._qTopicLow(q)===low).length }));
     const availNamed = rows.reduce((a,r)=>a+r.have,0);
     return { rows, availNamed, bankTotal: bank.length }; };
+  /* Sual tipi adı (qapalı/kod/yazılı) — popup və kart indikatoru üçün. */
+  _pkgTypeName = (k) => ({ closed:'Qapalı', coded:'Kodlaşdırma', written:'Açıq (yazılı)' }[k] || k);
+  /* Avto-paket ÖN-YOXLAMA detalı: seçilmiş mövzular + TİP ÜZRƏ mövcudluq.
+     Admin generatoru ilə eyni bank/süzgəc məntiqi (öz bankı + mərkəzi),
+     yalnız oxuma — heç nə dəyişmir. byType olduqda hər tip ayrıca yoxlanır. */
+  _pkgAvailDetail = (sid, topics, d) => { d = d || {};
+    let bank = this._genBank(sid);
+    const sel = (topics||[]).map(t=>String(t||'').trim().toLowerCase()).filter(Boolean);
+    if (sel.length) bank = bank.filter(q => sel.includes(this._qTopicLow(q)));
+    const _tC = Math.max(0,parseInt(d.tClosed)||0), _tK = Math.max(0,parseInt(d.tCoded)||0), _tW = Math.max(0,parseInt(d.tWritten)||0);
+    const byType = (_tC + _tK + _tW) > 0;
+    const total = byType ? (_tC + _tK + _tW) : (parseInt(d.count)||20);
+    const availTotal = bank.length;
+    const types = [];
+    if (byType) {
+      [['closed',_tC],['coded',_tK],['written',_tW]].forEach(([k,need]) => {
+        if (need <= 0) return;
+        const hv = bank.filter(q => (q.type||'closed')===k).length;
+        types.push({ key:k, label:this._pkgTypeName(k), need, have:hv, miss:Math.max(0,need-hv) });
+      });
+    }
+    const topicsRows = sel.map(low => ({ name:(topics.find(x=>String(x||'').trim().toLowerCase()===low)||low), have: bank.filter(q=>this._qTopicLow(q)===low).length }));
+    const typeMiss = types.reduce((a,r)=>a+r.miss,0);
+    const missTotal = Math.max(0, total-availTotal);
+    const short = byType ? (typeMiss>0 || availTotal<total) : (availTotal<total);
+    return { byType, total, availTotal, missTotal, typeMiss, types, topicsRows, short }; };
+  /* Mövcud paketin CANLI çatışmazlığı (kart indikatoru). Paketin saxlanmış
+     tələbi (targetTotal + typeTargets + topics) ilə hazırda paketdə olan
+     sualları (qIds → bank, tipə/mövzuya görə) müqayisə edir. Suallar əl ilə
+     və ya AI ilə əlavə olunduqca qIds dəyişir → indikator avtomatik yenilənir
+     və tələb ödənəndə YOX olur. Yalnız oxuma. */
+  _pkgShortage = (p) => {
+    const req = parseInt((p && p.targetTotal) || 0) || 0;
+    const ids = (p && Array.isArray(p.qIds)) ? p.qIds : [];
+    const have = ids.length;
+    const bank = this.state.adminQList || [];
+    const _byId = {}; bank.forEach(q => { if (q && q.id!=null) _byId[String(q.id)] = q; });
+    const rowsQ = ids.map(id => _byId[String(id)]).filter(Boolean);
+    const presByType = { closed:0, coded:0, written:0 };
+    rowsQ.forEach(q => { const t=(q.type||'closed'); presByType[t] = (presByType[t]||0)+1; });
+    const tt = (p && p.typeTargets) || null;
+    const typeRows = [];
+    if (tt) {
+      [['closed',tt.closed],['coded',tt.coded],['written',tt.written]].forEach(([k,n]) => {
+        const need = parseInt(n)||0; if (need<=0) return;
+        const hv = presByType[k]||0;
+        typeRows.push({ key:k, label:this._pkgTypeName(k), need, have:hv, miss:Math.max(0,need-hv) });
+      });
+    }
+    const typeMiss = typeRows.reduce((a,r)=>a+r.miss,0);
+    const missTotal = Math.max(0, req-have);
+    const reqTopics = Array.isArray(p && p.topics) ? p.topics : [];
+    const topicRows = reqTopics.map(nm => { const low=String(nm||'').trim().toLowerCase();
+      return { name:nm, have: rowsQ.filter(q=>String((q&&q.topic)||'').trim().toLowerCase()===low).length }; });
+    const short = req>0 && (missTotal>0 || typeMiss>0);
+    const missShown = Math.max(missTotal, typeMiss);
+    const lines = [];
+    lines.push('Tələb: '+req+' sual · Mövcud: '+have+' · Əskik: '+missShown);
+    typeRows.forEach(r => { if (r.miss>0) lines.push('• '+r.label+': '+r.have+'/'+r.need+' (−'+r.miss+')'); });
+    if (topicRows.length) lines.push('Mövzular: '+topicRows.map(r=>r.name+' ('+r.have+')').join(', '));
+    lines.push('Suallar əl ilə və ya AI ilə əlavə oluna bilər.');
+    return { short, req, have, missTotal, typeMiss, missShown, typeRows, topicRows, tooltip:lines.join('\n') }; };
   setPkgDiff = (k, v) => this.setState(s => {
     const d = { ...s.pkgDraft, [k]: Math.max(0, Math.min(100, parseInt(v)||0)) };
     const others = ['easy','med','hard'].filter(x => x!==k);
@@ -15404,16 +15469,21 @@ _aiPlain = (s) => String(s||'')
   genAdmPkg = () => { const s = this.state; const d = s.pkgDraft || {};
     const sid = d.subj || this.TSUBJ_ID();
     const sel = Array.isArray(d.topics) ? d.topics : [];
-    if (sel.length) {
-      const av = this._pkgTopicAvail(sid, sel);
-      const byTypeN = Math.max(0,parseInt(d.tClosed)||0)+Math.max(0,parseInt(d.tCoded)||0)+Math.max(0,parseInt(d.tWritten)||0);
-      const total = byTypeN>0 ? byTypeN : (parseInt(d.count)||20);
-      if (av.availNamed < total) {
-        const brk = av.rows.map(r => (sel.find(x=>String(x).trim().toLowerCase()===r.low)||r.low)+': '+r.have).join(' · ');
-        return this.askConfirm({ title:'Seçilmiş mövzularda sual çatışmır',
-          msg:'Tələb olunan '+total+' sualdan seçilmiş mövzularda yalnız '+av.availNamed+' mövcuddur. Yarımçıq (qaralama) paket yaradılsın? Qalan sualları sonra əl ilə əlavə edə bilərsiniz.',
-          note:'Mövzu üzrə: '+brk, danger:false, okLabel:'Yenə də yarat', onOk:()=>this._doGenAdmPkg() });
+    /* ÖN-YOXLAMA: mövzu VƏ tip (qapalı/kod/yazılı) üzrə ayrı-ayrı mövcudluq.
+       Çatışmazlıq varsa aydın təsdiq popup-u (tip + mövzu bölgüsü) göstərilir;
+       yoxsa birbaşa yaradılır. Çatışmazlıq davranışı dəyişmir (yarımçıq=qaralama). */
+    const det = this._pkgAvailDetail(sid, sel, d);
+    if (det.short) {
+      const parts = [];
+      if (det.byType && det.types.some(t=>t.miss>0)) {
+        det.types.forEach(t => { parts.push(t.label+': tələb '+t.need+' / mövcud '+t.have+(t.miss>0?(' — '+t.miss+' əskik'):' ✓')); });
+      } else {
+        parts.push('Cəmi: tələb '+det.total+' / mövcud '+det.availTotal+' — '+Math.max(det.missTotal,det.typeMiss)+' əskik');
       }
+      if (sel.length) parts.push('Mövzular: '+det.topicsRows.map(r=>r.name+' ('+r.have+')').join(' · '));
+      return this.askConfirm({ title:'Sual bankında kifayət qədər sual yoxdur',
+        msg:'Seçilmiş tələblər (tip/mövzu) üçün bankda kifayət qədər sual yoxdur. Yarımçıq (qaralama) paket yaradılsın? Çatışmayan sualları sonra əl ilə və ya AI ilə tamamlaya bilərsiniz.',
+        note:parts.join('  ·  '), danger:false, okLabel:'Yenə də yarat', onOk:()=>this._doGenAdmPkg() });
     }
     return this._doGenAdmPkg();
   };
@@ -15488,6 +15558,7 @@ _aiPlain = (s) => String(s||'')
     const pkg = { id:'ap-'+_sj+'-'+Date.now(), no:'#'+no, name:nm, subj:_sj, group:'single', part:'single',
       questions: _qIds.length, targetTotal: total, mode: (_qIds.length>=total) ? 'auto' : 'shell', slots: { [_sj]: total },
       qIds: _qIds, pkgOwnerId: _em, hours: parseInt(d.hours)||3, points: 100,
+      typeTargets: byType ? { closed:_tC, coded:_tK, written:_tW } : null,
       topics: _selT.length ? (d.topics||[]).slice() : [],
       easy:d.easy, med:d.med, hard:d.hard, subjIds:subs,
       price: d.free ? 0 : (parseInt(d.price)||0), isFree: !!d.free,
@@ -17749,6 +17820,8 @@ _aiPlain = (s) => String(s||'')
           isReady: p.status==='ready' && !p.published,
           isPublished: !!p.published,
           fillLabel: (p.targetTotal ? ((p.qIds||[]).length+' / '+p.targetTotal+' sual') : ''),
+          ...(() => { const _sh = this._pkgShortage(p);
+            return { shortOn: _sh.short && p.status!=='archived', shortBadge: _sh.missShown+' sual əskik', shortTip: _sh.tooltip }; })(),
           stateLabel: p.status==='archived' ? 'Arxivdə' : (p.status==='draft' ? 'Suallar doldurulur' : (p.published ? ('Platformada · ' + (p.assignAll ? 'Hamı' : ((Array.isArray(p.assignedTo)?p.assignedTo.length:0)+' tələbə'))) : 'Hazır — yerləşdirilməyib')),
           stateStyle: 'font-size:10px; font-weight:800; padding:4px 10px; border-radius:9999px; white-space:nowrap; '+(p.status==='archived'
             ? 'color:#92400e; background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.3);'
